@@ -25,6 +25,18 @@ This project aims to describe iota as best as possible. These are the main resea
     - in REM, 1 min, 5 min, 1 bout, whole night
 
 
+## The code
+
+### Scripts 1: loading the data
+These are all the scripts that make data from different location have the same final format: a single mat file, with variables:
+- EEG (eeglab structure) with data at 200 Hz, 50 Hz low-pass filter
+- Scoring a number array with codes: REM: 1, wake: 0, N1: -1, N2: -2, N3: -3
+
+#### Prep 1: Children's hospital data
+
+These scripts were used to create a copy of sleep EEG data from the Children's Hospital of Zurich. The data is filtered at 50 Hz so that it can be downsampled to 200 Hz so it doesn't weigh too much.
+
+
 ## TODO
 
 - hyperpreprocessing that works for both short wake and sleep
@@ -44,6 +56,7 @@ This project aims to describe iota as best as possible. These are the main resea
     - compare to sleep in kispi data
 - polish scripts for transitions; look at amsterdam microarousals
 - iota across REM bouts
+- cycle-by-cycle
 
 
 ## Datasets

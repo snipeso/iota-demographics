@@ -5,6 +5,7 @@ clc
 
 Parameters = kispiPrepParameters();
 srateDwn = Parameters.NewSampleRate;
+LowPassFilter = Parameters.LowPassFilter;
 Destination = 'L:\Somnus-Data\Data01\AllSleep';
 
 
@@ -53,7 +54,6 @@ savepath  = fullfile(Destination, Dataset);
 if ~isdir(savepath)
     mkdir(savepath);
 end
-
 
 folders = folders([folders.isdir]);
 folders = {folders.folder}';
@@ -123,17 +123,15 @@ for inight = 1:numel(folders)
             
     % Make EEG Structure
     EEG = makeEEG(EEG, srateOrig); 
-
-    
-    
-    EEG = pop_eegfiltnew(EEG, [], 50);
+   
+    EEG = pop_eegfiltnew(EEG, [], LowPassFilter);
 
     % Down-sample
     EEG = pop_resample(EEG, srateDwn);
 
     % *** Edit and save EEG structure ***
     EEG.rawfile     = filename;                 % Store file path
-    EEG.chanlocs    = readlocs('chans129.loc'); % Channel labels
+    EEG.chanlocs    = readlocs('chans129.loc'); % Channel labels % TODO find locs file
     EEG.date        = date;                     % Log the date   
             
     % Save EEG as single
