@@ -7,7 +7,6 @@
 *.log
 *.csv
 *.svg
-*.loc
 *.tif
 *.eps
 *.env
