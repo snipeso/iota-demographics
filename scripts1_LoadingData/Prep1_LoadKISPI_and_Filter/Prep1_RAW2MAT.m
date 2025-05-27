@@ -33,7 +33,11 @@ Destination = 'L:\Somnus-Data\Data01\AllSleep';
 Dataset = 'SleepLearning';
 folders = dir('L:\Somnus-Data\Data01\Sleep and Learning\EGI\sleep\Netstation and raw files\*\*\**');
 MaxDepth = 9;
-% 
+
+% Dataset = 'Synhom';
+% folders = dir('L:\Somnus-Data\Data01\Synhom\EGI\sleep\Netstation and raw files\*\**');
+% MaxDepth = 9;
+
 % Dataset = 'BMSAdults';
 % folders = dir('L:\Somnus-Data\Data01\BMS\adults\data\EGI\*\*\sleep');
 % MaxDepth = 10;
@@ -76,7 +80,7 @@ elseif contains(Dataset, 'EPISL')
     ID =  cellfun(@(x) [x{9}, '_' x{6}], ID, 'Uni', 0);
 elseif contains(Dataset, 'SleepLearning')
     ID =  cellfun(@(x) [x{8}, '_' x{9}], ID, 'Uni', 0);
-elseif  contains(Dataset, {'DreamModulation', 'BMS'})
+elseif  contains(Dataset, {'DreamModulation', 'BMS',  'Synhom'})
         ID = cellfun(@(x) [x{8} '_' x{9}], ID, 'Uni', 0);
 else
     ID = cellfun(@(x) [x{7} '_' x{8}], ID, 'Uni', 0);
