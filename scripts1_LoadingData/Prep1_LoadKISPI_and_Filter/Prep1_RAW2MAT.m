@@ -65,9 +65,7 @@ MaxDepth = 11;
 savepath  = fullfile(Destination, Dataset);
 
 % Create path if not yet present
-if ~isfolder(savepath)
-    mkdir(savepath);
-end
+check_folder(savepath)
 
 folders = folders([folders.isdir]);
 folders = {folders.folder}';

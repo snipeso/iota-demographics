@@ -14,6 +14,8 @@ Paths = Parameters.Paths;
 MetadataPath = Paths.Metadata;
 Datasets = Parameters.Datasets.KISPI;
 
+DestinationFilename = 'Metadata_Children_Sleep.csv';
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
@@ -43,7 +45,11 @@ for Dataset = Datasets
         end
 
         Row.Participant = NewName;
-        Row.Session = SessionInfo.Session(SessionIdx);
+
+        Session_Folder = switch_sleeplearning_session(Dataset, SessionInfo.Session{SessionIdx});
+        Row.Session = Session_Folder;
+
+
 
         ParticipantInfoIdx = strcmp(ParticipantInfo.Participant, OldName);
         if nnz(ParticipantInfoIdx) ~= 1
@@ -70,14 +76,14 @@ for Dataset = Datasets
         Row.Group = ParticipantInfo.Group(ParticipantInfoIdx);
 
         Subgroup = ParticipantInfo.SubGroup(ParticipantInfoIdx);
-        
+
         if ~isnumeric(Subgroup) % little hack to turn a string into a unique number
             Subgroup = sum(ParticipantInfo.SubGroup{ParticipantInfoIdx}+0);
         end
 
         Row.Subgroup = Subgroup;
-        
-        
+
+
         Row.Condition = SessionInfo.Condition(SessionIdx);
 
         Metadata = cat(1, Metadata, Row);
@@ -85,4 +91,4 @@ for Dataset = Datasets
     disp(['Finished ', Dataset{1}])
 end
 
-writetable(Metadata, fullfile(MetadataPath, 'Metadata_Children_Sleep.csv'));
+writetable(Metadata, fullfile(MetadataPath, DestinationFilename));

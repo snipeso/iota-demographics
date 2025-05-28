@@ -88,7 +88,10 @@ Authors:
 - Sven Leach
 - Roy Cox
 - Salome Kurth
+- Sara Fattinger
 - Eus van Someren
 - Leila Tarokh
 - Reto Huber
 - Thomas Andrillon
+- Fiona Pugin?
+- Ines Wilhelm?

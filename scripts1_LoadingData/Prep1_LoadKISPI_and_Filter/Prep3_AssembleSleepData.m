@@ -11,7 +11,7 @@ close all
 
 Parameters = kispiPrepParameters();
 Paths = Parameters.Paths;
-Datasets = Parameters.Datasets;
+Datasets = Parameters.Datasets.KISPI;
 Refresh = false;
 
 
@@ -62,54 +62,12 @@ for ParticipantIdx = 1:nParticipants
         end
 
         %%% handle session names
+        Session_Folder = switch_sleeplearning_session(Dataset, Session_Folder);
 
         % session code to save in new file
         Session_Clean = replace(Session_Folder, '_', ''); % remove underscores because they are later used to separate other info in name
 
-        if strcmp(Dataset, 'SleepLearning')
-            switch Session_Clean
-                case 'Session11'
-                    Session_Clean = 'Session1';
-                case 'Session12'
-                    Session_Clean = 'Session2';
-                case 'Session2'
-                    Session_Clean = 'Session3';
-                case 'Session3'
-                    Session_Clean = 'Session4';
-                otherwise
-                    error('something is wrong with the sessions')
-            end
-
-        end
-
-        % session code in the EEG file name
-        switch Dataset
-            case {'ADHD', 'Providence'}
-                Session_Original = ''; % they only had one session each
-            case {'BMS', 'BMSSL', 'BMSAdults', 'Rebound', 'BMSSLmemo', 'Synhom'}
-                Session_Original = lower(Session_Clean);
-                %                 OldName = [OldName, '_']; % little trick to make sure it gets the right file (I think, it's been a while)
-            case 'SleepLearning'
-                if strcmp(Session_Folder, 'Session_1_1')
-                    Session_Original = 'Session1';
-                elseif  strcmp(Session_Folder, 'Session_1_2')
-                    Session_Original = 'Session2';
-                elseif strcmp(Session_Folder, 'Session_3')
-                    Session_Original = 'FU2_';
-                elseif strcmp(Session_Folder, 'Session_2')
-                    Session_Original = 'FU_';
-                end
-            case 'EPISL'
-                Session_Original = ['W', extractAfter(Session_Folder, '_')];
-            case 'EmoReact'
-                if strcmp(Session_Folder, 'Session_1')
-                    SessionOriginal = 'adapt';
-                else
-                    SessionOriginal = 'exp';
-                end
-            otherwise
-                error('incorrect dataset')
-        end
+        Session_Original = Parameters.OriginalSessionLabels.(Dataset).(Session_Folder);
 
         NewFilename = strjoin({NewName, Dataset, [Session_Clean, '.mat']}, '_');
 
