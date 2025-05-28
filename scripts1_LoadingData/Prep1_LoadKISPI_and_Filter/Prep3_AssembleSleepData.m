@@ -14,6 +14,7 @@ Paths = Parameters.Paths;
 Datasets = Parameters.Datasets.KISPI;
 Refresh = false;
 
+Datasets = {'Synhom'};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
@@ -30,9 +31,16 @@ nParticipants = size(Codes, 1);
 for ParticipantIdx = 1:nParticipants
 
     OldName = Codes.OldName{ParticipantIdx};
+
+   
+
     NewName = Codes.NewName{ParticipantIdx};
     Dataset = Codes.Dataset{ParticipantIdx};
     disp(['Attempting ', OldName])
+
+    if strcmp(Dataset, 'Synhom')
+        OldName = ['0', OldName];
+    end
 
     DestinationPath = fullfile(Paths.Preprocessed, 'Specparam', 'MAT', Dataset);
     check_folder(DestinationPath)
