@@ -31,3 +31,8 @@ Paths = struct();
 Parameters.Paths = Paths;
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Labels
+
+Parameters.Labels.ScoringLabels = {'N3', 'N2', 'N1', 'W', 'R'};
+Parameters.Labels.ScoringIndexes = -3:1;

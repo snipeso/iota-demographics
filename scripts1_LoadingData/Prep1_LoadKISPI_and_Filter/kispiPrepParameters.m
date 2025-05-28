@@ -25,8 +25,6 @@ Parameters.Paths.RawEEG = fullfile(Core, 'Raw');
 Parameters.NewSampleRate = 200; % Hz
 Parameters.LowPassFilter = 50; % Hz
 
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Labels
 

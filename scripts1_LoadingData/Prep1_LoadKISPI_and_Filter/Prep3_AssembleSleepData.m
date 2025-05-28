@@ -28,7 +28,7 @@ Codes(~contains(Codes.Dataset, Datasets), :) = [];
 nParticipants = size(Codes, 1);
 
 for ParticipantIdx = 1:nParticipants
-   
+
     OldName = Codes.OldName{ParticipantIdx};
     NewName = Codes.NewName{ParticipantIdx};
     Dataset = Codes.Dataset{ParticipantIdx};
@@ -66,7 +66,7 @@ for ParticipantIdx = 1:nParticipants
         %%% handle session names
 
         % session code to save in new file
-                        Session_Folder_New = switch_sleeplearning_session(Dataset, Session_Folder);
+        Session_Folder_New = switch_sleeplearning_session(Dataset, Session_Folder);
         Session_Clean = replace(Session_Folder_New, '_', ''); % remove underscores because they are later used to separate other info in name
 
         Session_Original = Parameters.OriginalSessionLabels.(Dataset).(Session_Folder);
