@@ -17,6 +17,16 @@ Destination = 'L:\Somnus-Data\Data01\AllSleep';
 % folders = dir('L:\Somnus-Data\Data01\ReboundSL\data\EGI\*\*\sleep\\NSfilter\**');
 
 
+Dataset = 'EmoReact';
+folders = dir('L:\Somnus-Data\Data01\EmoReact\children\EGI\sleep\Netstation and raw files\controls\*\**');
+MaxDepth = 9;
+
+
+
+% Dataset = 'Synhom';
+% folders = dir('L:\Somnus-Data\Data01\Synhom\EGI\sleep\Netstation and raw files\*\**');
+% MaxDepth = 9;
+
 % Dataset = 'BMSSL';
 % folders = dir('L:\Somnus-Data\Data01\BMS_SL\data\EGI\*\*\sleep\\netstat_filter\**');
 % MaxDepth = 10;
@@ -30,10 +40,10 @@ Destination = 'L:\Somnus-Data\Data01\AllSleep';
 % folders = dir('L:\Somnus-Data\Data01\EPISL\Data\*\EGI\newEGI01filt\*\sleep');
 % MaxDepth = 10;
 
-Dataset = 'SleepLearning';
-folders = dir('L:\Somnus-Data\Data01\Sleep and Learning\EGI\sleep\Netstation and raw files\*\*\**');
-MaxDepth = 9;
-% 
+% Dataset = 'SleepLearning';
+% folders = dir('L:\Somnus-Data\Data01\Sleep and Learning\EGI\sleep\Netstation and raw files\*\*\**');
+% MaxDepth = 9;
+
 % Dataset = 'BMSAdults';
 % folders = dir('L:\Somnus-Data\Data01\BMS\adults\data\EGI\*\*\sleep');
 % MaxDepth = 10;
