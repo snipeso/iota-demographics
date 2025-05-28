@@ -20,6 +20,17 @@ refresh = false;
 % MaxDepth = 10;
 % folders = dir('L:\Somnus-Data\Data01\ReboundSL\data\EGI\*\*\sleep\\NSfilter\**');
 
+
+Dataset = 'EmoReact';
+folders = dir('L:\Somnus-Data\Data01\EmoReact\children\EGI\sleep\Netstation and raw files\controls\*\**');
+MaxDepth = 11;
+
+
+
+% Dataset = 'Synhom';
+% folders = dir('L:\Somnus-Data\Data01\Synhom\EGI\sleep\Netstation and raw files\*\**');
+% MaxDepth = 9;
+
 % Dataset = 'BMSSL';
 % folders = dir('L:\Somnus-Data\Data01\BMS_SL\data\EGI\*\*\sleep\\netstat_filter\**');
 % MaxDepth = 10;
@@ -33,12 +44,8 @@ refresh = false;
 % folders = dir('L:\Somnus-Data\Data01\EPISL\Data\*\EGI\newEGI01filt\*\sleep');
 % MaxDepth = 10;
 
-Dataset = 'SleepLearning';
-folders = dir('L:\Somnus-Data\Data01\Sleep and Learning\EGI\sleep\Netstation and raw files\*\*\**');
-MaxDepth = 9;
-
-% Dataset = 'Synhom';
-% folders = dir('L:\Somnus-Data\Data01\Synhom\EGI\sleep\Netstation and raw files\*\**');
+% Dataset = 'SleepLearning';
+% folders = dir('L:\Somnus-Data\Data01\Sleep and Learning\EGI\sleep\Netstation and raw files\*\*\**');
 % MaxDepth = 9;
 
 % Dataset = 'BMSAdults';
@@ -85,6 +92,8 @@ elseif contains(Dataset, 'SleepLearning')
     ID =  cellfun(@(x) [x{8}, '_' x{9}], ID, 'Uni', 0);
 elseif  contains(Dataset, {'DreamModulation', 'BMS',  'Synhom'})
     ID = cellfun(@(x) [x{8} '_' x{9}], ID, 'Uni', 0);
+elseif  contains(Dataset, 'EmoReact')
+     ID =  cellfun(@(x) [x{10}, '_' x{11}], ID, 'Uni', 0);
 else
     ID = cellfun(@(x) [x{7} '_' x{8}], ID, 'Uni', 0);
 end
@@ -99,7 +108,6 @@ for inight = 1:numel(folders)
 
     % Participant ID
     ID_i = ID{inight};
-    fprintf('\n\nProcessing %s', ID_i)
 
     % *** Import raw folders ***
     t1      = tic;
