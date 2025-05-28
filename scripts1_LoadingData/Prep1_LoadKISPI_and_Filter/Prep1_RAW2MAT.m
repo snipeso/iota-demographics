@@ -13,6 +13,9 @@ refresh = false;
 %%%%%%%%%%%%%
 %%% Locations
 
+% using handwritten paths because I'm never going to get the source data
+% from any other location. I swear I do better in later code
+
 % Dataset = 'Rebound';
 % MaxDepth = 10;
 % folders = dir('L:\Somnus-Data\Data01\ReboundSL\data\EGI\*\*\sleep\\NSfilter\**');
