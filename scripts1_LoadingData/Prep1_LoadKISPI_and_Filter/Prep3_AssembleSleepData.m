@@ -14,8 +14,6 @@ Paths = Parameters.Paths;
 Datasets = Parameters.Datasets.KISPI;
 Refresh = false;
 
-Datasets = {'Synhom'};
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
@@ -38,7 +36,7 @@ for ParticipantIdx = 1:nParticipants
     Dataset = Codes.Dataset{ParticipantIdx};
     disp(['Attempting ', OldName])
 
-    if strcmp(Dataset, 'Synhom')
+    if strcmp(Dataset, 'Synhom') % TODO: could just change the wrong name in the csvs. just a thought.
         OldName = ['0', OldName];
     end
 
