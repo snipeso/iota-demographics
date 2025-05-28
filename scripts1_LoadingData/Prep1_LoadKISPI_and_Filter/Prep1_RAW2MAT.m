@@ -7,6 +7,7 @@ Parameters = kispiPrepParameters();
 srateDwn = Parameters.NewSampleRate;
 LowPassFilter = Parameters.LowPassFilter;
 Destination = 'L:\Somnus-Data\Data01\AllSleep';
+refresh = false;
 
 
 %%%%%%%%%%%%%
@@ -61,7 +62,7 @@ MaxDepth = 9;
 savepath  = fullfile(Destination, Dataset);
 
 % Create path if not yet present
-if ~isdir(savepath)
+if ~isfolder(savepath)
     mkdir(savepath);
 end
 
@@ -86,8 +87,8 @@ elseif contains(Dataset, 'EPISL')
     ID =  cellfun(@(x) [x{9}, '_' x{6}], ID, 'Uni', 0);
 elseif contains(Dataset, 'SleepLearning')
     ID =  cellfun(@(x) [x{8}, '_' x{9}], ID, 'Uni', 0);
-elseif  contains(Dataset, {'DreamModulation', 'BMS'})
-        ID = cellfun(@(x) [x{8} '_' x{9}], ID, 'Uni', 0);
+elseif  contains(Dataset, {'DreamModulation', 'BMS',  'Synhom'})
+    ID = cellfun(@(x) [x{8} '_' x{9}], ID, 'Uni', 0);
 else
     ID = cellfun(@(x) [x{7} '_' x{8}], ID, 'Uni', 0);
 end
@@ -106,10 +107,18 @@ for inight = 1:numel(folders)
 
     % *** Import raw folders ***
     t1      = tic;
-    EEG     = [];    
+    EEG     = [];
     files   = dir(fullfile(folders{inight}, '*.raw'));
     if isempty(files)
         continue
+    end
+
+    savename = [ID_i '_EEG_200Hz.mat'];
+    if ~refresh && exist(fullfile(savepath, savename), 'file')
+        disp(['Already did ', savename])
+        continue
+    else
+        fprintf('\n\nProcessing %s', ID_i)
     end
 
     % Loop through raw files
@@ -130,10 +139,10 @@ for inight = 1:numel(folders)
             clear EEG_1h
         end
     end
-            
+
     % Make EEG Structure
-    EEG = makeEEG(EEG, srateOrig); 
-   
+    EEG = makeEEG(EEG, srateOrig);
+
     EEG = pop_eegfiltnew(EEG, [], LowPassFilter);
 
     % Down-sample
@@ -142,14 +151,13 @@ for inight = 1:numel(folders)
     % *** Edit and save EEG structure ***
     EEG.rawfile     = filename;                 % Store file path
     EEG.chanlocs    = readlocs('chans129.loc'); % Channel labels % TODO find locs file
-    EEG.date        = date;                     % Log the date   
-            
+    EEG.date        = datetime('today');                     % Log the date
+
     % Save EEG as single
     EEG.data  = single(EEG.data);
     EEG.times = single(EEG.times);
 
-    % Save EEG       
-    savename = [ID_i '_EEG_200Hz.mat'];
-    save(fullfile(savepath, savename), 'EEG', '-v7.3');      
+    % Save EEG
+    save(fullfile(savepath, savename), 'EEG', '-v7.3');
     clear EEG
 end

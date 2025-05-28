@@ -60,11 +60,12 @@ These scripts were used to create a copy of sleep EEG data from the Children's H
 
 
 ## Datasets
-
 KISPI
 - SleepLearning (Dataset2008)
 - Providence (Dataset2009)
 - ADHD (Dataset2010)
+- Synhom (Dataset2011)
+- EmoReact (Dataset2013)
 - BMSAdults (Dataset2016)
 - BMS (Dataset2017)
 - BMSSL (Dataset2019a)
@@ -76,7 +77,6 @@ Amsterdam
 
 Bern
 - twins
-
 
 
 ## Paper
