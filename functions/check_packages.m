@@ -11,18 +11,22 @@ elseif ~exist('topoplot', 'file')
     eeglab
 end
 
+AllFound = true;
 
 % my packages
 if contains('oscip', ListOfPackages)
-    try oscip.findme; catch; error('oscip not found');end
+    try oscip.findme; catch; warning('oscip not found'); AllFound = false; end
 end
 
 if contains('chART', ListOfPackages)
-    try chART.findme; catch; error('chART not found');end
+    try chART.findme; catch; warning('chART not found');AllFound = false; end
 end
 
 if contains('cycy', ListOfPackages)
-    try cycy.findme; catch; error('cycy (Matcycle) not found');end
+    try cycy.findme; catch; warning('cycy (Matcycle) not found');AllFound = false; end
 end
 
+if ~AllFound
+    error('add packages to MATLAB path')
+end
 clc

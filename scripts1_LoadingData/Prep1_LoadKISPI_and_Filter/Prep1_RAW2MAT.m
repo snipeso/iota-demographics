@@ -20,7 +20,7 @@ refresh = false;
 
 Dataset = 'EmoReact';
 folders = dir('L:\Somnus-Data\Data01\EmoReact\children\EGI\sleep\Netstation and raw files\controls\*\**');
-MaxDepth = 9;
+MaxDepth = 11;
 
 
 
@@ -89,6 +89,8 @@ elseif contains(Dataset, 'SleepLearning')
     ID =  cellfun(@(x) [x{8}, '_' x{9}], ID, 'Uni', 0);
 elseif  contains(Dataset, {'DreamModulation', 'BMS',  'Synhom'})
     ID = cellfun(@(x) [x{8} '_' x{9}], ID, 'Uni', 0);
+elseif  contains(Dataset, 'EmoReact')
+     ID =  cellfun(@(x) [x{10}, '_' x{11}], ID, 'Uni', 0);
 else
     ID = cellfun(@(x) [x{7} '_' x{8}], ID, 'Uni', 0);
 end
@@ -103,7 +105,6 @@ for inight = 1:numel(folders)
 
     % Participant ID
     ID_i = ID{inight};
-    fprintf('\n\nProcessing %s', ID_i)
 
     % *** Import raw folders ***
     t1      = tic;
