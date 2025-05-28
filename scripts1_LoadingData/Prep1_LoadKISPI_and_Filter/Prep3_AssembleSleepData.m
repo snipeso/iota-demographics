@@ -62,16 +62,17 @@ for ParticipantIdx = 1:nParticipants
         end
 
         %%% handle session names
-        Session_Folder = switch_sleeplearning_session(Dataset, Session_Folder);
 
         % session code to save in new file
-        Session_Clean = replace(Session_Folder, '_', ''); % remove underscores because they are later used to separate other info in name
+                        Session_Folder_New = switch_sleeplearning_session(Dataset, Session_Folder);
+        Session_Clean = replace(Session_Folder_New, '_', ''); % remove underscores because they are later used to separate other info in name
 
         Session_Original = Parameters.OriginalSessionLabels.(Dataset).(Session_Folder);
 
         NewFilename = strjoin({NewName, Dataset, [Session_Clean, '.mat']}, '_');
 
         if ~Refresh  && exist(fullfile(DestinationPath, NewFilename), 'file')
+            disp(['Already did ', NewFilename])
             continue
         end
 
