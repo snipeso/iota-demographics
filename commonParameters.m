@@ -4,6 +4,16 @@ function Parameters = commonParameters()
 
 Parameters = struct();
 
+Parameters.Datasets.KISPI = {
+    'SleepLearning', 'Providence', 'ADHD', 'Synhom', 'EmoReact', ...
+    'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound', 'EPISL'};
+
+Parameters.Labs = fieldnames(Parameters.Datasets);
+
+for Lab = Parameters.Labs
+    Parameters.Datasets.All = cat(2, Parameters.Datasets.(Lab{1}));
+end
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% locations
 
@@ -14,5 +24,10 @@ addpath(genpath(fullfile(scriptDir, 'functions')));
 
 % check if packages needed for this script are present
 check_packages({'eeglab', 'chART', 'cycy', 'oscip'})
+
+
+Paths = struct();
+
+Parameters.Paths = Paths;
 
 
