@@ -23,5 +23,5 @@ for FileIdx = 1:numel(Files)
             continue
         end
         NewFile = replace(File, Session, NewSession);
-movefile(fullfile(OldLocation, File), fullfile(Destination, NewFile))
+copyfile(fullfile(OldLocation, File), fullfile(Destination, NewFile))
 end

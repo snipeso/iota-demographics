@@ -28,8 +28,8 @@ if contains(FilePath, '.mat')
     if ~exist('vissymb', 'var')
         load(FilePath, 'visnum')
         if ~exist('visnum', 'var')
-            error('no scoring whatsoever')
-
+            warning('no scoring whatsoever')
+            return
         end
     end
 elseif contains(FilePath, '.vis')

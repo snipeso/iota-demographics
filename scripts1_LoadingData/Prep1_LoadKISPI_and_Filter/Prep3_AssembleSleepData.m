@@ -28,9 +28,11 @@ Codes(~contains(Codes.Dataset, Datasets), :) = [];
 nParticipants = size(Codes, 1);
 
 for ParticipantIdx = 1:nParticipants
+   
     OldName = Codes.OldName{ParticipantIdx};
     NewName = Codes.NewName{ParticipantIdx};
     Dataset = Codes.Dataset{ParticipantIdx};
+    disp(['Attempting ', OldName])
 
     DestinationPath = fullfile(Paths.Preprocessed, 'Specparam', 'MAT', Dataset);
     check_folder(DestinationPath)
@@ -81,6 +83,7 @@ for ParticipantIdx = 1:nParticipants
         [isComplete, Time, Scoring, Artefacts, Chanlocs] = load_kispi_scoring(FilePathScoring);
 
         if ~isComplete
+            disp(['Missing scoring '  FilenameScoring{1}])
             continue
         end
 
