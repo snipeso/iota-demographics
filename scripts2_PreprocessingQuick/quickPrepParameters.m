@@ -14,6 +14,7 @@ switch Lab
     case 'KISPI'
         Core = 'E:\Sleep';
         Parameters.EpochLength = 20;
+        NotEEG = [49 56 107 113 126 127];
     case 'Bern'
         Core = '';
     case 'Amsterdam'
@@ -27,7 +28,7 @@ end
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
 Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam', 'MAT');
-Parameters.Paths.Oscip = fullfile(Paths.Preprocessed, 'Specparam', 'Oscip');
+Parameters.Paths.Processed = fullfile(Core, 'Processed', 'QuickOscip');
 
 
 Parameters.Datasets = Parameters.Datasets.(Lab);
@@ -43,3 +44,13 @@ Parameters.FOOOF.SmoothSpan = 3;
 Parameters.FOOOF.MaxError = .10;
 Parameters.FOOOF.MinRSquared = .97;
 Parameters.FOOOF.peak_width_limits = [.5 20];
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% EEG info
+
+Channels = struct();
+
+Channels.NotEEG = NotEEG;
+
+Parameters.Channels = Channels;

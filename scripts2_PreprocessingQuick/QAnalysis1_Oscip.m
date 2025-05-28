@@ -18,6 +18,7 @@ Parameters = quickPrepParameters(Lab);
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
 EpochLength = Parameters.EpochLength;
+Channels = Parameters.Channels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 ScoringLabels = Parameters.Labels.ScoringLabels;
 
@@ -30,12 +31,19 @@ MaxError = Parameters.FOOOF.MaxError;
 MinRSquared = Parameters.FOOOF.MinRSquared;
 
 AdditionalParameters = struct();
-AdditionalParameters.peak_width_limits = Parameters.peak_width_limits;
+AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
+
+% plot parameters
+        ScatterPlotDotSize = 5; % dots are sized based on periodic peak amplitude, but this scales the whole range
+        ScatterPlotDotTransparency = .2;
+        xLog = false;
+        yLog = false;
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-Destination = Paths.Oscip;
+Destination = Paths.Processed;
 Source = Paths.UncleanEEG;
 
 %%%%%%%%%%%%%%%%%%%%%%%
@@ -52,6 +60,9 @@ for DatasetIdx = 1:numel(Datasets)
 
     for FileIdx = 1:numel(Files)
 
+
+        %%% load in data
+
         File = Files{FileIdx};
 
         if exist(fullfile(DatasetDestination, File), 'file') & ~Refresh
@@ -59,56 +70,39 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-        %%% load in data
-        load(fullfile(Paths.RawData, Filename_EEG), 'EEG')
+        load(fullfile(DatasetSource, File), 'EEG', 'Scoring')
 
-        EEG = pop_select(EEG, 'nochannel', EEG.idnoteeg);
 
-        % TODO:
-        % Remove bad channel
-        EEGF = pop_eegfiltnew(EEG, [], 40);
-        Diff = diff(EEGF.data');
-        Diff(Diff==0) = nan;
-        RatioBadDiffs = sum(abs(Diff)>100)./sum(abs(Diff)<50);
-        BadChannels = RatioBadDiffs > 2;
-        EEG = pop_select(EEG, 'nochannel', find(BadChannels));
-        % EEG.data(abs(EEG.data)>1000) = 0;
+        %%% manipulate a little
+
+        % remove channels that are not EEG (not needed for average ref)
+        EEG = pop_select(EEG, 'nochannel', Channels.NotEEG);
+
+        % average reference
         EEG = pop_reref(EEG, []);
-
-
-        % EEG = pop_interp(EEG, StandardChanlocs);
-
 
         Data = double(EEG.data);
         SampleRate = EEG.srate;
         Chanlocs = EEG.chanlocs;
 
-
         % calculate power
         [EpochPower, Frequencies] = oscip.compute_power_on_epochs(Data, ...
             SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
 
+        % smooth signal so FOOOF works more smoothly
         SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, SmoothSpan);
         SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, SmoothSpan); % better for fooof if the spectra are smooth
 
 
         % run FOOOF
         [Slopes, Intercepts, FooofFrequencies, PeriodicPeaks, PeriodicPower, Errors, RSquared] ...
-            = oscip.fit_fooof_multidimentional(SmoothPower, Frequencies, FrequencyRange, MaxError, MinRSquared, AdditionalParameters);
+            = oscip.fit_fooof_multidimentional_matlab(SmoothPower, Frequencies, FrequencyRange, MaxError, MinRSquared, AdditionalParameters);
 
 
         Scoring = oscip.utils.fix_off_by_one_scoring(Scoring, size(Slopes, 2), 2);
 
-        save(fullfile(Destination, [ParticipantID, '_oscip.mat']), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
+        save(fullfile(DatasetDestination, [ParticipantID, '_oscip.mat']), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
             'Slopes', 'Intercepts', 'FooofFrequencies', 'PeriodicPeaks', 'PeriodicPower', 'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels')
-
-
-        ScatterPlotDotSize = 5; % dots are sized based on periodic peak amplitude, but this scales the whole range
-        ScatterPlotDotTransparency = .2;
-        xLog = false;
-
-        yLog = false;
-
 
         PeriodicPower = oscip.keep_only_clean_epochs(PeriodicPower, Slopes, Intercepts, RSquared, Errors);
 
@@ -116,11 +110,14 @@ for DatasetIdx = 1:numel(Datasets)
 
         oscip.plot.temporal_overview(squeeze(mean(PeriodicPower,1, 'omitnan')), ...
             FooofFrequencies, EpochLength, Scoring, ScoringIndexes, ScoringLabels, Slopes, [], [])
-        save_fig(Destination, [Filename_EEG, '_timecourse'])
+        chART.save_figure(replace(['Timecourse_', File], '.mat', '.png'), DatasetDestination)
 
         oscip.plot.frequency_overview(PeriodicPower, FooofFrequencies, PeriodicPeaks, ...
             Scoring, ScoringIndexes, ScoringLabels, ScatterPlotDotSize, ScatterPlotDotTransparency, xLog, yLog)
-        save_fig(Destination, [Filename_EEG, '_Frequencies'])
+          chART.save_figure(replace(['PeriodicPeaks_', File], '.mat', '.png'), DatasetDestination)
 
+        figure
+        oscip.plot.histogram_stages(squeeze(Slopes(11, :, :)), Scoring, ScoringLabels, ScoringIndexes)
+          chART.save_figure(replace(['Slopes_', File], '.mat', '.png'), DatasetDestination)
     end
 end
