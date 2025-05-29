@@ -57,6 +57,7 @@ These scripts were used to create a copy of sleep EEG data from the Children's H
 - polish scripts for transitions; look at amsterdam microarousals
 - iota across REM bouts
 - cycle-by-cycle
+- topographies by frequency range (25-30, 30-35, 35-40, 40-45)
 
 
 ## Datasets
@@ -95,3 +96,7 @@ Authors:
 - Thomas Andrillon
 - Fiona Pugin?
 - Ines Wilhelm?
+
+
+## Maybe
+- look at cleveland dataset with US line noise, to see how far up the gamma range iota goes?

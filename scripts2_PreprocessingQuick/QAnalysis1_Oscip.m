@@ -12,7 +12,7 @@ close all
 %%% Parameters
 
 Lab = 'KISPI';
-Refresh = true;
+Refresh = false;
 
 Parameters = quickPrepParameters(Lab);
 Paths = Parameters.Paths;
@@ -101,7 +101,8 @@ for DatasetIdx = 1:numel(Datasets)
 
         Scoring = oscip.utils.fix_off_by_one_scoring(Scoring, size(Slopes, 2), 2);
 
-        save(fullfile(DatasetDestination, [ParticipantID, '_oscip.mat']), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
+        
+        save(fullfile(DatasetDestination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
             'Slopes', 'Intercepts', 'FooofFrequencies', 'PeriodicPeaks', 'PeriodicPower', 'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels')
 
         PeriodicPower = oscip.keep_only_clean_epochs(PeriodicPower, Slopes, Intercepts, RSquared, Errors);
