@@ -98,9 +98,9 @@ cfg=[];
 cfg.dataset=fileEEG;
 cfg.continuous = 'yes';
 cfg.readbids='no'; %ensures FT doesn't try to read bids tables
-% data_full=ft_preprocessing(cfg); %may take a minute
+data_full=ft_preprocessing(cfg); %may take a minute
 
-data =[];
+data = data_full;
 
 %%
 %-----select channels---
