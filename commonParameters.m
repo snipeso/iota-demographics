@@ -4,9 +4,9 @@ function Parameters = commonParameters()
 
 Parameters = struct();
 
-Parameters.Datasets.KISPI = {
+Parameters.Datasets.KISPI = { 'EPISL', ...
     'SleepLearning', 'Providence', 'ADHD', 'Synhom', 'EmoReact', ...
-    'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound', 'EPISL'};
+    'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound'};
 
 Parameters.Labs = fieldnames(Parameters.Datasets);
 
