@@ -3,7 +3,9 @@
 This project aims to describe iota as best as possible. These are the main research questions:
 - What does it look like
     - individual differences in frequency
+    - burst morphology (average duration, spread across channels, not harmonic)
     - consistency across measurements
+
 - Who has it
     - proportion by age
     - sex differences

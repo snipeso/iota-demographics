@@ -39,8 +39,9 @@ Parameters.Datasets = Parameters.Datasets.(Lab);
 Parameters.Welch.WindowLength = 4;
 Parameters.Welch.Overlap = .5;
 
-Parameters.FOOOF.FrequencyRange = [3 45]; % frequencies over which to fit the model
-Parameters.FOOOF.SmoothSpan = 3;
+Parameters.FOOOF.FrequencyRange = [1 45]; % frequencies over which to fit the model
+Parameters.FOOOF.MeanSmoothSpan = 2;
+Parameters.FOOOF.MedianSmoothSpan = 3;
 Parameters.FOOOF.MaxError = .10;
 Parameters.FOOOF.MinRSquared = .97;
 Parameters.FOOOF.peak_width_limits = [.5 20];

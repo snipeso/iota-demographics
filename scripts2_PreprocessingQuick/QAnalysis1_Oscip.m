@@ -26,7 +26,6 @@ WelchWindowLength = Parameters.Welch.WindowLength;
 WelchOverlap = Parameters.Welch.Overlap;
 
 FrequencyRange = Parameters.FOOOF.FrequencyRange; % frequencies over which to fit the model
-SmoothSpan = Parameters.FOOOF.SmoothSpan;
 MaxError = Parameters.FOOOF.MaxError;
 MinRSquared = Parameters.FOOOF.MinRSquared;
 
@@ -90,8 +89,8 @@ for DatasetIdx = 1:numel(Datasets)
             SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
 
         % smooth signal so FOOOF works more smoothly
-        SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, SmoothSpan);
-        SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, SmoothSpan); % better for fooof if the spectra are smooth
+        SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, Parameters.FOOOF.MedianSmoothSpan);
+        SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, Parameters.FOOOF.MeanSmoothSpan); % better for fooof if the spectra are smooth
 
 
         % run FOOOF
