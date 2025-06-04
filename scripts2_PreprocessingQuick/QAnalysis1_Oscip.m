@@ -11,6 +11,8 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
+Preprocessing = 'thresholds'; % options: 'nothing', 'thresholds', 'semiautomatic', 'automatic'
+
 Lab = 'KISPI';
 Refresh = false;
 
@@ -33,17 +35,28 @@ AdditionalParameters = struct();
 AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
 
 % plot parameters
-        ScatterPlotDotSize = 5; % dots are sized based on periodic peak amplitude, but this scales the whole range
-        ScatterPlotDotTransparency = .2;
-        xLog = false;
-        yLog = false;
+ScatterPlotDotSize = 5; % dots are sized based on periodic peak amplitude, but this scales the whole range
+ScatterPlotDotTransparency = .2;
+xLog = false;
+yLog = false;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-Destination = Paths.Processed;
-Source = Paths.UncleanEEG;
+switch Preprocessing
+    case 'thresholds'
+        Source = Paths.UncleanEEG;
+    case 'semiautomatic'
+    case 'automatic'
+    otherwise
+        error('Not correct Preprocessing type')
+end
+
+Destination = [Paths.Processed, '_', Preprocessing];
+
+
+Metadata = readtable(fullfile(Paths.Metadata, 'Metadata_Children_Sleep.csv'));
 
 %%%%%%%%%%%%%%%%%%%%%%%
 %%% load in data
@@ -68,6 +81,16 @@ for DatasetIdx = 1:numel(Datasets)
             disp(['Already did ', File])
             continue
         end
+
+        % only look at baseline nights (to start with)
+        FileParts = split(extractBefore(File, '.'), '_');
+        Condition = Metadata.Condition(strcmp(Metadata.Participant, FileParts{1}) & ...
+            strcmp(replace(Metadata.Session, '_', ''), FileParts{3}));
+        if ~strcmp(Condition, 'base')
+            continue
+        end
+
+        A = tic;
 
         load(fullfile(DatasetSource, File), 'EEG', 'Scoring')
 
@@ -100,9 +123,11 @@ for DatasetIdx = 1:numel(Datasets)
 
         Scoring = oscip.utils.fix_off_by_one_scoring(Scoring, size(Slopes, 2), 2);
 
-        
+        AnalysisTime = toc(A);
+
+
         save(fullfile(DatasetDestination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
-            'Slopes', 'Intercepts', 'FooofFrequencies', 'PeriodicPeaks', 'PeriodicPower', 'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels')
+            'Slopes', 'Intercepts', 'FooofFrequencies', 'PeriodicPeaks', 'PeriodicPower', 'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'AnalysisTime')
 
         PeriodicPower = oscip.keep_only_clean_epochs(PeriodicPower, Slopes, Intercepts, RSquared, Errors);
 
@@ -114,10 +139,10 @@ for DatasetIdx = 1:numel(Datasets)
 
         oscip.plot.frequency_overview(PeriodicPower, FooofFrequencies, PeriodicPeaks, ...
             Scoring, ScoringIndexes, ScoringLabels, ScatterPlotDotSize, ScatterPlotDotTransparency, xLog, yLog)
-          chART.save_figure(replace(['PeriodicPeaks_', File], '.mat', '.png'), DatasetDestination)
+        chART.save_figure(replace(['PeriodicPeaks_', File], '.mat', '.png'), DatasetDestination)
 
         figure
         oscip.plot.histogram_stages(squeeze(Slopes(11, :, :)), Scoring, ScoringLabels, ScoringIndexes)
-          chART.save_figure(replace(['Slopes_', File], '.mat', '.png'), DatasetDestination)
+        chART.save_figure(replace(['Slopes_', File], '.mat', '.png'), DatasetDestination)
     end
 end
