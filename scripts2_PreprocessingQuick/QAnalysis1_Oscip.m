@@ -111,6 +111,13 @@ for DatasetIdx = 1:numel(Datasets)
         [EpochPower, Frequencies] = oscip.compute_power_on_epochs(Data, ...
             SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
 
+        Scoring = oscip.utils.fix_off_by_one_scoring(Scoring, size(EpochPower, 2), 2);
+
+        if all(isnan(Scoring))
+            disp(['Skipping ', File])
+            continue
+        end
+
         % smooth signal so FOOOF works more smoothly
         SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, Parameters.FOOOF.MedianSmoothSpan);
         SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, Parameters.FOOOF.MeanSmoothSpan); % better for fooof if the spectra are smooth
@@ -120,11 +127,7 @@ for DatasetIdx = 1:numel(Datasets)
         [Slopes, Intercepts, FooofFrequencies, PeriodicPeaks, PeriodicPower, Errors, RSquared] ...
             = oscip.fit_fooof_multidimentional_matlab(SmoothPower, Frequencies, FrequencyRange, MaxError, MinRSquared, AdditionalParameters);
 
-
-        Scoring = oscip.utils.fix_off_by_one_scoring(Scoring, size(Slopes, 2), 2);
-
         AnalysisTime = toc(A);
-
 
         save(fullfile(DatasetDestination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
             'Slopes', 'Intercepts', 'FooofFrequencies', 'PeriodicPeaks', 'PeriodicPower', 'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'AnalysisTime')
