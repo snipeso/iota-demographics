@@ -1,4 +1,7 @@
 
+clear
+clc
+close all
 
 % select smaller clean window
 
@@ -17,6 +20,17 @@ load('E:\Sleep\Preprocessed\Specparam\MAT\EPISL\P219_EPISL_Session2.mat')
 % but front ones
 EEG_ch = pop_select(EEG, 'nochannel', [49 56 107 113 126 127]);
 
+
+% remove drifts (in case not all recordings had high-pass filter)
+EEG_ch = sprep.detrend_median(EEG_ch, 10);
+
+EEG_ch = sprep.line_filter(EEG_ch, 50, false);
+
+ArtefactsAuto = sprep.detect_big_artefacts(EEG_ch);
+
+% resample matrix so that any epoch with an artefact gets marked as such
+ArtefactsAuto = sprep.resample_matrix(ArtefactsAuto, 1/EEG.srate, EpochLength, EEG.srate, size(EEG.data, 2), numel(Scoring));
+
 % remove bad channels
 
 % interpolate single bad segments (so they don't spread after ICA)
@@ -29,6 +43,7 @@ EEG_ch = pop_select(EEG, 'nochannel', [49 56 107 113 126 127]);
 % REM
 % Start = 16440;
 % End = 17153;
+% EEGcut = pop_select(EEG_ch, 'time', [Start, End]);
 
 % N3:
 % Start  =2600;
@@ -36,26 +51,27 @@ EEG_ch = pop_select(EEG, 'nochannel', [49 56 107 113 126 127]);
 % EEGcut = pop_select(EEG_ch, 'time', [Start, End]);
 
 % wake
-% EEGcut = pop_select(EEG_ch, 'time', [12, 70; 95 143; 330 700]);
+EEGcut = pop_select(EEG_ch, 'time', [12, 70; 95 143; 330 700]);
 
 % N2
 % EEGcut = pop_select(EEG_ch, 'time', [1150 1344; 1420 1790]);
 
 
 % All
-EEGcut = pop_select(EEG_ch, 'time', [12 70; 95 143; 330 700; 1150 1344; 1420 1790; 2600, 3250; 16440 17153]);
-%%
+% EEGcut = pop_select(EEG_ch, 'time', [12 70; 95 143; 330 700; 1150 1344; 1420 1790; 2600, 3250; 16440 17153]);
+
+% Wake & REM
+% EEGcut = pop_select(EEG_ch, 'time', [12, 70; 95 143; 16440 17153]);
+
 
 % notch filter 50 Hz
 EEGn = sprep.line_filter(EEGcut, 50);
 
-% HP filter at 3 Hz
+% HP filter at 3 Hz (do as late as possible so can re-use processing)
 high_pass = 2;
 hp_stopband = 1;
 
 EEG_filt = sprep.highpass_eeg(EEGn, high_pass, hp_stopband);
-
-%%
 
 
 % EEG = add_cz(EEG); % TODO in final cut
@@ -71,7 +87,13 @@ EEG_ica = sprep.eeglab_ica(EEGr);
 
 Top = sprep.top_components_by_category(EEG_ica);
 
+% pop_selectcomps(EEG_ica, 1:35)
 
+% Pix = get(0,'screensize');
+% tmpdata = eeg_getdatact(EEG_ica, 'component', 1:121);
+% eegplot( tmpdata, 'srate', EEG.srate,  'spacing', 5, 'dispchans', 40, ...
+% 'winlength', 20, 'position', [0 0 Pix(3) Pix(4)*.97], ...
+% 'limits', [EEG_ica.xmin EEG_ica.xmax]*1000);
 
 %% apply just to snippet
 
@@ -90,6 +112,7 @@ RemoveComps = [2, 3, 4]; % 1:Brain, 2:Muscle, 3:Eye, 4:Heart, 5:Line Noise, 6:Ch
 
 Rejects = ismember(Top, RemoveComps);
 Data.reject.gcompreject = Rejects';
+
 
 
 %%
@@ -140,6 +163,9 @@ FrequencyRange = [2 45];
 MaxError = .1;
 MinRSquared = .98;
 
+% MaxError = .5;
+% MinRSquared = .5;
+
 AdditionalParameters = struct();
 AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
 
@@ -152,13 +178,17 @@ yLog = false;
 ScoringIndexes = -3:1;
 ScoringLabels = {'n3', 'n2', 'n1', 'w', 'r'};
 
-[EpochPower, Frequencies] = oscip.compute_power_on_epochs(CleanFullData.data, ...
+% [EpochPower, Frequencies] = oscip.compute_power_on_epochs(CleanFullData.data, ...
+%     SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
+
+
+[EpochPower, Frequencies] = oscip.compute_power_on_epochs(Data.data, ...
     SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
+
 
 % smooth signal so FOOOF works more smoothly
 SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, Parameters.FOOOF.MedianSmoothSpan);
 SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, Parameters.FOOOF.MeanSmoothSpan); % better for fooof if the spectra are smooth
-
 
 
 % run FOOOF
@@ -177,6 +207,7 @@ oscip.plot.histogram_stages(squeeze(Slopes(11, :, :)), Scoring, ScoringLabels, S
 
 
 
+%%
 Bands = struct();
 Bands.Delta = [0.5 4];
 Bands.Theta = [4 8];

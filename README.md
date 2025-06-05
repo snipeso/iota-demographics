@@ -44,21 +44,22 @@ These scripts were used to create a copy of sleep EEG data from the Children's H
 ### preprocessing paper
 
 - create preprocessing pipeline
+    - should work for both sleep and wake!
 - create function for selecting peak
+    - find peaks, check not a harmonic, assign confidence score?
 - create function for processing sleep onset
 - check matlab fooof!
+- when removing ICA components; plot them and save plot for human inspection
+
+To try: identify eyes with wake; remove from all; look at stage-specific spectral power of removed components#
 
 
 ### main
 
-- hyperpreprocessing that works for both short wake and sleep
-- no-processing pipeline based just on fooof
 - (with elena):
     - SS: average power by stage topos (average topos + individual peak frequency topos)
     - EK: source
     - SS & EK: figure out kids mris and channel localization
-- iota detection pipeline
-    - find peaks, check not a harmonic, assign confidence score?
 - apply iota detection to twins, send to AM
 - apply iota detection to diferent preprocessing different n channels
 - megatable of iota (freqency, amp, bandwidth, x stage) in sleep
