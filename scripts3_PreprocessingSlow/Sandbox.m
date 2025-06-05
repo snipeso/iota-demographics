@@ -1,0 +1,218 @@
+
+
+% select smaller clean window
+
+
+% remove bad channels
+
+
+% remove artefacts (eventually)
+
+% load('E:\Sleep\Preprocessed\Specparam\MAT\EPISL\P190_EPISL_Session1.mat')
+load('E:\Sleep\Preprocessed\Specparam\MAT\EPISL\P219_EPISL_Session2.mat')
+
+
+
+% Find selction of REM sleep with lowest average amplitude in all channels
+% but front ones
+EEG_ch = pop_select(EEG, 'nochannel', [49 56 107 113 126 127]);
+
+% remove bad channels
+
+% interpolate single bad segments (so they don't spread after ICA)
+
+% for ICA, select only epochs where no artefacts were detected, exclude
+% even interpolated segments
+
+
+%%
+% REM
+% Start = 16440;
+% End = 17153;
+
+% N3:
+% Start  =2600;
+% End = 3250;
+% EEGcut = pop_select(EEG_ch, 'time', [Start, End]);
+
+% wake
+% EEGcut = pop_select(EEG_ch, 'time', [12, 70; 95 143; 330 700]);
+
+% N2
+% EEGcut = pop_select(EEG_ch, 'time', [1150 1344; 1420 1790]);
+
+
+% All
+EEGcut = pop_select(EEG_ch, 'time', [12 70; 95 143; 330 700; 1150 1344; 1420 1790; 2600, 3250; 16440 17153]);
+%%
+
+% notch filter 50 Hz
+EEGn = sprep.line_filter(EEGcut, 50);
+
+% HP filter at 3 Hz
+high_pass = 2;
+hp_stopband = 1;
+
+EEG_filt = sprep.highpass_eeg(EEGn, high_pass, hp_stopband);
+
+%%
+
+
+% EEG = add_cz(EEG); % TODO in final cut
+
+EEGr = pop_reref(EEG_filt, []);
+
+
+% MinTime = P.MinTime; % minimum time to keep data in seconds % TODO periodically
+
+
+EEG_ica = sprep.eeglab_ica(EEGr);
+
+
+Top = sprep.top_components_by_category(EEG_ica);
+
+
+
+%% apply just to snippet
+
+
+
+EEGnr = pop_reref(EEGn, []);
+
+Data = EEG_ica;
+
+Data.data = EEGnr.data;
+
+Data = eeg_checkset(Data);
+
+
+RemoveComps = [2, 3, 4]; % 1:Brain, 2:Muscle, 3:Eye, 4:Heart, 5:Line Noise, 6:Channel Noise, 7:Other
+
+Rejects = ismember(Top, RemoveComps);
+Data.reject.gcompreject = Rejects';
+
+
+%%
+
+badcomps = find(~Data.reject.gcompreject); % get indexes of selected components
+CleanData = pop_subcomp(Data, badcomps);
+
+
+
+%% apply to whole night
+
+
+EEGfullr = pop_reref(EEG_ch, []);
+
+Data = EEG_ica;
+
+Data.data = EEGfullr.data;
+
+Data = eeg_checkset(Data);
+
+
+RemoveComps = [2, 3, 4]; % 1:Brain, 2:Muscle, 3:Eye, 4:Heart, 5:Line Noise, 6:Channel Noise, 7:Other
+
+Rejects = ismember(Top, RemoveComps);
+Data.reject.gcompreject = Rejects';
+
+
+%%
+
+
+badcomps = find(Data.reject.gcompreject); % get indexes of selected components
+CleanFullData = pop_subcomp(Data, badcomps);
+
+
+%%
+SampleRate = EEG.srate;
+EpochLength = 20;
+WelchWindowLength = 4;
+WelchOverlap = 0.5;
+
+Parameters.FOOOF.FrequencyRange = [2 45]; % frequencies over which to fit the model
+Parameters.FOOOF.MeanSmoothSpan = 2;
+Parameters.FOOOF.MedianSmoothSpan = 3;
+Parameters.FOOOF.MaxError = .10;
+Parameters.FOOOF.MinRSquared = .97;
+Parameters.FOOOF.peak_width_limits = [.5 20];
+FrequencyRange = [2 45];
+MaxError = .1;
+MinRSquared = .98;
+
+AdditionalParameters = struct();
+AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
+
+
+ScatterPlotDotSize = 5; % dots are sized based on periodic peak amplitude, but this scales the whole range
+ScatterPlotDotTransparency = .2;
+xLog = false;
+yLog = false;
+
+ScoringIndexes = -3:1;
+ScoringLabels = {'n3', 'n2', 'n1', 'w', 'r'};
+
+[EpochPower, Frequencies] = oscip.compute_power_on_epochs(CleanFullData.data, ...
+    SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
+
+% smooth signal so FOOOF works more smoothly
+SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, Parameters.FOOOF.MedianSmoothSpan);
+SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, Parameters.FOOOF.MeanSmoothSpan); % better for fooof if the spectra are smooth
+
+
+
+% run FOOOF
+[Slopes, Intercepts, FooofFrequencies, PeriodicPeaks, PeriodicPower, Errors, RSquared] ...
+    = oscip.fit_fooof_multidimentional_matlab(SmoothPower, Frequencies, FrequencyRange, MaxError, MinRSquared, AdditionalParameters);
+PeriodicPower = oscip.keep_only_clean_epochs(PeriodicPower, Slopes, Intercepts, RSquared, Errors);
+
+oscip.plot.temporal_overview(squeeze(mean(PeriodicPower,1, 'omitnan')), ...
+    FooofFrequencies, EpochLength, Scoring, ScoringIndexes, ScoringLabels, Slopes, [], [])
+
+oscip.plot.frequency_overview(PeriodicPower, FooofFrequencies, PeriodicPeaks, ...
+    Scoring, ScoringIndexes, ScoringLabels, ScatterPlotDotSize, ScatterPlotDotTransparency, xLog, yLog)
+
+figure
+oscip.plot.histogram_stages(squeeze(Slopes(11, :, :)), Scoring, ScoringLabels, ScoringIndexes)
+
+
+
+Bands = struct();
+Bands.Delta = [0.5 4];
+Bands.Theta = [4 8];
+Bands.Alpha = [8 12];
+Bands.Sigma = [12 16];
+Bands.Beta = [16 26];
+Bands.Iota = [26 36];
+Bands.Gamma = [36 45];
+
+BandLabels = fieldnames(Bands);
+
+PeriodicPower2 = oscip.keep_only_clean_epochs(PeriodicPower, Slopes, Intercepts, RSquared, Errors);
+EpochPower2 = oscip.keep_only_clean_epochs(EpochPower, Slopes, Intercepts, RSquared, Errors);
+
+% PeriodicPowerBands = oscip.average_power_band_by_stage(PeriodicPower2, Scoring, ScoringIndexes, FooofFrequencies, Bands);
+PeriodicPowerBands = oscip.average_power_band_by_stage(log(EpochPower2), Scoring, ScoringIndexes, Frequencies, Bands);
+
+oscip.plot.all_band_topoplots(permute(PeriodicPowerBands, [4 1 2 3]), Data.chanlocs , ScoringLabels, BandLabels)
+
+
+
+
+
+
+%% ICA time
+
+Times = [0 3600];
+
+B = zeros(size(Times, 1), 1);
+for Idx = 1:size(Times, 1)
+    A = tic;
+    EEGshort = pop_select(EEG_ch, 'time', Times(Idx, :));
+    EEG_ica = sprep.eeglab_ica(EEGshort);
+    B(Idx) = toc(A);
+
+    pop_selectcomps(EEG_ica, 1:35)
+end
+
+disp(B)
