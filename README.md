@@ -41,6 +41,16 @@ These scripts were used to create a copy of sleep EEG data from the Children's H
 
 ## TODO
 
+### preprocessing paper
+
+- create preprocessing pipeline
+- create function for selecting peak
+- create function for processing sleep onset
+- check matlab fooof!
+
+
+### main
+
 - hyperpreprocessing that works for both short wake and sleep
 - no-processing pipeline based just on fooof
 - (with elena):

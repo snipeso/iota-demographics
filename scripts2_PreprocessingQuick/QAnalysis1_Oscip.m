@@ -68,7 +68,7 @@ for DatasetIdx = 1:numel(Datasets)
     check_folder(DatasetDestination)
 
     DatasetSource = fullfile(Source, Dataset);
-    Files = list_filenames(DatasetSource);
+    Files = list_filenames(DatasetSource, '.mat');
 
     for FileIdx = 1:numel(Files)
 
