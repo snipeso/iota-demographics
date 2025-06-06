@@ -12,24 +12,31 @@ close all
 % remove artefacts (eventually)
 
 % load('E:\Sleep\Preprocessed\Specparam\MAT\EPISL\P190_EPISL_Session1.mat')
-load('E:\Sleep\Preprocessed\Specparam\MAT\EPISL\P219_EPISL_Session2.mat')
-
-
+load('E:\Sleep\Preprocessed\Specparam\MAT\EPISL\P223_EPISL_Session1.mat')
 
 % Find selction of REM sleep with lowest average amplitude in all channels
 % but front ones
-EEG_ch = pop_select(EEG, 'nochannel', [49 56 107 113 126 127]);
-
+NotEEG = [49 56 107 113 126 127];
+EEG_ch = pop_select(EEG, 'nochannel', NotEEG);
+Artefacts(NotEEG, :) = [];
 
 % remove drifts (in case not all recordings had high-pass filter)
 EEG_ch = sprep.detrend_median(EEG_ch, 10);
 
 EEG_ch = sprep.line_filter(EEG_ch, 50, false);
 
-ArtefactsAuto = sprep.detect_big_artefacts(EEG_ch);
+% NB: both these steps have to be done before any rereferencing, but after
+% filtering!
+ArtefactsAuto = sprep.detect_big_artefacts(EEG_ch, true);
+ArtefactsAuto = ArtefactsAuto | sprep.detect_flatlines(EEG_ch, true); %
+
+ArtefactsData = EEG_ch.data;   
+ArtefactsData(ArtefactsAuto==0) = nan;
+sprep.plot.eeglab_scroll(EEG_ch, ArtefactsData)
 
 % resample matrix so that any epoch with an artefact gets marked as such
-ArtefactsAuto = sprep.resample_matrix(ArtefactsAuto, 1/EEG.srate, EpochLength, EEG.srate, size(EEG.data, 2), numel(Scoring));
+% EpochLength = 20;
+% ArtefactsAutoScoring = sprep.resample_matrix(ArtefactsAuto, 1/EEG.srate, EpochLength, EEG.srate, size(EEG.data, 2), numel(Scoring));
 
 % remove bad channels
 
@@ -95,32 +102,6 @@ Top = sprep.top_components_by_category(EEG_ica);
 % 'winlength', 20, 'position', [0 0 Pix(3) Pix(4)*.97], ...
 % 'limits', [EEG_ica.xmin EEG_ica.xmax]*1000);
 
-%% apply just to snippet
-
-
-
-EEGnr = pop_reref(EEGn, []);
-
-Data = EEG_ica;
-
-Data.data = EEGnr.data;
-
-Data = eeg_checkset(Data);
-
-
-RemoveComps = [2, 3, 4]; % 1:Brain, 2:Muscle, 3:Eye, 4:Heart, 5:Line Noise, 6:Channel Noise, 7:Other
-
-Rejects = ismember(Top, RemoveComps);
-Data.reject.gcompreject = Rejects';
-
-
-
-%%
-
-badcomps = find(~Data.reject.gcompreject); % get indexes of selected components
-CleanData = pop_subcomp(Data, badcomps);
-
-
 
 %% apply to whole night
 
@@ -138,10 +119,6 @@ RemoveComps = [2, 3, 4]; % 1:Brain, 2:Muscle, 3:Eye, 4:Heart, 5:Line Noise, 6:Ch
 
 Rejects = ismember(Top, RemoveComps);
 Data.reject.gcompreject = Rejects';
-
-
-%%
-
 
 badcomps = find(Data.reject.gcompreject); % get indexes of selected components
 CleanFullData = pop_subcomp(Data, badcomps);
@@ -182,7 +159,10 @@ ScoringLabels = {'n3', 'n2', 'n1', 'w', 'r'};
 %     SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
 
 
-[EpochPower, Frequencies] = oscip.compute_power_on_epochs(Data.data, ...
+% [EpochPower, Frequencies] = oscip.compute_power_on_epochs(Data.data, ...
+%     SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
+
+[EpochPower, Frequencies] = oscip.compute_power_on_epochs(EEG5.data, ...
     SampleRate, EpochLength, WelchWindowLength, WelchOverlap);
 
 
@@ -206,8 +186,6 @@ figure
 oscip.plot.histogram_stages(squeeze(Slopes(11, :, :)), Scoring, ScoringLabels, ScoringIndexes)
 
 
-
-%%
 Bands = struct();
 Bands.Delta = [0.5 4];
 Bands.Theta = [4 8];

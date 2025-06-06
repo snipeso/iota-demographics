@@ -86,9 +86,9 @@ for DatasetIdx = 1:numel(Datasets)
         FileParts = split(extractBefore(File, '.'), '_');
         Condition = Metadata.Condition(strcmp(Metadata.Participant, FileParts{1}) & ...
             strcmp(replace(Metadata.Session, '_', ''), FileParts{3}));
-        if ~strcmp(Condition, 'base')
-            continue
-        end
+        % if ~strcmp(Condition, 'base')
+        %     continue
+        % end
 
         A = tic;
 
