@@ -43,7 +43,7 @@ Parameters.FOOOF.FrequencyRange = [2 45]; % frequencies over which to fit the mo
 Parameters.FOOOF.MeanSmoothSpan = 2;
 Parameters.FOOOF.MedianSmoothSpan = 3;
 Parameters.FOOOF.MaxError = .10;
-Parameters.FOOOF.MinRSquared = .97;
+Parameters.FOOOF.MinRSquared = .98;
 Parameters.FOOOF.peak_width_limits = [.5 20];
 
 

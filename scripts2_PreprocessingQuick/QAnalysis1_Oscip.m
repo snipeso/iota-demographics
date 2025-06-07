@@ -83,9 +83,9 @@ for DatasetIdx = 1:numel(Datasets)
         end
 
         % only look at baseline nights (to start with)
-        FileParts = split(extractBefore(File, '.'), '_');
-        Condition = Metadata.Condition(strcmp(Metadata.Participant, FileParts{1}) & ...
-            strcmp(replace(Metadata.Session, '_', ''), FileParts{3}));
+        % FileParts = split(extractBefore(File, '.'), '_');
+        % Condition = Metadata.Condition(strcmp(Metadata.Participant, FileParts{1}) & ...
+        %     strcmp(replace(Metadata.Session, '_', ''), FileParts{3}));
         % if ~strcmp(Condition, 'base')
         %     continue
         % end
