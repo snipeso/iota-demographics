@@ -27,8 +27,10 @@ EEG_ch = sprep.line_filter(EEG_ch, 50, false);
 
 % NB: both these steps have to be done before any rereferencing, but after
 % filtering!
-ArtefactsAuto = sprep.detect_big_artefacts(EEG_ch, true);
-ArtefactsAuto = ArtefactsAuto | sprep.detect_flatlines(EEG_ch, true); %
+ArtefactsBig = sprep.detect_big_artefacts(EEG_ch, true);
+ArtefactsFlat = sprep.detect_flatishlines(EEG_ch, true);
+
+ArtefactsAuto = ArtefactsBig | ArtefactsFlat;
 
 ArtefactsData = EEG_ch.data;   
 ArtefactsData(ArtefactsAuto==0) = nan;
@@ -47,6 +49,12 @@ sprep.plot.eeglab_scroll(EEG_ch, ArtefactsData)
 
 
 %%
+
+% TODO:
+% - run ICA on night in 3rds, , N2/3 and W/R/N1
+% - include something that keeps track of how much of the data has a given
+% artefact, and how much is unique?
+
 % REM
 % Start = 16440;
 % End = 17153;
