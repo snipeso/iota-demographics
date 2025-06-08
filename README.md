@@ -39,6 +39,12 @@ These are all the scripts that make data from different location have the same f
 These scripts were used to create a copy of sleep EEG data from the Children's Hospital of Zurich. The data is filtered at 50 Hz so that it can be downsampled to 200 Hz so it doesn't weigh too much.
 
 
+
+### dependencies
+https://github.com/bids-standard/bids-matlab
+https://github.com/coxroy/sleeptrip.git + `st_defaults`
+
+
 ## TODO
 
 ### preprocessing paper
@@ -53,6 +59,14 @@ These scripts were used to create a copy of sleep EEG data from the Children's H
 
 To try: identify eyes with wake; remove from all; look at stage-specific spectral power of removed components#
 
+
+TODO: to interpolate from 256 to 128:
+```
+EEGshort.chanlocs = normalize_chanlocs_struct(EEGshort.chanlocs, [126 31], [69 202], [202, 81]);
+tic;EEG2 = pop_interp(EEGshort, Chanlocs128Norm);toc;
+EEG2 = pop_select(EEG2, 'channel', find(~contains({EEG2.chanlocs.labels}, 'E')));
+
+```
 
 ### main
 
