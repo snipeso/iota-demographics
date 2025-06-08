@@ -13,6 +13,7 @@ Parameters = ninPrepParameters();
 Paths = Parameters.Paths;
 srateDwn = Parameters.NewSampleRate;
 LowPassFilter = Parameters.LowPassFilter;
+Refresh = false;
 
 Destination = fullfile(Paths.Preprocessed, 'Specparam', 'MAT');
 
@@ -28,14 +29,14 @@ for RowIdx = 1:size(CSV, 1)
     A = tic;
 
     %%% load in data
-    Path = CSV.path;
-    Path = replace(Path, 'T:\data\nin', Paths.Raw);
-    RunID = ['run-', CSV.run(RowIdx)];
+    Path = CSV.path{RowIdx};
+    Path = replace(Path, 'T:\data\nin', Paths.RawEEG);
+    RunID = ['run-0', num2str(CSV.run(RowIdx))];
 
     switch CSV.run(RowIdx)
-        case '01'
+        case 1
             Session = 'Session1';
-        case '02'
+        case 2
             Session = 'Session2';
         otherwise
             warning('unknown run')
@@ -68,9 +69,10 @@ for RowIdx = 1:size(CSV, 1)
     EEG = format_eeglab(data, Chanlocs);
     clear data % reduce stuff in memory
 
+    %%
     % split data into main net and external channels
-    Periphery = pop_select(EEG, 'channel', find(contains({EEG.Chanlocs.labels}, 'P')));
-    EEG = pop_select(EEG, 'channel', find(~contains({EEG.Chanlocs.labels}, 'P')));
+    Periphery = pop_select(EEG, 'channel', find(contains({EEG.chanlocs.labels}, 'P')));
+    EEG = pop_select(EEG, 'channel', find(~contains({EEG.chanlocs.labels}, 'P')));
 
     % reduce to 128 channels
     EEG = downchannel_256_to_128(EEG, true);
@@ -81,6 +83,6 @@ for RowIdx = 1:size(CSV, 1)
 
     save(fullfile(Destination_Dataset, NewFilename), ...
         'EEG', 'Chanlocs', 'Scoring', 'Time', 'Artefacts', 'Arousals', 'scoring_orig', 'Periphery', '-v7.3') % ARTF: 0 is art, 1 is clean, nan is rem/wake
-    disp(['Finished ',File, ' in ', num2str(toc(A)), ' s'])
+    disp(['Finished ',NewFilename, ' in ', num2str(toc(A)/60), ' min'])
 end
 
