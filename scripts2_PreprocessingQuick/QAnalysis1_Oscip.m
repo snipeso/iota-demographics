@@ -58,8 +58,7 @@ end
 
 Destination = [Paths.Processed, '_', Preprocessing];
 
-
-Metadata = readtable(fullfile(Paths.Metadata, 'Metadata_Children_Sleep.csv'));
+% Metadata = readtable(fullfile(Paths.Metadata, Parameters.Filenames.Metadata));
 
 %%%%%%%%%%%%%%%%%%%%%%%
 %%% load in data
