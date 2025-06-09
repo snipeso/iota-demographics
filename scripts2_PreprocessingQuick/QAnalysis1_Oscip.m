@@ -13,12 +13,15 @@ close all
 
 Preprocessing = 'thresholds'; % options: 'nothing', 'thresholds', 'semiautomatic', 'automatic'
 
-Lab = 'KISPI';
+% Lab = 'KISPI';
+Lab = 'NIN';
 Refresh = false;
 
 Parameters = quickPrepParameters(Lab);
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
+% Datasets = { 'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound'}; % To go faster
+
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;

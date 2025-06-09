@@ -17,7 +17,7 @@ switch Lab
         NotEEG = [49 56 107 113 126 127];
     case 'Bern'
         Core = '';
-    case 'Amsterdam'
+    case 'NIN'
         Core = '';
         Parameters.EpochLength = 30;
     otherwise
