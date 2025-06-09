@@ -8,6 +8,8 @@ Parameters.Datasets.KISPI = { 'EPISL', ...
     'SleepLearning', 'Providence', 'ADHD', 'Synhom', 'EmoReact', ...
     'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound'};
 
+Parameters.Datatasets.NIN = {'ercp', 'ssmd', 'vici', 'wrap'};
+
 Parameters.Labs = fieldnames(Parameters.Datasets);
 
 for Lab = Parameters.Labs

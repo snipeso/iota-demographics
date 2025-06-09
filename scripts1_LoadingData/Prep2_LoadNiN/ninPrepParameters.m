@@ -1,7 +1,28 @@
 function Parameters = ninPrepParameters()
 
+% get common parameters across all scripts
+Path = fullfile(extractBefore(fileparts(mfilename('fullpath')), 'iota-demographics'), 'iota-demographics');
+
+if ~exist('commonParameters.m', 'file')
+    addpath(Path)
+end
+
+Parameters = commonParameters();
+
+RawCore = 'E:\data_nin';
+ProcCore = 'G:\data_nin';
+
+Parameters.Paths.RawEEG = fullfile(RawCore);
+Parameters.Paths.Metadata = fullfile(ProcCore, 'Metadata');
+Parameters.Paths.Preprocessed = fullfile(ProcCore, 'Preprocessed');
 
 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Parameters
+
+Parameters.NewSampleRate = 200; % Hz
+Parameters.LowPassFilter = 50; % Hz
 
 Channels = struct();
 
