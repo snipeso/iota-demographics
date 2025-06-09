@@ -50,7 +50,7 @@ for RowIdx = 1:size(CSV, 1)
     Destination_Dataset = fullfile(Destination, Dataset);
     check_folder(Destination_Dataset)
 
-    if ~Refresh && exist(fullfile(Destination, NewFilename), 'file')
+    if ~Refresh && exist(fullfile(Destination_Dataset, NewFilename), 'file')
         disp(['Already did ', NewFilename])
         continue
     end
@@ -69,7 +69,7 @@ for RowIdx = 1:size(CSV, 1)
     EEG = format_eeglab(data, Chanlocs);
     clear data % reduce stuff in memory
 
-    %%
+    
     % split data into main net and external channels
     Periphery = pop_select(EEG, 'channel', find(contains({EEG.chanlocs.labels}, 'P')));
     EEG = pop_select(EEG, 'channel', find(~contains({EEG.chanlocs.labels}, 'P')));
@@ -80,6 +80,7 @@ for RowIdx = 1:size(CSV, 1)
     % filter and downsample so its same as kispi data
     EEG = pop_eegfiltnew(EEG, [], LowPassFilter);
     EEG = pop_resample(EEG, srateDwn);
+    Chanlocs = EEG.chanlocs;
 
     save(fullfile(Destination_Dataset, NewFilename), ...
         'EEG', 'Chanlocs', 'Scoring', 'Time', 'Artefacts', 'Arousals', 'scoring_orig', 'Periphery', '-v7.3') % ARTF: 0 is art, 1 is clean, nan is rem/wake
