@@ -13,14 +13,14 @@ close all
 
 Preprocessing = 'thresholds'; % options: 'nothing', 'thresholds', 'semiautomatic', 'automatic'
 
-% Lab = 'KISPI';
-Lab = 'NIN';
+Lab = 'KISPI';
+% Lab = 'NIN';
 Refresh = false;
 
 Parameters = quickPrepParameters(Lab);
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
-% Datasets = { 'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound'}; % To go faster
+Datasets = { 'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound'}; % To go faster
 
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
@@ -98,6 +98,10 @@ for DatasetIdx = 1:numel(Datasets)
 
 
         %%% manipulate a little
+
+        if ismember(Lab, {'KISPI', 'NIN'}) && numel(EEG.chanlocs)==128
+            EEG = add_cz(EEG);  
+        end
 
         % remove channels that are not EEG (not needed for average ref)
         EEG = pop_select(EEG, 'nochannel', Channels.NotEEG);
