@@ -67,6 +67,12 @@ tic;EEG2 = pop_interp(EEGshort, Chanlocs128Norm);toc;
 EEG2 = pop_select(EEG2, 'channel', find(~contains({EEG2.chanlocs.labels}, 'E')));
 
 ```
+TODO:
+
+- create preprocessing pipeline
+- create function for selecting peak
+- create function for processing sleep onset
+- check matlab fooof!
 
 ### main
 
