@@ -99,4 +99,5 @@ cfg=[];
 cfg.dataset=fileEEG;
 cfg.continuous = 'yes';
 cfg.readbids='no'; %ensures FT doesn't try to read bids tables
+disp('importing EEG...')
 data=ft_preprocessing(cfg); %may take a minute

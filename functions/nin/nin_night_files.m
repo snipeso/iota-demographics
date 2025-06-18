@@ -35,7 +35,7 @@ File = content(contains(content, filetype));
 % check if there's only 1    
 if numel(File)<1
     warning(['missing ', filetype])
-    Path = '';
+    Path = "";
     return
 else
    File = File(1);

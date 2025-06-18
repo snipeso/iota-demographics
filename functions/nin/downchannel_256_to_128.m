@@ -15,9 +15,21 @@ Chanlocs256Norm =  normalize_chanlocs_struct(Chanlocs256, [126 31], [69 202], [2
 
 if inChunks
 Starts = round(1:60*60*EEG.srate:nPoints+1);
+
+if numel(Starts) <1
+EEGNew = EEG;
+EEGNew.data = [];
+EEGNew = eeg_checkset(EEGNew);
+return
+elseif numel(Starts)==1
+Starts = 1;
+Ends = nPoints;
+warning('Data is less than chunk length')
+else
 Ends = Starts(2:end)-1;
 Starts(end) = [];
 Ends(end) = nPoints;
+end
 
 else
     Starts = 1;
