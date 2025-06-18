@@ -20,7 +20,7 @@ Refresh = false;
 Parameters = quickPrepParameters(Lab);
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
-Datasets = { 'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound'}; % To go faster
+Datasets = {'BMSSL', 'BMSSLmemo',  'Rebound'}; % To go faster
 
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
