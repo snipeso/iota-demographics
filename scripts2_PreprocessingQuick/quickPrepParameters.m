@@ -18,7 +18,7 @@ switch Lab
     case 'Bern'
         Core = '';
     case 'NIN'
-        Core = 'E:\data_nin';
+        Core = 'G:\data_nin';
         Parameters.EpochLength = 30;
         NotEEG = [49 56 107 113 126 127]; % same just to make things easier
     otherwise
