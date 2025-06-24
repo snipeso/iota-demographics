@@ -14,11 +14,14 @@ close all
 Preprocessing = 'thresholds'; % options: 'nothing', 'thresholds', 'semiautomatic', 'automatic'
 
 Lab = 'KISPI';
+% Lab = 'NIN';
 Refresh = false;
 
 Parameters = quickPrepParameters(Lab);
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
+Datasets = {'BMSSL', 'BMSSLmemo',  'Rebound'}; % To go faster
+
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
@@ -55,8 +58,7 @@ end
 
 Destination = [Paths.Processed, '_', Preprocessing];
 
-
-Metadata = readtable(fullfile(Paths.Metadata, 'Metadata_Children_Sleep.csv'));
+% Metadata = readtable(fullfile(Paths.Metadata, Parameters.Filenames.Metadata));
 
 %%%%%%%%%%%%%%%%%%%%%%%
 %%% load in data
@@ -83,9 +85,9 @@ for DatasetIdx = 1:numel(Datasets)
         end
 
         % only look at baseline nights (to start with)
-        FileParts = split(extractBefore(File, '.'), '_');
-        Condition = Metadata.Condition(strcmp(Metadata.Participant, FileParts{1}) & ...
-            strcmp(replace(Metadata.Session, '_', ''), FileParts{3}));
+        % FileParts = split(extractBefore(File, '.'), '_');
+        % Condition = Metadata.Condition(strcmp(Metadata.Participant, FileParts{1}) & ...
+        %     strcmp(replace(Metadata.Session, '_', ''), FileParts{3}));
         % if ~strcmp(Condition, 'base')
         %     continue
         % end
@@ -96,6 +98,10 @@ for DatasetIdx = 1:numel(Datasets)
 
 
         %%% manipulate a little
+
+        if ismember(Lab, {'KISPI', 'NIN'}) && numel(EEG.chanlocs)==128
+            EEG = add_cz(EEG);  
+        end
 
         % remove channels that are not EEG (not needed for average ref)
         EEG = pop_select(EEG, 'nochannel', Channels.NotEEG);

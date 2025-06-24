@@ -8,7 +8,7 @@ Parameters.Datasets.KISPI = { 'EPISL', ...
     'SleepLearning', 'Providence', 'ADHD', 'Synhom', 'EmoReact', ...
     'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'Rebound'};
 
-Parameters.Datatasets.NIN = {'ercp', 'ssmd', 'vici', 'wrap'};
+Parameters.Datasets.NIN = {'ercp', 'ssmd', 'vici', 'wrap'};
 
 Parameters.Labs = fieldnames(Parameters.Datasets);
 
@@ -32,9 +32,17 @@ Paths = struct();
 
 Parameters.Paths = Paths;
 
+Filenames = struct();
+
+Filenames.NIN.Metadata = 'Metadata_NIN.csv';
+Filenames.KISPI.Metadata = 'Metadata_Children_Sleep.csv';
+
+Parameters.Filenames = Filenames;
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Labels
 
 Parameters.Labels.ScoringLabels = {'N3', 'N2', 'N1', 'W', 'R'};
 Parameters.Labels.ScoringIndexes = -3:1;
+
