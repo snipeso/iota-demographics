@@ -3,56 +3,55 @@ clear
 clc
 close all
 
-% select smaller clean window
 
+load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P190_EPISL_Session1.mat')
+% load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P223_EPISL_Session1.mat')
 
-% remove bad channels
-
-
-% remove artefacts (eventually)
-
-% load('E:\Sleep\Preprocessed\Specparam\MAT\EPISL\P190_EPISL_Session1.mat')
-load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P223_EPISL_Session1.mat')
-
+%%
 % Find selction of REM sleep with lowest average amplitude in all channels
 % but front ones
 NotEEG = [49 56 107 113 126 127];
 EEG = pop_select(EEG, 'nochannel', NotEEG);
-Artefacts(NotEEG, :) = [];
+% Artefacts(NotEEG, :) = [];
+
+%%
+StartTime = tic;
 
 % remove drifts (in case not all recordings had high-pass filter)
 EEG = sprep.detrend_median(EEG, 10);
-
 EEG = sprep.line_filter(EEG, 50, false);
 
 % NB: both these steps have to be done before any rereferencing, but after
 % filtering!
-ArtefactsBig = sprep.detect_big_artefacts(EEG, true);
-ArtefactsFlat = sprep.detect_flatishlines(EEG, true);
-ArtefactsDisconnected = sprep.disconnected_channels(EEG);
-[~, ArtefactsCorrelation, ArtefactsDifferences] = sprep.bad_channels_based_on_neighbors(EEG);
+ArtefactsBig = sprep.detect.big_artefacts(EEG);
+ArtefactsFlat = sprep.detect.flatishlines(EEG);
 
-AllArtefacts = ArtefactsBig | ArtefactsFlat | ArtefactsDisconnected | ...
-    ArtefactsDifferences | ArtefactsCorrelation;
 
-AllArtefactsSmooth = sprep.adjust_artefact_edges(AllArtefacts);
+ArtefactsDisconnected = sprep.detect.disconnected_channels(EEG);
+[~, ArtefactsCorrelation, ~] = sprep.detect.bad_channels_based_on_neighbors(EEG);
+
+AllArtefacts = ArtefactsBig | ArtefactsFlat | ArtefactsDisconnected | ArtefactsCorrelation;
+
+AllArtefactsSmooth = sprep.adjust_artefact_edges(EEG, AllArtefacts);
+
+EndTime = toc(StartTime);
 
 SmoothWindows = AllArtefactsSmooth & not(AllArtefacts);
 
 sprep.diagnostic_log({ArtefactsBig, ArtefactsFlat, ArtefactsDisconnected, ArtefactsCorrelation, ArtefactsDifferences, SmoothWindows}, ...
-    {'Big', 'Flat', 'Unplugged', 'Correlation', 'Difference', 'Edges'});
+    {'Big', 'Flat', 'Unplugged', 'Correlation', 'Difference', 'Edges'}, ...
+    cd, 'test2', EndTime);
 
 % TODO function that:
 % - gets R, D, and CorrC
 % - ignores allso D from correlated segments
 % - combines R & D with thresholds to create artefact
 
-ArtefactsAuto = ArtefactsBig | ArtefactsFlat;
 
 % TODO: only after combing all artefacts do the edges to median thing
 
 ArtefactsData = EEG.data;   
-ArtefactsData(ArtefactsAuto==0) = nan;
+ArtefactsData(AllArtefactsSmooth==0) = nan;
 sprep.plot.eeglab_scroll(EEG, ArtefactsData)
 
 % resample matrix so that any epoch with an artefact gets marked as such

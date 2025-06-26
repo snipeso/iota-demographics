@@ -35,22 +35,6 @@ Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam
 Parameters.Paths.Processed = fullfile(Core, 'Processed', 'QuickOscip');
 
 
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
-
-Parameters.Welch.WindowLength = 4;
-Parameters.Welch.Overlap = .5;
-
-Parameters.FOOOF.FrequencyRange = [2 45]; % frequencies over which to fit the model
-Parameters.FOOOF.MeanSmoothSpan = 2;
-Parameters.FOOOF.MedianSmoothSpan = 3;
-Parameters.FOOOF.MaxError = .10;
-Parameters.FOOOF.MinRSquared = .98;
-Parameters.FOOOF.peak_width_limits = [.5 20];
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% EEG info
 
