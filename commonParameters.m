@@ -46,3 +46,40 @@ Parameters.Filenames = Filenames;
 Parameters.Labels.ScoringLabels = {'N3', 'N2', 'N1', 'W', 'R'};
 Parameters.Labels.ScoringIndexes = -3:1;
 
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Parameters
+
+Parameters.Welch.WindowLength = 4;
+Parameters.Welch.Overlap = .5;
+
+Parameters.FOOOF.FrequencyRange = [2 45]; % frequencies over which to fit the model
+Parameters.FOOOF.MeanSmoothSpan = 2;
+Parameters.FOOOF.MedianSmoothSpan = 3;
+Parameters.FOOOF.MaxError = .10;
+Parameters.FOOOF.MinRSquared = .98;
+Parameters.FOOOF.peak_width_limits = [.5 20];
+
+Parameters.FOOOF.RangeSlopes = [0 4];
+Parameters.FOOOF.RangeIntercepts = [0 5];
+
+Bands = struct();
+Bands.Theta = [4 8];
+Bands.Alpha = [8 12];
+Bands.LowBeta = [12 16];
+Bands.HighBeta = [16 25];
+Bands.Iota = [25 37];
+Bands.Gamma = [37 45];
+
+Parameters.Bands = Bands;
+
+%%% Thresholds
+Parameters.MinTime = 2*60; % minimum file duration in seconds required after preprocessing
+Parameters.MinChannels = 90; % minimum number of channels after preprocessing
+
+
+%%% Plotting parameters
+Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});
+
+
