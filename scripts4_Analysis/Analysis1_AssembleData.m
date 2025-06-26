@@ -12,8 +12,6 @@ close all
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets.All;
-
-Datasets = {'EPISL', 'Synhom', 'EmoReact', 'BMSSLmemo',  'Rebound',   'SleepLearning'};
 Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
@@ -94,6 +92,8 @@ for RecordingIdx = 1:nRecordings
     disp([num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
+
+%%
 save(fullfile(CacheDir, CacheName), 'Metadata', 'Chanlocs', 'PeriodicTopographies', ...
-   'FooofFrequencies', 'Bands', 'ScoringIndexes', 'ScoringLabels')
+    'Bands', 'ScoringIndexes', 'ScoringLabels', 'AllPeriodicPeaks')
 

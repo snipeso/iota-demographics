@@ -5,10 +5,9 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Parameters = KISPIParameters();
+Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-Iota = [25 35];
 
 %%% paths
 ResultsFolder = fullfile(Paths.Results, 'AllPeaks');
@@ -19,25 +18,25 @@ end
 
 % load in analyses on preprocessed data
 CacheName = 'PeriodicParameters_redux.mat';
-load(fullfile(CacheDir, CacheName), 'PeriodicPeaks', 'Metadata', 'AllSpectra', 'AllPeriodicSpectra', 'FooofFrequencies', 'Frequencies', 'ScoringIndexes', 'ScoringLabels', 'Bands')
+load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
+    'ScoringIndexes', 'ScoringLabels', 'Bands', 'Chanlocs', 'PeriodicTopographies')
 
 %% plot scatter of detected peaks
-ScoringLabels = flip(ScoringLabels);
 
 PlotProps = Parameters.PlotProps.Manuscript;
-Grid = [1, numel(ScoringLabels)+1];
+Grid = [1, numel(ScoringIndexes)+1];
 
 XLim = [3 40];
-CLims = [3 26];
-YLims = [.3 15];
+CLims = [3 60];
+YLims = [.3 20];
 
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotProps.Figure.Width/2.5])
 
-for ScoringIdx = 1:numel(ScoringLabels)
+for ScoringIdx = 1:numel(ScoringIndexes)
 
     % sort rows by age so that the rarer adults come out on top
-    PP = sortrows(PeriodicPeaks.(ScoringLabels{ScoringIdx}), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx), :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
     PlotProps.Scatter.Alpha = .5;
 
     chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
@@ -59,4 +58,119 @@ chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps)
 
 chART.save_figure('PeaksByStage', ResultsFolder, PlotProps)
 
-ScoringLabels = flip(ScoringLabels);
+
+
+%% Topographies
+
+
+PlotProps = Parameters.PlotProps.Manuscript;
+
+
+BandLabels = fieldnames(Bands);
+
+
+Grid = [numel(ScoringLabels), numel(BandLabels)];
+
+figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+2 PlotProps.Figure.Width])
+
+for BandIdx = 1:numel(BandLabels)
+    for StageIdx = 1:numel(ScoringLabels)
+        Label = ' ';
+        if BandIdx==numel(BandLabels)
+            Label = 'Log power';
+        end
+
+        Axes = chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
+
+        % % shift slightly
+        % Axes.Units = 'pixels';
+        % Axes.Position(2) = Axes.Position(2)-10;
+        % Axes.Units = 'normalized';
+
+        % plot periodic power
+        Data = squeeze(PeriodicTopographies(:, :, StageIdx, BandIdx));
+        Data(Data==0) = nan;
+        N = nnz(~isnan(Data(:, 1)));
+        Data = squeeze(mean(Data, 1, 'omitnan'));
+        if all(isnan(Data))
+            continue
+        end
+        chART.plot.eeglab_topoplot(Data, Chanlocs, [],  quantile(Data, [.01, 1]), Label, 'Linear', PlotProps)
+        chART.plot.topo_corner_text(['N=',num2str(N)])
+        colorbar off
+        if BandIdx ==1
+            chART.plot.vertical_text(ScoringLabels{StageIdx})
+        end
+
+        if StageIdx == 1
+            title(BandLabels{BandIdx})
+        end
+    end
+end
+
+chART.save_figure('Topographies', ResultsFolder, PlotProps)
+
+
+%% distribution of oscillations by age
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 5;
+PlotProps.Axes.yPadding = 5;
+
+Grid = [numel(BandLabels), numel(ScoringLabels)];
+AgeBins = [0:3:27];
+Labels = AgeBins(1:end-1)+diff(AgeBins)/2;
+Red = chART.color_picker(1, '', 'red');
+% all participants
+ParticipantsByAge = tabulate(discretize(Metadata.Age, AgeBins));
+ParticipantsByAge = ParticipantsByAge(:, 2);
+
+figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width PlotProps.Figure.Width])
+
+for BandIdx = 1:numel(BandLabels)
+    for ScoringIdx = 1:numel(ScoringLabels)
+
+        % gather participants with oscillation
+        IotaParticipants = Metadata(~isnan(Metadata.([ScoringLabels{ScoringIdx}, BandLabels{BandIdx}, 'Frequency'])), :);
+        IotaByAgeTable = tabulate(discretize(IotaParticipants.Age, AgeBins));
+        IotaByAge = nan(size(ParticipantsByAge));
+        IotaByAge(1:size(IotaByAgeTable, 1)) = IotaByAgeTable(:, 2);
+
+
+        % plot stacked bar plot of distribution of participants
+        chART.sub_plot([], Grid, [BandIdx, ScoringIdx], [], true, '', PlotProps);
+        chART.plot.stacked_bars([IotaByAge, ParticipantsByAge-IotaByAge], Labels, [], {BandLabels{BandIdx}, ['No ', BandLabels{BandIdx}]}, PlotProps, [0.4 0.4 0.4; .8 .8 .8])
+       if ScoringIdx ==1
+        ylabel(BandLabels{BandIdx}, 'FontWeight','bold')
+       end
+       if BandIdx == numel(BandLabels)
+        xlabel('Age')
+       end
+        legend off
+        % ylim([0 700])
+
+        % plot simple line plot of percentage with iota
+        yyaxis right
+        Axes2 = gca;
+        Axes2.YAxis(2).Color = Red;
+        plot(Labels, 100*IotaByAge./ParticipantsByAge, '-o', 'MarkerFaceColor', Red, 'Color',Red, ...
+            'HandleVisibility', 'off', 'LineWidth',1, 'MarkerSize',3)
+
+        if ScoringIdx == numel(ScoringLabels)
+        ylabel('%')
+        end
+        ylim([0 100])
+        xlim([3 27])
+        % StringLabels = string(Labels);
+        % % StringLabels(end) = "+18";
+        % xticks(1:numel(StringLabels))
+        % xticklabels(StringLabels)
+        box off
+        chART.set_axis_properties(PlotProps)
+        if BandIdx ==1
+        title([ScoringLabels{ScoringIdx}])
+        end
+    end
+end
+
+chART.save_figure('DistributionByAge', ResultsFolder, PlotProps)
