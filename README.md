@@ -60,7 +60,7 @@ https://github.com/coxroy/sleeptrip.git + `st_defaults`
 To try: identify eyes with wake; remove from all; look at stage-specific spectral power of removed components#
 
 
-TODO: to interpolate from 256 to 128:
+TODO: to interpolate from 256 to 128 (when the time comes at the end of preprocessing!):
 ```
 EEGshort.chanlocs = normalize_chanlocs_struct(EEGshort.chanlocs, [126 31], [69 202], [202, 81]);
 tic;EEG2 = pop_interp(EEGshort, Chanlocs128Norm);toc;

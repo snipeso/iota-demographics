@@ -82,6 +82,8 @@ for RowIdx = 1:size(CSV, 1)
     EEG = pop_resample(EEG, srateDwn);
     Chanlocs = EEG.chanlocs;
 
+    EEG.data = single(EEG.data);
+
     save(fullfile(Destination_Dataset, NewFilename), ...
         'EEG', 'Chanlocs', 'Scoring', 'Time', 'Artefacts', 'Arousals', 'scoring_orig', 'Periphery', '-v7.3') % ARTF: 0 is art, 1 is clean, nan is rem/wake
     disp(['Finished ',NewFilename, ' in ', num2str(toc(A)/60), ' min'])
