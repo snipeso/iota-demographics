@@ -17,7 +17,7 @@ Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
 
-EpochLength = 30; % TODO: make flexible depending on dataset
+EpochLength = 20; % TODO: make flexible depending on dataset
 
 Stages = Parameters.Labels.ScoringLabels;
 

@@ -24,10 +24,11 @@ load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
 %% plot scatter of detected peaks
 
 PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Scatter.Alpha = .1;
 Grid = [1, numel(ScoringIndexes)+1];
 
-XLim = [3 40];
-CLims = [3 60];
+XLim = [2 45];
+CLims = [3 30];
 YLims = [.3 20];
 
 
@@ -37,7 +38,7 @@ for ScoringIdx = 1:numel(ScoringIndexes)
 
     % sort rows by age so that the rarer adults come out on top
     PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx), :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
-    PlotProps.Scatter.Alpha = .5;
+    PlotProps.Scatter.Alpha = .3;
 
     chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
     Axes = plot_periodicpeaks(PP, XLim, YLims, CLims, true, PlotProps);
