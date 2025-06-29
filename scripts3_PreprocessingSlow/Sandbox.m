@@ -4,21 +4,20 @@ clc
 close all
 
 
-load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P190_EPISL_Session1.mat')
-% load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P223_EPISL_Session1.mat')
+% load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P190_EPISL_Session1.mat')
+load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P223_EPISL_Session1.mat')
 
-%%
 % Find selction of REM sleep with lowest average amplitude in all channels
 % but front ones
 NotEEG = [49 56 107 113 126 127];
 EEG = pop_select(EEG, 'nochannel', NotEEG);
 % Artefacts(NotEEG, :) = [];
 
-%%
 StartTime = tic;
 
 % remove drifts (in case not all recordings had high-pass filter)
-EEG = sprep.detrend_median(EEG, 10);
+% EEG = sprep.detrend_median(EEG, 10); % some datasets had a high-pass filters; others not, so doing this always
+EEG = pop_eegfiltnew(EEG, 0.5, []); % filter to frequency range of interest; this is so big artifact detection detects artefacts in relevant ranges
 EEG = sprep.line_filter(EEG, 50, false);
 
 % NB: both these steps have to be done before any rereferencing, but after
@@ -28,9 +27,9 @@ ArtefactsFlat = sprep.detect.flatishlines(EEG);
 
 
 ArtefactsDisconnected = sprep.detect.disconnected_channels(EEG);
-[~, ArtefactsCorrelation, ~] = sprep.detect.bad_channels_based_on_neighbors(EEG);
+[~, ArtefactsCorrelation, ArtefactsDifference] = sprep.detect.bad_channels_based_on_neighbors(EEG);
 
-AllArtefacts = ArtefactsBig | ArtefactsFlat | ArtefactsDisconnected | ArtefactsCorrelation;
+AllArtefacts = ArtefactsBig | ArtefactsFlat | ArtefactsDisconnected | ArtefactsCorrelation |ArtefactsDifference;
 
 AllArtefactsSmooth = sprep.adjust_artefact_edges(EEG, AllArtefacts);
 
@@ -38,7 +37,8 @@ EndTime = toc(StartTime);
 
 SmoothWindows = AllArtefactsSmooth & not(AllArtefacts);
 
-sprep.diagnostic_log({ArtefactsBig, ArtefactsFlat, ArtefactsDisconnected, ArtefactsCorrelation, ArtefactsDifferences, SmoothWindows}, ...
+sprep.diagnostic_log({ArtefactsBig, ArtefactsFlat, ArtefactsDisconnected, ...
+    ArtefactsCorrelation, ArtefactsDifference, SmoothWindows}, ...
     {'Big', 'Flat', 'Unplugged', 'Correlation', 'Difference', 'Edges'}, ...
     cd, 'test2', EndTime);
 
@@ -47,9 +47,9 @@ sprep.diagnostic_log({ArtefactsBig, ArtefactsFlat, ArtefactsDisconnected, Artefa
 % - ignores allso D from correlated segments
 % - combines R & D with thresholds to create artefact
 
-
 % TODO: only after combing all artefacts do the edges to median thing
 
+EEG = pop_eegfiltnew(EEG, 0.5, []);
 ArtefactsData = EEG.data;   
 ArtefactsData(AllArtefactsSmooth==0) = nan;
 sprep.plot.eeglab_scroll(EEG, ArtefactsData)
@@ -235,19 +235,79 @@ oscip.plot.all_band_topoplots(permute(PeriodicPowerBands, [4 1 2 3]), Data.chanl
 
 
 
+%%
 
-%% ICA time
 
-Times = [0 3600];
 
-B = zeros(size(Times, 1), 1);
-for Idx = 1:size(Times, 1)
-    A = tic;
-    EEGshort = pop_select(EEG, 'time', Times(Idx, :));
-    EEG_ica = sprep.eeglab_ica(EEGshort);
-    B(Idx) = toc(A);
+% load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P218_EPISL_Session1.mat') % fragmented REM
+% load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P201_EPISL_Session1.mat') % fragmented wake
+load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P201_EPISL_Session1.mat') % pre-post wake
 
-    pop_selectcomps(EEG_ica, 1:35)
-end
 
-disp(B)
+%%
+NotEEG = [49 56 107 113 126 127];
+EEG = pop_select(EEG, 'nochannel', NotEEG);
+
+EEG = pop_eegfiltnew(EEG, 0.5, []); % filter to frequency range of interest; this is so big artifact detection detects artefacts in relevant ranges
+EEG = sprep.line_filter(EEG, 50, false);
+
+
+high_pass = 2;
+hp_stopband = 1;
+
+EEG_filt = sprep.highpass_eeg(EEGn, high_pass, hp_stopband);
+
+
+% EEG = add_cz(EEG); % TODO in final cut
+
+EEGr = pop_reref(EEG_filt, []);
+
+
+% MinTime = P.MinTime; % minimum time to keep data in seconds % TODO periodically
+
+
+EEG_ica = sprep.eeglab_ica(EEGr);
+
+
+Top = sprep.top_components_by_category(EEG_ica);
+
+
+Data = EEG_ica;
+
+Data.data = EEGfullr.data;
+
+Data = eeg_checkset(Data);
+
+
+RemoveComps = [2, 3, 4]; % 1:Brain, 2:Muscle, 3:Eye, 4:Heart, 5:Line Noise, 6:Channel Noise, 7:Other
+
+Rejects = ismember(Top, RemoveComps);
+Data.reject.gcompreject = Rejects';
+
+badcomps = find(Data.reject.gcompreject); % get indexes of selected components
+CleanFullData = pop_subcomp(Data, badcomps);
+
+
+
+
+%% scramble
+
+
+EEGCut = pop_select(EEG, 'time', [3660 3770; 3920 4050]);
+
+EEGCut.data = EEGCut.data(:, randperm(size(EEGCut.data, 2)));
+
+high_pass = 2;
+hp_stopband = 1;
+
+EEG_filt = sprep.highpass_eeg(EEGCut, high_pass, hp_stopband);
+
+EEGr = pop_reref(EEG_filt, []);
+EEG_ica = sprep.eeglab_ica(EEGr);
+
+
+Top = sprep.top_components_by_category(EEG_ica);
+
+pop_selectcomps(EEG_ica, 1:35)
+
+
