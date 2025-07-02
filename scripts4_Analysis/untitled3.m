@@ -2,7 +2,7 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 5;
 PlotProps.Axes.yPadding = 5;
 
-Age = 'Teens';
+Age = 'Old';
 
 MetadataSubset = Metadata;
 PeriodicTopographiesTemp = PeriodicTopographies;
@@ -15,12 +15,14 @@ switch Age
         PeriodicTopographiesTemp(MetadataSubset.Age>12, :, :, :) = []; 
         MetadataSubset(MetadataSubset.Age>18, :) = [];
       
-    case 'teens'
+    case 'Teens'
           PeriodicTopographiesTemp(MetadataSubset.Age>18 | MetadataSubset.Age<12, :, :, :) = [];
         MetadataSubset(MetadataSubset.Age>18 | MetadataSubset.Age<12, :) = [];
     case 'Old'
         PeriodicTopographiesTemp(MetadataSubset.Age<30, :, :, :) = [];
          MetadataSubset(MetadataSubset.Age<30, :) = [];
+    otherwise
+         error('wrong age')
 end
 
 
