@@ -6,10 +6,13 @@ function Indexes = labels2indexes(Labels, Chanlocs)
 % From iota-neurophys by Sophia Snipes, 2024
 
 
+ChanLabels = string({Chanlocs.labels});
 Labels = string(Labels);
 
 % handles exception of Cz, which for some stupid reason I saved as Cz.
 Labels(strcmp(Labels, '129')) = 'CZ';
+
+if any(ismember(ChanLabels, 'EOG_R2')) % for sven's data
 Labels(strcmp(Labels, '1')) = 'EOG_R2';
 Labels(strcmp(Labels, '9')) = 'FP2';
 Labels(strcmp(Labels, '22')) = 'FP1';
@@ -24,11 +27,11 @@ Labels(strcmp(Labels, '104')) = 'C4';
 Labels(strcmp(Labels, '124')) = 'F4';
 Labels(strcmp(Labels, '125')) = 'EOG_R1';
 Labels(strcmp(Labels, '128')) = 'EOG_L2';
+end
 
 % and all the labels that sven gave normal names to -.-
 
 
-ChanLabels = string({Chanlocs.labels});
 
 [Members, Indexes] = ismember(Labels, ChanLabels);
 
