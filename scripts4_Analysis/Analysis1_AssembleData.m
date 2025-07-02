@@ -39,15 +39,28 @@ CacheName = 'PeriodicParameters_redux.mat';
 
 % prepare metadata
 Metadata = readtable(fullfile(Paths.Metadata));
+
+OldSessions = Metadata.Session;
+Metadata.Session = repmat({""}, size(Metadata, 1), 1);
+
+for RowIdx = 1:size(Metadata, 1) % TODO, fix data table elsewhere
+Name = Metadata.Participant{RowIdx};
+    Metadata.Dataset{RowIdx} = Name(1:4);
+    Metadata.Session{RowIdx} = ['Session', num2str(OldSessions(RowIdx))];
+end
+
+
+
 Metadata = Metadata(contains(Metadata.Dataset, Datasets), :);
 % Metadata(~strcmp(Metadata.Condition, 'base')) = [];
 Metadata = one_row_each(Metadata, 'Participant'); % ignores sessions (TODO: select only basleines)
+
 
 %%% set up blanks
 nRecordings = size(Metadata, 1);
 nStages = numel(Stages);
 
-PeriodicTopographies = nan(nRecordings, 123, nStages, nBands); % something goes wrong, 0s for some channels
+PeriodicTopographies = nan(nRecordings, 122, nStages, nBands); % something goes wrong, 0s for some channels
 AllPeriodicPeaks = table();
 
 nOriginalColumns = size(Metadata, 2);
@@ -70,6 +83,14 @@ for RecordingIdx = 1:nRecordings
         'Scoring', 'ScoringIndexes', 'ScoringLabels')
 
     % TODO: load in artefacts from somewhere else?
+
+    CzIdx = find(strcmpi({Chanlocs.labels}, 'CZ'));
+    Chanlocs(CzIdx) = [];
+    PeriodicPower(CzIdx, :, :) = [];
+    Slopes(CzIdx, :) = [];
+    Intercepts(CzIdx, :) = [];
+    RSquared(CzIdx, :) = [];
+    Errors(CzIdx, :) = [];
 
     % exclude epochs/channels outside of physiological ranges
     PeriodicPower = oscip.keep_only_clean_epochs(PeriodicPower, Slopes, Intercepts, RSquared, Errors, ...

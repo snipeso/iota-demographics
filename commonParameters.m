@@ -10,7 +10,7 @@ Parameters.Datasets.KISPI = { 'EPISL', ...
 
 Parameters.Datasets.NIN = {'ercp', 'ssmd', 'vici', 'wrap'};
 
-Parameters.Labs = fieldnames(Parameters.Datasets);
+Parameters.Labs = fieldnames(Parameters.Datasets)';
 
 for Lab = Parameters.Labs
     Parameters.Datasets.All = cat(2, Parameters.Datasets.(Lab{1}));
