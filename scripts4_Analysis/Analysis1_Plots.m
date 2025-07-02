@@ -132,9 +132,9 @@ for BandIdx = 1:numel(BandLabels)
     for ScoringIdx = 1:numel(ScoringLabels)
 
         % gather participants with oscillation
-        IotaParticipants = Metadata(~isnan(Metadata.([ScoringLabels{ScoringIdx}, BandLabels{BandIdx}, 'Frequency'])), :);
+        IotaParticipants = Metadata(~isnan(Metadata.(strjoin({ScoringLabels{ScoringIdx},  'PeakFrequency', BandLabels{BandIdx}}, '_'))), :);
         IotaByAgeTable = tabulate(discretize(IotaParticipants.Age, AgeBins));
-        IotaByAge = nan(size(ParticipantsByAge));
+        IotaByAge = zeros(size(ParticipantsByAge));
         IotaByAge(1:size(IotaByAgeTable, 1)) = IotaByAgeTable(:, 2);
 
 

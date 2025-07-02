@@ -25,7 +25,6 @@ EEG = sprep.line_filter(EEG, 50, false);
 ArtefactsBig = sprep.detect.big_artefacts(EEG);
 ArtefactsFlat = sprep.detect.flatishlines(EEG);
 
-
 ArtefactsDisconnected = sprep.detect.disconnected_channels(EEG);
 [~, ArtefactsCorrelation, ArtefactsDifference] = sprep.detect.bad_channels_based_on_neighbors(EEG);
 
@@ -251,6 +250,16 @@ EEG = pop_select(EEG, 'nochannel', NotEEG);
 EEG = pop_eegfiltnew(EEG, 0.5, []); % filter to frequency range of interest; this is so big artifact detection detects artefacts in relevant ranges
 EEG = sprep.line_filter(EEG, 50, false);
 
+AllArtefacts = sprep.complete_artefact_detection(EEG);
+EpochLength = 20;
+AllArtefactsScoring = sprep.resample_matrix(AllArtefacts, 1/EEG.srate, EpochLength, EEG.srate, size(EEG.data, 2), numel(Scoring));
+
+
+ScoringSimple = sprep.utils.assign_n1_to_previous_score(Scoring);
+
+% identify bad channels that 
+Stage = 0;
+WakeBadArtefacts = sprep.utils.remove_channel_or_window(AllArtefactsScoring(:, Scoring==Stage), 0.1);
 
 high_pass = 2;
 hp_stopband = 1;
@@ -286,28 +295,5 @@ Data.reject.gcompreject = Rejects';
 
 badcomps = find(Data.reject.gcompreject); % get indexes of selected components
 CleanFullData = pop_subcomp(Data, badcomps);
-
-
-
-
-%% scramble
-
-
-EEGCut = pop_select(EEG, 'time', [3660 3770; 3920 4050]);
-
-EEGCut.data = EEGCut.data(:, randperm(size(EEGCut.data, 2)));
-
-high_pass = 2;
-hp_stopband = 1;
-
-EEG_filt = sprep.highpass_eeg(EEGCut, high_pass, hp_stopband);
-
-EEGr = pop_reref(EEG_filt, []);
-EEG_ica = sprep.eeglab_ica(EEGr);
-
-
-Top = sprep.top_components_by_category(EEG_ica);
-
-pop_selectcomps(EEG_ica, 1:35)
 
 

@@ -11,10 +11,21 @@ Parameters.Datasets.KISPI = { 'EPISL', ...
 Parameters.Datasets.NIN = {'ercp', 'ssmd', 'vici', 'wrap'};
 
 Parameters.Labs = fieldnames(Parameters.Datasets)';
-
+ Parameters.Datasets.All = {};
 for Lab = Parameters.Labs
-    Parameters.Datasets.All = cat(2, Parameters.Datasets.(Lab{1}));
+    Parameters.Datasets.All = cat(2,  Parameters.Datasets.All, Parameters.Datasets.(Lab{1}));
 end
+
+Parameters.EpochLengths = struct();
+
+for Dataset = Parameters.Datasets.KISPI
+    Parameters.EpochLengths.(Dataset{1}) = 20;
+end
+
+for Dataset = Parameters.Datasets.NIN
+    Parameters.EpochLengths.(Dataset{1}) = 30;
+end
+   
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% locations
@@ -67,8 +78,8 @@ Parameters.FOOOF.RangeIntercepts = [0 5];
 Bands = struct();
 Bands.Theta = [4 8];
 Bands.Alpha = [8 12];
-Bands.LowBeta = [12 16];
-Bands.HighBeta = [16 25];
+Bands.Sigma = [12 16];
+Bands.Beta = [16 25];
 Bands.Iota = [25 37];
 Bands.Gamma = [37 45];
 
