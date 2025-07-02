@@ -17,7 +17,8 @@ end
 
 
 % load in analyses on preprocessed data
-CacheName = 'PeriodicParameters_redux.mat';
+% CacheName = 'PeriodicParameters_redux.mat';
+CacheName = 'PeriodicParameters_full.mat';
 load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
     'ScoringIndexes', 'ScoringLabels', 'Bands', 'Chanlocs', 'PeriodicTopographies')
 
@@ -28,8 +29,8 @@ PlotProps.Scatter.Alpha = .1;
 Grid = [1, numel(ScoringIndexes)+1];
 
 XLim = [2 45];
-CLims = [3 30];
-YLims = [.3 20];
+CLims = [3 60];
+YLims = [.5 25];
 
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotProps.Figure.Width/2.5])
@@ -119,7 +120,7 @@ PlotProps.Axes.xPadding = 5;
 PlotProps.Axes.yPadding = 5;
 
 Grid = [numel(BandLabels), numel(ScoringLabels)];
-AgeBins = [0:3:27];
+AgeBins = [0:5:60];
 Labels = AgeBins(1:end-1)+diff(AgeBins)/2;
 Red = chART.color_picker(1, '', 'red');
 % all participants
@@ -161,7 +162,7 @@ for BandIdx = 1:numel(BandLabels)
         ylabel('%')
         end
         ylim([0 100])
-        xlim([3 27])
+        xlim([3 60])
         % StringLabels = string(Labels);
         % % StringLabels(end) = "+18";
         % xticks(1:numel(StringLabels))

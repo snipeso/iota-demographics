@@ -75,7 +75,7 @@ nOriginalColumns = size(Metadata, 2);
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels);
 
 
-for RecordingIdx = 1:100 %nRecordings
+for RecordingIdx = 1:nRecordings
 
     Dataset = Metadata.Dataset{RecordingIdx};
     Participant = Metadata.Participant{RecordingIdx};
