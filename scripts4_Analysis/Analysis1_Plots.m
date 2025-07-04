@@ -261,6 +261,53 @@ chART.save_figure(['Topographies', Age], ResultsFolder, PlotProps)
 
 
 
+%% topographies by age
+
+% Ages = [0 10; 10 12; 12 14; 14 16; 16 18; 18 22; 22 28; 28 40; 40 50; 50 75];
+Ages = [0 15; 15 30; 30 75];
+
+Grid = [numel(BandLabels), size(Ages, 1)];
+
+for StageIdx = 1:numel(ScoringLabels)
+
+    % figure('Units','normalized', 'Position',[0 0 1 1])
+    figure('Units','centimeters', 'Position', [0 0 16 30])
+    for AgeIdx = 1:size(Ages, 1)
+        for BandIdx = 1:numel(BandLabels)
+            Label = ' ';
+            if BandIdx==numel(BandLabels)
+                Label = 'Log power';
+            end
+
+            Axes = chART.sub_plot([], Grid, [BandIdx, AgeIdx], [], false, '', PlotProps);
+
+            % plot periodic power
+            Participants = Metadata.Age >= Ages(AgeIdx, 1) & Metadata.Age < Ages(AgeIdx, 2);
+            Data = squeeze(PeriodicTopographies(Participants, :, StageIdx, BandIdx));
+            Data(Data==0) = nan;
+            N = nnz(~isnan(Data(:, 1)));
+            Data = squeeze(mean(Data, 1, 'omitnan'));
+            if all(isnan(Data))
+                continue
+            end
+            chART.plot.eeglab_topoplot(Data, Chanlocs, [],  quantile(Data, [.01, 1]), Label, 'Linear', PlotProps)
+            chART.plot.topo_corner_text(['N=',num2str(N)])
+            colorbar off
+            if AgeIdx ==1
+                chART.plot.vertical_text(BandLabels{BandIdx})
+            end
+
+            if BandIdx == 1
+                title([num2str(Ages(AgeIdx, 1)), '-' num2str(Ages(AgeIdx, 2)), ' y.o.'])
+            end
+        end
+    end
+
+    chART.save_figure(['Topographies_', ScoringLabels{StageIdx}], ResultsFolder, PlotProps)
+end
+
+
+
 
 %% bandwidth vs age
 
