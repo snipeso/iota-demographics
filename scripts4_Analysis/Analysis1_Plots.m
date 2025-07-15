@@ -617,5 +617,5 @@ figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*.86 PlotPr
 title(ScoringLabels{StageIdx})
   end
 
-  chART.save_figure('Slopes', ResultsFolder, PlotProps)
+  % chART.save_figure('Slopes', ResultsFolder, PlotProps)
 
