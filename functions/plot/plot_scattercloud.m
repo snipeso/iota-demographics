@@ -1,21 +1,21 @@
-function plot_scattercloud(Table, XColumn, YColumn, PlotProps, ColorgroupColumn, PlotZeroLine, XLim, YLim)
+function plot_scattercloud(Table, XColumn, YColumn, PlotProps, ColorGroupColumn, PlotZeroLine, XLim, YLim)
 arguments
     Table
     XColumn
     YColumn
     PlotProps = chART.load_plot_properties();
-    ColorgroupColumn = '';
+    ColorGroupColumn = '';
     PlotZeroLine = false;
     XLim = [min(Table.(XColumn)), max(Table.(XColumn))];
     YLim = [min(Table.(YColumn)), max(Table.(YColumn))];
 end
 
-if ~isempty(ColorgroupColumn)
-    Groups = unique(Table.(ColorgroupColumn));
+if ~isempty(ColorGroupColumn)
+    Groups = unique(Table.(ColorGroupColumn));
     nGroups = numel(Groups);
 else
-    ColorgroupColumn = 'DummyIndexes';
-    Table.(ColorgroupColumn) = ones(size(Table, 1), 1);
+    ColorGroupColumn = 'DummyIndexes';
+    Table.(ColorGroupColumn) = ones(size(Table, 1), 1);
     Groups = 1;
     nGroups = 1;
 end
@@ -28,7 +28,7 @@ if PlotZeroLine
 end
 
 for GroupIdx = 1:nGroups
-    Indexes = ismember(Table.(ColorgroupColumn), Groups(GroupIdx));
+    Indexes = ismember(Table.(ColorGroupColumn), Groups(GroupIdx));
     scatter(Table.(XColumn)(Indexes), Table.(YColumn)(Indexes), PlotProps.Scatter.Size, ...
         'MarkerFaceColor', Colors(GroupIdx,:), ...
         'MarkerEdgeColor','none', ...
@@ -47,13 +47,17 @@ end
 
 
 [R, p] = corr(Table.(XColumn),  Table.(YColumn), 'Rows', 'complete');
-
+AllR = nan(1, numel(Groups));
 if p<.05 && nnz(Table.(XColumn)) > 1 && nnz(Table.(YColumn)) >1
 
     h = lsline;
 
     for GroupIdx = 1:numel(Groups)
         set(h(GroupIdx),'color', Colors(numel(Groups)+1-GroupIdx,:), 'LineWidth', PlotProps.Line.Width)
+        [RGroup, p] = corr(Table.(XColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))),  Table.(YColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))), 'Rows', 'complete');
+        if p < .05
+            AllR(GroupIdx) = RGroup;
+        end
     end
 end
 
@@ -65,9 +69,16 @@ else
     HA = 'right';
 end
 
+
+if isempty(ColorGroupColumn)
 RhoString = num2str(R, '%.2f');
+else
+
+RhoString = strjoin(compose('%.2f', [R, AllR]), ', ');  
+end
+
 RhoString = replace(RhoString, '0.', '.');
-text(Start, YLim(end), ['\rho=', RhoString], ...
+text(Start, YLim(end), ['R=', RhoString], ...
     'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', HA)
 chART.utils.pad_axis('y', .05)
 chART.utils.pad_axis('x', .05)

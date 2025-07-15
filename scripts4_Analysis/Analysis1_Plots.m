@@ -19,6 +19,7 @@ end
 % load in analyses on preprocessed data
 % CacheName = 'PeriodicParameters_redux.mat';
 CacheName = 'PeriodicParameters_full.mat';
+% CacheName = 'PeriodicParameters_redux_nin.mat';
 load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
     'ScoringIndexes', 'ScoringLabels', 'Bands', 'Chanlocs', 'PeriodicTopographies')
 
@@ -118,6 +119,7 @@ chART.save_figure('Topographies', ResultsFolder, PlotProps)
 
 %% distribution of oscillations by age
 
+BandLabels = fieldnames(Bands);
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 5;
 PlotProps.Axes.yPadding = 5;
@@ -311,6 +313,8 @@ end
 
 %% bandwidth vs age
 
+
+Metadata.Adults = categorical(Metadata.Age >= 18);
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 30;
 PlotProps.Scatter.Alpha = .4;
@@ -329,17 +333,17 @@ for BandIdx = 1:numel(BandLabels)
 
         Column = strjoin({ScoringLabels{StageIdx}, 'PeakBandwidth', BandLabels{BandIdx}}, '_');
 
-        % plot_scattercloud(Metadata, 'Age', Column, PlotProps, '', false, [3 70], [2 14])
+        plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [2 13])
 
-        Band = Bands.(BandLabels{BandIdx});
-        Data = AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx) ...
-            & AllPeriodicPeaks.Frequency>Band(1)& AllPeriodicPeaks.Frequency<Band(2), :);
-        plot_scattercloud(Data, 'Age', 'BandWidth', PlotProps, '', false, [3 70], [0 20])
+        % Band = Bands.(BandLabels{BandIdx});
+        % Data = AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx) ...
+        %     & AllPeriodicPeaks.Frequency>Band(1)& AllPeriodicPeaks.Frequency<Band(2), :);
+        % plot_scattercloud(Data, 'Age', 'BandWidth', PlotProps, '', false, [3 70], [0 20])
         if BandIdx ==1
             chART.plot.vertical_text(ScoringLabels{StageIdx}, .3)
         end
 
-        if BandIdx==1 && StageIdx ==1
+        if BandIdx==numel(BandLabels) && StageIdx ==numel(ScoringLabels)
             A=2;
         else
             legend off
@@ -355,3 +359,263 @@ for BandIdx = 1:numel(BandLabels)
 end
 
 chART.save_figure('Bandwidths', ResultsFolder, PlotProps)
+
+
+
+%% amplitude vs age
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 30;
+PlotProps.Scatter.Alpha = .4;
+
+BandLabels = fieldnames(Bands);
+
+
+Grid = [numel(ScoringLabels), numel(BandLabels)];
+
+figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+2 PlotProps.Figure.Width])
+
+for BandIdx = 1:numel(BandLabels)
+    for StageIdx = 1:numel(ScoringLabels)
+
+        Axes = chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
+
+        Column = strjoin({ScoringLabels{StageIdx}, 'PeakAmplitude', BandLabels{BandIdx}}, '_');
+
+        MetadataTemp = Metadata;
+        MetadataTemp.(Column)( MetadataTemp.(Column) == 0) = nan;
+        plot_scattercloud(MetadataTemp, 'Age', Column, PlotProps, 'Adults', false, [3 70])
+
+        % Band = Bands.(BandLabels{BandIdx});
+        % Data = AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx) ...
+        %     & AllPeriodicPeaks.Frequency>Band(1)& AllPeriodicPeaks.Frequency<Band(2), :);
+        % plot_scattercloud(Data, 'Age', 'Amplitude', PlotProps, '', false, [3 70], [0 20])
+        if BandIdx ==1
+            chART.plot.vertical_text(ScoringLabels{StageIdx}, .3)
+        end
+
+        if BandIdx==numel(BandLabels) && StageIdx ==numel(ScoringLabels)
+            A=2;
+        else
+            legend off
+        end
+
+        if StageIdx == 1
+            title(BandLabels{BandIdx})
+        elseif StageIdx == numel(ScoringLabels)
+
+            xlabel('Age')
+        end
+    end
+end
+
+chART.save_figure('Amplitudes', ResultsFolder, PlotProps)
+
+
+%% peak frequency vs age
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 30;
+PlotProps.Scatter.Alpha = .4;
+
+BandLabels = fieldnames(Bands);
+
+
+Grid = [numel(ScoringLabels), numel(BandLabels)];
+
+figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+2 PlotProps.Figure.Width])
+
+for BandIdx = 1:numel(BandLabels)
+    for StageIdx = 1:numel(ScoringLabels)
+
+        Axes = chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
+
+        Column = strjoin({ScoringLabels{StageIdx}, 'PeakFrequency', BandLabels{BandIdx}}, '_');
+
+        MetadataTemp = Metadata;
+        MetadataTemp.(Column)( MetadataTemp.(Column) == 0) = nan;
+        YLims =  Bands.(BandLabels{BandIdx});
+        YLims(2) = YLims(2)+.1*diff(YLims);
+        plot_scattercloud(MetadataTemp, 'Age', Column, PlotProps, 'Adults', false, [3 70],YLims)
+        YLims(2) = YLims(2)+.1*diff(YLims);
+        ylim(YLims)
+        % Data = AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx) ...
+        %     & AllPeriodicPeaks.Frequency>Band(1)& AllPeriodicPeaks.Frequency<Band(2), :);
+        % plot_scattercloud(Data, 'Age', 'Amplitude', PlotProps, '', false, [3 70], [0 20])
+        if BandIdx ==1
+            chART.plot.vertical_text(ScoringLabels{StageIdx}, .3)
+        end
+
+        if BandIdx==numel(BandLabels) && StageIdx ==numel(ScoringLabels)
+            A=2;
+        else
+            legend off
+        end
+
+        if StageIdx == 1
+            title(BandLabels{BandIdx})
+        elseif StageIdx == numel(ScoringLabels)
+
+            xlabel('Age')
+        end
+    end
+end
+
+chART.save_figure('PeakFreq', ResultsFolder, PlotProps)
+
+
+
+%% spindles
+
+XLim = [3 45];
+CLims = [10 60];
+YLims = [.5 25];
+Grid = [1, numel(ScoringIndexes)];
+
+
+figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotProps.Figure.Width/2.5])
+
+for StageIdx = 1:numel(ScoringLabels)
+
+    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx), :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+PP.Adults = (PP.Age >18);
+  chART.sub_plot([], Grid, [1, StageIdx], [], 1, '', PlotProps);
+hold on
+histogram(PP.Frequency(PP.Adults & PP.Age>40), 1:1:50,  'FaceAlpha',.3,  'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'purple'))
+histogram(PP.Frequency(PP.Adults & PP.Age<40), 1:1:50,  'FaceAlpha',.4,  'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'green'))
+histogram(PP.Frequency(~PP.Adults), 1:1:50, 'FaceAlpha',.3, 'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'orange'))
+box off
+xlabel('Frequency')
+xlim(XLim)
+title(ScoringLabels{StageIdx})
+ylim([0 140])
+end
+legend({'old adults', 'young adults', 'kids'})
+
+chART.save_figure('Spindles', ResultsFolder, PlotProps)
+
+% plot_scattercloud(PP, 'Frequency', 'BandWidth', PlotProps, 'Adults', false, [3 17])
+
+
+%% peak frequency vs bandwith
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 30;
+PlotProps.Scatter.Alpha = .4;
+
+BandLabels = fieldnames(Bands);
+
+
+Grid = [numel(ScoringLabels), numel(BandLabels)];
+
+figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+2 PlotProps.Figure.Width])
+
+for BandIdx = 1:numel(BandLabels)
+    for StageIdx = 1:numel(ScoringLabels)
+
+        Axes = chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
+
+        Column1 = strjoin({ScoringLabels{StageIdx}, 'PeakFrequency', BandLabels{BandIdx}}, '_');
+        Column2 = strjoin({ScoringLabels{StageIdx}, 'PeakBandwidth', BandLabels{BandIdx}}, '_');
+
+        MetadataTemp = Metadata;
+        MetadataTemp.(Column1)( MetadataTemp.(Column1) == 0) = nan;
+        YLims =  Bands.(BandLabels{BandIdx});
+        YLims(2) = YLims(2)+.1*diff(YLims);
+        plot_scattercloud(MetadataTemp, Column1, Column2, PlotProps, 'Adults', false, YLims, [2 12])
+        YLims(2) = YLims(2)+.1*diff(YLims);
+        xlim(YLims)
+        % ylim([2 12])
+        % Data = AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx) ...
+        %     & AllPeriodicPeaks.Frequency>Band(1)& AllPeriodicPeaks.Frequency<Band(2), :);
+        % plot_scattercloud(Data, 'Age', 'Amplitude', PlotProps, '', false, [3 70], [0 20])
+        if BandIdx ==1
+            chART.plot.vertical_text(ScoringLabels{StageIdx}, .3)
+        end
+
+        if BandIdx==numel(BandLabels) && StageIdx ==numel(ScoringLabels)
+            A=2;
+        else
+            legend off
+        end
+
+        if StageIdx == 1
+            title(BandLabels{BandIdx})
+        elseif StageIdx == numel(ScoringLabels)
+
+            xlabel('Peak Frequency')
+        end
+    end
+end
+
+chART.save_figure('PeakFreqvsBandwidth', ResultsFolder, PlotProps)
+
+
+
+%% periodic power vs age
+
+
+Metadata.Adults = categorical(Metadata.Age >= 18);
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 30;
+PlotProps.Scatter.Alpha = .4;
+
+BandLabels = fieldnames(Bands);
+
+
+Grid = [numel(ScoringLabels), numel(BandLabels)];
+
+figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+2 PlotProps.Figure.Width])
+
+for BandIdx = 1:numel(BandLabels)
+    for StageIdx = 1:numel(ScoringLabels)
+
+        Axes = chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
+
+        Column = strjoin({ScoringLabels{StageIdx}, 'PeriodicPower', BandLabels{BandIdx}}, '_');
+
+        plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [-.1 .9])
+
+        % Band = Bands.(BandLabels{BandIdx});
+        % Data = AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx) ...
+        %     & AllPeriodicPeaks.Frequency>Band(1)& AllPeriodicPeaks.Frequency<Band(2), :);
+        % plot_scattercloud(Data, 'Age', 'BandWidth', PlotProps, '', false, [3 70], [0 20])
+        if BandIdx ==1
+            chART.plot.vertical_text(ScoringLabels{StageIdx}, .3)
+        end
+
+        if BandIdx==numel(BandLabels) && StageIdx ==numel(ScoringLabels)
+            A=2;
+        else
+            legend off
+        end
+
+        if StageIdx == 1
+            title(BandLabels{BandIdx})
+        elseif StageIdx == numel(ScoringLabels)
+
+            xlabel('Age')
+        end
+    end
+end
+
+chART.save_figure('PeriodicPower', ResultsFolder, PlotProps)
+
+
+
+%% figure
+
+figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*.86 PlotProps.Figure.Width/4])
+
+  for StageIdx = 1:numel(ScoringLabels)
+
+              Column = strjoin({ScoringLabels{StageIdx}, 'Slope'}, '_');
+
+      chART.sub_plot([], [1, numel(ScoringLabels)], [1, StageIdx], [], false, '', PlotProps);
+ plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [1.4 3.4])
+ legend off
+title(ScoringLabels{StageIdx})
+  end
+
+  chART.save_figure('Slopes', ResultsFolder, PlotProps)
+

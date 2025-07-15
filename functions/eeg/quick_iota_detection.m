@@ -39,7 +39,7 @@ Bands.IotaLow = [24 30];
 Bands.Iota = [27 33];
 Bands.IotaHigh = [30 36];
 Bands.GammaLow = [33 39];
-
+% Bands.Gamma = [36 42];
 
 % any timepoints marked as bad (optional for later if we want)
 KeepTimepoints = ones(1, size(EEG.data, 2));

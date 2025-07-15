@@ -23,7 +23,8 @@ for FirstPatientIdx = Indexes'
     % match sex and task
     % Controls = MetadataControls(strcmp(MetadataControls.Sex, MetadataPatients.Sex{FirstPatientIdx}) & ...
     %     strcmp(MetadataControls.Task, MetadataPatients.Task{FirstPatientIdx}), :);
-    Controls = MetadataControls(strcmp(MetadataControls.Sex, MetadataPatients.Sex{FirstPatientIdx}), :);
+    % Controls = MetadataControls(strcmp(MetadataControls.Sex, MetadataPatients.Sex{FirstPatientIdx}), :);
+    Controls = MetadataControls;
     PatientAge = MetadataPatients.Age(FirstPatientIdx);
 
     if isempty(Controls)
