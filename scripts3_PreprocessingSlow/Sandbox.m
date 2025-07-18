@@ -5,7 +5,7 @@ close all
 
 
 % load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P190_EPISL_Session1.mat')
-load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P223_EPISL_Session1.mat')
+load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P188_EPISL_Session1.mat')
 
 % Find selction of REM sleep with lowest average amplitude in all channels
 % but front ones
@@ -20,6 +20,7 @@ StartTime = tic;
 EEG = pop_eegfiltnew(EEG, 0.5, []); % filter to frequency range of interest; this is so big artifact detection detects artefacts in relevant ranges
 EEG = sprep.line_filter(EEG, 50, false);
 
+%%
 % NB: both these steps have to be done before any rereferencing, but after
 % filtering!
 ArtefactsBig = sprep.detect.big_artefacts(EEG);
@@ -54,8 +55,17 @@ ArtefactsData(AllArtefactsSmooth==0) = nan;
 sprep.plot.eeglab_scroll(EEG, ArtefactsData)
 
 % resample matrix so that any epoch with an artefact gets marked as such
-% EpochLength = 20;
-% ArtefactsAutoScoring = sprep.resample_matrix(ArtefactsAuto, 1/EEG.srate, EpochLength, EEG.srate, size(EEG.data, 2), numel(Scoring));
+
+%%
+EpochLength = 20;
+ArtefactsAutoScoring = sprep.resample_matrix(AllArtefactsSmooth, 1/EEG.srate, EpochLength, EEG.srate, size(EEG.data, 2), numel(Scoring));
+
+ArtefactsAutoScoring = sprep.utils.remove_channel_or_window(ArtefactsAutoScoring, .2);
+ArtefactsAutoScoring = sprep.adjust_artefacts_for_holes(ArtefactsAutoScoring, EEG.chanlocs);
+
+% for ICA, identify 15 min of cleanest data; starting from fewest interp
+% segments, then moving upward.
+
 
 % remove bad channels
 
@@ -97,13 +107,15 @@ EEGcut = pop_select(EEG, 'time', [12, 70; 95 143; 330 700]);
 
 
 % notch filter 50 Hz
-EEGn = sprep.line_filter(EEGcut, 50);
+% EEGn = sprep.line_filter(EEGcut, 50);
 
 % HP filter at 3 Hz (do as late as possible so can re-use processing)
 high_pass = 2;
 hp_stopband = 1;
 
-EEG_filt = sprep.highpass_eeg(EEGn, high_pass, hp_stopband);
+
+% EEG_filt = EEGcut;
+EEG_filt = sprep.highpass_eeg(EEGcut, high_pass, hp_stopband);
 
 
 % EEG = add_cz(EEG); % TODO in final cut
@@ -116,18 +128,27 @@ EEGr = pop_reref(EEG_filt, []);
 
 EEG_ica = sprep.eeglab_ica(EEGr);
 
-
 Top = sprep.top_components_by_category(EEG_ica);
 
-% pop_selectcomps(EEG_ica, 1:35)
+pop_selectcomps(EEG_ica, 1:35)
 
-% Pix = get(0,'screensize');
-% tmpdata = eeg_getdatact(EEG_ica, 'component', 1:121);
-% eegplot( tmpdata, 'srate', EEG.srate,  'spacing', 5, 'dispchans', 40, ...
-% 'winlength', 20, 'position', [0 0 Pix(3) Pix(4)*.97], ...
-% 'limits', [EEG_ica.xmin EEG_ica.xmax]*1000);
+Pix = get(0,'screensize');
+tmpdata = eeg_getdatact(EEG_ica, 'component', 1:121);
+eegplot( tmpdata, 'srate', EEG.srate,  'spacing', 5, 'dispchans', 40, ...
+'winlength', 20, 'position', [0 0 Pix(3) Pix(4)*.97], ...
+'limits', [EEG_ica.xmin EEG_ica.xmax]*1000);
 
 
+RemoveComps = [2, 3, 4]; % 1:Brain, 2:Muscle, 3:Eye, 4:Heart, 5:Line Noise, 6:Channel Noise, 7:Other
+Rejects = ismember(Top, RemoveComps);
+EEGr = EEG_ica;
+EEGr.data = EEGcut.data;
+EEGr.reject.gcompreject = Rejects';
+badcomps = find(Rejects);
+
+ICLean = pop_subcomp(EEGr, badcomps);
+
+pop_eegplot(ICLean)
 %% apply to whole night
 
 
