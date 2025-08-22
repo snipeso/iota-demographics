@@ -19,14 +19,19 @@ Labels(strcmp(Labels, '22')) = 'FP1';
 Labels(strcmp(Labels, '24')) = 'F3';
 Labels(strcmp(Labels, '32')) = 'EOG_L1';
 Labels(strcmp(Labels, '36')) = 'C3';
+Labels(strcmp(Labels, '49')) = 'EAR_R';
+Labels(strcmp(Labels, '56')) = 'EAR_L';
 Labels(strcmp(Labels, '52')) = 'P3';
 Labels(strcmp(Labels, '70')) = 'O1';
 Labels(strcmp(Labels, '83')) = 'O2';
 Labels(strcmp(Labels, '92')) = 'P4';
 Labels(strcmp(Labels, '104')) = 'C4';
+Labels(strcmp(Labels, '107')) = 'EMG2';
+Labels(strcmp(Labels, '113')) = 'C4';
 Labels(strcmp(Labels, '124')) = 'F4';
 Labels(strcmp(Labels, '125')) = 'EOG_R1';
 Labels(strcmp(Labels, '128')) = 'EOG_L2';
+
 end
 
 % and all the labels that sven gave normal names to -.-

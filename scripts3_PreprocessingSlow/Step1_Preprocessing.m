@@ -22,21 +22,6 @@ ChannelsToKeep = Channels.SourceLocChannels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 ScoringLabels = Parameters.Labels.ScoringLabels;
 
-WelchWindowLength = Parameters.Welch.WindowLength;
-WelchOverlap = Parameters.Welch.Overlap;
-
-FrequencyRange = Parameters.FOOOF.FrequencyRange; % frequencies over which to fit the model
-MaxError = Parameters.FOOOF.MaxError;
-MinRSquared = Parameters.FOOOF.MinRSquared;
-
-AdditionalParameters = struct();
-AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
-
-% plot parameters
-ScatterPlotDotSize = 5; % dots are sized based on periodic peak amplitude, but this scales the whole range
-ScatterPlotDotTransparency = .2;
-xLog = false;
-yLog = false;
 
 CacheDir = Paths.Cache;
 CacheName = 'PeriodicParameters_redux.mat';
@@ -96,22 +81,25 @@ for FileIdx = 1:nParticipants
     load(fullfile(SourceQuickPower, Metadata.Dataset{FileIdx},  Filename), 'PeriodicPower', 'FooofFrequencies', 'Scoring', 'Chanlocs') % TODO, might change to FrequenciesPeriodic?
     Frequencies = FooofFrequencies;
     CzIdx = labels2indexes('Cz', Chanlocs);
-    PeriodicPower(CzIdx, :) = []; % remove cz (its only a blank)
+    PeriodicPower(CzIdx, :, :) = []; % remove cz (its only a blank)
     Chanlocs(CzIdx) = [];
 
     % load in raw EEG
     load(fullfile(SourceEEG, Metadata.Dataset{FileIdx}, Filename), 'EEG')
-    EEG = pop_select(EEG, 'nochannel', CzIdx);
+     CzIdx = labels2indexes('Cz', EEG.chanlocs);
+
+    EEG = pop_select(EEG, 'nochannel', [labels2indexes(Channels.notEEG, EEG.chanlocs), CzIdx]);
 
     % select only NREM2 and REM
     REMScores = select_bouts_by_length(Scoring == 1, MinTimeEpochs);
     NREMScores = select_bouts_by_length(Scoring == -2, MinTimeEpochs);
     Scoring = Scoring(REMScores | NREMScores);
     PeriodicPower = PeriodicPower(:, REMScores | NREMScores, :);
+
     EEG = sprep.eeg.cut_out_artefacts(EEG, not(REMScores | NREMScores), EpochLength);
 
     % detect artefacts
-    Artefacts = detect_all_artefacts(EEG, Parameters.LineNoise, EpochLength);
+    Artefacts = detect_all_artefacts(EEG, Parameters.LineNoise, EpochLength, numel(Scoring));
     Artefacts(:, sum(Artefacts, 1)>MaxChannelsToInterpolate) = true;
 
     % select best minutes of NREM and REM
@@ -120,8 +108,9 @@ for FileIdx = 1:nParticipants
     Sigma = smooth(transpose(squeeze(mean(BandData(:, :, 1), 1, 'omitnan'))), 10);
     Iota = smooth(transpose(squeeze(mean(BandData(:, :, 2), 1, 'omitnan'))), 10);
 
-    NREMEpochs = select_best_data(Scoring==-2, Artefacts, MaxTimeEpochs, Sigma);
-    REMEpochs = select_best_data(Scoring==1, Artefacts, MaxTimeEpochs, Iota);
+    
+    NREMEpochs = select_best_data(Scoring==-2, Artefacts,MinTimeEpochs, MaxTimeEpochs, Sigma);
+    REMEpochs = select_best_data(Scoring==1, Artefacts,MinTimeEpochs, MaxTimeEpochs, Iota);
 
     % run ICA
     [NREMEEG, InterpNREM] = ica_on_subset(EEG, NREMEpochs, EpochLength, Artefacts, ...
@@ -163,6 +152,7 @@ EEG = sprep.line_filter(EEG, LineNoise, false); % this is done early, because it
 % restore Cz and average reference
 EEG = add_cz(EEG);
 EEG = eeg_checkset(EEG);
+EEG = pop_reref(EEG, []);
 
 % run ICA
 EEGFiltered = sprep.highpass_eeg(EEG, HighPassFilter, Stopband);
@@ -181,7 +171,7 @@ end
 
 
 
-function BestEpochs = select_best_data(Scores, Artefacts, MaxEpochs, BandData)
+function BestEpochs = select_best_data(Scores, Artefacts, MinEpochs, MaxEpochs, BandData)
 % Scores is boolean for stage of interest
 
 % don't consider epochs where there's too many artefacts (before, the code sets all artefacts to 1 if they go above threshold)
@@ -195,6 +185,9 @@ nArtefacts(~Scores) = nan;
 if nnz(Scores) > 2*MaxEpochs % only if there's enough data
     BandThreshold = median(BandData);
     nArtefacts(BandData<BandThreshold) = nan;
+elseif nnz(Scores) <MinEpochs
+    BestEpochs = false(size(Scores));
+    return
 end
 
 % get the n cleanest epochs

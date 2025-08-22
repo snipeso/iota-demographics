@@ -1,4 +1,4 @@
-function Artefacts = detect_all_artefacts(EEG, LineNoise, EpochLength)
+function Artefacts = detect_all_artefacts(EEG, LineNoise, EpochLength, nEpochs)
 
 EEG_arti = pop_eegfiltnew(EEG, 0.5, []); % filter to frequency range of interest; this is so big artifact detection detects artefacts in relevant ranges
 EEG_arti = sprep.line_filter(EEG_arti, LineNoise, false); % same, ignore artifacts that are just from excessive line noise. NB: this could be done directly on the EEG, but for fairness with other analyses, these mods to the EEG are only for the artefact detection
@@ -17,11 +17,9 @@ EEG_arti = sprep.eeg.zero_artefacts(EEG_arti, ArtefactsBig);
 ArtefactsMuscle = sprep.detect.muscle_bursts(EEG_arti);
 [~, ArtefactsCorrelation, ArtefactsDifference] = sprep.detect.bad_channels_based_on_neighbors(EEG_arti);
 
-% downsample artifacts to EEG scoring epochs (this could be more
-% finegrained, but that takes longer)
+% downsample artifacts to EEG scoring epochs
 AllArtefacts = {ArtefactsMuscle, ArtefactsCorrelation, ArtefactsDifference, ArtefactsBig,  ArtefactsFlat, ArtefactsDisconnected};
-ArtefactLabels = {'Muscle', 'Correlation', 'Difference', 'Big', 'Flat', 'Unplugged'};
-AllArtefacts = sprep.resample_artefacts(AllArtefacts, EEG.srate, EpochLength, size(EEG.data, 2), numel(Scoring));
+AllArtefacts = sprep.resample_artefacts(AllArtefacts, EEG.srate, EpochLength, size(EEG.data, 2), nEpochs);
 ActualArtefacts = sprep.merge_artefacts(AllArtefacts);
 
 % remove artefacts with holes

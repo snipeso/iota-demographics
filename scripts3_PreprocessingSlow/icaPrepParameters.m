@@ -34,6 +34,11 @@ Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam', 'MAT');
 Parameters.Paths.QuickProcessed = fullfile(Core, 'Processed', 'QuickOscip_thresholds');
 Parameters.Paths.ICAProcessed = fullfile(Core, 'Processed', 'ICASources');
+Parameters.Paths.Final = fullfile(Core, 'Final', 'SourceLoc_119ch');
+
+if ~exist(Parameters.Paths.Final, 'dir')
+    mkdir(Parameters.Paths.Final)
+end
 
 if ~exist(Parameters.Paths.ICAProcessed, 'dir')
     mkdir(Parameters.Paths.ICAProcessed)
@@ -41,8 +46,8 @@ end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% EEG info
-notEEG = [49, 56, 107, 113, 126, 127];
-notSourceLoc = [notEEG, 48, 119, 17];
+
+notSourceLoc = [Parameters.Channels.notEEG, 48, 119, 17];
 
 Parameters.Channels.SourceLocChannels = 1:128;
 Parameters.Channels.SourceLocChannels(notSourceLoc) = [];
