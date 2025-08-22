@@ -41,9 +41,8 @@ end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% EEG info
+notEEG = [49, 56, 107, 113, 126, 127];
+notSourceLoc = [notEEG, 48, 119, 17];
 
-Channels = struct();
-
-Channels.NotEEG = NotEEG;
-
-Parameters.Channels = Channels;
+Parameters.Channels.SourceLocChannels = 1:128;
+Parameters.Channels.SourceLocChannels(notSourceLoc) = [];

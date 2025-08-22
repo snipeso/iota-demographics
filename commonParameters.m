@@ -25,6 +25,7 @@ end
 for Dataset = Parameters.Datasets.NIN
     Parameters.EpochLengths.(Dataset{1}) = 30;
 end
+Parameters.LineNoise = 50;
    
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -94,5 +95,10 @@ Parameters.MinChannels = 90; % minimum number of channels after preprocessing
 
 %%% Plotting parameters
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});
+
+
+Parameters.Channels.Edge = [1 8 14 17 21 25 32 128 38 44 43 48 63 68 73 81 88 94 99 120 119 114 121 125];
+Parameters.Channels.CoreEEG = 1:128;
+Parameters.Channels.CoreEEG([Parameters.Channels.Edge, Parameters.Channels.NotEEG]) = [];
 
 
