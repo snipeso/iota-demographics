@@ -3,9 +3,22 @@ clear
 clc
 close all
 
+% load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P223_EPISL_Session1.mat')%  really bad participant
+% LineNoise = 50;
+% EpochLength = 20;
 
-% load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P190_EPISL_Session1.mat')
-load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P188_EPISL_Session1.mat')
+% load('E:\Sleep\Preprocessed\Specparam\MAT\Providence\P158_Providence_Session1.mat')
+% LineNoise = 60;
+% EpochLength = 20;
+
+
+load('F:\data_nin\Preprocessed\Specparam\MAT\ercp\ercp1007_ercp_Session1.mat')
+LineNoise = 50;
+EpochLength = 30;
+
+
+% load('D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\P188_EPISL_Session1.mat')
+
 
 % Find selction of REM sleep with lowest average amplitude in all channels
 % but front ones
@@ -18,29 +31,31 @@ StartTime = tic;
 % remove drifts (in case not all recordings had high-pass filter)
 % EEG = sprep.detrend_median(EEG, 10); % some datasets had a high-pass filters; others not, so doing this always
 EEG = pop_eegfiltnew(EEG, 0.5, []); % filter to frequency range of interest; this is so big artifact detection detects artefacts in relevant ranges
-EEG = sprep.line_filter(EEG, 50, false);
+EEG = sprep.line_filter(EEG, LineNoise, false);
 
-%%
+
 % NB: both these steps have to be done before any rereferencing, but after
 % filtering!
 ArtefactsBig = sprep.detect.big_artefacts(EEG);
 ArtefactsFlat = sprep.detect.flatishlines(EEG);
+ArtefactsDisconnected = sprep.detect.disconnected_channels(EEG, EpochLength);
 
-ArtefactsDisconnected = sprep.detect.disconnected_channels(EEG);
-[~, ArtefactsCorrelation, ArtefactsDifference] = sprep.detect.bad_channels_based_on_neighbors(EEG);
+% set the really big artefacts to zero because they can spread their evil
+% to other channels during rereferencing
+EEG_arti = sprep.eeg.zero_artefacts(EEG, ArtefactsBig);
 
-AllArtefacts = ArtefactsBig | ArtefactsFlat | ArtefactsDisconnected | ArtefactsCorrelation |ArtefactsDifference;
+% the remaining detectors use average reference
+ArtefactsMuscle = sprep.detect.muscle_bursts(EEG_arti);
+% ArtefactsMuscle = sprep.detect.artifacts_based_on_complexity(EEGSemiClean, ArtefactsMuscle); % In general include; for iota, skip so that its not accused of being responsible
 
-AllArtefactsSmooth = sprep.adjust_artefact_edges(EEG, AllArtefacts);
-
+[~, ArtefactsCorrelation, ArtefactsDifference] = sprep.detect.bad_channels_based_on_neighbors(EEG_arti);
 EndTime = toc(StartTime);
 
-SmoothWindows = AllArtefactsSmooth & not(AllArtefacts);
+%%% Join all artefacts
 
-sprep.diagnostic_log({ArtefactsBig, ArtefactsFlat, ArtefactsDisconnected, ...
-    ArtefactsCorrelation, ArtefactsDifference, SmoothWindows}, ...
-    {'Big', 'Flat', 'Unplugged', 'Correlation', 'Difference', 'Edges'}, ...
-    cd, 'test2', EndTime);
+AllArtefacts = {ArtefactsMuscle, ArtefactsCorrelation, ArtefactsDifference, ArtefactsBig,  ArtefactsFlat, ArtefactsDisconnected};
+ArtefactLabels = {'Muscle', 'Correlation', 'Difference', 'Big', 'Flat', 'Unplugged'};
+sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, cd, 'test2', EndTime);
 
 % TODO function that:
 % - gets R, D, and CorrC
@@ -49,31 +64,36 @@ sprep.diagnostic_log({ArtefactsBig, ArtefactsFlat, ArtefactsDisconnected, ...
 
 % TODO: only after combing all artefacts do the edges to median thing
 
-EEG = pop_eegfiltnew(EEG, 0.5, []);
-ArtefactsData = EEG.data;   
-ArtefactsData(AllArtefactsSmooth==0) = nan;
-sprep.plot.eeglab_scroll(EEG, ArtefactsData)
 
-% resample matrix so that any epoch with an artefact gets marked as such
+Artifacts = ArtefactsMuscle | ArtefactsCorrelation | ArtefactsDifference | ArtefactsBig | ArtefactsFlat | ArtefactsDisconnected;
+sprep.plot.artefacts(EEG, Artifacts)
+
+EpochLength = 20;
+WelchWindowLength = 4;
+WelchOverlap = 0.5;
+
+[EpochPower, Frequencies] = oscip.compute_power_on_epochs(EEG.data, ...
+    EEG.srate, EpochLength, WelchWindowLength, WelchOverlap);
+
+% assemble artefacts downsampled to scoring
+
+ScoringLabels = {'n3', 'n2', 'n1', 'w', 'r'};
+ScoringIndexes = -3:1:1;
+
+EpochLength = 20;
+SampleRate = EEG.srate;
+
+AllArtefactsScoring = sprep.resample_artifacts(AllArtefacts, SampleRate, EpochLength, size(EEG.data, 2), numel(Scoring));
+
+sprep.diagnose.improved_power(EpochPower, Frequencies, Scoring, ScoringLabels, ScoringIndexes, ...
+    AllArtefactsScoring, ArtefactLabels)
 
 %%
-EpochLength = 20;
-ArtefactsAutoScoring = sprep.resample_matrix(AllArtefactsSmooth, 1/EEG.srate, EpochLength, EEG.srate, size(EEG.data, 2), numel(Scoring));
 
-ArtefactsAutoScoring = sprep.utils.remove_channel_or_window(ArtefactsAutoScoring, .2);
-ArtefactsAutoScoring = sprep.adjust_artefacts_for_holes(ArtefactsAutoScoring, EEG.chanlocs);
+MergedScoring = sprep.merge_artefacts(AllArtefactsScoring);
+PowerWithout = sprep.remove_artefacts(EpochPower, MergedScoring);
 
-% for ICA, identify 15 min of cleanest data; starting from fewest interp
-% segments, then moving upward.
-
-
-% remove bad channels
-
-% interpolate single bad segments (so they don't spread after ICA)
-
-% for ICA, select only epochs where no artefacts were detected, exclude
-% even interpolated segments
-
+oscip.plot.temporal_overview(log(squeeze(PowerWithout(55, :, :))),Frequencies, EpochLength, Scoring, ScoringIndexes, ScoringLabels)
 
 %%
 
@@ -93,7 +113,24 @@ ArtefactsAutoScoring = sprep.adjust_artefacts_for_holes(ArtefactsAutoScoring, EE
 % EEGcut = pop_select(EEG_ch, 'time', [Start, End]);
 
 % wake
-EEGcut = pop_select(EEG, 'time', [12, 70; 95 143; 330 700]);
+% EEGcut = pop_select(EEG, 'time', [12, 70; 95 143; 330 700]);
+
+EEGcut = pop_select(EEG, 'time', [3000 3300]);
+
+AllcutArtefacts = sprep.complete_artefact_detection(EEGcut);
+ArtefactsData = EEGcut.data;   
+ArtefactsData(AllcutArtefacts==0) = nan;
+sprep.plot.eeglab_scroll(EEGcut, ArtefactsData)
+
+% TODO: adjust edges of overlapping artefacts
+
+%%
+
+DSArtefacts = sprep.resample_matrix(AllcutArtefacts, 1/EEG.srate, 1, EEG.srate, size(EEGcut.data, 2)); % downsample just a bit so that the edges align somewhat
+[EEGcut, interpolatedPoints] = sprep.interpolate_artefacts(EEGcut, DSArtefacts, 1);
+
+
+%%
 
 % N2
 % EEGcut = pop_select(EEG_ch, 'time', [1150 1344; 1420 1790]);
@@ -318,3 +355,32 @@ badcomps = find(Data.reject.gcompreject); % get indexes of selected components
 CleanFullData = pop_subcomp(Data, badcomps);
 
 
+
+
+%%
+
+
+EpochLength = 20;
+HjorthEpochLength = 4;
+ArtefactsHjorth = sprep.detect.hjorth_outliers(EEG, Scoring, EpochLength);
+
+ArtefactsHjorthUpSampled = sprep.resample_matrix(ArtefactsHjorth, HjorthEpochLength, [], EEG.srate, size(EEG.data, 2));
+
+
+
+%%
+
+
+AllArtefacts = {ArtefactsHjorthUpSampled, SmoothWindows, ArtefactsMuscle, ArtefactsCorrelation, ArtefactsDifference, ArtefactsBig,  ArtefactsFlat, ArtefactsDisconnected};
+ArtefactLabels = {'Hjorth', 'Padding', 'Muscle', 'Correlation', 'Difference', 'Big', 'Flat', 'Unplugged'};
+sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, cd, 'test2', EndTime);
+
+%%
+AllArtefactsScoring = sprep.resample_artifacts(AllArtefacts, SampleRate, EpochLength, size(EEG.data, 2), numel(Scoring));
+ArtefactsHjorthDownSampled =  sprep.resample_matrix(ArtefactsHjorthUpSampled, 1/EEG.srate, EpochLength, EEG.srate, size(EEG.data, 2), numel(Scoring));
+
+
+
+%%
+sprep.diagnose.improved_power(EpochPower, Frequencies, Scoring, ScoringLabels, ScoringIndexes, ...
+    {ArtefactsHjorthDownSampled}, {'Hjorth'})

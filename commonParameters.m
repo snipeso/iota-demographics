@@ -38,8 +38,10 @@ addpath(genpath(fullfile(scriptDir, 'functions')));
 % check if packages needed for this script are present
 check_packages({'eeglab', 'chART', 'cycy', 'oscip'})
 
+Core = 'E:\Sleep\';
 
 Paths = struct();
+Paths.Cache = fullfile(Core, 'Cache', 'iota-demographics');
 
 Parameters.Paths = Paths;
 

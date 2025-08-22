@@ -14,7 +14,7 @@ Core = 'E:\Sleep\';
 % Core = 'G:\data_nin\';
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
 Parameters.Paths.Results = fullfile(Core, 'Results');
-Parameters.Paths.Cache = fullfile(Core, 'Cache', 'iota-demographics');
+
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata', 'AllMetadata.csv');
 check_folder(Parameters.Paths.Cache)
 
