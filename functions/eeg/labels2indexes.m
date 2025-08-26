@@ -27,11 +27,10 @@ Labels(strcmp(Labels, '83')) = 'O2';
 Labels(strcmp(Labels, '92')) = 'P4';
 Labels(strcmp(Labels, '104')) = 'C4';
 Labels(strcmp(Labels, '107')) = 'EMG2';
-Labels(strcmp(Labels, '113')) = 'C4';
+Labels(strcmp(Labels, '113')) = 'EMG1';
 Labels(strcmp(Labels, '124')) = 'F4';
 Labels(strcmp(Labels, '125')) = 'EOG_R1';
 Labels(strcmp(Labels, '128')) = 'EOG_L2';
-
 end
 
 % and all the labels that sven gave normal names to -.-

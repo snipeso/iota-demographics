@@ -35,11 +35,12 @@ DestinationEEG = Paths.ICAProcessed;
 MinTimeWindow = 5; % minimum continuous minutes of stage to consider
 MinTimeEpochs = MinTimeWindow*60/EpochLength;
 
-MaxTimeWindow = 20;
+MaxTimeWindow = 30;
 MaxTimeEpochs = MaxTimeWindow*60/EpochLength;
 
 MaxChannelsToInterpolate = 10;
 LineNoise = Parameters.LineNoise;
+CleanChannelProportion = .5;
 
 HighPassFilter = 2;
 
@@ -52,17 +53,23 @@ Bands.Iota = Parameters.Bands.Iota;
 %%% run
 
 % identify top participants, and work my way down that list
-load(fullfile(CacheDir, CacheName), 'Metadata')
 
-Metadata(Metadata.Age<15 | Metadata.Age>30, :) = [];
-Metadata(isnan(Metadata.R_PeakFrequency_Iota), :) = [];
-Metadata = sortrows(Metadata, 'R_PeakAmplitude_Iota');
+if Refresh && exist(fullfile(CacheDir, CacheDestinationName), 'file')
+    load(fullfile(CacheDir, CacheDestinationName), 'Metadata')
+else
+    load(fullfile(CacheDir, CacheName), 'Metadata')
 
-nParticipants = size(Metadata, 1);
-Blank = nan(nParticipants, 1);
-Metadata.InterpolatedArtefacts = Blank;
-Metadata.minNREM = Blank;
-Metadata.minREM = Blank;
+    Metadata(Metadata.Age<15 | Metadata.Age>30, :) = [];
+    Metadata(isnan(Metadata.R_PeakFrequency_Iota), :) = [];
+    Metadata = sortrows(Metadata, 'R_PeakAmplitude_Iota');
+
+    nParticipants = size(Metadata, 1);
+    Blank = nan(nParticipants, 1);
+    Metadata.InterpolatedArtefactsNREM = Blank;
+    Metadata.InterpolatedArtefactsREM = Blank;
+    Metadata.minNREM = Blank;
+    Metadata.minREM = Blank;
+end
 
 
 for FileIdx = 1:nParticipants
@@ -70,7 +77,7 @@ for FileIdx = 1:nParticipants
 
     Filename = [Metadata.Participant{FileIdx}, '_', Metadata.Dataset{FileIdx}, ...
         '_', replace(Metadata.Session{FileIdx}, '_', ''), '.mat'];
-    DestinationPath = fullfile(DestinationEEG, Metadata.Dataset{FileIdx}, Filename);
+    DestinationPath = fullfile(DestinationEEG, Filename);
 
     if ~Refresh && exist(DestinationPath, 'file')
         disp(['Already did ', Filename])
@@ -102,9 +109,10 @@ for FileIdx = 1:nParticipants
     %%
     % detect artefacts
     Artefacts = detect_all_artefacts(EEG, Parameters.LineNoise, EpochLength, numel(Scoring));
-    Artefacts(:, sum(Artefacts, 1)>MaxChannelsToInterpolate) = true;
+    Artefacts(:, sum(Artefacts, 1)>MaxChannelsToInterpolate) = true; % remove epochs with too many bad channels
+    Artefacts(sum(Artefacts, 2)/size(Artefacts, 2) > CleanChannelProportion, :) = true; % remove channels with too many bad epochs
 
-    %%
+
     % select best minutes of NREM and REM
     BandData = oscip.utils.average_bands(PeriodicPower(...
         labels2indexes(Parameters.Channels.CoreEEG, Chanlocs), :, :), Bands, Frequencies);
@@ -123,11 +131,13 @@ for FileIdx = 1:nParticipants
 
     % save
     save(DestinationPath, 'NREMEEG', 'REMEEG')
-    Metadata.minNREM = (size(NREMEEG.data, 2)/EEG.srate)/60;
-    Metadata.minREM = (size(REMEEG.data, 2)/EEG.srate)/60;
 
-    Metadata.InterpolatedArtefactsNREM = nnz(InterpNREM==1)/nnz(InterpNREM==0);
-    Metadata.InterpolatedArtefactsREM = nnz(InterpREM==1)/nnz(InterpREM==0);
+    %%
+    Metadata.minNREM(FileIdx) = (size(NREMEEG.data, 2)/EEG.srate)/60;
+    Metadata.minREM(FileIdx)  = (size(REMEEG.data, 2)/EEG.srate)/60;
+
+    Metadata.InterpolatedArtefactsNREM(FileIdx)  = nnz(InterpNREM==1)/nnz(InterpNREM==0);
+    Metadata.InterpolatedArtefactsREM(FileIdx)  = nnz(InterpREM==1)/nnz(InterpREM==0);
 end
 
 save(fullfile(CacheDir, CacheDestinationName), 'Metadata')
@@ -142,23 +152,16 @@ HighPassFilter = 2;
 Stopband = 1;
 ArtefactTypes = {'Eye', 'Heart', 'Muscle'};
 
-% get subset
-EEG = sprep.eeg.cut_out_artefacts(EEG, ~KeepEpochs, EpochLength);
-Artefacts = Artefacts(:, KeepEpochs);
-
 % process
 EEG = sprep.line_filter(EEG, LineNoise, false); % this is done early, because it will be needed also for the ICA % SUPER IMPORTANT< EEG DATA NEEDS TO BE FILTERED
+EEGFiltered = sprep.highpass_eeg(EEG, HighPassFilter, Stopband);
 
-% interpolate
-[EEG, ~, InterpolatedArtefacts] = sprep.interpolate_artefacts(EEG, Artefacts, EpochLength, MaxChannelsToInterpolate);
-
-% restore Cz and average reference
-EEG = add_cz(EEG);
-EEG = eeg_checkset(EEG);
-EEG = pop_reref(EEG, []);
+[EEGFiltered, ~] = process_eeg(EEGFiltered, Artefacts, KeepEpochs, EpochLength, MaxChannelsToInterpolate); % data for components
+[EEG, InterpolatedArtefacts] = process_eeg(EEG, Artefacts, KeepEpochs, EpochLength, MaxChannelsToInterpolate); % data to keep
+% this is done seperately for components and EEG, because components needs
+% really filtered data, but filtering done better before any chopping
 
 % run ICA
-EEGFiltered = sprep.highpass_eeg(EEG, HighPassFilter, Stopband);
 EEGICA = sprep.eeglab_ica(EEGFiltered);
 
 % switch out clean filtered data for all epochs unfiltered data
@@ -170,6 +173,23 @@ EEG = sprep.eeg.remove_ica_artefacts(EEGICA, ArtefactTypes);
 
 % remove channels Elena doesn't include in model
 EEG = pop_select(EEG, 'channel', labels2indexes(ChannelsToKeep, EEG.chanlocs));
+end
+
+function [EEG, InterpolatedArtefacts] = process_eeg(EEG, Artefacts, KeepEpochs, EpochLength, MaxChannelsToInterpolate)
+
+% get subset
+EEG = sprep.eeg.cut_out_artefacts(EEG, ~KeepEpochs, EpochLength); % cut after filtering, to avoid edge artefacts
+Artefacts = Artefacts(:, KeepEpochs);
+
+% interpolate
+[EEG, ~, InterpolatedArtefacts] = sprep.interpolate_artefacts(EEG, Artefacts, EpochLength, MaxChannelsToInterpolate);
+
+% restore Cz and average reference
+EEG = add_cz(EEG);
+EEG = eeg_checkset(EEG);
+EEG = pop_reref(EEG, []);
+
+InterpolatedArtefacts(end+1, :) = false;
 end
 
 
