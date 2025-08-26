@@ -86,29 +86,32 @@ for FileIdx = 1:nParticipants
 
     % load in raw EEG
     load(fullfile(SourceEEG, Metadata.Dataset{FileIdx}, Filename), 'EEG')
-     CzIdx = labels2indexes('Cz', EEG.chanlocs);
+    CzIdx = labels2indexes('Cz', EEG.chanlocs);
 
     EEG = pop_select(EEG, 'nochannel', [labels2indexes(Channels.notEEG, EEG.chanlocs), CzIdx]);
 
     % select only NREM2 and REM
     REMScores = select_bouts_by_length(Scoring == 1, MinTimeEpochs);
     NREMScores = select_bouts_by_length(Scoring == -2, MinTimeEpochs);
-    Scoring = Scoring(REMScores | NREMScores);
-    PeriodicPower = PeriodicPower(:, REMScores | NREMScores, :);
+    KeepScores = REMScores | NREMScores;
+    Scoring = Scoring(KeepScores);
+    PeriodicPower = PeriodicPower(:, KeepScores, :);
 
-    EEG = sprep.eeg.cut_out_artefacts(EEG, not(REMScores | NREMScores), EpochLength);
+    EEG = sprep.eeg.cut_out_artefacts(EEG, not(KeepScores), EpochLength);
 
+    %%
     % detect artefacts
     Artefacts = detect_all_artefacts(EEG, Parameters.LineNoise, EpochLength, numel(Scoring));
     Artefacts(:, sum(Artefacts, 1)>MaxChannelsToInterpolate) = true;
 
+    %%
     % select best minutes of NREM and REM
     BandData = oscip.utils.average_bands(PeriodicPower(...
         labels2indexes(Parameters.Channels.CoreEEG, Chanlocs), :, :), Bands, Frequencies);
     Sigma = smooth(transpose(squeeze(mean(BandData(:, :, 1), 1, 'omitnan'))), 10);
     Iota = smooth(transpose(squeeze(mean(BandData(:, :, 2), 1, 'omitnan'))), 10);
 
-    
+
     NREMEpochs = select_best_data(Scoring==-2, Artefacts,MinTimeEpochs, MaxTimeEpochs, Sigma);
     REMEpochs = select_best_data(Scoring==1, Artefacts,MinTimeEpochs, MaxTimeEpochs, Iota);
 

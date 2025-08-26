@@ -7,7 +7,7 @@ end
 
 [Starts, Ends] = sprep.utils.data2windows(Scores);
 
-Durations = Ends - Starts;
+Durations = Ends - (Starts-1);
 
 Starts(Durations<MinLength | Durations > MaxLength) = [];
 Ends(Durations<MinLength | Durations > MaxLength) = [];
