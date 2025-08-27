@@ -3,14 +3,14 @@
 
 clear
 clc
-close all
+% close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
 Lab = 'KISPI';
 % Lab = 'NIN';
-Refresh = false;
+Refresh = true;
 
 Parameters = icaPrepParameters(Lab);
 Paths = Parameters.Paths;
@@ -25,7 +25,7 @@ ScoringLabels = Parameters.Labels.ScoringLabels;
 
 CacheDir = Paths.Cache;
 CacheName = 'PeriodicParameters_redux.mat';
-CacheDestinationName = 'ICA_Metadata.mat';
+CacheDestinationName = 'ICA_Metadata2.mat';
 
 SourceEEG = Paths.UncleanEEG;
 SourceQuickPower = Paths.QuickProcessed;
@@ -54,23 +54,14 @@ Bands.Iota = Parameters.Bands.Iota;
 
 % identify top participants, and work my way down that list
 
-if Refresh && exist(fullfile(CacheDir, CacheDestinationName), 'file')
-    load(fullfile(CacheDir, CacheDestinationName), 'Metadata')
-else
-    load(fullfile(CacheDir, CacheName), 'Metadata')
+load(fullfile(CacheDir, CacheName), 'Metadata')
 
-    Metadata(Metadata.Age<15 | Metadata.Age>30, :) = [];
-    Metadata(isnan(Metadata.R_PeakFrequency_Iota), :) = [];
-    Metadata = sortrows(Metadata, 'R_PeakAmplitude_Iota');
+Metadata(Metadata.Age<15 | Metadata.Age>30, :) = [];
+Metadata(isnan(Metadata.R_PeakFrequency_Iota), :) = [];
+Metadata = sortrows(Metadata, 'R_PeakAmplitude_Iota');
 
-    nParticipants = size(Metadata, 1);
-    Blank = nan(nParticipants, 1);
-    Metadata.InterpolatedArtefactsNREM = Blank;
-    Metadata.InterpolatedArtefactsREM = Blank;
-    Metadata.minNREM = Blank;
-    Metadata.minREM = Blank;
-end
-
+nParticipants = size(Metadata, 1);
+save(fullfile(CacheDir, CacheDestinationName), 'Metadata')
 
 for FileIdx = 1:nParticipants
 
@@ -106,7 +97,6 @@ for FileIdx = 1:nParticipants
 
     EEG = sprep.eeg.cut_out_artefacts(EEG, not(KeepScores), EpochLength);
 
-    %%
     % detect artefacts
     Artefacts = detect_all_artefacts(EEG, Parameters.LineNoise, EpochLength, numel(Scoring));
     Artefacts(:, sum(Artefacts, 1)>MaxChannelsToInterpolate) = true; % remove epochs with too many bad channels
@@ -121,26 +111,39 @@ for FileIdx = 1:nParticipants
 
 
     NREMEpochs = select_best_data(Scoring==-2, Artefacts,MinTimeEpochs, MaxTimeEpochs, Sigma);
-    REMEpochs = select_best_data(Scoring==1, Artefacts,MinTimeEpochs, MaxTimeEpochs, Iota);
 
-    % run ICA
-    [NREMEEG, InterpNREM] = ica_on_subset(EEG, NREMEpochs, EpochLength, Artefacts, ...
-        LineNoise, MaxChannelsToInterpolate, ChannelsToKeep);
-    [REMEEG, InterpREM] = ica_on_subset(EEG, REMEpochs, EpochLength, Artefacts, ...
-        LineNoise, MaxChannelsToInterpolate, ChannelsToKeep);
+    REMEpochs = select_best_data(Scoring==1, Artefacts, MinTimeEpochs, MaxTimeEpochs, Iota);
 
-    % save
-    save(DestinationPath, 'NREMEEG', 'REMEEG')
+    if all(~NREMEpochs) || all(~REMEpochs)
+        NREMEEG = EEG;
+        NREMEEG.data = [];
+        REMEEG = NREMEEG;
+        InterpNREM = 0;
+        InterpREM = 0;
+        warning(['not enough data in ', Filename])
+    else
 
-    %%
-    Metadata.minNREM(FileIdx) = (size(NREMEEG.data, 2)/EEG.srate)/60;
-    Metadata.minREM(FileIdx)  = (size(REMEEG.data, 2)/EEG.srate)/60;
+        % run ICA
+        [NREMEEG, InterpNREM] = ica_on_subset(EEG, NREMEpochs, EpochLength, Artefacts, ...
+            LineNoise, MaxChannelsToInterpolate, ChannelsToKeep);
 
-    Metadata.InterpolatedArtefactsNREM(FileIdx)  = nnz(InterpNREM==1)/nnz(InterpNREM==0);
-    Metadata.InterpolatedArtefactsREM(FileIdx)  = nnz(InterpREM==1)/nnz(InterpREM==0);
+        [REMEEG, InterpREM] = ica_on_subset(EEG, REMEpochs, EpochLength, Artefacts, ...
+            LineNoise, MaxChannelsToInterpolate, ChannelsToKeep);
+    end
+
+    %%% save
+    Info = table();
+    Info.minNREM = (size(NREMEEG.data, 2)/EEG.srate)/60;
+    Info.minREM = (size(REMEEG.data, 2)/EEG.srate)/60;
+
+    Info.InterpolatedArtefactsNREM  = nnz(InterpNREM==1)/nnz(InterpNREM==0);
+    Info.InterpolatedArtefactsREM  = nnz(InterpREM==1)/nnz(InterpREM==0);
+
+    save(DestinationPath, 'NREMEEG', 'REMEEG', 'Info')
+
 end
 
-save(fullfile(CacheDir, CacheDestinationName), 'Metadata')
+
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -175,6 +178,9 @@ EEG = sprep.eeg.remove_ica_artefacts(EEGICA, ArtefactTypes);
 EEG = pop_select(EEG, 'channel', labels2indexes(ChannelsToKeep, EEG.chanlocs));
 end
 
+
+
+
 function [EEG, InterpolatedArtefacts] = process_eeg(EEG, Artefacts, KeepEpochs, EpochLength, MaxChannelsToInterpolate)
 
 % get subset
@@ -208,8 +214,11 @@ nArtefacts(~Scores) = nan;
 if nnz(Scores) > 2*MaxEpochs % only if there's enough data
     BandThreshold = median(BandData);
     nArtefacts(BandData<BandThreshold) = nan;
-elseif nnz(Scores) <MinEpochs
+elseif nnz(Scores) < MinEpochs
     BestEpochs = false(size(Scores));
+    return
+elseif nnz(Scores) <= MaxEpochs
+    BestEpochs = ~isnan(nArtefacts);
     return
 end
 
@@ -217,6 +226,7 @@ end
 [~, CleanestEpochs] = mink(nArtefacts, ceil(MaxEpochs));
 BestEpochs = false(size(Scores));
 BestEpochs(CleanestEpochs) = true;
+BestEpochs(isnan(nArtefacts)) = false; % IMPORTANT: otherwise mink starts grabbing nans in the list
 end
 
 
