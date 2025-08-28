@@ -55,13 +55,14 @@ for FileIdx = 1:nParticipants
 
 
     % find peak frequencies
-    [MaxPeak, NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower, NREMEpochPower, Frequencies] = ...
-        compute_specparam(NREMEEG, FrequencyRange, MeanSmoothSpan, SigmaDefault);
-    Sigma = MaxPeak + [-Bandwidth, Bandwidth];
+    [NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower, NREMEpochPower, Frequencies] = ...
+        compute_specparam(NREMEEG, FrequencyRange, MeanSmoothSpan);
+    Sigma = find_custom_band(NREMPeriodicPower, FrequenciesPeriodic, SigmaDefault, Bandwidth);
 
-    [MaxPeak, REMExponents, REMOffsets, ~, REMPeriodicPower, REMEpochPower] = ...
-        compute_specparam(REMEEG, FrequencyRange, MeanSmoothSpan, IotaDefault);
-    Iota = MaxPeak + [-Bandwidth, Bandwidth];
+    [REMExponents, REMOffsets, ~, REMPeriodicPower, REMEpochPower] = ...
+        compute_specparam(REMEEG, FrequencyRange, MeanSmoothSpan);
+    Iota = find_custom_band(REMPeriodicPower, FrequenciesPeriodic, IotaDefault, Bandwidth);
+
 
 
     % %%
@@ -105,7 +106,6 @@ for FileIdx = 1:nParticipants
     title('Iota')
 
     chART.save_figure(replace(Filename, '.mat', '.png'), DestinationPath)
-    A=2;
 end
 
 
@@ -121,14 +121,14 @@ Data = rmfield(Data, 'trialinfo');
 save(DestinationPath, 'Data', 'Sigma', 'Iota', 'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPower', 'Chanlocs');
 end
 
-function [MaxPeak, Exponents, Offsets, FrequenciesPeriodic, PeriodicPower, EpochPower, Frequencies] = ...
-    compute_specparam(EEG, FrequencyRange, MeanSmoothSpan, Band)
+function [Exponents, Offsets, FrequenciesPeriodic, PeriodicPower, EpochPower, Frequencies] = ...
+    compute_specparam(EEG, FrequencyRange, MeanSmoothSpan)
 AdditionalParameters = struct();
 AdditionalParameters.peak_width_limits = [.5 12];
 
-WelchWindowLength = 10;
-WelchOverlap = .75;
-EpochLength = 60;
+WelchWindowLength = 4;
+WelchOverlap = .5;
+EpochLength = 20;
 
 % calculate power
 [EpochPower, Frequencies] = oscip.compute_power_on_epochs(EEG.data, ...
@@ -138,29 +138,20 @@ EpochLength = 60;
 SmoothPower = oscip.smooth_spectrum(EpochPower, Frequencies, MeanSmoothSpan); % better for fooof if the spectra are smooth, since it needs to fit fewer gaussians
 
 % run specparam
-[Exponents, Offsets, FrequenciesPeriodic, PeriodicPeaks, PeriodicPower] ...
+[Exponents, Offsets, FrequenciesPeriodic, ~, PeriodicPower] ...
     = oscip.fit_fooof_multidimentional_matlab(SmoothPower, Frequencies, FrequencyRange, AdditionalParameters);
-
-[isPeak, MaxPeak] = oscip.check_peak_in_band(PeriodicPeaks, Band, 1);
-
-MaxPeak = MaxPeak(1);
 end
 
-%
-% function PeakRange = find_custom_band(PeriodicPower, FrequenciesPeriodic, Band, Bandwidth)
-%
-% PeriodicPower = squeeze(mean(mean(PeriodicPower, 2, 'omitnan'), 1, 'omitnan'));
-%
-% PeriodicPeaks = oscip.utils.findpeaks_matlab(PeriodicPower', FrequenciesPeriodic, []);
-%
-% PeriodicPeaks = PeriodicPeaks(PeriodicPeaks(:, 1)>Band(1) & PeriodicPeaks(:, 1)<=Band(2), 1:2);
-% [~, MaxPeak] = max(PeriodicPeaks(:, 2));
-%
-% PeakFrequency = PeriodicPeaks(MaxPeak, 1);
-%
-% PeakRange = PeakFrequency + [-Bandwidth, Bandwidth];
-% PeakRange = round(PeakRange, 1);
-% end
+
+function PeakRange = find_custom_band(PeriodicPower, FrequenciesPeriodic, Band, Bandwidth)
+
+PeriodicPower = squeeze(mean(mean(PeriodicPower, 2, 'omitnan'), 1, 'omitnan'))';
+
+Peak = oscip.find_closest_peak(PeriodicPower, FrequenciesPeriodic, mean(Band));
+
+PeakRange = Peak(1) + [-Bandwidth, Bandwidth];
+PeakRange = round(PeakRange, 1);
+end
 
 
 

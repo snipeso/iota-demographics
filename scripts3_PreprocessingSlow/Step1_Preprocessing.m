@@ -25,7 +25,7 @@ ScoringLabels = Parameters.Labels.ScoringLabels;
 
 CacheDir = Paths.Cache;
 CacheName = 'PeriodicParameters_redux.mat';
-CacheDestinationName = 'ICA_Metadata2.mat';
+CacheDestinationName = 'ICA_Metadata.mat';
 
 SourceEEG = Paths.UncleanEEG;
 SourceQuickPower = Paths.QuickProcessed;
