@@ -3,14 +3,14 @@
 
 clear
 clc
-% close all
+close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
 Lab = 'KISPI';
 % Lab = 'NIN';
-Refresh = true;
+Refresh = false;
 
 Parameters = icaPrepParameters(Lab);
 Paths = Parameters.Paths;
