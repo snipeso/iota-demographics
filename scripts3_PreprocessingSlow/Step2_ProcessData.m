@@ -59,28 +59,25 @@ for FileIdx = 1:nParticipants
     end
 
     % find peak frequencies
-        [REMEEG, REMExponents, REMOffsets, FrequenciesPeriodic, REMPeriodicPower, REMEpochPower] = ...
+    [REMEEG, REMExponents, REMOffsets, FrequenciesPeriodic, REMPeriodicPower, REMEpochPower] = ...
         compute_specparam(REMEEG, FrequencyRange, MeanSmoothSpanIota);
-       
     Iota = find_custom_band(REMPeriodicPower, FrequenciesPeriodic, IotaDefault, Bandwidth);
-%%
+
     [NREMEEG, NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower, NREMEpochPower, Frequencies] = ...
         compute_specparam(NREMEEG, FrequencyRange, MeanSmoothSpanSigma);
     Sigma = find_custom_band(NREMPeriodicPower, FrequenciesPeriodic, SigmaDefault, Bandwidth);
 
-    % last chance to remove and interpolate artefact channels
 
 
     % %%
     % chop up into epochs
     NREMEEG = epoch_data(NREMEEG, WindowLength);
     REMEEG = epoch_data(REMEEG, WindowLength);
-%%
+
     % save
     save_data(DestinationNREMPath, NREMEEG, Sigma, Iota, NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower)
     save_data(DestinationREMPath, REMEEG, Sigma, Iota, REMExponents, REMOffsets, FrequenciesPeriodic, REMPeriodicPower)
 
-    %%
 
     % plot
     close all
@@ -182,6 +179,7 @@ Peak = oscip.find_closest_peak(PeriodicPower, FrequenciesPeriodic, mean(Band));
 
 if Peak(1) < Band(1) || Peak(1) > Band(2)
     PeakRange = Band;
+    return
 end
 
 PeakRange = Peak(1) + [-Bandwidth, Bandwidth];

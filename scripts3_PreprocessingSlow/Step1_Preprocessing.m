@@ -127,10 +127,8 @@ for FileIdx = 1:nParticipants
         [NREMEEG, InterpNREM] = ica_on_subset(EEG, NREMEpochs, EpochLength, Artefacts, ...
             LineNoise, MaxChannelsToInterpolate, ChannelsToKeep);
 
-        %%
         [REMEEG, InterpREM] = ica_on_subset(EEG, REMEpochs, EpochLength, Artefacts, ...
             LineNoise, MaxChannelsToInterpolate, ChannelsToKeep);
-        %%
     end
 
     %%% save
