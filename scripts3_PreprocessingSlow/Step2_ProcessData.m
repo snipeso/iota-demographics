@@ -22,7 +22,7 @@ MinRSquared = Parameters.FOOOF.MinRSquared;
 SourceEEG = Paths.ICAProcessed;
 DestinationPath = Paths.Final;
 SigmaDefault = [11 16];
-IotaDefault = [25 37];
+IotaDefault = [26 38];
 
 Bandwidth = 1;
 MeanSmoothSpanSigma = 3;
@@ -59,13 +59,14 @@ for FileIdx = 1:nParticipants
     end
 
     % find peak frequencies
-    [NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower, NREMEpochPower, Frequencies] = ...
+        [REMEEG, REMExponents, REMOffsets, FrequenciesPeriodic, REMPeriodicPower, REMEpochPower] = ...
+        compute_specparam(REMEEG, FrequencyRange, MeanSmoothSpanIota);
+       
+    Iota = find_custom_band(REMPeriodicPower, FrequenciesPeriodic, IotaDefault, Bandwidth);
+%%
+    [NREMEEG, NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower, NREMEpochPower, Frequencies] = ...
         compute_specparam(NREMEEG, FrequencyRange, MeanSmoothSpanSigma);
     Sigma = find_custom_band(NREMPeriodicPower, FrequenciesPeriodic, SigmaDefault, Bandwidth);
-
-    [REMExponents, REMOffsets, ~, REMPeriodicPower, REMEpochPower] = ...
-        compute_specparam(REMEEG, FrequencyRange, MeanSmoothSpanIota);
-    Iota = find_custom_band(REMPeriodicPower, FrequenciesPeriodic, IotaDefault, Bandwidth);
 
     % last chance to remove and interpolate artefact channels
 
@@ -128,7 +129,9 @@ Data = rmfield(Data, 'trialinfo');
 save(DestinationPath, 'Data', 'Sigma', 'Iota', 'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPower', 'Chanlocs');
 end
 
-function [Exponents, Offsets, FrequenciesPeriodic, PeriodicPower, EpochPower, Frequencies] = ...
+
+
+function [EEG, Exponents, Offsets, FrequenciesPeriodic, PeriodicPower, EpochPower, Frequencies] = ...
     compute_specparam(EEG, FrequencyRange, MeanSmoothSpan)
 AdditionalParameters = struct();
 AdditionalParameters.peak_width_limits = [.5 12];
@@ -147,6 +150,27 @@ SmoothPower = oscip.smooth_spectrum(EpochPower, Frequencies, MeanSmoothSpan); % 
 % run specparam
 [Exponents, Offsets, FrequenciesPeriodic, ~, PeriodicPower] ...
     = oscip.fit_fooof_multidimentional_matlab(SmoothPower, Frequencies, FrequencyRange, AdditionalParameters);
+
+% use exponents to detect final artefacts
+Artefacts = oscip.detect.outlier_exponents(Exponents);
+Artefacts = sprep.adjust_artefacts_for_holes(Artefacts, EEG.chanlocs);
+
+MaxChannelsToInterpolate = 10;
+TossEpochs = sum(Artefacts, 1) > MaxChannelsToInterpolate;
+
+% clean data
+[EEG, ~, InterpolatedArtefacts] = sprep.interpolate_artefacts(EEG, Artefacts, EpochLength, MaxChannelsToInterpolate); % NB, its fine if there's a hole, too late now
+
+EEG = sprep.eeg.cut_out_artefacts(EEG, TossEpochs, EpochLength);
+Exponents(InterpolatedArtefacts) = nan;
+Exponents(:, TossEpochs) = [];
+Offsets(InterpolatedArtefacts) = nan;
+Offsets(:, TossEpochs) = [];
+PeriodicPower = sprep.remove_artefacts(PeriodicPower, InterpolatedArtefacts);
+PeriodicPower(:, TossEpochs, :) = [];
+EpochPower = sprep.remove_artefacts(EpochPower, InterpolatedArtefacts);
+EpochPower(:, TossEpochs, :) = [];
+
 end
 
 
@@ -155,6 +179,10 @@ function PeakRange = find_custom_band(PeriodicPower, FrequenciesPeriodic, Band, 
 PeriodicPower = squeeze(mean(mean(PeriodicPower, 2, 'omitnan'), 1, 'omitnan'))';
 
 Peak = oscip.find_closest_peak(PeriodicPower, FrequenciesPeriodic, mean(Band));
+
+if Peak(1) < Band(1) || Peak(1) > Band(2)
+    PeakRange = Band;
+end
 
 PeakRange = Peak(1) + [-Bandwidth, Bandwidth];
 PeakRange = round(PeakRange, 1);
