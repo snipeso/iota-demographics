@@ -10,7 +10,7 @@ close all
 
 Lab = 'KISPI';
 % Lab = 'NIN';
-Refresh = false;
+Refresh = true;
 
 Parameters = icaPrepParameters(Lab);
 Paths = Parameters.Paths;
@@ -123,12 +123,14 @@ for FileIdx = 1:nParticipants
         warning(['not enough data in ', Filename])
     else
 
-        % run ICA
+        % % run ICA
         [NREMEEG, InterpNREM] = ica_on_subset(EEG, NREMEpochs, EpochLength, Artefacts, ...
             LineNoise, MaxChannelsToInterpolate, ChannelsToKeep);
 
+        %%
         [REMEEG, InterpREM] = ica_on_subset(EEG, REMEpochs, EpochLength, Artefacts, ...
             LineNoise, MaxChannelsToInterpolate, ChannelsToKeep);
+        %%
     end
 
     %%% save
@@ -140,7 +142,6 @@ for FileIdx = 1:nParticipants
     Info.InterpolatedArtefactsREM  = nnz(InterpREM==1)/nnz(InterpREM==0);
 
     save(DestinationPath, 'NREMEEG', 'REMEEG', 'Info')
-
 end
 
 
@@ -159,8 +160,8 @@ ArtefactTypes = {'Eye', 'Heart', 'Muscle'};
 EEG = sprep.line_filter(EEG, LineNoise, false); % this is done early, because it will be needed also for the ICA % SUPER IMPORTANT< EEG DATA NEEDS TO BE FILTERED
 EEGFiltered = sprep.highpass_eeg(EEG, HighPassFilter, Stopband);
 
-[EEGFiltered, ~] = process_eeg(EEGFiltered, Artefacts, KeepEpochs, EpochLength, MaxChannelsToInterpolate); % data for components
 [EEG, InterpolatedArtefacts] = process_eeg(EEG, Artefacts, KeepEpochs, EpochLength, MaxChannelsToInterpolate); % data to keep
+[EEGFiltered, ~] = process_eeg(EEGFiltered, Artefacts, KeepEpochs, EpochLength, MaxChannelsToInterpolate); % data for components
 % this is done seperately for components and EEG, because components needs
 % really filtered data, but filtering done better before any chopping
 

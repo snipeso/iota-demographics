@@ -25,7 +25,8 @@ SigmaDefault = [11 16];
 IotaDefault = [25 37];
 
 Bandwidth = 1;
-MeanSmoothSpan = 3;
+MeanSmoothSpanSigma = 3;
+MeanSmoothSpanIota = 6;
 
 WindowLength = 4; % seconds; should be multiple of epochlength, otherwise epoch edges will no longer be ignored
 
@@ -53,26 +54,32 @@ for FileIdx = 1:nParticipants
     % load in EEG
     load(fullfile(SourceEEG, Filename), 'NREMEEG', 'REMEEG')
 
+    if isempty(NREMEEG.data) || isempty(REMEEG.data)
+        continue
+    end
 
     % find peak frequencies
     [NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower, NREMEpochPower, Frequencies] = ...
-        compute_specparam(NREMEEG, FrequencyRange, MeanSmoothSpan);
+        compute_specparam(NREMEEG, FrequencyRange, MeanSmoothSpanSigma);
     Sigma = find_custom_band(NREMPeriodicPower, FrequenciesPeriodic, SigmaDefault, Bandwidth);
 
     [REMExponents, REMOffsets, ~, REMPeriodicPower, REMEpochPower] = ...
-        compute_specparam(REMEEG, FrequencyRange, MeanSmoothSpan);
+        compute_specparam(REMEEG, FrequencyRange, MeanSmoothSpanIota);
     Iota = find_custom_band(REMPeriodicPower, FrequenciesPeriodic, IotaDefault, Bandwidth);
 
+    % last chance to remove and interpolate artefact channels
 
 
     % %%
     % chop up into epochs
     NREMEEG = epoch_data(NREMEEG, WindowLength);
     REMEEG = epoch_data(REMEEG, WindowLength);
-
+%%
     % save
     save_data(DestinationNREMPath, NREMEEG, Sigma, Iota, NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower)
     save_data(DestinationREMPath, REMEEG, Sigma, Iota, REMExponents, REMOffsets, FrequenciesPeriodic, REMPeriodicPower)
+
+    %%
 
     % plot
     close all
