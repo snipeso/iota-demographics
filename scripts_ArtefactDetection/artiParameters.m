@@ -1,0 +1,77 @@
+function Parameters = artiParameters(Lab)
+
+% get common parameters across all scripts
+Path = fullfile(extractBefore(fileparts(mfilename('fullpath')), 'iota-demographics'), 'iota-demographics');
+
+if ~exist('commonParameters.m', 'file')
+    addpath(Path)
+end
+
+Parameters = commonParameters();
+
+switch Lab
+    case 'KISPI'
+        %         Core = 'E:\Sleep';
+        Core = 'I:\Sleep';
+        Parameters.EpochLength = 20;
+    case 'Bern'
+        Core = '';
+    case 'NIN'
+        Core = 'G:\data_nin';
+        Parameters.EpochLength = 30;
+    otherwise
+        error('Inexisting Lab')
+end
+
+%%% locations
+Parameters.Datasets = Parameters.Datasets.(Lab);
+Parameters.Filenames = Parameters.Filenames.(Lab);
+
+Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
+Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
+Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam', 'MAT');
+Parameters.Paths.QuickProcessed = fullfile(Core, 'Processed', 'QuickOscip_thresholds');
+Parameters.Paths.Final = fullfile(Core, 'Final', 'Artefacts');
+
+if ~exist(Parameters.Paths.Final, 'dir')
+    mkdir(Parameters.Paths.Final)
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% EEG info
+
+
+Parameters.MinStageData = 5; % minutes
+Parameters.MinTimeSleepCycles = 10; % minutes; to define a sleep cycle, need at least these many minutes of NREM data
+Parameters.MaxChannelsToInterpolate = 20; % only interpolate this many channels, but also if there's more than this, remove whole epoch
+
+Parameters.Welch.WindowLength = 4;
+Parameters.Welch.Overlap = .5;
+
+Parameters.FOOOF.FrequencyRange = [2 45]; % frequencies over which to fit the model
+Parameters.FOOOF.MeanSmoothSpan = 2;
+Parameters.FOOOF.MedianSmoothSpan = 3;
+Parameters.FOOOF.MaxError = .15;
+Parameters.FOOOF.MinRSquared = .95;
+Parameters.FOOOF.ExponentVarianceThreshold = 0.6;
+Parameters.FOOOF.peak_width_limits = [.5 20];
+
+
+Parameters.FOOOF.RangeExponents = [0.5 4];
+Parameters.FOOOF.RangeOffsets = [-1 5];
+
+Bands = struct();
+Bands.Delta = [0.5 4];
+Bands.Theta = [4 8];
+Bands.Alpha = [8 12];
+Bands.Sigma = [12 16];
+Bands.Beta = [16 25];
+Bands.Iota = [25 37];
+Bands.Gamma = [37 45];
+
+Parameters.Bands = Bands;
+
+
+
+

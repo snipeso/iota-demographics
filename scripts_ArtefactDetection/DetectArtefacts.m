@@ -1,0 +1,69 @@
+clear
+clc
+close all
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Parameters
+
+Lab = 'KISPI';
+Refresh = false;
+Parameters = artiParameters(Lab);
+Paths = Parameters.Paths;
+
+Datasets = Parameters.Datasets;
+
+EpochLength = Parameters.EpochLength;
+Channels = Parameters.Channels;
+LineNoise = Parameters.LineNoise;
+ScoringIndexes = Parameters.Labels.ScoringIndexes;
+ScoringLabels = Parameters.Labels.ScoringLabels;
+
+MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;
+MinTime = Parameters.MinStageData;
+MinEpochs = MinTime*60/EpochLength;
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Run
+
+for DatasetIdx = 1:numel(Datasets)
+    Dataset = Datasets{DatasetIdx};
+
+    Source = fullfile(Parameters.Paths.UncleanEEG, Dataset);
+    Destination = check_folder(fullfile(Paths.Final, Dataset));
+
+    Files = oscip.list_filenames(Source);
+
+    for FileIdx = 1:numel(Files)
+
+        %%% load in EEG
+        File = Files{FileIdx};
+
+        if exist(fullfile(Destination, File), 'file') && ~Refresh
+            disp(['Already did ', File])
+            continue
+        end
+
+        load(fullfile(Source, File), 'EEG', 'Scoring', 'Time')
+
+        EEG = select_eeg_channels(EEG, Channels.EEG, false); % remove first non EEG channels, since these should NOT be involved in interpolation. Also, no cz channel for interp
+        Chanlocs = EEG.chanlocs;
+
+        TotEpochs = numel(Time);
+        [AllArtefacts, Artefacts, ArtefactLabels] = automatically_detect_artefacts(EEG, LineNoise, EpochLength, TotEpochs);
+
+
+
+        save(fullfile(Destination, File), 'EpochLength', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
+            'Artefacts', 'AllArtefacts', 'ArtefactLabels', 'Chanlocs', '-v7.3')
+        close all
+        sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['Artefacts', File]);
+
+        figure('Units','centimeters', 'Position',[0 0 6 6])
+        nArtefacts = sum(Artefacts, 2)./size(Artefacts, 2);
+        chART.plot.eeglab_topoplot(nArtefacts, Chanlocs)
+        colorbar
+        chART.save_figure(['Topo_', replace(File, '.mat', '.png')], Destination)
+    end
+end
