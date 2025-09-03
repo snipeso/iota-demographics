@@ -4,19 +4,13 @@ if ~exist('KeepTime', 'var')
     KeepTime = struct();
 end
 
-% artifact detection done before rereferencing and after filtering
-C = tic;
 ArtefactsBig = sprep.detect.big_artefacts(EEG);
-KeepTime.ArtefactsBig = toc(C);
 
-D = tic;
+
 ArtefactsFlat = sprep.detect.flatishlines(EEG);
-KeepTime.ArtefactsFlat = toc(D);
 
 
 EEG = sprep.eeg.zero_artefacts(EEG, ArtefactsBig);
-
-% artefact detection based on average reference
 
 % downsample artifacts to EEG scoring epochs (this could be more
 % finegrained, but that takes longer)
