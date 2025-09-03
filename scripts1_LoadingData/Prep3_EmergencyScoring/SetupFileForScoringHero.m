@@ -2,14 +2,14 @@ clear
 clc
 close all
 
-Path = 'D:\Data\EPISL\Preprocessed\Specparam\MAT\EPISL\';
-Destination = 'D:\Data\EPISL\Scoring\';
+Path = 'I:\Sleep\Preprocessed\Specparam\MAT\ToFix';
+Destination = fullfile(Path, 'Score');
 
 if ~exist(Destination, 'dir')
     mkdir(Destination)
 end
 
-Filename = 'P192_EPISL_Session2.mat';
+Filename = 'P125_SleepLearning_Session3.mat';
 
 linenoise = 50;
 
@@ -21,8 +21,9 @@ channelscoring = [24 124 36 104 70 83 57 100 128 1 125 32 107 113];
 
 load(fullfile(Path, Filename), 'EEG')
 
+
 EEGStruct = EEG;
-EEG = EEG.data;
+EEG = EEG.data(channelscoring, :);
 
 
 srateOrig = EEGStruct.srate;
