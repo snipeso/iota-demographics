@@ -22,16 +22,14 @@ MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;
 MinTime = Parameters.MinStageData;
 MinEpochs = MinTime*60/EpochLength;
 
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
 for DatasetIdx = 1:numel(Datasets)
     Dataset = Datasets{DatasetIdx};
 
-    Source = fullfile(Parameters.Paths.UncleanEEG, Dataset);
-    Destination = check_folder(fullfile(Paths.Final, Dataset));
+    Source = fullfile(Paths.UncleanEEG, Dataset);
+    Destination = check_folder(fullfile(Paths.Artefacts, Dataset));
 
     Files = oscip.list_filenames(Source);
 
@@ -52,8 +50,6 @@ for DatasetIdx = 1:numel(Datasets)
 
         TotEpochs = numel(Time);
         [AllArtefacts, Artefacts, ArtefactLabels] = automatically_detect_artefacts(EEG, LineNoise, EpochLength, TotEpochs);
-
-
 
         save(fullfile(Destination, File), 'EpochLength', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
             'Artefacts', 'AllArtefacts', 'ArtefactLabels', 'Chanlocs', '-v7.3')

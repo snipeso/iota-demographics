@@ -1,0 +1,70 @@
+clear
+clc
+close all
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Parameters
+
+Lab = 'KISPI';
+Refresh = false;
+Parameters = artiParameters(Lab);
+Paths = Parameters.Paths;
+
+Datasets = Parameters.Datasets;
+
+EpochLength = Parameters.EpochLength;
+Channels = Parameters.Channels;
+LineNoise = Parameters.LineNoise;
+ScoringIndexes = Parameters.Labels.ScoringIndexes;
+ScoringLabels = Parameters.Labels.ScoringLabels;
+
+MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;
+MinTime = Parameters.MinChannelData;
+MinEpochs = MinTime*60/EpochLength;
+MinGapTime = Parameters.MinGap;
+MinGapEpochs = MinGapTime*60/EpochLength;
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Run
+
+for DatasetIdx = 1:numel(Datasets)
+    Dataset = Datasets{DatasetIdx};
+
+    SourceArtefacts = fullfile(Paths.Artefacts, Dataset);
+    SourceEEG = fullfile(Paths.UncleanEEG);
+    Destination = check_folder(fullfile(Paths.Processed, Dataset));
+
+    Files = oscip.list_filenames(Source);
+
+    for FileIdx = 1:numel(Files)
+
+        %%% load in EEG
+        File = Files{FileIdx};
+
+        if exist(fullfile(Destination, File), 'file') && ~Refresh
+            disp(['Already did ', File])
+            continue
+        end
+
+        load(fullfile(SourceArtefacts, File), 'Artefacts')
+        load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
+
+        Artefacts = remove_bad_epochs_and_channels(Artefacts, EEG.chanlocs, ...
+            MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
+
+        EEG = light_eeg_preprocessing(EEG, Artefacts, Channels.EEG);
+
+        [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPeriodic, ...
+            Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
+            calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
+
+        save(fullfile(Destination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
+            'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPeaks', 'PeriodicPower', ...
+            'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
+            'ActualArtefacts', 'Artefacts', 'AllArtefacts', 'ArtefactLabels', 'KeepTime', 'InterpolatedArtefacts')
+
+        diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
+            Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
+            AllArtefacts, ArtefactLabels, File, Destination)
+    end
+end

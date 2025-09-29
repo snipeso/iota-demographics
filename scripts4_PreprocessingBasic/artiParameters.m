@@ -30,11 +30,11 @@ Parameters.Filenames = Parameters.Filenames.(Lab);
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
 Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam', 'MAT');
-Parameters.Paths.QuickProcessed = fullfile(Core, 'Processed', 'QuickOscip_thresholds');
-Parameters.Paths.Final = fullfile(Core, 'Final', 'Artefacts');
+Parameters.Paths.Processed = fullfile(Core, 'Processed', 'Specparam');
+Parameters.Paths.Artefacts = fullfile(Core, 'Final', 'Artefacts');
 
-if ~exist(Parameters.Paths.Final, 'dir')
-    mkdir(Parameters.Paths.Final)
+if ~exist(Parameters.Paths.Artefacts, 'dir')
+    mkdir(Parameters.Paths.Artefacts)
 end
 
 
