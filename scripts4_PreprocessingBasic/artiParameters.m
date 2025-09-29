@@ -45,6 +45,7 @@ end
 Parameters.MinStageData = 5; % minutes
 Parameters.MinChannelData = 30; % enough for at least 5 minutes of each stage plus some
 
+Parameters.MinGap = 1;
 Parameters.MinTimeSleepCycles = 10; % minutes; to define a sleep cycle, need at least these many minutes of NREM data
 Parameters.MaxChannelsToInterpolate = 20; % only interpolate this many channels, but also if there's more than this, remove whole epoch
 

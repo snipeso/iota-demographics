@@ -31,10 +31,10 @@ for DatasetIdx = 1:numel(Datasets)
     Dataset = Datasets{DatasetIdx};
 
     SourceArtefacts = fullfile(Paths.Artefacts, Dataset);
-    SourceEEG = fullfile(Paths.UncleanEEG);
+    SourceEEG = fullfile(Paths.UncleanEEG, Dataset);
     Destination = check_folder(fullfile(Paths.Processed, Dataset));
 
-    Files = oscip.list_filenames(Source);
+    Files = oscip.list_filenames(SourceArtefacts, '.mat');
 
     for FileIdx = 1:numel(Files)
 

@@ -1,5 +1,6 @@
 function Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, MaxChannelsToInterpolate, MinEpochs)
 
+disp('Light preprocessing of EEG')
 % remove all of channel if there's not enough clean data
 Artefacts(sum(~Artefacts, 2)<MinEpochs, :) = true;
 
