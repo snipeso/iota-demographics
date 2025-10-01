@@ -1,6 +1,7 @@
-function EEG = light_eeg_preprocessing(EEG, Artefacts, ChannelsToKeep)
+function [EEG, Artefacts] = light_eeg_preprocessing(EEG, Artefacts, ChannelsToKeep, EpochLength)
 % EEG data input is raw
 
+EEG = eeg_checkset(EEG);
 % remove peripheral channels (and remove Cz)
 EEG = pop_select(EEG, 'channel', labels2indexes(ChannelsToKeep, EEG.chanlocs));
 
@@ -15,4 +16,4 @@ end
 EEG = sprep.eeg.zero_artefacts(EEG, Artefacts, nan, EpochLength);
 
 % rereference to average
-EEG = pop_reref(EEG, []);
+EEG.data = EEG.data - mean(EEG.data, 1, 'omitnan');

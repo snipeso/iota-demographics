@@ -2,6 +2,9 @@ clear
 clc
 close all
 
+
+
+% Step1: move problematic file to the folder here:
 Path = 'I:\Sleep\Preprocessed\Specparam\MAT\ToFix';
 Destination = fullfile(Path, 'Score');
 
@@ -9,7 +12,10 @@ if ~exist(Destination, 'dir')
     mkdir(Destination)
 end
 
-Filename = 'P125_SleepLearning_Session3.mat';
+% STEP2: change the filename in this script:
+Filename = 'P116_SleepLearning_Session3.mat';
+% Step3: run this script
+
 
 linenoise = 50;
 
