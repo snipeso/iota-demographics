@@ -52,12 +52,18 @@ AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
 
 % calculate power
 [EpochPower, Frequencies] = oscip.compute_power_on_epochs(EEG.data, ...
-    EEG.srate, EpochLength, Parameters.Welch.WindowLength,  Parameters.Welch.Overlap);
+    EEG.srate, EpochLength, Parameters.Welch.WindowLength,  Parameters.Welch.Overlap, false);
 
 % check if scoring has different number of epochs than actual EEG
 [Scoring, nExtra] = oscip.utils.fix_off_by_one_scoring(Scoring, size(EpochPower, 2), 2);
+
+if nExtra>0
 Time(:, end+nExtra) = Time(end)+Time(2);
 Artefacts(:, end+nExtra) = true;
+elseif nExtra<0
+Time = Time(1:end+nExtra);
+Artefacts = Artefacts(:, 1:end+nExtra);
+end
 
 
 if all(isnan(Scoring))

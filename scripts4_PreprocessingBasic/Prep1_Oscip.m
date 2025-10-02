@@ -68,7 +68,7 @@ for DatasetIdx = 1:numel(Datasets)
         if isempty(Scoring)
             continue
         end
-        
+
         diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
             Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
             File, Destination)
