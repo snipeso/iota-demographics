@@ -5,6 +5,7 @@ close all
 
 Parameters = twinParameters();
 Paths = Parameters.Paths;
+Refresh = false;
 
 Source = Paths.assembled;
 Destination = Paths.specparam;
@@ -53,7 +54,7 @@ for FileIdx = 1:numel(Files)
         'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPeaks', 'PeriodicPower', ...
         'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
         'ActualArtefacts', 'Artefacts', 'AllArtefacts', 'ArtefactLabels')
-
+    close all
     diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
         Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
         AllArtefacts, ArtefactLabels, File, Destination)
