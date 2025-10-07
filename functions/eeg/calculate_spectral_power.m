@@ -11,7 +11,7 @@ function  [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPerio
 %   EEG - EEGLAB structure with preprocessed EEG data
 %   EpochLength - numeric, epoch duration in seconds
 %   Scoring - array, sleep stage scores for each epoch
-%   Time - array, timestamp for each epoch  
+%   Time - array, timestamp for each epoch
 %   Artefacts - logical matrix, artifact markers [channels x epochs]
 %   ActualArtefacts - logical matrix, final artifact decisions
 %   InterpolatedArtefacts - logical matrix, interpolated channel markers
@@ -25,7 +25,7 @@ function  [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPerio
 %   PeriodicPower - matrix, periodic component only
 %   FrequenciesPeriodic - array, frequency bins for periodic component
 %   Exponents - matrix, 1/f slope estimates [channels x epochs]
-%   Offsets - matrix, 1/f intercept estimates [channels x epochs] 
+%   Offsets - matrix, 1/f intercept estimates [channels x epochs]
 %   PeriodicPeaks - cell array, detected spectral peaks
 %   Errors - matrix, FOOOF model fit errors
 %   RSquared - matrix, FOOOF model fit quality (R²)
@@ -58,11 +58,11 @@ AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
 [Scoring, nExtra] = oscip.utils.fix_off_by_one_scoring(Scoring, size(EpochPower, 2), 2);
 
 if nExtra>0
-Time(:, end+nExtra) = Time(end)+Time(2);
-Artefacts(:, end+nExtra) = true;
+    Time(:, end+nExtra) = Time(end)+Time(2);
+    Artefacts(:, end+nExtra) = true;
 elseif nExtra<0
-Time = Time(1:end+nExtra);
-Artefacts = Artefacts(:, 1:end+nExtra);
+    Time = Time(1:end+nExtra);
+    Artefacts = Artefacts(:, 1:end+nExtra);
 end
 
 

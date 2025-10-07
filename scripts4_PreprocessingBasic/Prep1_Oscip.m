@@ -49,7 +49,6 @@ for DatasetIdx = 1:numel(Datasets)
         load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
 
-
         Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
             MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
 
