@@ -18,12 +18,24 @@ MinEpochs = MinTime*60/EpochLength;
 MinGapTime = Parameters.MinGap;
 MinGapEpochs = MinGapTime*60/EpochLength;
 
-Files = oscip.compute_power
+AdditionalParameters = struct();
+AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
+
+ScoringIndexes = -3:1;
+ScoringLabels = {'N3', 'N2', 'N1', 'W', 'R'};
+
+Files = oscip.list_filenames(Source, '.mat');
 
 for FileIdx = 1:numel(Files)
 
-    AdditionalParameters = struct();
-    AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
+    File = Files{FileIdx};
+
+    if exist(fullfile(Destination, File), 'file') && ~Refresh
+        disp(['Already did ', File])
+        continue
+    end
+
+    load(fullfile(Source, File), 'EpochPower', 'Scoring', 'Time', 'Frequencies', 'Chanlocs')
 
     SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, Parameters.FOOOF.MedianSmoothSpan); % this also jumps over quick spikes in the power spectrum from small types of line noise
     SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, Parameters.FOOOF.MeanSmoothSpan); % better for fooof if the spectra are smooth, since it needs to fit fewer gaussians
@@ -37,8 +49,12 @@ for FileIdx = 1:numel(Files)
 
     Artefacts = remove_bad_epochs_and_channels(ActualArtefacts, Chanlocs, MaxChannelsToInterpolate, MinEpochs, MinGapEpochs);
 
+    save(fullfile(Destination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
+        'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPeaks', 'PeriodicPower', ...
+        'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
+        'ActualArtefacts', 'Artefacts', 'AllArtefacts', 'ArtefactLabels')
+
     diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
         Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
         AllArtefacts, ArtefactLabels, File, Destination)
-
 end
