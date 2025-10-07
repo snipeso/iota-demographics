@@ -31,10 +31,10 @@ for DatasetIdx = 1:numel(Datasets)
     Dataset = Datasets{DatasetIdx};
 
     SourceArtefacts = fullfile(Paths.Artefacts, Dataset);
-    SourceEEG = fullfile(Paths.UncleanEEG);
+    SourceEEG = fullfile(Paths.UncleanEEG, Dataset);
     Destination = check_folder(fullfile(Paths.Processed, Dataset));
 
-    Files = oscip.list_filenames(Source);
+    Files = oscip.list_filenames(SourceArtefacts, '.mat');
 
     for FileIdx = 1:numel(Files)
 
@@ -46,13 +46,14 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-        load(fullfile(SourceArtefacts, File), 'Artefacts')
+        load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
 
-        Artefacts = remove_bad_epochs_and_channels(Artefacts, EEG.chanlocs, ...
+        Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
             MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
 
-        EEG = light_eeg_preprocessing(EEG, Artefacts, Channels.EEG);
+        [EEG, Artefacts] =light_eeg_preprocessing(EEG, Artefacts, Channels.EEG, EpochLength);
+        Chanlocs = EEG.chanlocs;
 
         [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPeriodic, ...
             Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
@@ -65,6 +66,6 @@ for DatasetIdx = 1:numel(Datasets)
 
         diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
             Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-            AllArtefacts, ArtefactLabels, File, Destination)
+            File, Destination)
     end
 end

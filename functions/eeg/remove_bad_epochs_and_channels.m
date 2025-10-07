@@ -21,6 +21,7 @@ function Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
 % remove clean data if it's a small gap in between artefacts
 Artefacts = sprep.close_channel_gaps(Artefacts, MinGapEpochs);
 
+disp('Light preprocessing of EEG')
 % remove all of channel if there's not enough clean data
 Artefacts(sum(~Artefacts, 2)<MinEpochs, :) = true;
 

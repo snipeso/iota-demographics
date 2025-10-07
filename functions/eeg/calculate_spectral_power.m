@@ -11,7 +11,7 @@ function  [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPerio
 %   EEG - EEGLAB structure with preprocessed EEG data
 %   EpochLength - numeric, epoch duration in seconds
 %   Scoring - array, sleep stage scores for each epoch
-%   Time - array, timestamp for each epoch  
+%   Time - array, timestamp for each epoch
 %   Artefacts - logical matrix, artifact markers [channels x epochs]
 %   ActualArtefacts - logical matrix, final artifact decisions
 %   InterpolatedArtefacts - logical matrix, interpolated channel markers
@@ -25,7 +25,7 @@ function  [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPerio
 %   PeriodicPower - matrix, periodic component only
 %   FrequenciesPeriodic - array, frequency bins for periodic component
 %   Exponents - matrix, 1/f slope estimates [channels x epochs]
-%   Offsets - matrix, 1/f intercept estimates [channels x epochs] 
+%   Offsets - matrix, 1/f intercept estimates [channels x epochs]
 %   PeriodicPeaks - cell array, detected spectral peaks
 %   Errors - matrix, FOOOF model fit errors
 %   RSquared - matrix, FOOOF model fit quality (R²)
@@ -44,45 +44,51 @@ arguments
     Scoring = [];
     Time = [];
     Artefacts = [];
-    ActualArtefacts = [];
-    InterpolatedArtefacts = [];
     Parameters = [];
-    KeepTime = struct();
 end
 
 AdditionalParameters = struct();
 AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
 
 % calculate power
-TotalTime = tic;
 [EpochPower, Frequencies] = oscip.compute_power_on_epochs(EEG.data, ...
-    EEG.srate, EpochLength, Parameters.Welch.WindowLength,  Parameters.Welch.Overlap);
+    EEG.srate, EpochLength, Parameters.Welch.WindowLength,  Parameters.Welch.Overlap, false);
 
 % check if scoring has different number of epochs than actual EEG
 [Scoring, nExtra] = oscip.utils.fix_off_by_one_scoring(Scoring, size(EpochPower, 2), 2);
-Time(:, end+nExtra) = Time(end)+Time(2);
-Artefacts(:, end+nExtra) = true;
-InterpolatedArtefacts(:, end+nExtra) = false;
-ActualArtefacts(:, end+nExtra) = false;
 
-KeepTime.Power = toc(TotalTime);
+if nExtra>0
+    Time(:, end+nExtra) = Time(end)+Time(2);
+    Artefacts(:, end+nExtra) = true;
+elseif nExtra<0
+    Time = Time(1:end+nExtra);
+    Artefacts = Artefacts(:, 1:end+nExtra);
+end
+
 
 if all(isnan(Scoring))
+    SmoothPower =  [];
+    PeriodicPower= [];
+    FrequenciesPeriodic = [];
+    Exponents = [];
+    Offsets = [];
+    PeriodicPeaks = [];
+    Errors = [];
+    RSquared = [];
+    Scoring = [];
+    Time = [];
+    Artefacts= [];
     disp('Skipping ')
     return
 end
 
 % smooth signal so FOOOF works more smoothly
-A = tic;
 SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, Parameters.FOOOF.MedianSmoothSpan); % this also jumps over quick spikes in the power spectrum from small types of line noise
 SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, Parameters.FOOOF.MeanSmoothSpan); % better for fooof if the spectra are smooth, since it needs to fit fewer gaussians
-KeepTime.Smoothing = toc(A);
 
 % run specparam
-B = tic;
 [Exponents, Offsets, FrequenciesPeriodic, PeriodicPeaks, PeriodicPower, Errors, RSquared] ...
     = oscip.fit_fooof_multidimentional_matlab(SmoothPower, Frequencies, Parameters.FOOOF.FrequencyRange, AdditionalParameters);
-KeepTime.Specparam = toc(B);
 
 % turn everything to singles
 EpochPower = single(EpochPower);

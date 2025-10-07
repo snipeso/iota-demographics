@@ -1,6 +1,6 @@
 function diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
     Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-    AllArtefacts, ArtefactLabels, File, Destination)
+    File, Destination)
 % diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, AllArtefacts, ArtefactLabels, File, Destination) - Generate diagnostic visualization plots
 %
 % DESCRIPTION: Creates comprehensive diagnostic plots for EEG preprocessing
@@ -42,8 +42,7 @@ oscip.plot.frequency_overview(PeriodicPower, FrequenciesPeriodic, PeriodicPeaks,
     Scoring, ScoringIndexes, ScoringLabels, DotSize, Transparancy, false, false)
 chART.save_figure(replace(['Frequency_', File], '.mat', '.png'), Destination)
 
-sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['Artefacts', File]);
-
 figure
-imagesc( Time, 1:123, Artefacts)
-chART.save_figure(replace(['SimpleArtefacts_', File], '.mat', '.png'), Destination)
+oscip.plot.histogram_stages(squeeze(Exponents(11, :, :)), Scoring, ScoringLabels, ScoringIndexes)
+chART.save_figure(replace(['Slopes_', File], '.mat', '.png'), Destination)
+
