@@ -38,6 +38,13 @@ for FileIdx = 1:numel(Files)
 
     load(fullfile(Source, File), 'EpochPower', 'Scoring', 'Time', 'Frequencies', 'Chanlocs')
 
+    [Scoring, nExtra] = oscip.utils.fix_off_by_one_scoring(Scoring, size(EpochPower, 2), 2);
+
+    if all(isnan(Scoring))
+        disp(['Skipping for bad scoring ', File])
+        continue
+    end
+    
     SmoothPower = oscip.smooth_spectrum_median(EpochPower, Frequencies, Parameters.FOOOF.MedianSmoothSpan); % this also jumps over quick spikes in the power spectrum from small types of line noise
     SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, Parameters.FOOOF.MeanSmoothSpan); % better for fooof if the spectra are smooth, since it needs to fit fewer gaussians
 

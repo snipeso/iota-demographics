@@ -9,6 +9,8 @@ Paths.power = fullfile(Core, 'Raw', 'spectra');
 Paths.scoring = fullfile(Core, 'Raw', 'stages');
 Paths.assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
 Paths.specparam = check_folder(fullfile(Core, 'Processed', 'Specparam'));
+Paths.metadata = fullfile('D:\Data\Twins\Raw\filelist_Twins.xls');
+Paths.results = check_folder(fullfile(Core, 'Results'));
 Parameters.Paths = Paths;
 
 Parameters.EpochLength = 30;
@@ -43,7 +45,6 @@ Parameters.FOOOF.RangeExponents = [0.5 4];
 Parameters.FOOOF.RangeOffsets = [-1 5];
 
 Bands = struct();
-Bands.Delta = [0.5 4];
 Bands.Theta = [4 8];
 Bands.Alpha = [8 12];
 Bands.Sigma = [12 16];
@@ -52,3 +53,8 @@ Bands.Iota = [25 37];
 Bands.Gamma = [37 45];
 
 Parameters.Bands = Bands;
+
+Parameters.ScoringLabels =  {'N3', 'N2', 'N1', 'W', 'R'};
+Parameters.ScoringIndexes = -3:1;
+
+Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});

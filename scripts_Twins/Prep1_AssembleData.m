@@ -22,8 +22,8 @@ MinEpochs = MinTime*60/EpochLength;
 MinGapTime = Parameters.MinGap;
 MinGapEpochs = MinGapTime*60/EpochLength;
 
-ScoringIndexes = -3:1;
-ScoringLabels = {'N3', 'N2', 'N1', 'W', 'R'};
+ScoringIndexes = Parameters.ScoringIndexes;
+ScoringLabels = Parameters.ScoringLabels;
 
 load('StandardChanlocs64_struct.mat', 'StandardChanlocs64')
 
@@ -66,6 +66,11 @@ for FileIdx = 1:numel(PowerFiles)
 
     % change order of power to Ch x epoch x freq
     EpochPower = permute(spec, [3 2 1]);
+
+    if size(EpochPower, 2) ~=numel(Scoring)
+        warning(['Mismatch in scoring and power for ', pID])
+        continue
+    end
 
     save(fullfile(Destination, [pID, '.mat']), 'EpochPower', 'Scoring', 'Time', 'Frequencies', 'Chanlocs')
     disp(['Finished ', pID])
