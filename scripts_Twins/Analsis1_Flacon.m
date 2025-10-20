@@ -57,7 +57,6 @@ chART.save_figure(['TwinCorr_' Variable, '.svg'], ResultsFolder, PlotProps)
 
 %% twins with iota
 
-
 MZIota = unique(MZ1.PairedCode(MZ1.HasIota|MZ2.HasIota));
 DZIota = unique(DZ1.PairedCode(DZ1.HasIota|DZ2.HasIota));
 
@@ -65,7 +64,6 @@ PairCodes = [MZIota; DZIota];
 PairCodes(PairCodes==25) = [];% this is a triplet
 
 nPairs = numel(PairCodes);
-% MetadataPlot = [Metadata(ismember(Metadata.PairedCode, MZIota), :); Metadata(ismember(Metadata.PairedCode, DZIota), :)];
 
 Grid = [5 2];
 
@@ -105,7 +103,41 @@ xlabel('Frequency (Hz)')
 chART.save_figure('PairsWithIota.svg', ResultsFolder, PlotProps)
 
 
-%%
+%% Twins without iota
+
+NoIota = setdiff(Metadata.PairedCode, [PairCodes; 25]);
+nPairs = numel(NoIota);
+
+Grid = [6 4];
+
+Colors = chART.color_picker([2, 3]);
+
+figure('Units','centimeters','Position',[0 0 30 25])
+for PairIdx = 1:nPairs
+
+    subplot(Grid(1), Grid(2), PairIdx)
+    hold on
+    Idx = Metadata.PairedCode==NoIota(PairIdx) & Metadata.TwinID==1;
+    File = Metadata.File{Idx};
+    TwinType = Metadata.Zygosity(Idx);
+
+    [Power, Freqs] = get_spectra(fullfile(SourcePower, [File, '.mat']), RMChannels);
+    plot(Freqs, Power, 'LineWidth',2, 'LineStyle','-', 'Color', squeeze(Colors(3, :, TwinType)))
+
+    Idx = Metadata.PairedCode==NoIota(PairIdx) & Metadata.TwinID==2;
+    File = Metadata.File{Idx};
+    [Power, Freqs] = get_spectra(fullfile(SourcePower, [File, '.mat']), RMChannels);
+    plot(Freqs, Power, 'LineWidth',2, 'LineStyle',':', 'Color', squeeze(Colors(1, :, TwinType)))
+    chART.set_axis_properties(PlotProps)
+    ylabel('PSD')
+
+    axis tight
+    title(extractBefore(Metadata.File{Idx}, '_'))
+end
+xlabel('Frequency (Hz)')
+chART.save_figure('PairsWithOUTIota.svg', ResultsFolder, PlotProps)
+
+
 
 
 function [Power, FrequenciesPeriodic] = get_spectra(Path, RMChannels)
