@@ -23,7 +23,7 @@ MinStageData = Parameters.MinStageData;
 EpochLength = Parameters.EpochLength;
 MinEpochs = ceil(MinStageData*60/EpochLength);
 
-RMChannels = [61 62];
+RMChannels = [61 62 63 64];
 
 TwinMetadata1 = setup_twin_metadata(Metadata, 1, BandLabels, ScoringLabels);
 TwinMetadata2 = setup_twin_metadata(Metadata, 2, BandLabels, ScoringLabels);
@@ -35,6 +35,8 @@ CustomPeakSettings.PeakBandwidthMax = 12;
 CustomPeakSettings.DistributionBandwidthMax = 12;
 
 SourceFiles = oscip.list_filenames(Source, '.mat');
+
+load('chanLocs.mat', 'eloc')
 
 for PairIdx = 1:nPairs
     Twin1 = Metadata.ID1{PairIdx};

@@ -1,6 +1,6 @@
 function Parameters = twinParameters()
 
-Parameters = struct();
+Parameters = commonParameters();
 
 Paths = struct();
 

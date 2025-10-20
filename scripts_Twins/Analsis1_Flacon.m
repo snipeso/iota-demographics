@@ -14,7 +14,7 @@ ResultsFolder = Paths.results;
 
 Metadata = readtable(fullfile(Source, 'TwinSpecparam.xls'));
 Metadata.HasIota = ~isnan(Metadata.R_PeakFrequency_Iota);
-RMChannels = [61 62];
+RMChannels = [61:64];
 
 %%
 MZ1 = Metadata(Metadata.Zygosity==1 & Metadata.TwinID ==1, :);
@@ -58,10 +58,11 @@ chART.save_figure(['TwinCorr_' Variable, '.svg'], ResultsFolder, PlotProps)
 %% twins with iota
 
 
-MZIota = unique(Metadata.PairedCode(MZ1.HasIota|MZ2.HasIota));
-DZIota = unique(Metadata.PairedCode(DZ1.HasIota|DZ2.HasIota));
+MZIota = unique(MZ1.PairedCode(MZ1.HasIota|MZ2.HasIota));
+DZIota = unique(DZ1.PairedCode(DZ1.HasIota|DZ2.HasIota));
 
 PairCodes = [MZIota; DZIota];
+PairCodes(PairCodes==25) = [];% this is a triplet
 
 nPairs = numel(PairCodes);
 % MetadataPlot = [Metadata(ismember(Metadata.PairedCode, MZIota), :); Metadata(ismember(Metadata.PairedCode, DZIota), :)];
@@ -78,20 +79,33 @@ for PairIdx = 1:nPairs
     Idx = Metadata.PairedCode==PairCodes(PairIdx) & Metadata.TwinID==1;
     File = Metadata.File{Idx};
     TwinType = Metadata.Zygosity(Idx);
-    
+
     [Power, Freqs] = get_spectra(fullfile(SourcePower, [File, '.mat']), RMChannels);
-    plot(Freqs, Power, 'LineWidth',2, 'LineStyle','-', 'Color', squeeze(Colors(2, :, TwinType)))
+    plot(Freqs, Power, 'LineWidth',2, 'LineStyle','-', 'Color', squeeze(Colors(3, :, TwinType)))
 
     Idx = Metadata.PairedCode==PairCodes(PairIdx) & Metadata.TwinID==2;
-     File = Metadata.File{Idx};
-        [Power, Freqs] = get_spectra(fullfile(SourcePower, [File, '.mat']), RMChannels);
+    File = Metadata.File{Idx};
+    [Power, Freqs] = get_spectra(fullfile(SourcePower, [File, '.mat']), RMChannels);
     plot(Freqs, Power, 'LineWidth',2, 'LineStyle',':', 'Color', squeeze(Colors(1, :, TwinType)))
     chART.set_axis_properties(PlotProps)
-axis tight
+    ylabel('PSD')
+    if PairCodes(PairIdx) == 24
+
+        Idx = Metadata.PairedCode==25 & Metadata.TwinID==1;
+        File = Metadata.File{Idx};
+        [Power, Freqs] = get_spectra(fullfile(SourcePower, [File, '.mat']), RMChannels);
+        plot(Freqs, Power, 'LineWidth',2, 'LineStyle','--', 'Color', squeeze(Colors(2, :, TwinType)))
+
+    end
+
+    axis tight
+    % title(extractBefore(Metadata.File{Idx}, '_'))
 end
-ylabel('Frequency (Hz)')
+xlabel('Frequency (Hz)')
 chART.save_figure('PairsWithIota.svg', ResultsFolder, PlotProps)
 
+
+%%
 
 
 function [Power, FrequenciesPeriodic] = get_spectra(Path, RMChannels)
