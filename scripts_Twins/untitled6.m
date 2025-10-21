@@ -83,6 +83,11 @@ for FileIdx = 1:numel(Files)
     end
     box off
 
+    IotaPeaks = detect_iota_peaks_by_stage(EpochPower, Frequencies, Scoring, ScoringIndexes);
+
+    Y = ylim;
+    plot([IotaPeaks(5, 1), IotaPeaks(5, 1)], [Y(1), Y(2)])
+
     Idx = Idx+1;
     if Idx > 5*7
         figure('Units','normalized', 'OuterPosition',[0 0 1 1], 'Color', 'w')

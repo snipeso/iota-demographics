@@ -16,14 +16,17 @@ Metadata.ID1 = replace(Metadata.ID1, 'time1_', 'time');
 Metadata.ID2 = replace(Metadata.ID2, 'time1_', 'time');
 nPairs = size(Metadata, 1);
 ScoringLabels = Parameters.ScoringLabels;
-Bands = Parameters.Bands;
+% Bands = Parameters.Bands;
+Bands = struct();
+Bands.Sigma = [9 16];
+Bands.Iota = [25 40];
 BandLabels = fieldnames(Bands);
 
 MinStageData = Parameters.MinStageData;
 EpochLength = Parameters.EpochLength;
 MinEpochs = ceil(MinStageData*60/EpochLength);
 
-RMChannels = [61 62 63 64];
+RMChannels = [20 56 22 52 29 34 44 49 59:64];
 
 TwinMetadata1 = setup_twin_metadata(Metadata, 1, BandLabels, ScoringLabels);
 TwinMetadata2 = setup_twin_metadata(Metadata, 2, BandLabels, ScoringLabels);
@@ -55,7 +58,6 @@ for PairIdx = 1:nPairs
     TwinMetadata1 = update_table(TwinMetadata1, PairIdx, PeriodicPower, FrequenciesPeriodic, Exponents, PeriodicPeaks, EpochPower, Frequencies,...
         MinEpochs, Bands, Scoring, ScoringIndexes, ScoringLabels, CustomPeakSettings);
 
-
     % twin2
     load(fullfile(Source, Twin2), 'PeriodicPower', 'FrequenciesPeriodic',  'Exponents', 'Artefacts', 'Scoring', 'ScoringIndexes', 'PeriodicPeaks', 'EpochPower', 'Frequencies')
 
@@ -67,7 +69,7 @@ for PairIdx = 1:nPairs
 end
 
 Metadata = [TwinMetadata1; TwinMetadata2];
-writetable(Metadata, fullfile(Destination, 'TwinSpecparam.xls'))
+writetable(Metadata, fullfile(Destination, 'TwinSpecparam.csv'))
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -84,7 +86,7 @@ Table.PairedCode = (1:size(Metadata, 1))';
 Table.Zygosity = Metadata.Zygosity;
 Table.Sex = Metadata.Sex;
 Table = oscip.utils.setup_blank_columns(Table, {''}, ScoringLabels, {'Exponent'});
-Table = oscip.utils.setup_blank_columns(Table, BandLabels, ScoringLabels, {'PeriodicPower', 'Peak', 'Power'});
+Table = oscip.utils.setup_blank_columns(Table, BandLabels, ScoringLabels, {'PeriodicPower', 'Peak'});
 
 end
 
@@ -103,7 +105,6 @@ PeriodicPeaks(RMChannels, :, :) = [];
 
 % average across channels
 Power = mean(Power, 1, 'omitnan');
-EpochPower = mean(log10(EpochPower), 1, 'omitnan');
 Exponents = mean(Exponents, 1, 'omitnan');
 end
 
@@ -111,25 +112,32 @@ end
 function Table = update_table(Table, RowIdx, PeriodicPower, FrequenciesPeriodic, Exponents, PeriodicPeaks, EpochPower, Frequencies, ...
     MinEpochs, Bands, Scoring, ScoringIndexes, ScoringLabels, CustomPeakSettings)
 
+%%% epoch power detect iota
+   SigmaPeaks = detect_iota_peaks_by_stage(EpochPower, Frequencies, Scoring, ScoringIndexes, Bands.Sigma, false);
+   IotaPeaks = detect_iota_peaks_by_stage(EpochPower, Frequencies, Scoring, ScoringIndexes, Bands.Iota, true);
+PeriodicPeaksByStage = permute(cat(3, SigmaPeaks, IotaPeaks), [1 3 2]);
+
+
+   Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
+    fieldnames(Bands), ScoringLabels, PeriodicPeaksByStage, 'Peak');
+
 %%% periodic power
 
 % average into bands
 PeriodicPowerBands = squeeze(oscip.average_power_band_by_stage(PeriodicPower, ...
     Scoring, ScoringIndexes, FrequenciesPeriodic, Bands, MinEpochs));
-PowerBands = squeeze(oscip.average_power_band_by_stage(EpochPower, ...
-    Scoring, ScoringIndexes, Frequencies, Bands, MinEpochs));
+
 
 % update table
 Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
     fieldnames(Bands), ScoringLabels, PeriodicPowerBands, 'PeriodicPower');
-Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
-    fieldnames(Bands), ScoringLabels, PowerBands, 'Power');
 
-%%% periodic peaks
-PeriodicPeaksByStage = oscip.peak_by_stage_by_band(PeriodicPeaks, Bands, Scoring, ScoringIndexes, CustomPeakSettings);
 
-Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
-    fieldnames(Bands), ScoringLabels, PeriodicPeaksByStage, 'Peak');
+% %%% periodic peaks % TODO later
+% PeriodicPeaksByStage = oscip.peak_by_stage_by_band(PeriodicPeaks, Bands, Scoring, ScoringIndexes, CustomPeakSettings);
+% 
+% Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
+%     fieldnames(Bands), ScoringLabels, PeriodicPeaksByStage, 'Peak');
 
 
 %%% exponents

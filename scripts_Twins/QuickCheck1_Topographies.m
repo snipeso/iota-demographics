@@ -14,7 +14,7 @@ Source = Paths.specparam;
 PlotProps = Parameters.PlotProps.Manuscript;
 Bands = Parameters.Bands;
 
-Metadata = readtable(fullfile(Destination, 'TwinSpecparam.xls'));
+Metadata = readtable(fullfile(Destination, 'TwinSpecparam.csv'));
 
 load('chanLocs.mat', 'eloc')
 
