@@ -1,0 +1,78 @@
+clear
+clc
+close all
+
+% WARNING, BAD CHANLOCS
+Refresh = false;
+Parameters = twinParameters();
+Paths = Parameters.Paths;
+
+Destination = Paths.assembled;
+
+PowerFiles = oscip.list_filenames(Paths.power, '.mat');
+ScoringFiles =  oscip.list_filenames(Paths.scoring, '.mat');
+PowerFilesAdjusted = replace(PowerFiles, 'time1_', 'time');
+
+ParametersFOOOF = Parameters.FOOOF;
+MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;
+MinTime = Parameters.MinChannelData;
+EpochLength = Parameters.EpochLength;
+MinEpochs = MinTime*60/EpochLength;
+
+MinGapTime = Parameters.MinGap;
+MinGapEpochs = MinGapTime*60/EpochLength;
+
+ScoringIndexes = Parameters.ScoringIndexes;
+ScoringLabels = Parameters.ScoringLabels;
+
+load('StandardChanlocs64_struct.mat', 'StandardChanlocs64')
+
+for FileIdx = 1:numel(PowerFiles)
+
+    % load in info from different files
+    PowerFile = PowerFiles{FileIdx};
+    pID = extractBefore(PowerFilesAdjusted{FileIdx}, '_avREF');
+    ScoringFile = ScoringFiles(contains(ScoringFiles, pID));
+
+    if isempty(ScoringFile)
+        warning(['couldnt find scoring for ', pID])
+        continue
+    end
+
+    if ~Refresh && exist(fullfile(Destination, [pID, '.mat']), 'file')
+        disp(['Already did ' pID])
+        continue
+    end
+
+    load(fullfile(Paths.scoring, ScoringFile), 'stageData')
+    load(fullfile(Paths.power, PowerFile), 'f', 'spec')
+
+    % rename parameters
+    EpochLength = stageData.win;
+    SampleRate = stageData.srate;
+    Frequencies = f';
+    Chanlocs = eeg_checkchanlocs(StandardChanlocs64);
+
+    % reformat scoring
+    OldScoring = stageData.stages;
+    Scoring = nan(1, numel(OldScoring));
+    Time = stageData.stageTime/60; % in hours not minutes
+    Scoring(OldScoring==0) = 0; % wake
+    Scoring(OldScoring==1) = -1; % n1
+    Scoring(OldScoring==2) = -2; % N2
+    Scoring(OldScoring==3) = -3; % N3
+    Scoring(OldScoring==4) = -3; % N3
+    Scoring(OldScoring==5) = 1; % REM
+
+    % change order of power to Ch x epoch x freq
+    EpochPower = permute(spec, [3 2 1]);
+
+    if size(EpochPower, 2) ~=numel(Scoring)
+        warning(['Mismatch in scoring and power for ', pID])
+        continue
+    end
+
+    save(fullfile(Destination, [pID, '.mat']), 'EpochPower', 'Scoring', 'Time', 'Frequencies', 'Chanlocs')
+    disp(['Finished ', pID])
+
+end
