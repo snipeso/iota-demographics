@@ -5,7 +5,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Lab = 'KISPI';
+Lab = 'NIN';
 Refresh = false;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
@@ -43,6 +43,7 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
+        try
         load(fullfile(Source, File), 'EEG', 'Scoring', 'Time')
 
         EEG = select_eeg_channels(EEG, Channels.EEG, false); % remove first non EEG channels, since these should NOT be involved in interpolation. Also, no cz channel for interp
@@ -61,5 +62,9 @@ for DatasetIdx = 1:numel(Datasets)
         chART.plot.eeglab_topoplot(nArtefacts, Chanlocs)
         colorbar
         chART.save_figure(['Topo_', replace(File, '.mat', '.png')], Destination)
+        catch
+            warning('Something went wrong so skipping')
+            continue % TEMP to run while I'm away
+        end
     end
 end

@@ -5,7 +5,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Lab = 'KISPI';
+Lab = 'NIN';
 Refresh = false;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
@@ -46,30 +46,35 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-        load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
-        load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
+        try
+            load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
+            load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
 
-        Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
-            MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
+            Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
+                MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
 
-        [EEG, Artefacts] =light_eeg_preprocessing(EEG, Artefacts, Channels.EEG, EpochLength);
-        Chanlocs = EEG.chanlocs;
+            [EEG, Artefacts] =light_eeg_preprocessing(EEG, Artefacts, Channels.EEG, EpochLength);
+            Chanlocs = EEG.chanlocs;
 
-        [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPeriodic, ...
-            Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
-            calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
+            [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPeriodic, ...
+                Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
+                calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
 
-        save(fullfile(Destination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
-            'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPeaks', 'PeriodicPower', ...
-            'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
-            'Artefacts')
-        close all
-        if isempty(Scoring)
+            save(fullfile(Destination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
+                'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPeaks', 'PeriodicPower', ...
+                'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
+                'Artefacts')
+            close all
+            if isempty(Scoring)
+                continue
+            end
+
+            diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
+                Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
+                File, Destination)
+        catch
+            warning('something went wrong')
             continue
         end
-
-        diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
-            Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-            File, Destination)
     end
 end
