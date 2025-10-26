@@ -5,7 +5,7 @@ function Axes = plot_periodicpeaks(PeriodicPeaks, XLims, YLims, CLims, plotColor
 
 
 % main  scatterplot
-scatter(PeriodicPeaks.Frequency, PeriodicPeaks.BandWidth,  PeriodicPeaks.Power*100, PeriodicPeaks.Age, ...
+scatter(PeriodicPeaks.Frequency, PeriodicPeaks.Bandwidth,  (mat2gray(PeriodicPeaks.Amplitude)+.1)*50, PeriodicPeaks.Age, ...
     'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
 
 chART.set_axis_properties(PlotProps)

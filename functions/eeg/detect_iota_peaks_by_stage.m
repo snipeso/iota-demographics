@@ -30,6 +30,8 @@ StagePower = squeeze(mean(StagePower, 1, 'omitnan'));
 StagePower = oscip.smooth_spectrum_median(StagePower, Frequencies, MedianSmoothSpan);
 StagePower = oscip.smooth_spectrum(StagePower, Frequencies, MeanSmoothSpan);
 
+StagePower = oscip.utils.adjust_negatives_smoothed_power(StagePower);
+
 for StageIdx = 1:nStages
 
     [Peak, isHarmonic] = oscip.detect.max_peak(squeeze(StagePower(StageIdx, :)), Frequencies, ...

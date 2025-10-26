@@ -36,17 +36,17 @@ XLim = [2 45];
 CLims = [6 60];
 YLims = [.5 25];
 
-
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotProps.Figure.Width/2.5])
 
 for ScoringIdx = 1:numel(ScoringIndexes)
 
     % sort rows by age so that the rarer adults come out on top
     PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx), :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+    PP = PP(ismember(PP.Session, 1), :);
     PlotProps.Scatter.Alpha = .3;
 
     chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
-    Axes = plot_periodicpeaks(PP(strcmp(PP.Group, 'HC'), :), XLim, YLims, CLims, true, PlotProps);
+    Axes = plot_periodicpeaks(PP, XLim, YLims, CLims, true, PlotProps);
     colorbar off
     % Axes.Units = 'normalized';
     % Axes.Position(1) = Axes.Position(1)-.015; % move it a little bit

@@ -75,11 +75,15 @@ Parameters.FOOOF.MedianSmoothSpan = 3;
 Parameters.FOOOF.MaxError = .10;
 Parameters.FOOOF.MinRSquared = .98;
 Parameters.FOOOF.peak_width_limits = [.5 20];
+Parameters.FOOOF.ExponentVarianceThreshold = 0.6;
+Parameters.FOOOF.zResidualThreshold = 10; % how many z-scores away from the correlation line between exponents and offsets can a datapoint be before removed
 
-Parameters.FOOOF.RangeSlopes = [0 4];
-Parameters.FOOOF.RangeIntercepts = [0 5];
+
+Parameters.FOOOF.RangeExponents = [0 4];
+Parameters.FOOOF.RangeOffsets = [-1 5];
 
 Bands = struct();
+Bands.Delta = [0.5 4];
 Bands.Theta = [4 8];
 Bands.Alpha = [8 12];
 Bands.Sigma = [12 16];

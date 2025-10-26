@@ -10,13 +10,13 @@ end
 Parameters = commonParameters();
 
 
-Core = 'E:\Sleep\';
-% Core = 'G:\data_nin\';
+% Core = 'E:\Sleep\';
+Core = 'F:\data_nin\';
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
 Parameters.Paths.Results = fullfile(Core, 'Results');
 
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata', 'AllMetadata.csv');
-check_folder(Parameters.Paths.Cache)
+Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache'));
 
 
 

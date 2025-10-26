@@ -31,12 +31,6 @@ RMChannels = [20 56 22 52 29 34 44 49 59:64];
 TwinMetadata1 = setup_twin_metadata(Metadata, 1, BandLabels, ScoringLabels);
 TwinMetadata2 = setup_twin_metadata(Metadata, 2, BandLabels, ScoringLabels);
 
-
-CustomPeakSettings = oscip.default_settings();
-CustomPeakSettings.PeakBandwidthMin = .5;
-CustomPeakSettings.PeakBandwidthMax = 12;
-CustomPeakSettings.DistributionBandwidthMax = 12;
-
 SourceFiles = oscip.list_filenames(Source, '.mat');
 
 load('chanLocs.mat', 'eloc')
@@ -51,20 +45,26 @@ for PairIdx = 1:nPairs
     end
 
     % twin 1
-    load(fullfile(Source, Twin1), 'PeriodicPower', 'FrequenciesPeriodic',  'Exponents', 'Artefacts', 'Scoring', 'ScoringIndexes', 'PeriodicPeaks', 'EpochPower', 'Frequencies')
+    load(fullfile(Source, Twin1), 'PeriodicPower', 'FrequenciesPeriodic',  'Exponents', 'Artefacts', 'Scoring', 'ScoringIndexes', 'EpochPower', 'Frequencies')
 
-  [PeriodicPower, Exponents, PeriodicPeaks, EpochPower] = polish_data(PeriodicPower, Exponents, PeriodicPeaks, EpochPower, Artefacts, RMChannels);
+    DataCells = polish_data({PeriodicPower, Exponents, EpochPower}, Artefacts, RMChannels);
+    PeriodicPower = DataCells{1};
+    Exponents = DataCells{2};
+    EpochPower = DataCells{3};
 
-    TwinMetadata1 = update_table(TwinMetadata1, PairIdx, PeriodicPower, FrequenciesPeriodic, Exponents, PeriodicPeaks, EpochPower, Frequencies,...
-        MinEpochs, Bands, Scoring, ScoringIndexes, ScoringLabels, CustomPeakSettings);
+    TwinMetadata1 = update_table(TwinMetadata1, PairIdx, PeriodicPower, FrequenciesPeriodic, Exponents,  EpochPower, Frequencies,...
+        MinEpochs, Bands, Scoring, ScoringIndexes, ScoringLabels);
 
     % twin2
-    load(fullfile(Source, Twin2), 'PeriodicPower', 'FrequenciesPeriodic',  'Exponents', 'Artefacts', 'Scoring', 'ScoringIndexes', 'PeriodicPeaks', 'EpochPower', 'Frequencies')
+    load(fullfile(Source, Twin2), 'PeriodicPower', 'FrequenciesPeriodic',  'Exponents', 'Artefacts', 'Scoring', 'ScoringIndexes', 'EpochPower', 'Frequencies')
 
-   [PeriodicPower, Exponents, PeriodicPeaks, EpochPower] = polish_data(PeriodicPower, Exponents, PeriodicPeaks, EpochPower, Artefacts, RMChannels);
+    DataCells = polish_data({PeriodicPower, Exponents, EpochPower}, Artefacts, RMChannels);
+    PeriodicPower = DataCells{1};
+    Exponents = DataCells{2};
+    EpochPower = DataCells{3};
 
-    TwinMetadata2 = update_table(TwinMetadata2, PairIdx, PeriodicPower, FrequenciesPeriodic, Exponents,PeriodicPeaks, EpochPower, Frequencies, ...
-        MinEpochs, Bands, Scoring, ScoringIndexes, ScoringLabels, CustomPeakSettings);
+    TwinMetadata2 = update_table(TwinMetadata2, PairIdx, PeriodicPower, FrequenciesPeriodic, Exponents, EpochPower, Frequencies, ...
+        MinEpochs, Bands, Scoring, ScoringIndexes, ScoringLabels);
     disp(['Finished ', Twin1])
 end
 
@@ -90,35 +90,18 @@ Table = oscip.utils.setup_blank_columns(Table, BandLabels, ScoringLabels, {'Peri
 
 end
 
-function [Power, Exponents, PeriodicPeaks, EpochPower] = polish_data(Power, Exponents, PeriodicPeaks, EpochPower, Artefacts, RMChannels)
-
-% remove artefacts
-Power = sprep.remove_artefacts(Power, Artefacts);
-EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
-Exponents = sprep.remove_artefacts(Exponents, Artefacts);
-PeriodicPeaks = sprep.remove_artefacts(PeriodicPeaks, Artefacts);
-
-Power(RMChannels, :, :) = [];
-EpochPower(RMChannels, :, :) = [];
-Exponents(RMChannels, :, :) = [];
-PeriodicPeaks(RMChannels, :, :) = [];
-
-% average across channels
-Power = mean(Power, 1, 'omitnan');
-Exponents = mean(Exponents, 1, 'omitnan');
-end
 
 
-function Table = update_table(Table, RowIdx, PeriodicPower, FrequenciesPeriodic, Exponents, PeriodicPeaks, EpochPower, Frequencies, ...
-    MinEpochs, Bands, Scoring, ScoringIndexes, ScoringLabels, CustomPeakSettings)
+function Table = update_table(Table, RowIdx, PeriodicPower, FrequenciesPeriodic, Exponents, EpochPower, Frequencies, ...
+    MinEpochs, Bands, Scoring, ScoringIndexes, ScoringLabels)
 
 %%% epoch power detect iota
-   SigmaPeaks = detect_iota_peaks_by_stage(EpochPower, Frequencies, Scoring, ScoringIndexes, Bands.Sigma, false);
-   IotaPeaks = detect_iota_peaks_by_stage(EpochPower, Frequencies, Scoring, ScoringIndexes, Bands.Iota, true);
+SigmaPeaks = detect_iota_peaks_by_stage(EpochPower, Frequencies, Scoring, ScoringIndexes, Bands.Sigma, false);
+IotaPeaks = detect_iota_peaks_by_stage(EpochPower, Frequencies, Scoring, ScoringIndexes, Bands.Iota, true);
 PeriodicPeaksByStage = permute(cat(3, SigmaPeaks, IotaPeaks), [1 3 2]);
 
 
-   Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
+Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
     fieldnames(Bands), ScoringLabels, PeriodicPeaksByStage, 'Peak');
 
 %%% periodic power
@@ -127,15 +110,13 @@ PeriodicPeaksByStage = permute(cat(3, SigmaPeaks, IotaPeaks), [1 3 2]);
 PeriodicPowerBands = squeeze(oscip.average_power_band_by_stage(PeriodicPower, ...
     Scoring, ScoringIndexes, FrequenciesPeriodic, Bands, MinEpochs));
 
-
-% update table
 Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
     fieldnames(Bands), ScoringLabels, PeriodicPowerBands, 'PeriodicPower');
 
 
 % %%% periodic peaks % TODO later
 % PeriodicPeaksByStage = oscip.peak_by_stage_by_band(PeriodicPeaks, Bands, Scoring, ScoringIndexes, CustomPeakSettings);
-% 
+%
 % Table(RowIdx, :) = oscip.utils.fill_table_row(Table(RowIdx, :), ...
 %     fieldnames(Bands), ScoringLabels, PeriodicPeaksByStage, 'Peak');
 
