@@ -17,8 +17,8 @@ end
 
 
 % load in analyses on preprocessed data
-% CacheName = 'PeriodicParameters_redux.mat';
-CacheName = 'PeriodicParameters_full.mat';
+CacheName = 'PeriodicParameters_redux.mat';
+% CacheName = 'PeriodicParameters_full.mat';
 % CacheName = 'PeriodicParameters_redux_nin.mat';
 load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
     'ScoringIndexes', 'ScoringLabels', 'Bands', 'Chanlocs', 'PeriodicTopographies')
@@ -41,7 +41,9 @@ figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotPr
 for ScoringIdx = 1:numel(ScoringIndexes)
 
     % sort rows by age so that the rarer adults come out on top
-    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx), :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx)...
+        & AllPeriodicPeaks.Amplitude>.1 &...
+        AllPeriodicPeaks.Bandwidth>1, :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
     PP = PP(ismember(PP.Session, 1), :);
     PlotProps.Scatter.Alpha = .3;
 
@@ -66,55 +68,70 @@ chART.save_figure('PeaksByStage', ResultsFolder, PlotProps)
 
 
 
-%% Topographies
+%% stage harmonics
 
 
 PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Colorbar.Location = 'eastoutside';
+Grid = [1 numel(ScoringIndexes)];
+figure('Units','centimeters', 'Position',[0 0 30 6]);
 
+Colors = oscip.plot.get_stage_colors(ScoringIndexes);
+for StageIdx = 1:numel(ScoringIndexes)
+    chART.sub_plot([], Grid, [1 StageIdx], [], true, '', PlotProps);
+    X=Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Sigma']);
+    Y =  Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Iota']);
+    S =  mat2gray(Metadata.([ScoringLabels{StageIdx}, '_PeakAmplitude_Iota']))+.01;
+    scatter(X, Y, S*50, 'filled', 'MarkerFaceAlpha', .2, 'MarkerFaceColor',Colors(StageIdx, :))
 
-BandLabels = fieldnames(Bands);
+    chART.set_axis_properties(PlotProps)
+    axis square
+    xlabel('Sigma peak (Hz)')
+    ylabel('Iota peak (Hz)')
+    hold on
+    plot(Bands.Sigma, Bands.Sigma*2, 'Color', [.5 .5 .5], 'LineWidth', 2)
 
-
-Grid = [numel(ScoringLabels), numel(BandLabels)];
-
-figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+2 PlotProps.Figure.Width])
-
-for BandIdx = 1:numel(BandLabels)
-    for StageIdx = 1:numel(ScoringLabels)
-        Label = ' ';
-        if BandIdx==numel(BandLabels)
-            Label = 'Log power';
-        end
-
-        Axes = chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
-
-        % % shift slightly
-        % Axes.Units = 'pixels';
-        % Axes.Position(2) = Axes.Position(2)-10;
-        % Axes.Units = 'normalized';
-
-        % plot periodic power
-        Data = squeeze(PeriodicTopographies(:, :, StageIdx, BandIdx));
-        Data(Data==0) = nan;
-        N = nnz(~isnan(Data(:, 1)));
-        Data = squeeze(mean(Data, 1, 'omitnan'));
-        if all(isnan(Data))
-            continue
-        end
-        chART.plot.eeglab_topoplot(Data, Chanlocs, [],  quantile(Data, [.01, 1]), Label, 'Linear', PlotProps)
-        chART.plot.topo_corner_text(['N=',num2str(N)])
-        colorbar off
-        if BandIdx ==1
-            chART.plot.vertical_text(ScoringLabels{StageIdx})
-        end
-
-        if StageIdx == 1
-            title(BandLabels{BandIdx})
-        end
-    end
+    title([ScoringLabels{StageIdx}, ' (r=', num2str(round(corr(X, Y, 'rows', 'complete'), 2)), ')'])
 end
 
-chART.save_figure('Topographies', ResultsFolder, PlotProps)
+chART.save_figure('Harmonic.svg', ResultsFolder, PlotProps)
+
+
+%% correlation between sessions & amplitudes
+
+[Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Colorbar.Location = 'eastoutside';
+Grid = [1 2];
+figure('Units','centimeters', 'Position',[0 0 20 8]);
+chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
+scatter(Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota, 50, Metadata1.R_PeakAmplitude_Iota, 'filled', 'MarkerFaceAlpha', .7)
+chART.set_axis_properties(PlotProps)
+% colormap(flip(parula))
+PlotProps.Color.Maps.Linear = flip(PlotProps.Color.Maps.Linear(1:200, :));
+axis square
+xlabel('Session 1 peak (Hz)')
+ylabel('Session 2 peak (Hz)')
+xlim(Bands.Iota)
+ylim(Bands.Iota)
+title(['r=', num2str(round(corr(Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota, 'rows', 'complete'), 2))])
+clim([.01 .2])
+
+chART.plot.pretty_colorbar('Linear', [.01 .2], 'Peak amplitude', PlotProps);
+
+
+
+chART.sub_plot([], Grid, [1 2], [], true, 'B', PlotProps);
+PP = AllPeriodicPeaks(AllPeriodicPeaks.Stage==1, :);
+scatter(PP.Frequency, PP.Amplitude, 'filled', 'MarkerFaceAlpha', .1, 'MarkerFaceColor',PlotProps.Color.Maps.Linear(end, :))
+chART.set_axis_properties(PlotProps)
+xlabel('Peak frequency (Hz)')
+ylabel('Amplitude')
+xlim([16 45])
+
+chART.save_figure('AmplitudeByFrequency.png', ResultsFolder, PlotProps)
+
 
 
 %% distribution of oscillations by age
@@ -478,17 +495,17 @@ figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotPr
 for StageIdx = 1:numel(ScoringLabels)
 
     PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx), :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
-PP.Adults = (PP.Age >18);
-  chART.sub_plot([], Grid, [1, StageIdx], [], 1, '', PlotProps);
-hold on
-histogram(PP.Frequency(PP.Adults & PP.Age>40), 1:1:50,  'FaceAlpha',.3,  'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'purple'))
-histogram(PP.Frequency(PP.Adults & PP.Age<40), 1:1:50,  'FaceAlpha',.4,  'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'green'))
-histogram(PP.Frequency(~PP.Adults), 1:1:50, 'FaceAlpha',.3, 'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'orange'))
-box off
-xlabel('Frequency')
-xlim(XLim)
-title(ScoringLabels{StageIdx})
-ylim([0 140])
+    PP.Adults = (PP.Age >18);
+    chART.sub_plot([], Grid, [1, StageIdx], [], 1, '', PlotProps);
+    hold on
+    histogram(PP.Frequency(PP.Adults & PP.Age>40), 1:1:50,  'FaceAlpha',.3,  'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'purple'))
+    histogram(PP.Frequency(PP.Adults & PP.Age<40), 1:1:50,  'FaceAlpha',.4,  'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'green'))
+    histogram(PP.Frequency(~PP.Adults), 1:1:50, 'FaceAlpha',.3, 'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'orange'))
+    box off
+    xlabel('Frequency')
+    xlim(XLim)
+    title(ScoringLabels{StageIdx})
+    ylim([0 140])
 end
 legend({'old adults', 'young adults', 'kids'})
 
@@ -607,15 +624,15 @@ chART.save_figure('PeriodicPower', ResultsFolder, PlotProps)
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*.86 PlotProps.Figure.Width/4])
 
-  for StageIdx = 1:numel(ScoringLabels)
+for StageIdx = 1:numel(ScoringLabels)
 
-              Column = strjoin({ScoringLabels{StageIdx}, 'Slope'}, '_');
+    Column = strjoin({ScoringLabels{StageIdx}, 'Slope'}, '_');
 
-      chART.sub_plot([], [1, numel(ScoringLabels)], [1, StageIdx], [], false, '', PlotProps);
- plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [1.4 3.4])
- legend off
-title(ScoringLabels{StageIdx})
-  end
+    chART.sub_plot([], [1, numel(ScoringLabels)], [1, StageIdx], [], false, '', PlotProps);
+    plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [1.4 3.4])
+    legend off
+    title(ScoringLabels{StageIdx})
+end
 
-  % chART.save_figure('Slopes', ResultsFolder, PlotProps)
+% chART.save_figure('Slopes', ResultsFolder, PlotProps)
 
