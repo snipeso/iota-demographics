@@ -29,7 +29,7 @@ Peaks = table();
 for StageIdx = 1:numel(ScoringIndexes)
     [~, ~, FrequenciesPeriodic, ~, PeriodicPower]  = oscip.fit_fooof_matlab(...
         StagePower(StageIdx, :), Frequencies, FittingFrequencyRange, AdditionalParameters);
-    [pks, locs, w, p] = findpeaks(PeriodicPower, FrequenciesPeriodic, 'MinPeakProminence', MinPeakProminance);
+    [pks, locs, w, p] = findpeaks(PeriodicPower, FrequenciesPeriodic, 'MinPeakProminence', MinPeakProminance, 'WidthReference','halfheight');
 
     T = table();
     T.Stage = repmat(ScoringIndexes(StageIdx), numel(pks), 1);
