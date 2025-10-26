@@ -30,7 +30,7 @@ end
 for GroupIdx = 1:nGroups
     Indexes = ismember(Table.(ColorGroupColumn), Groups(GroupIdx));
     scatter(Table.(XColumn)(Indexes), Table.(YColumn)(Indexes), PlotProps.Scatter.Size, ...
-        'MarkerFaceColor', Colors(GroupIdx,:), ...
+        'MarkerFaceColor', chART.utils.pale_colors(Colors(GroupIdx,:), .75), ...
         'MarkerEdgeColor','none', ...
         'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
     colormap(PlotProps.Color.Maps.Linear)
@@ -39,27 +39,21 @@ chART.set_axis_properties(PlotProps)
 
 xlim(XLim)
 
-if ~isempty(YLim)
-ylim(YLim)
-else
-    YLim = ylim;
-end
-
 
 [R, p] = corr(Table.(XColumn),  Table.(YColumn), 'Rows', 'complete');
-% AllR = nan(1, numel(Groups));
-% if p<.05 && nnz(Table.(XColumn)) > 1 && nnz(Table.(YColumn)) >1
-% 
-%     h = lsline;
-% 
-%     for GroupIdx = 1:numel(Groups)
-%         set(h(GroupIdx),'color', Colors(numel(Groups)+1-GroupIdx,:), 'LineWidth', PlotProps.Line.Width)
-%         [RGroup, p] = corr(Table.(XColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))),  Table.(YColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))), 'Rows', 'complete');
-%         if p < .05
-%             AllR(GroupIdx) = RGroup;
-%         end
-%     end
-% end
+AllR = nan(1, numel(Groups));
+if p<.05 && nnz(Table.(XColumn)) > 1 && nnz(Table.(YColumn)) >1
+
+    h = lsline;
+
+    for GroupIdx = 1:numel(Groups)
+        set(h(GroupIdx),'color', Colors(numel(Groups)+1-GroupIdx,:), 'LineWidth', PlotProps.Line.Width)
+        [RGroup, p] = corr(Table.(XColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))),  Table.(YColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))), 'Rows', 'complete');
+        if p < .05
+            AllR(GroupIdx) = RGroup;
+        end
+    end
+end
 
 if R>0
     Start = XLim(1);
@@ -69,24 +63,42 @@ else
     HA = 'right';
 end
 
- [x_fit, y_fit, best_order, R] = best_polyfit(Table.(XColumn),  Table.(YColumn));
-% [R, x_fit, y_fit] = corr_poly(Table.(XColumn),  Table.(YColumn), 3);
-hold on
-plot(x_fit, y_fit, 'Color','k', 'LineWidth', PlotProps.Line.Width)
+if ~isempty(YLim) && YLim(1)~=YLim(2) && not(any(isnan(YLim)))
+    ylim(YLim)
+else
+    YLim = ylim;
+end
+
+% [x_fit, y_fit, best_order, R] = best_polyfit(Table.(XColumn),  Table.(YColumn));
+
+X = Table.(XColumn);
+Y = Table.(YColumn);
+Nans = isnan(X)| isnan(Y);
+Y(Nans)= [];
+X(Nans) = [];
+
+if numel(X) > 5
 
 
-% if isempty(ColorGroupColumn)
-% RhoString = num2str(R, '%.2f');
+    % [R, x_fit, y_fit] = corr_poly(X,  Y, 1);
+    % hold on
+    % plot(x_fit, y_fit, 'Color','k', 'LineWidth', PlotProps.Line.Width)
 
-RhoString = [num2str(R, '%.2f'), ' (', num2str(best_order), ')'];
+    % if isempty(ColorGroupColumn)
+    R = corr(X, Y, 'rows','complete');
+    RhoString = num2str(R, '%.2f');
+    RhoString = replace(RhoString, '0.', '.');
+    text(Start, YLim(end), ['R=', RhoString], ...
+        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', HA)
+end
+
+% RhoString = [num2str(R, '%.2f'), ' (', num2str(best_order), ')'];
 % else
-% 
-% RhoString = strjoin(compose('%.2f', [R, AllR]), ', ');  
+%
+% RhoString = strjoin(compose('%.2f', [R, AllR]), ', ');
 % end
 
-RhoString = replace(RhoString, '0.', '.');
-text(Start, YLim(end), ['R2=', RhoString], ...
-    'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', HA)
+
 chART.utils.pad_axis('y', .05)
 chART.utils.pad_axis('x', .05)
 

@@ -1,11 +1,14 @@
-function Axes = plot_periodicpeaks(PeriodicPeaks, XLims, YLims, CLims, plotColorbar, PlotProps)
+function Axes = plot_periodicpeaks(PeriodicPeaks, XLims, YLims, SLims, CLims, plotColorbar, PlotProps)
 % plots periodic peaks in a cute way. Includes a histogram on top of all
 % the peaks
 % in iota
 
+Amplitudes = PeriodicPeaks.Amplitude;
+Amplitudes(Amplitudes<SLims(1)) = SLims(1); % artificially "clip" data
+Amplitudes(Amplitudes>SLims(2)) = SLims(2);
 
 % main  scatterplot
-scatter(PeriodicPeaks.Frequency, PeriodicPeaks.Bandwidth,  (mat2gray(PeriodicPeaks.Amplitude)+.1)*50, PeriodicPeaks.Age, ...
+scatter(PeriodicPeaks.Frequency, PeriodicPeaks.Bandwidth,  Amplitudes*50, PeriodicPeaks.Age, ...
     'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
 
 chART.set_axis_properties(PlotProps)

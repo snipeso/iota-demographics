@@ -36,6 +36,7 @@ Grid = [1, numel(ScoringIndexes)+1];
 XLim = [2 45];
 CLims = [6 60];
 YLims = [.5 20];
+SLims = [.001 max(AllPeriodicPeaks.Amplitude)];
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotProps.Figure.Width/2.5])
 
@@ -43,16 +44,13 @@ for ScoringIdx = 1:numel(ScoringIndexes)
 
     % sort rows by age so that the rarer adults come out on top
     PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
-        AllPeriodicPeaks.Amplitude>.1 &...
-        ... % AllPeriodicPeaks.Bandwidth>1 ...
-        ismember(AllPeriodicPeaks.Group, 'HC') ...
-        & AllPeriodicPeaks.Session==1, ...
+        AllPeriodicPeaks.Session==1, ...
         :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
     PP = PP(ismember(PP.Session, 1), :);
     PlotProps.Scatter.Alpha = .3;
 
     chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
-    Axes = plot_periodicpeaks(PP, XLim, YLims, CLims, true, PlotProps);
+    Axes = plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, true, PlotProps);
     colorbar off
     % Axes.Units = 'normalized';
     % Axes.Position(1) = Axes.Position(1)-.015; % move it a little bit
@@ -87,17 +85,18 @@ for StageIdx = 1:numel(ScoringIndexes)
     X=Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Sigma']);
     Y =  Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Iota']);
     S =  mat2gray(Metadata.([ScoringLabels{StageIdx}, '_PeakAmplitude_Iota']))+.01;
-    scatter(X, Y, S*50, 'filled', 'MarkerFaceAlpha', .2, 'MarkerFaceColor',Colors(StageIdx, :))
+    hold on
+    plot(Bands.Sigma, Bands.Sigma*2, 'Color', [.5 .5 .5], 'LineWidth', 2)
+
+    scatter(X, Y, S*50, 'filled', 'MarkerFaceAlpha', .3, 'MarkerFaceColor',Colors(StageIdx, :))
 
     chART.set_axis_properties(PlotProps)
     axis square
     xlabel('Sigma peak (Hz)')
     ylabel('Iota peak (Hz)')
-    hold on
-    plot(Bands.Sigma, Bands.Sigma*2, 'Color', [.5 .5 .5], 'LineWidth', 2)
 
     title([ScoringLabels{StageIdx}, ' (r=', num2str(round(corr(X, Y, 'rows', 'complete'), 2)), ')'])
-    % [residuals, x]= residuals_from_line(X, Y);
+
     % calculate "residuals"
     residuals = Y - X*2;
     disp([ ScoringLabels{StageIdx}, ' <1 Hz: ' num2str(round(100*nnz(abs(residuals)<1)/numel(residuals))), '%'])
@@ -115,15 +114,22 @@ PlotProps.Colorbar.Location = 'eastoutside';
 Grid = [1 2];
 figure('Units','centimeters', 'Position',[0 0 20 8]);
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
+hold on
+plot([25 45], [25 45], 'Color', [.5 .5 .5], 'LineWidth',1.5)
 scatter(Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota, 50, Metadata1.R_PeakAmplitude_Iota, 'filled', 'MarkerFaceAlpha', .7)
+hold on
+scatter(Metadata1.R_PeakFrequency_Gamma, Metadata2.R_PeakFrequency_Gamma, 50, Metadata1.R_PeakAmplitude_Gamma, 'filled', 'MarkerFaceAlpha', .7)
+
 chART.set_axis_properties(PlotProps)
 % colormap(flip(parula))
 PlotProps.Color.Maps.Linear = flip(PlotProps.Color.Maps.Linear(1:200, :));
 axis square
 xlabel('Session 1 peak (Hz)')
 ylabel('Session 2 peak (Hz)')
-xlim(Bands.Iota)
-ylim(Bands.Iota)
+% xlim(Bands.Iota)
+% ylim(Bands.Iota)
+xlim([25 45])
+ylim([25 45])
 title(['r=', num2str(round(corr(Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota, 'rows', 'complete'), 2))])
 clim([.01 .2])
 
@@ -139,7 +145,7 @@ xlabel('Peak frequency (Hz)')
 ylabel('Amplitude')
 xlim([16 45])
 
-chART.save_figure('AmplitudeByFrequency.png', ResultsFolder, PlotProps)
+chART.save_figure('AmplitudeByFrequency', ResultsFolder, PlotProps)
 
 
 
@@ -194,7 +200,7 @@ for BandIdx = 1:numel(BandLabels)
             ylabel('%')
         end
         ylim([0 100])
-        xlim([3 60])
+        xlim([2 60])
         % StringLabels = string(Labels);
         % % StringLabels(end) = "+18";
         % xticks(1:numel(StringLabels))
@@ -216,8 +222,9 @@ chART.save_figure('DistributionByAge', ResultsFolder, PlotProps)
 
 %% bandwidth vs age
 
+MetadataUnique = Metadata(Metadata.Session==1, :);
 
-Metadata.Adults = categorical(Metadata.Age >= 18);
+MetadataUnique.Adults = categorical(MetadataUnique.Age >= 18);
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 30;
 PlotProps.Scatter.Alpha = .4;
@@ -229,19 +236,18 @@ Grid = [numel(ScoringLabels), numel(BandLabels)];
 
 figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+2 PlotProps.Figure.Width])
 
-for BandIdx = 1:numel(BandLabels)
-    for StageIdx = 1:numel(ScoringLabels)
+for StageIdx = 1:numel(ScoringLabels)
+    for BandIdx = 1:numel(BandLabels)
 
         Axes = chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
 
         Column = strjoin({ScoringLabels{StageIdx}, 'PeakBandwidth', BandLabels{BandIdx}}, '_');
+        AmpColumn = strjoin({ScoringLabels{StageIdx}, 'PeakAmplitude', BandLabels{BandIdx}}, '_');
+        MU = MetadataUnique;
+        MU(MU.(AmpColumn)<.1, :) = [];
 
-        plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [0 30])
+        plot_scattercloud(MU, 'Age', Column, PlotProps, 'Adults', false, [3 70], [0 20])
 
-        % Band = Bands.(BandLabels{BandIdx});
-        % Data = AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx) ...
-        %     & AllPeriodicPeaks.Frequency>Band(1)& AllPeriodicPeaks.Frequency<Band(2), :);
-        % plot_scattercloud(Data, 'Age', 'Bandwidth', PlotProps, '', false, [3 70], [0 20])
         if BandIdx ==1
             chART.plot.vertical_text(ScoringLabels{StageIdx}, .3)
         end
@@ -264,7 +270,6 @@ end
 chART.save_figure('Bandwidths', ResultsFolder, PlotProps)
 
 
-
 %% amplitude vs age
 
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -285,8 +290,10 @@ for BandIdx = 1:numel(BandLabels)
 
         Column = strjoin({ScoringLabels{StageIdx}, 'PeakAmplitude', BandLabels{BandIdx}}, '_');
 
-        MetadataTemp = Metadata;
+        MetadataTemp = MetadataUnique;
         MetadataTemp.(Column)( MetadataTemp.(Column) == 0) = nan;
+        % MetadataTemp(MetadataTemp.(Column)<.1, :) = [];
+
         plot_scattercloud(MetadataTemp, 'Age', Column, PlotProps, 'Adults', false, [3 70])
 
         % Band = Bands.(BandLabels{BandIdx});
@@ -335,7 +342,7 @@ for BandIdx = 1:numel(BandLabels)
 
         Column = strjoin({ScoringLabels{StageIdx}, 'PeakFrequency', BandLabels{BandIdx}}, '_');
 
-        MetadataTemp = Metadata;
+        MetadataTemp = MetadataUnique;
         MetadataTemp.(Column)( MetadataTemp.(Column) == 0) = nan;
         YLims =  Bands.(BandLabels{BandIdx});
         YLims(2) = YLims(2)+.1*diff(YLims);
@@ -365,6 +372,7 @@ for BandIdx = 1:numel(BandLabels)
 end
 
 chART.save_figure('PeakFreq', ResultsFolder, PlotProps)
+
 
 
 
@@ -508,17 +516,248 @@ chART.save_figure('PeriodicPower', ResultsFolder, PlotProps)
 
 %% figure
 
+MetadataUnique = Metadata(Metadata.Session==1, :);
+
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*.86 PlotProps.Figure.Width/4])
 
 for StageIdx = 1:numel(ScoringLabels)
 
-    Column = strjoin({ScoringLabels{StageIdx}, 'Slope'}, '_');
+    Column = strjoin({ScoringLabels{StageIdx}, 'Exponent'}, '_');
 
     chART.sub_plot([], [1, numel(ScoringLabels)], [1, StageIdx], [], false, '', PlotProps);
-    plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [1.4 3.4])
+    plot_scattercloud(MetadataUnique, 'Age', Column, PlotProps, 'Adults', false, [3 70], [1.2 3.4])
     legend off
     title(ScoringLabels{StageIdx})
 end
 
-% chART.save_figure('Slopes', ResultsFolder, PlotProps)
+chART.save_figure('Exponents.svg', ResultsFolder, PlotProps)
 
+
+%%  all-in-one
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Colorbar.Location = 'eastoutside';
+
+MetadataUnique = Metadata(Metadata.Session==1, :);
+Amplitudes = MetadataUnique.R_PeakAmplitude_Iota;
+SLims = [.001 max(Amplitudes)];
+Amplitudes(Amplitudes<SLims(1)) = SLims(1); % artificially "clip" data
+Amplitudes(Amplitudes>SLims(2)) = SLims(2);
+
+
+figure('Units','centimeters','Position',[0 0 14 12])
+scatter(MetadataUnique.Age, MetadataUnique.R_PeakBandwidth_Iota,  Amplitudes*50, MetadataUnique.R_PeakFrequency_Iota, ...
+    'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
+chART.set_axis_properties(PlotProps)
+xlabel('Age')
+ylabel('Bandwidth (Hz)')
+
+chART.plot.pretty_colorbar('Rainbow', Bands.Iota, 'Frequency (Hz)', PlotProps);
+
+chART.save_figure('AllIota.svg', ResultsFolder, PlotProps)
+
+
+%% presentation figures
+
+PlotProps = Parameters.PlotProps.Manuscript;
+Position = [0 0 6 6];
+
+MetadataUnique = Metadata(Metadata.Session==1, :);
+
+% age x frequency
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MetadataUnique, 'Age', 'R_PeakFrequency_Iota', PlotProps, 'Adults', false, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Iota_AgeFrequency.svg', ResultsFolder, PlotProps)
+
+
+% age x amplitude
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', PlotProps, 'Adults', false, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Iota_AgeAmplitude.svg', ResultsFolder, PlotProps)
+
+% same but without the smallest peaks
+MU = MetadataUnique;
+MU(MU.R_PeakAmplitude_Iota<.1, :) = [];
+
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MU, 'Age', 'R_PeakAmplitude_Iota', PlotProps, 'Adults', false, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Iota_AgeAmplitudeNoLow.svg', ResultsFolder, PlotProps)
+
+
+% age x bandwidth
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MU, 'Age', 'R_PeakBandwidth_Iota', PlotProps, 'Adults', false, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Iota_AgeBandwidthNoLow.svg', ResultsFolder, PlotProps)
+
+
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MetadataUnique, 'Age', 'R_PeakBandwidth_Iota', PlotProps, 'Adults', false, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Iota_AgeBandwidth.svg', ResultsFolder, PlotProps)
+
+
+% age x exponent
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MetadataUnique, 'Age', 'N3_Exponent', PlotProps, 'Adults', false, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Iota_AgeBandwidth.svg', ResultsFolder, PlotProps)
+
+%% correlate everything to age
+clc
+Variables = MetadataUnique.Properties.VariableNames;
+Start = find(strcmp(Variables, 'N3_Exponent'));
+Variables = Variables(Start:end-1);
+
+R = nan(1, numel(Variables));
+
+for RIdx = 1:numel(R)
+    nRows = nnz(~(isnan(MetadataUnique.Age)|isnan(MetadataUnique{:, Variables{RIdx}})));
+    if nRows < 20
+        continue
+    end
+    MU = MetadataUnique;
+    [R(RIdx)] = corr(MU.Age, MU{:, Variables{RIdx}}, 'rows','complete');
+end
+
+[~, Order] = sort(abs(R), 'descend');
+Variables = Variables(Order);
+R = R(Order);
+for RIdx = 1:numel(R)
+    if isnan(R(RIdx))
+        continue
+    end
+    disp([Variables{RIdx}, ' r = ', num2str(round(R(RIdx), 2))])
+end
+
+
+%%
+
+MetadataUnique = Metadata(Metadata.Session==1, :);
+[MetadataPatients, MetadataControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'));
+
+
+%%
+
+MetadataUnique = Metadata(Metadata.Session==1, :);
+[MetadataPatients, MetadataControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'));
+
+
+%%
+
+MetadataUnique = Metadata(Metadata.Session==1, :);
+[MetadataPatients, MetadataControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Sex, 'f'));
+
+
+
+%% how many by age
+
+% AgeBins = [0:5:60];
+AgeBins = [0:10:70];
+Labels = AgeBins(1:end-1)+diff(AgeBins)/2;
+MetadataUnique = Metadata(Metadata.Session==1, :);
+MetadataUnique(~strcmp(MetadataUnique.Group, 'HC'), :) = [];
+ScoringIdx = 5;
+BandIdx = 6;
+ParticipantsByAge = tabulate(discretize(MetadataUnique.Age, AgeBins));
+ParticipantsByAge = ParticipantsByAge(:, 2);
+
+% gather participants with oscillation
+IotaParticipants = MetadataUnique(~isnan(MetadataUnique.(strjoin({ScoringLabels{ScoringIdx},  'PeakFrequency', BandLabels{BandIdx}}, '_'))), :);
+IotaByAgeTable = tabulate(discretize(IotaParticipants.Age, AgeBins));
+IotaByAge = zeros(size(ParticipantsByAge));
+IotaByAge(1:size(IotaByAgeTable, 1)) = IotaByAgeTable(:, 2);
+
+% plot stacked bar plot of distribution of participants
+figure('Units','centimeters', 'Position',[0 0 8 7])
+
+chART.plot.stacked_bars([IotaByAge, ParticipantsByAge-IotaByAge], Labels, [], {BandLabels{BandIdx}, ['No ', BandLabels{BandIdx}]}, PlotProps, [0.4 0.4 0.4; .8 .8 .8])
+xlabel('Age')
+ylabel('#')
+legend off
+ylim([0 160])
+
+% plot simple line plot of percentage with iota
+yyaxis right
+Axes2 = gca;
+Axes2.YAxis(2).Color = Red;
+plot(Labels, 100*IotaByAge./ParticipantsByAge, '-o', 'MarkerFaceColor', Red, 'Color',Red, ...
+    'HandleVisibility', 'off', 'LineWidth',2, 'MarkerSize',5)
+
+ylabel('%')
+
+ylim([0 100])
+xlim([2 70])
+
+box off
+chART.set_axis_properties(PlotProps)
+
+chART.save_figure('Iota_Age.svg', ResultsFolder, PlotProps)
+
+
+
+
+
+%%  (TODO move) example plots
+
+clc
+PlotProps = Parameters.PlotProps.Manuscript;
+
+Path = fullfile(Paths.Processed, "Specparam/", "vici/",'vici0033_vici_Session1.mat' );
+example_spectra(Path, PlotProps, Parameters)
+chART.save_figure('example_Old.svg', ResultsFolder, PlotProps)
+disp(Metadata.Age(strcmp(Metadata.Participant, 'vici0033')))
+
+Path = fullfile(Paths.Processed, "Specparam/", "ercp/",'ercp0004_ercp_Session2.mat' );
+example_spectra(Path, PlotProps, Parameters)
+chART.save_figure('example_mid.svg', ResultsFolder, PlotProps)
+disp(Metadata.Age(strcmp(Metadata.Participant, 'ercp0004')))
+
+Path = fullfile(Paths.Processed, "Specparam/", "Synhom/",'P278_Synhom_Session1.mat' );
+example_spectra(Path, PlotProps, Parameters)
+chART.save_figure('example_young.svg', ResultsFolder, PlotProps)
+disp(Metadata.Age(strcmp(Metadata.Participant, 'P278')))
+
+
+
+function example_spectra(Path, PlotProps, Parameters)
+load(Path, 'PeriodicPower', 'FrequenciesPeriodic', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'Artefacts')
+
+MinEpochs = 20;
+
+RMChannels = labels2indexes([Parameters.Channels.Edge, 129], Chanlocs);
+DataCells = polish_data({PeriodicPower}, Artefacts, RMChannels);
+PeriodicPower = DataCells{1};
+
+StagePower = oscip.utils.average_stages(PeriodicPower, Scoring, ScoringIndexes, MinEpochs);
+
+LW = 3;
+figure('Units','centimeters', 'Position',[0 0 8 7])
+
+hold on
+plot(FrequenciesPeriodic, StagePower(2, :), 'LineWidth',LW, 'Color',chART.color_picker(1, '', 'blue'))
+plot(FrequenciesPeriodic, StagePower(5, :), 'LineWidth',LW, 'Color',chART.color_picker(1, '', 'yellow'))
+legend({'N2', 'R'})
+set(legend, 'itemtokensize', [10 10])
+chART.set_axis_properties(PlotProps)
+box off
+axis tight
+xlabel('Frequency (Hz)')
+ylabel('Log power')
+ylim([-.1 .7])
+end
