@@ -26,6 +26,7 @@ load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 AllPeriodicPeaks.Group(strcmp(AllPeriodicPeaks.Group, 'control')) = {'HC'};
 
+
 %% plot scatter of detected peaks
 
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -34,16 +35,19 @@ Grid = [1, numel(ScoringIndexes)+1];
 
 XLim = [2 45];
 CLims = [6 60];
-YLims = [.5 25];
+YLims = [.5 20];
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotProps.Figure.Width/2.5])
 
 for ScoringIdx = 1:numel(ScoringIndexes)
 
     % sort rows by age so that the rarer adults come out on top
-    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx)...
-        & AllPeriodicPeaks.Amplitude>.1 &...
-        AllPeriodicPeaks.Bandwidth>1, :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
+        AllPeriodicPeaks.Amplitude>.1 &...
+        ... % AllPeriodicPeaks.Bandwidth>1 ...
+        ismember(AllPeriodicPeaks.Group, 'HC') ...
+        & AllPeriodicPeaks.Session==1, ...
+        :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
     PP = PP(ismember(PP.Session, 1), :);
     PlotProps.Scatter.Alpha = .3;
 
@@ -62,7 +66,7 @@ end
 % PlotProps.Colorbar.Location = 'east';
 chART.sub_plot([], Grid, [1, numel(ScoringLabels)+1], [], 1, '', PlotProps);
 axis off
-chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps)
+chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
 
 chART.save_figure('PeaksByStage', ResultsFolder, PlotProps)
 
@@ -70,6 +74,7 @@ chART.save_figure('PeaksByStage', ResultsFolder, PlotProps)
 
 %% stage harmonics
 
+clc
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Colorbar.Location = 'eastoutside';
@@ -92,6 +97,10 @@ for StageIdx = 1:numel(ScoringIndexes)
     plot(Bands.Sigma, Bands.Sigma*2, 'Color', [.5 .5 .5], 'LineWidth', 2)
 
     title([ScoringLabels{StageIdx}, ' (r=', num2str(round(corr(X, Y, 'rows', 'complete'), 2)), ')'])
+    % [residuals, x]= residuals_from_line(X, Y);
+    % calculate "residuals"
+    residuals = Y - X*2;
+    disp([ ScoringLabels{StageIdx}, ' <1 Hz: ' num2str(round(100*nnz(abs(residuals)<1)/numel(residuals))), '%'])
 end
 
 chART.save_figure('Harmonic.svg', ResultsFolder, PlotProps)
@@ -136,6 +145,8 @@ chART.save_figure('AmplitudeByFrequency.png', ResultsFolder, PlotProps)
 
 %% distribution of oscillations by age
 
+MetadataUnique = unique_metadata(Metadata);
+
 BandLabels = fieldnames(Bands);
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 5;
@@ -146,7 +157,7 @@ AgeBins = [0:5:60];
 Labels = AgeBins(1:end-1)+diff(AgeBins)/2;
 Red = chART.color_picker(1, '', 'red');
 % all participants
-ParticipantsByAge = tabulate(discretize(Metadata.Age, AgeBins));
+ParticipantsByAge = tabulate(discretize(MetadataUnique.Age, AgeBins));
 ParticipantsByAge = ParticipantsByAge(:, 2);
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width PlotProps.Figure.Width])
@@ -155,11 +166,10 @@ for BandIdx = 1:numel(BandLabels)
     for ScoringIdx = 1:numel(ScoringLabels)
 
         % gather participants with oscillation
-        IotaParticipants = Metadata(~isnan(Metadata.(strjoin({ScoringLabels{ScoringIdx},  'PeakFrequency', BandLabels{BandIdx}}, '_'))), :);
+        IotaParticipants = MetadataUnique(~isnan(MetadataUnique.(strjoin({ScoringLabels{ScoringIdx},  'PeakFrequency', BandLabels{BandIdx}}, '_'))), :);
         IotaByAgeTable = tabulate(discretize(IotaParticipants.Age, AgeBins));
         IotaByAge = zeros(size(ParticipantsByAge));
         IotaByAge(1:size(IotaByAgeTable, 1)) = IotaByAgeTable(:, 2);
-
 
         % plot stacked bar plot of distribution of participants
         chART.sub_plot([], Grid, [BandIdx, ScoringIdx], [], true, '', PlotProps);
@@ -201,130 +211,6 @@ chART.save_figure('DistributionByAge', ResultsFolder, PlotProps)
 
 
 
-%% topographies by age
-
-PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Axes.xPadding = 5;
-PlotProps.Axes.yPadding = 5;
-
-Age = 'Old';
-
-MetadataSubset = Metadata;
-PeriodicTopographiesTemp = PeriodicTopographies;
-switch Age
-    case 'Young'
-        PeriodicTopographiesTemp(MetadataSubset.Age<18 | MetadataSubset.Age>30, :, :, :) = [];
-        MetadataSubset(MetadataSubset.Age<18 | MetadataSubset.Age>30, :) = [];
-
-    case 'Kids'
-        PeriodicTopographiesTemp(MetadataSubset.Age>12, :, :, :) = [];
-        MetadataSubset(MetadataSubset.Age>18, :) = [];
-
-    case 'Teens'
-        PeriodicTopographiesTemp(MetadataSubset.Age>18 | MetadataSubset.Age<12, :, :, :) = [];
-        MetadataSubset(MetadataSubset.Age>18 | MetadataSubset.Age<12, :) = [];
-    case 'Old'
-        PeriodicTopographiesTemp(MetadataSubset.Age<30, :, :, :) = [];
-        MetadataSubset(MetadataSubset.Age<30, :) = [];
-    otherwise
-        error('wrong age')
-end
-
-
-PlotProps = Parameters.PlotProps.Manuscript;
-
-
-BandLabels = fieldnames(Bands);
-
-
-Grid = [numel(ScoringLabels), numel(BandLabels)];
-
-figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+2 PlotProps.Figure.Width])
-
-for BandIdx = 1:numel(BandLabels)
-    for StageIdx = 1:numel(ScoringLabels)
-        Label = ' ';
-        if BandIdx==numel(BandLabels)
-            Label = 'Log power';
-        end
-
-        Axes = chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
-
-        % % shift slightly
-        % Axes.Units = 'pixels';
-        % Axes.Position(2) = Axes.Position(2)-10;
-        % Axes.Units = 'normalized';
-
-        % plot periodic power
-        Data = squeeze(PeriodicTopographiesTemp(:, :, StageIdx, BandIdx));
-        Data(Data==0) = nan;
-        N = nnz(~isnan(Data(:, 1)));
-        Data = squeeze(mean(Data, 1, 'omitnan'));
-        if all(isnan(Data))
-            continue
-        end
-        chART.plot.eeglab_topoplot(Data, Chanlocs, [],  quantile(Data, [.01, 1]), Label, 'Linear', PlotProps)
-        chART.plot.topo_corner_text(['N=',num2str(N)])
-        colorbar off
-        if BandIdx ==1
-            chART.plot.vertical_text(ScoringLabels{StageIdx})
-        end
-
-        if StageIdx == 1
-            title(BandLabels{BandIdx})
-        end
-    end
-end
-
-chART.save_figure(['Topographies', Age], ResultsFolder, PlotProps)
-
-
-
-%% topographies by age
-
-% Ages = [0 10; 10 12; 12 14; 14 16; 16 18; 18 22; 22 28; 28 40; 40 50; 50 75];
-Ages = [0 15; 15 30; 30 75];
-
-Grid = [numel(BandLabels), size(Ages, 1)];
-
-for StageIdx = 1:numel(ScoringLabels)
-
-    % figure('Units','normalized', 'Position',[0 0 1 1])
-    figure('Units','centimeters', 'Position', [0 0 16 30])
-    for AgeIdx = 1:size(Ages, 1)
-        for BandIdx = 1:numel(BandLabels)
-            Label = ' ';
-            if BandIdx==numel(BandLabels)
-                Label = 'Log power';
-            end
-
-            Axes = chART.sub_plot([], Grid, [BandIdx, AgeIdx], [], false, '', PlotProps);
-
-            % plot periodic power
-            Participants = Metadata.Age >= Ages(AgeIdx, 1) & Metadata.Age < Ages(AgeIdx, 2);
-            Data = squeeze(PeriodicTopographies(Participants, :, StageIdx, BandIdx));
-            Data(Data==0) = nan;
-            N = nnz(~isnan(Data(:, 1)));
-            Data = squeeze(mean(Data, 1, 'omitnan'));
-            if all(isnan(Data))
-                continue
-            end
-            chART.plot.eeglab_topoplot(Data, Chanlocs, [],  quantile(Data, [.01, 1]), Label, 'Linear', PlotProps)
-            chART.plot.topo_corner_text(['N=',num2str(N)])
-            colorbar off
-            if AgeIdx ==1
-                chART.plot.vertical_text(BandLabels{BandIdx})
-            end
-
-            if BandIdx == 1
-                title([num2str(Ages(AgeIdx, 1)), '-' num2str(Ages(AgeIdx, 2)), ' y.o.'])
-            end
-        end
-    end
-
-    chART.save_figure(['Topographies_', ScoringLabels{StageIdx}], ResultsFolder, PlotProps)
-end
-
 
 
 
@@ -350,12 +236,12 @@ for BandIdx = 1:numel(BandLabels)
 
         Column = strjoin({ScoringLabels{StageIdx}, 'PeakBandwidth', BandLabels{BandIdx}}, '_');
 
-        plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [2 13])
+        plot_scattercloud(Metadata, 'Age', Column, PlotProps, 'Adults', false, [3 70], [0 30])
 
         % Band = Bands.(BandLabels{BandIdx});
         % Data = AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(StageIdx) ...
         %     & AllPeriodicPeaks.Frequency>Band(1)& AllPeriodicPeaks.Frequency<Band(2), :);
-        % plot_scattercloud(Data, 'Age', 'BandWidth', PlotProps, '', false, [3 70], [0 20])
+        % plot_scattercloud(Data, 'Age', 'Bandwidth', PlotProps, '', false, [3 70], [0 20])
         if BandIdx ==1
             chART.plot.vertical_text(ScoringLabels{StageIdx}, .3)
         end

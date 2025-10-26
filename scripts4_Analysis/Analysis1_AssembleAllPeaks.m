@@ -58,7 +58,7 @@ Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, ScoringLabels, {'Expo
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
 
 %%
-for RecordingIdx = 431 %521:nRecordings
+for RecordingIdx = 1:nRecordings
 
     %%% load data
     Dataset = Metadata.Dataset{RecordingIdx};
