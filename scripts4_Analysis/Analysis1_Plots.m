@@ -18,8 +18,6 @@ end
 
 % load in analyses on preprocessed data
 CacheName = 'PeriodicParameters_redux.mat';
-% CacheName = 'PeriodicParameters_full.mat';
-% CacheName = 'PeriodicParameters_redux_nin.mat';
 load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
     'ScoringIndexes', 'ScoringLabels', 'Bands', 'Chanlocs', 'PeriodicTopographies')
 
@@ -710,54 +708,55 @@ chART.set_axis_properties(PlotProps)
 chART.save_figure('Iota_Age.svg', ResultsFolder, PlotProps)
 
 
+%% Correlation with wake
 
 
-
-%%  (TODO move) example plots
 
 clc
+
 PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Colorbar.Location = 'eastoutside';
+Grid = [1 numel(ScoringIndexes)];
+figure('Units','centimeters', 'Position',[0 0 25 6]);
 
-Path = fullfile(Paths.Processed, "Specparam/", "vici/",'vici0033_vici_Session1.mat' );
-example_spectra(Path, PlotProps, Parameters)
-chART.save_figure('example_Old.svg', ResultsFolder, PlotProps)
-disp(Metadata.Age(strcmp(Metadata.Participant, 'vici0033')))
-
-Path = fullfile(Paths.Processed, "Specparam/", "ercp/",'ercp0004_ercp_Session2.mat' );
-example_spectra(Path, PlotProps, Parameters)
-chART.save_figure('example_mid.svg', ResultsFolder, PlotProps)
-disp(Metadata.Age(strcmp(Metadata.Participant, 'ercp0004')))
-
-Path = fullfile(Paths.Processed, "Specparam/", "Synhom/",'P278_Synhom_Session1.mat' );
-example_spectra(Path, PlotProps, Parameters)
-chART.save_figure('example_young.svg', ResultsFolder, PlotProps)
-disp(Metadata.Age(strcmp(Metadata.Participant, 'P278')))
+Colors = oscip.plot.get_stage_colors(ScoringIndexes);
+Colors(end, :) = Colors(end-1, :);
+for StageIdx = 1:numel(ScoringIndexes)
+    chART.sub_plot([], Grid, [1 StageIdx], [], true, '', PlotProps);
 
 
+    X = Metadata.R_PeakFrequency_Iota;
+    Y =  Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Iota']);
 
-function example_spectra(Path, PlotProps, Parameters)
-load(Path, 'PeriodicPower', 'FrequenciesPeriodic', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'Artefacts')
+    if StageIdx ==5 % last plot spot
+        X = Metadata.W_PeakFrequency_Iota;
+        Y =  Metadata.N1_PeakFrequency_Iota;
+    end
 
-MinEpochs = 20;
+    S =  mat2gray(Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Iota']))+.001;
+    hold on
+    plot(Bands.Iota, Bands.Iota, 'Color', [.5 .5 .5], 'LineWidth', 2)
 
-RMChannels = labels2indexes([Parameters.Channels.Edge, 129], Chanlocs);
-DataCells = polish_data({PeriodicPower}, Artefacts, RMChannels);
-PeriodicPower = DataCells{1};
+    scatter(X, Y, S*50, 'filled', 'MarkerFaceAlpha', .3, 'MarkerFaceColor',Colors(StageIdx, :))
 
-StagePower = oscip.utils.average_stages(PeriodicPower, Scoring, ScoringIndexes, MinEpochs);
+    chART.set_axis_properties(PlotProps)
+    axis square
+    ylabel([ScoringLabels{StageIdx}, ' iota peak (Hz)'])
+    xlabel('R iota peak (Hz)')
 
-LW = 3;
-figure('Units','centimeters', 'Position',[0 0 8 7])
+    title([ScoringLabels{StageIdx}, ' (r=', num2str(round(corr(X, Y, 'rows', 'complete'), 2)), ')'])
 
-hold on
-plot(FrequenciesPeriodic, StagePower(2, :), 'LineWidth',LW, 'Color',chART.color_picker(1, '', 'blue'))
-plot(FrequenciesPeriodic, StagePower(5, :), 'LineWidth',LW, 'Color',chART.color_picker(1, '', 'yellow'))
-legend({'N2', 'R'})
-set(legend, 'itemtokensize', [10 10])
-chART.set_axis_properties(PlotProps)
-box off
-axis tight
-xlabel('Frequency (Hz)')
-ylabel('Log power')
-ylim([-.1 .7])
+    xlim(Bands.Iota)
+    ylim(Bands.Iota)
+    % calculate "residuals"
+    residuals = Y - X;
+    disp([ ScoringLabels{StageIdx}, ' <1 Hz: ' num2str(round(100*nnz(abs(residuals)<1)/numel(residuals))), '%'])
 end
+title(['W vs N1' ' (r=', num2str(round(corr(X, Y, 'rows', 'complete'), 2)), ')'])
+xlabel('W iota peak (Hz)')
+ylabel('N1 iota peak (Hz)')
+
+chART.save_figure('CorrIotaStages.svg', ResultsFolder, PlotProps)
+
+
+

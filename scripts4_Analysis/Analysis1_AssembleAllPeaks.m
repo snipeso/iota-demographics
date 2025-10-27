@@ -40,7 +40,7 @@ Settings.DistributionBandwidthMax = 20; % how much jitter there can be across pe
 SourcePower =  fullfile(Paths.Processed, 'Specparam');
 
 CacheDir = Paths.Cache;
-CacheName = 'PeriodicParameters_redux.mat';
+CacheName = 'PeriodicParameters.mat';
 
 % prepare metadata
 Metadata = readtable(fullfile(Paths.Metadata));
