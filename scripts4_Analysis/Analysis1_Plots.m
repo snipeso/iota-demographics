@@ -67,6 +67,33 @@ chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
 chART.save_figure('PeaksByStage', ResultsFolder, PlotProps)
 
 
+%% just REM of kispi data 
+
+XLim = [4 35];
+CLims = [6 60];
+YLims = [1 15];
+PlotProps = Parameters.PlotProps.Manuscript;
+
+
+figure('Units','centimeters', 'Position', [0 0 7 7])
+% chART.sub_plot([], [1 1], [1 1], [], true, '', PlotProps)
+  PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==0 &...
+        AllPeriodicPeaks.Session==1 & AllPeriodicPeaks.Age < 30, ...
+        :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+    PP = PP(ismember(PP.Session, 1), :);
+    PlotProps.Scatter.Alpha = .3;
+    PP.Age = ones(size(PP, 1), 1)*5;
+SLims = [.001 max(PP.Amplitude)];
+
+
+    Axes = plot_periodicpeaks(PP, XLim, YLims, SLims, [3 30], true, PlotProps);
+axis square
+colorbar off
+title('Wake peaks')
+h = findobj(gca, 'Type', 'Scatter');
+h(1).CData = chART.color_picker(1, '', 'black'); 
+
+chART.save_figure('WakeExample', ResultsFolder, PlotProps)
 
 %% stage harmonics
 
@@ -86,7 +113,7 @@ for StageIdx = 1:numel(ScoringIndexes)
     hold on
     plot(Bands.Sigma, Bands.Sigma*2, 'Color', [.5 .5 .5], 'LineWidth', 2)
 
-    scatter(X, Y, S*50, 'filled', 'MarkerFaceAlpha', .3, 'MarkerFaceColor',Colors(StageIdx, :))
+    scatter(X, Y, S*50, 'filled', 'MarkerFaceAlpha', .35, 'MarkerFaceColor',Colors(StageIdx, :))
 
     chART.set_axis_properties(PlotProps)
     axis square
@@ -143,13 +170,55 @@ xlabel('Peak frequency (Hz)')
 ylabel('Amplitude')
 xlim([16 45])
 
-chART.save_figure('AmplitudeByFrequency', ResultsFolder, PlotProps)
+chART.save_figure('AmplitudeByFrequencyIota', ResultsFolder, PlotProps)
+
+
+%% same for sigma
+[Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Colorbar.Location = 'eastoutside';
+Grid = [1 2];
+figure('Units','centimeters', 'Position',[0 0 20 8]);
+chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
+hold on
+plot([8 16], [8 16], 'Color', [.5 .5 .5], 'LineWidth',1.5)
+scatter(Metadata1.N2_PeakFrequency_Alpha, Metadata2.N2_PeakFrequency_Alpha, 50, Metadata1.N2_PeakAmplitude_Alpha, 'filled', 'MarkerFaceAlpha', .5)
+hold on
+scatter(Metadata1.N2_PeakFrequency_Sigma, Metadata2.N2_PeakFrequency_Sigma, 50, Metadata1.N2_PeakAmplitude_Sigma, 'filled', 'MarkerFaceAlpha', .5)
+
+chART.set_axis_properties(PlotProps)
+% colormap(flip(parula))
+PlotProps.Color.Maps.Linear = flip(PlotProps.Color.Maps.Linear(1:200, :));
+axis square
+xlabel('Session 1 peak (Hz)')
+ylabel('Session 2 peak (Hz)')
+% xlim(Bands.Iota)
+% ylim(Bands.Iota)
+xlim([8 16])
+ylim([8 16])
+title(['r=', num2str(round(corr(Metadata1.N2_PeakFrequency_Sigma, Metadata2.N2_PeakFrequency_Sigma, 'rows', 'complete'), 2))])
+clim([.01 .2])
+
+chART.plot.pretty_colorbar('Linear', [.01 .2], 'Peak amplitude', PlotProps);
+
+
+
+chART.sub_plot([], Grid, [1 2], [], true, 'B', PlotProps);
+PP = AllPeriodicPeaks(AllPeriodicPeaks.Stage==1, :);
+scatter(PP.Frequency, PP.Amplitude, 'filled', 'MarkerFaceAlpha', .1, 'MarkerFaceColor',PlotProps.Color.Maps.Linear(end, :))
+chART.set_axis_properties(PlotProps)
+xlabel('Peak frequency (Hz)')
+ylabel('Amplitude')
+xlim([16 45])
+
+chART.save_figure('AmplitudeByFrequencyIota', ResultsFolder, PlotProps)
 
 
 
 %% distribution of oscillations by age
 
-MetadataUnique = unique_metadata(Metadata);
+MetadataUnique = Metadata(Metadata.Session==1, :);
 
 BandLabels = fieldnames(Bands);
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -375,6 +444,8 @@ chART.save_figure('PeakFreq', ResultsFolder, PlotProps)
 
 
 %% spindles
+
+PlotProps = Parameters.PlotProps.Manuscript;
 
 XLim = [3 45];
 CLims = [10 60];
@@ -759,4 +830,86 @@ ylabel('N1 iota peak (Hz)')
 chART.save_figure('CorrIotaStages.svg', ResultsFolder, PlotProps)
 
 
+%% beta vs iota
+
+MetadataUnique = Metadata(Metadata.Session==1, :);
+Variable2 = ~isnan(MetadataUnique.R_PeakFrequency_Iota); % has iota
+Variable1 = ~isnan(MetadataUnique.R_PeakFrequency_Beta); % has iota
+
+figure('Units','centimeters','Position',[0 0 10 12])
+sankey_haves_havenots(Variable1, Variable2,  'beta',  'iota',  PlotProps)
+
+chART.save_figure('BetaVSIota.svg', ResultsFolder, PlotProps)
+
+%%
+MetadataUnique = Metadata(Metadata.Session==1, :);
+Variable2 = ~isnan(MetadataUnique.W_PeakFrequency_Iota); % has iota
+Variable1 = ~isnan(MetadataUnique.R_PeakFrequency_Iota); % has iota
+
+figure('Units','centimeters','Position',[0 0 10 12])
+sankey_haves_havenots(Variable1, Variable2, 'R iota', 'W iota', PlotProps)
+
+chART.save_figure('WvRiota.svg', ResultsFolder, PlotProps)
+
+
+%%
+
+[M1, M2] = match_sessions(Metadata, 1, 2);
+% 
+Variable2 = ~isnan(M1.R_PeakFrequency_Iota); % has iota
+Variable1 = ~isnan(M2.R_PeakFrequency_Iota); % has iota
+
+% Variable2 = ~isnan(M1.N2_PeakFrequency_Sigma); % has iota
+% Variable1 = ~isnan(M2.N2_PeakFrequency_Sigma); % has iota
+
+figure('Units','centimeters','Position',[0 0 10 12])
+sankey_haves_havenots(Variable1, Variable2, 'S1 iota', 'S2 iota', PlotProps)
+
+chART.save_figure('S1vS2iota.svg', ResultsFolder, PlotProps)
+
+%%
+
+close all
+
+BandLabels = fieldnames(Bands);
+MetadataUnique = Metadata(Metadata.Session==1, :);
+
+for BandIdx = 1:numel(BandLabels)
+% Cols =  {'N3_PeakAmplitude_', 'N2_PeakAmplitude_', 'N1_PeakAmplitude_', 'W_PeakAmplitude_', 'R_PeakAmplitude_'};
+Cols =  {'N3_PeriodicPower_', 'N2_PeriodicPower_', 'N1_PeriodicPower_', 'W_PeriodicPower_', 'R_PeriodicPower_'};
+Cols = append(Cols, BandLabels{BandIdx});
+figure('Units','centimeters','Position',[0 0 6 6])
+chART.plot.average_rows(MetadataUnique{:,Cols}, ScoringLabels, '', 'SD', PlotProps, chART.color_picker(1))
+title(BandLabels{BandIdx})
+chART.save_figure([BandLabels{BandIdx}, '.svg'], ResultsFolder, PlotProps)
+
+end
+
+
+%% correlate frequencies to each other
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 5;
+PlotProps.Axes.xPadding = 5;
+PlotProps.Axes.yPadding = 5;
+
+Cols = {'R_PeakFrequency_Theta', 'R_PeakFrequency_Beta', 'N2_PeakFrequency_Sigma', 'W_PeakFrequency_Alpha'};
+
+Colors = oscip.plot.get_stage_colors([1 1 -2 0]);
+MetadataUnique = Metadata(Metadata.Session==1, :);
+
+Grid = [1, numel(Cols)];
+figure('Units','centimeters','Position',[0 0 20 5])
+for ColIdx = 1:numel(Cols)
+chART.sub_plot([], Grid, [1, ColIdx], [], true, '', PlotProps);
+ plot_scattercloud(MetadataUnique, 'R_PeakFrequency_Iota', Cols{ColIdx}, PlotProps, '', false, Bands.Iota)
+xlabel('Iota peak (Hz)')
+
+title(replace(Cols{ColIdx}, '_PeakFrequency_', ' '))
+ylabel('Peak (Hz)')
+h = findobj(gca, 'Type', 'Scatter');
+h(1).MarkerFaceColor = Colors(ColIdx, :);
+end
+
+chART.save_figure('Iota vs Other Osci.svg', ResultsFolder, PlotProps)
 

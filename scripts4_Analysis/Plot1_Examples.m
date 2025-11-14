@@ -26,38 +26,84 @@ end
 
 
 %%
+SessionLabels = {'W1', 'W2'};
+Sessions = {'Session1', 'Session2'};
+
+
+% Path = fullfile(Paths.Processed, "Specparam/", "ssmd/",'ssmd0108_ssmd_Session1.mat' );
+% example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
+% legend off
+% ylim([0 .75])
+% chART.save_figure('example_old_iota.svg', ResultsFolder, PlotProps)
+
+Path = fullfile(Paths.Processed, "Specparam/", "wrap/",'wrap0031_wrap_Session1.mat' );
+example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
+legend off
+% ylim([0 .75])
+chART.save_figure('example_old_iota.svg', ResultsFolder, PlotProps)
+
+%%
+Path = fullfile(Paths.Processed, "Specparam/", "ssmd/",'ssmd0151_ssmd_Session1.mat' );
+example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
+legend off
+ylim([0 .75])
+chART.save_figure('example_old_noiota.svg', ResultsFolder, PlotProps)
+
+%%
+Path = fullfile(Paths.Processed, "Specparam/", "BMS/",'P044_BMS_Session1.mat' );
+example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
+legend off
+chART.save_figure('example_betaiota.svg', ResultsFolder, PlotProps)
+
+
+%%
 
 Path = fullfile(Paths.Processed, "Specparam/", "BMS/",'P066_BMS_Session1.mat' );
-Sessions = {'Session1', 'Session2'};
-example_multi_sessions(Path, PlotProps, Parameters, Sessions)
+example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
 chART.save_figure('example_high.svg', ResultsFolder, PlotProps)
 
-%%
 Path = fullfile(Paths.Processed, "Specparam/", "BMS/",'P048_BMS_Session1.mat' );
-Sessions = {'Session1', 'Session2'};
-example_multi_sessions(Path, PlotProps, Parameters, Sessions)
+example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
+legend off
 chART.save_figure('example_medium.svg', ResultsFolder, PlotProps)
 
-%%
 Path = fullfile(Paths.Processed, "Specparam/", "BMS/",'P038_BMS_Session1.mat' );
-Sessions = {'Session1', 'Session2'};
-example_multi_sessions(Path, PlotProps, Parameters, Sessions)
+example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
+legend off
+
 chART.save_figure('example_low.svg', ResultsFolder, PlotProps)
 
-%%
 Path = fullfile(Paths.Processed, "Specparam/", "BMSSL/",'P091_BMSSL_Session1.mat' );
-Sessions = {'Session1', 'Session2'};
-example_multi_sessions(Path, PlotProps, Parameters, Sessions)
+example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
+legend off
 chART.save_figure('example_none.svg', ResultsFolder, PlotProps)
 
 %%
 
 Repeats = unique(Metadata.Participant(ismember(Metadata.Session, [3, 4]) & strcmp(Metadata.Dataset, 'SleepLearning')));
+
+
 for ParticipantIdx = 1:numel(Repeats)
     Path = fullfile(Paths.Processed, "Specparam/", "SleepLearning/",[Repeats{ParticipantIdx}, '_SleepLearning_Session1.mat']);
     Sessions = {'Session1', 'Session2', 'Session3', 'Session4'};
     example_multi_sessions(Path, PlotProps, Parameters, Sessions, {'Y1-W1', 'Y1-W2', 'Y2', 'Y3'})
     chART.save_figure(['examplelongitudinal_', Repeats{ParticipantIdx}, '.svg'], ResultsFolder, PlotProps)
+end
+
+%%
+
+MetaRepeats = Metadata(ismember(Metadata.Participant, Repeats), :);
+MetaRepeats = sortrows(MetaRepeats, 'Session', 'ascend');
+IotaOverTime = nan(numel(Repeats), 4);
+
+for ParticipantIdx = 1:numel(Repeats)
+    for SessionIdx = 1:4
+        Iota = MetaRepeats.R_PeakAmplitude_Iota(strcmp(MetaRepeats.Participant, Repeats{ParticipantIdx}) & MetaRepeats.Session==SessionIdx);
+        if isempty(Iota)
+            continue
+        end
+        IotaOverTime(ParticipantIdx, SessionIdx) = Iota;
+    end
 end
 
 
@@ -76,10 +122,22 @@ example_N2_R(Path, PlotProps, Parameters)
 chART.save_figure('example_mid.svg', ResultsFolder, PlotProps)
 disp(Metadata.Age(strcmp(Metadata.Participant, 'ercp0004')))
 
+%%
+Path = fullfile(Paths.Processed, "Specparam/", "wrap/",'wrap0032_wrap_Session1.mat' );
+example_N2_R(Path, PlotProps, Parameters)
+axis tight
+chART.save_figure('example_doubleold.svg', ResultsFolder, PlotProps)
+
+disp(Metadata.Age(strcmp(Metadata.Participant, 'wrap0032')))
+
+%%
 Path = fullfile(Paths.Processed, "Specparam/", "Synhom/",'P278_Synhom_Session1.mat' );
 example_N2_R(Path, PlotProps, Parameters)
 chART.save_figure('example_young.svg', ResultsFolder, PlotProps)
 disp(Metadata.Age(strcmp(Metadata.Participant, 'P278')))
+
+
+
 
 
 function example_multi_sessions(Path, PlotProps, Parameters, Sessions, SessionLabels)
@@ -115,7 +173,7 @@ for SessionIdx = 1:numel(Sessions)
 
     plot(FrequenciesPeriodic, StagePower(5, :), 'LineWidth',LW, 'Color',Colors(SessionIdx, :), 'DisplayName', SessionLabels{SessionIdx})
 end
-legend(Sessions)
+legend
 set(legend, 'itemtokensize', [10 10])
 chART.set_axis_properties(PlotProps)
 box off
