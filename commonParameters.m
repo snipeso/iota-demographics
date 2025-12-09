@@ -88,8 +88,8 @@ Bands.Theta = [4 8];
 Bands.Alpha = [8 12];
 Bands.Sigma = [12 16];
 Bands.Beta = [16 25];
-Bands.Iota = [25 37];
-Bands.Gamma = [37 45];
+Bands.Iota = [25 40];
+Bands.Gamma = [35 45];
 
 Parameters.Bands = Bands;
 

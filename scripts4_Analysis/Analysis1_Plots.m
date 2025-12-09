@@ -17,7 +17,7 @@ end
 
 
 % load in analyses on preprocessed data
-CacheName = 'PeriodicParameters_redux.mat';
+CacheName = 'PeriodicParameters.mat';
 load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
     'ScoringIndexes', 'ScoringLabels', 'Bands', 'Chanlocs', 'PeriodicTopographies')
 
@@ -142,8 +142,6 @@ chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 hold on
 plot([25 45], [25 45], 'Color', [.5 .5 .5], 'LineWidth',1.5)
 scatter(Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota, 50, Metadata1.R_PeakAmplitude_Iota, 'filled', 'MarkerFaceAlpha', .7)
-hold on
-scatter(Metadata1.R_PeakFrequency_Gamma, Metadata2.R_PeakFrequency_Gamma, 50, Metadata1.R_PeakAmplitude_Gamma, 'filled', 'MarkerFaceAlpha', .7)
 
 chART.set_axis_properties(PlotProps)
 % colormap(flip(parula))
@@ -153,8 +151,8 @@ xlabel('Session 1 peak (Hz)')
 ylabel('Session 2 peak (Hz)')
 % xlim(Bands.Iota)
 % ylim(Bands.Iota)
-xlim([25 45])
-ylim([25 45])
+xlim([25 40])
+ylim([25 40])
 title(['r=', num2str(round(corr(Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota, 'rows', 'complete'), 2))])
 clim([.01 .2])
 
@@ -290,8 +288,13 @@ chART.save_figure('DistributionByAge', ResultsFolder, PlotProps)
 %% bandwidth vs age
 
 MetadataUnique = Metadata(Metadata.Session==1, :);
+[Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
+ConsistentSessions = Metadata2.R_PeakFrequency_Iota >= Metadata1.R_PeakFrequency_Iota-3 & Metadata2.R_PeakFrequency_Iota <= Metadata1.R_PeakFrequency_Iota +3;
+MetadataConsistent = Metadata1(ConsistentSessions, :);
 
 MetadataUnique.Adults = categorical(MetadataUnique.Age >= 18);
+MetadataConsistent.Adults = categorical(MetadataConsistent.Age >= 18);
+
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 30;
 PlotProps.Scatter.Alpha = .4;
@@ -311,9 +314,10 @@ for StageIdx = 1:numel(ScoringLabels)
         Column = strjoin({ScoringLabels{StageIdx}, 'PeakBandwidth', BandLabels{BandIdx}}, '_');
         AmpColumn = strjoin({ScoringLabels{StageIdx}, 'PeakAmplitude', BandLabels{BandIdx}}, '_');
         MU = MetadataUnique;
+        % MU = MetadataConsistent;    
         MU(MU.(AmpColumn)<.1, :) = [];
 
-        plot_scattercloud(MU, 'Age', Column, PlotProps, 'Adults', false, [3 70], [0 20])
+        plot_scattercloud(MU, 'Age', Column, PlotProps, 'Adults', false, [3 70], [0 30])
 
         if BandIdx ==1
             chART.plot.vertical_text(ScoringLabels{StageIdx}, .3)
@@ -607,7 +611,12 @@ chART.save_figure('Exponents.svg', ResultsFolder, PlotProps)
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Colorbar.Location = 'eastoutside';
 
-MetadataUnique = Metadata(Metadata.Session==1, :);
+% MetadataUnique = Metadata(Metadata.Session==1, :);
+
+[Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
+ConsistentSessions = Metadata2.R_PeakFrequency_Iota >= Metadata1.R_PeakFrequency_Iota-3 & Metadata2.R_PeakFrequency_Iota <= Metadata1.R_PeakFrequency_Iota +3;
+MetadataUnique = Metadata1(ConsistentSessions, :);
+
 Amplitudes = MetadataUnique.R_PeakAmplitude_Iota;
 SLims = [.001 max(Amplitudes)];
 Amplitudes(Amplitudes<SLims(1)) = SLims(1); % artificially "clip" data
@@ -615,8 +624,8 @@ Amplitudes(Amplitudes>SLims(2)) = SLims(2);
 
 
 figure('Units','centimeters','Position',[0 0 14 12])
-scatter(MetadataUnique.Age, MetadataUnique.R_PeakBandwidth_Iota,  Amplitudes*50, MetadataUnique.R_PeakFrequency_Iota, ...
-    'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
+scatter(MetadataUnique.Age, MetadataUnique.R_PeakBandwidth_Iota,  Amplitudes*100, MetadataUnique.R_PeakFrequency_Iota, ...
+    'filled', 'MarkerFaceAlpha', .5)
 chART.set_axis_properties(PlotProps)
 xlabel('Age')
 ylabel('Bandwidth (Hz)')
