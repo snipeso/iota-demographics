@@ -1,6 +1,10 @@
-function [MetadataPatients, MetadataControls] = match_participants(Datatable, PatientIndexes)
+function [MetadataPatients, MetadataControls] = match_participants(Datatable, PatientIndexes, ControlSex)
 % matches participants by gender, task and age (should be unique Patients)
-% 
+arguments
+    Datatable
+    PatientIndexes
+    ControlSex = true;
+end
 
 MaxAgeGap = 1; % in years
 
@@ -21,11 +25,13 @@ for FirstPatientIdx = Indexes'
     AllPatientIndexes = contains(MetadataPatients.Participant, MetadataPatients.Participant(FirstPatientIdx));
 
     % match sex and task
-    % Controls = MetadataControls(strcmp(MetadataControls.Sex, MetadataPatients.Sex{FirstPatientIdx}) & ...
-    %     strcmp(MetadataControls.Task, MetadataPatients.Task{FirstPatientIdx}), :);
-    % Controls = MetadataControls(strcmp(MetadataControls.Sex, MetadataPatients.Sex{FirstPatientIdx}), :);
-    Controls = MetadataControls;
+    if ControlSex
+        Controls = MetadataControls(strcmp(MetadataControls.Sex, MetadataPatients.Sex{FirstPatientIdx}), :);
+    else
+        Controls = MetadataControls;
+    end
     PatientAge = MetadataPatients.Age(FirstPatientIdx);
+
 
     if isempty(Controls)
         MetadataPatients.ControlParticipant(AllPatientIndexes) = repmat({'none'}, nnz(AllPatientIndexes), 1);
@@ -59,17 +65,17 @@ MetadataControls = sortrows(MetadataControls, 'Participant');
 
 
 clc
-% 
+%
 % UniquePatientMetadata = unique_metadata(MetadataPatients);
 % UniqueControlMetadata = unique_metadata(MetadataControls);
 % disp(['Final N: ', num2str(size(UniquePatientMetadata, 1))])
-% 
+%
 % % n female per group
-% 
+%
 % nADHDm = nnz(contains(UniquePatientMetadata.Sex, 'm'));
 % nHCm =  nnz(contains(UniqueControlMetadata.Sex, 'm'));
 % disp(['ADHD m: ' num2str(nADHDm), '; HC m: ', num2str(nHCm)])
-% 
+%
 % % average age per group
 % disp(['ADHD age: ' num2str( mean(UniquePatientMetadata.Age)), '; HC age: ', num2str( mean(UniqueControlMetadata.Age))])
-% 
+%

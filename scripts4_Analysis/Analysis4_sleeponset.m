@@ -40,19 +40,19 @@ Settings.DistributionBandwidthMax = 20; % how much jitter there can be across pe
 SourcePower =  fullfile(Paths.Processed, 'Specparam');
 
 CacheDir = Paths.Cache;
-CacheName = 'PeriodicParameters.mat';
+CacheName = 'SleepOnsets.mat';
 
 % prepare metadata
 Metadata = readtable(fullfile(Paths.Metadata));
 Metadata = Metadata(contains(Metadata.Dataset, Datasets), :);
 
 %%% set up blanks
-nRecordings = size(Metadata, 1);
-nStages = numel(ScoringLabels);
-
 AllPeriodicPeaks = table();
 
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'SleepOnset', 'TradSleepOnset'});
+
+nRecordings = size(Metadata, 1);
+nStages = numel(ScoringLabels);
 
 for FileIdx = 1:nRecordings
 
@@ -79,13 +79,13 @@ for FileIdx = 1:nRecordings
 
     
     ExponentsNoART = mean(Exponents(labels2indexes(Channels.MainEEG, Chanlocs), :), 1, 'omitnan');
-    Exponents = sprep.remove_artefacts(Exponents, Artefacts);
+    % Exponents = sprep.remove_artefacts(Exponents, Artefacts);
     Exponents = mean(Exponents(labels2indexes(Channels.MainEEG, Chanlocs), :), 1, 'omitnan');
 
     [Metadata.TradSleepOnset(FileIdx), ...
         Metadata.SleepOnset(FileIdx), Metadata.OnsetSpeed(FileIdx), ...
         Metadata.WakeExponent(FileIdx), Metadata.N3Exponent(FileIdx), ...
-        Metadata.OnsetRMSE(FileIdx), Metadata.PreSleepSD(FileIdx), Trend, TimeOnset, ExponentsOnset] = ...
+        Metadata.OnsetRMSE(FileIdx), Metadata.TransitionExponent(FileIdx), Trend, TimeOnset, ExponentsOnset] = ...
         oscip.detect.sleep_onset(Scoring, Exponents, Time, MinEpochs);
 
 
@@ -97,34 +97,36 @@ for FileIdx = 1:nRecordings
         continue
     end
 
-    figure
+    try
+    figure('Units','centimeters','Position',[0 0 20 10])
     hold on
     KeptScores = 1:dsearchn(Time', TimeOnset(end));
-    plot(Time, ScoringPlot, 'Color', [.7 .7 .7], 'LineWidth', 2, 'HandleVisibility','off')
-    scatter(Time, ExponentsNoART, 'MarkerEdgeColor', [.7 .7 .7])
+    plot(Time, ScoringPlot, 'Color', [.7 .7 .7], 'LineWidth', 2)
+    scatter(Time, ExponentsNoART, 'MarkerEdgeColor', [.7 .7 .7], 'HandleVisibility','off')
     chART.set_axis_properties(Parameters.PlotProps.Manuscript);
-    scatter(TimeOnset, ExponentsOnset, 'filled', 'MarkerFaceColor',oscip.plot.color_picker(1), 'MarkerFaceAlpha',.5, 'HandleVisibility', 'off')
-    plot(TimeOnset, Trend, 'Color', 'k', 'LineWidth',2, 'HandleVisibility','off')
+    scatter(TimeOnset, ExponentsOnset, 'filled', 'MarkerFaceColor',oscip.plot.color_picker(1), 'MarkerFaceAlpha',.5)
+    plot(TimeOnset, Trend, 'Color', 'k', 'LineWidth',2)
     plot([Metadata.TradSleepOnset(FileIdx), Metadata.TradSleepOnset(FileIdx)], YLims, '--', 'Color', [.5 .5 .5])
     plot([Metadata.SleepOnset(FileIdx), Metadata.SleepOnset(FileIdx)], YLims, ':',  'Color', oscip.plot.color_picker(1, '', 'red'), 'LineWidth',2)
-    legend({'Trad sleep onset', 'Exponent sleep onset'}, 'Location','northeast')
+    legend({'Trad scoring', 'Exponents', 'sleep trajectory', 'trad sleep onset', 'new sleep onset'}, 'Location','northeast')
     ylim(YLims)
     title([replace(File, '_', ' '), ' OnsetSpeed = ', num2str(Metadata.OnsetSpeed(FileIdx),  '%.2f'), ...
         '; RMSE = ', num2str(Metadata.OnsetRMSE(FileIdx), '%.2f'), ...
-        '; SD = ' num2str(Metadata.PreSleepSD(FileIdx), '%.2f')])
+        '; ExpSleep = ' num2str(Metadata.TransitionExponent(FileIdx), '%.2f')])
     xlabel('Time (h)')
     ylabel('Sleep depth')
-    xlim([0, TimeOnset(end)+0.5])
+    xlim([0, TimeOnset(end)+2])
     set(gca, 'ydir', 'reverse')
 
     chART.save_figure(replace(File, '.mat', '_sleeponset.png'), fullfile(SourcePower, Dataset), Parameters.PlotProps.Manuscript)
-
+    catch
+        warning('couldnt plot')
+    end
     disp([num2str(FileIdx), '/', num2str(nRecordings)])
     if mod(FileIdx,50)==0
         close all
     end
 end
-
 
 
 save(fullfile(CacheDir, CacheName), 'Metadata',  ...
