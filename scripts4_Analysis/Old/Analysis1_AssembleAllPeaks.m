@@ -17,6 +17,8 @@ Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
 
+AllChannels = Parameters.Channels.CoreEEG;
+
 ScoringLabels = Parameters.Labels.ScoringLabels;
 
 BandwidthRange = Parameters.FOOOF.peak_width_limits; % for fooof periodic peaks
@@ -57,7 +59,7 @@ nOriginalColumns = 10; %size(Metadata, 2);
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, ScoringLabels, {'Exponent'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
 
-%%
+
 for RecordingIdx = 1:nRecordings
 
     %%% load data
@@ -87,7 +89,7 @@ for RecordingIdx = 1:nRecordings
         Exponents, Offsets,  Errors, RSquared, Parameters.FOOOF);
 
     try
-    Artefacts = Artefacts | SpecparamArtefacts; % use both kinds
+        Artefacts = Artefacts | SpecparamArtefacts; % use both kinds
     catch
         Artefacts = SpecparamArtefacts;
     end
@@ -125,28 +127,39 @@ for RecordingIdx = 1:nRecordings
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
         {''}, ScoringLabels, ExponentsAveraged, 'Exponent');
 
-%     PeaksMatrix = max_peak_per_stage_band(Table, Bands, ScoringIndexes);
-% Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
-%     BandLabels, ScoringLabels, PeaksMatrix, 'Peak');
+    %     PeaksMatrix = max_peak_per_stage_band(Table, Bands, ScoringIndexes);
+    % Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
+    %     BandLabels, ScoringLabels, PeaksMatrix, 'Peak');
 
-        % detect largest iota peak possible per sleep stage
-        EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
-        [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
-            EpochPower, Frequencies, Scoring, ScoringIndexes, MinEpochs); % TODO, adjut defaults
+    % detect largest iota peak possible per sleep stage
+    EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
 
-        PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Bands);
+    ChannelIndexes = labels2indexes(AllChannels, Chanlocs);
+    EpochPower = EpochPower(ChannelIndexes, :, :);
 
-        Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
-            BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
+    [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
+        EpochPower, Frequencies, Scoring, ScoringIndexes, MinEpochs, ...
+        Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
 
-          figure
-        oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
+    PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Bands);
 
-        title([replace(File, '_', ' '), ' REM iota peak'])
-        chART.save_figure(replace(File, '.mat', '_REMpeak.png'), fullfile(SourcePower, Dataset), Parameters.PlotProps.Manuscript)
+    Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
+        BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
+
+    figure
+    oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
+
+    Amp = Metadata.R_PeakAmplitude_Iota(RecordingIdx);
+    BW = Metadata.R_PeakBandwidth_Iota(RecordingIdx);
+    title([replace(File, '_', ' '), ' REM iota peak (', num2str(round(Amp, 2)), '+-',  num2str(round(BW, 1)), ' miV)'])
+    chART.save_figure(replace(File, '.mat', '_REMpeak.png'), fullfile(SourcePower, Dataset), Parameters.PlotProps.Manuscript)
 
 
     disp([num2str(RecordingIdx), '/', num2str(nRecordings)])
+
+    if mod(RecordingIdx, 50)==0
+        close all
+    end
 end
 
 

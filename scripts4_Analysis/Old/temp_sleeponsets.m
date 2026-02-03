@@ -1,19 +1,20 @@
 
 close all
 
-VariableNames = {'Age', 'SleepOnset', 'OnsetSpeed', 'WakeExponent', 'N3Exponent', 'OnsetRMSE', 'TransitionExponent', 'TradSleepOnset'};
+VariableNames = {'Age', 'TradSleepOnset', 'SleepOnset', 'OnsetSpeed', 'OnsetRMSE', 'WakeExponent', 'N3Exponent', 'TransitionExponent'};
 
+MetadataUnique = Metadata(Metadata.Session==1, :);
 
-
-Table = Metadata{:, VariableNames};
+Table = MetadataUnique{:, VariableNames};
 
 
 for VariableIdx = 1:numel(VariableNames)-2
 for Variable2Idx = VariableIdx+1:numel(VariableNames)
-    figure
+    figure('Color','w')
     [R, p] = corr(Table(:, VariableIdx), Table(:, Variable2Idx), 'rows', 'complete');
     hold on
     scatter(Table(:, VariableIdx), Table(:, Variable2Idx), 'filled', 'MarkerFaceColor',chART.color_picker(1), 'MarkerFaceAlpha',.2)
+    chART.set_axis_properties(Parameters.PlotProps.Manuscript)
     lsline
     title(['R = ', num2str(R, '%.2f'), '; p = ', num2str(p, '%.3f')])
     xlabel(VariableNames{VariableIdx})
@@ -22,11 +23,11 @@ end
 end
 
 
-%%
     [R, p] = corr(Table, 'rows', 'complete');
 
-    figure('Units','centimeters', 'Position',[0 0 15 15])
+    figure('Units','centimeters', 'Position',[0 0 15 15], 'Color','w')
     chART.plot.grid_with_values(round(R, 2), VariableNames, [-1 1], 'Divergent', Parameters.PlotProps.Manuscript)
+
 
 %%
 
