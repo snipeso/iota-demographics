@@ -7,11 +7,14 @@ function Metadata = load_metadata(Path, Datasets)
 Metadata = readtable(Path);
 Metadata = Metadata(contains(Metadata.Dataset, Datasets.All), :);
 
+% this removes all the extra questions from the NIN dataset
+Metadata = Metadata(:, 1:10);
+
 Labs = fieldnames(Datasets);
-Labs(contains(Labs, 'All')) = {};
+Labs(contains(Labs, 'All')) = [];
 
 for LabIdx = 1:numel(Labs)
-    Indexes= ismember(Metadata.Dataset, Datasets.(Labs{LabIdx}));
-    Metadata.Lab(Indexes) = repmat(Labs{LabIdx}, nnz(Indexes), 1); % might not be necessary to write this way, but its safe
+    Indexes = ismember(Metadata.Dataset, Datasets.(Labs{LabIdx}));
+    Metadata.Lab(Indexes) = repmat(Labs(LabIdx), nnz(Indexes), 1); % might not be necessary to write this way, but its safe
 end
 

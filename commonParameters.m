@@ -110,8 +110,8 @@ Parameters.Channels.notEEG = [49, 56, 107, 113, 126, 127];
 Parameters.Channels.EEG = 1:128;
 Parameters.Channels.EEG(Parameters.Channels.notEEG) = [];
 
-Parameters.Channels.OuterEdge = [1 8 14 17 21 25 32 128 38 44 43 48 63 68 73 81 88 94 99 120 119 114 121 125];
-Parameters.Channels.InnerEdge = [57 64 69 74 82 89 95 100 32 1 38 44 121 114];
-Parameters.Channels.CoreEEG = 1:128;
-Parameters.Channels.CoreEEG(unique([Parameters.Channels.OuterEdge, Parameters.Channels.InnerEdge, Parameters.Channels.notEEG])) = [];
+Parameters.Channels.outerEdge = [1 8 14 17 21 25 32 128 38 44 43 48 63 68 73 81 88 94 99 120 119 114 121 125];
+Parameters.Channels.innerEdge = [57 64 69 74 82 89 95 100 32 1 38 44 121 114];
+Parameters.Channels.coreEEG = 1:128;
+Parameters.Channels.coreEEG(unique([Parameters.Channels.outerEdge, Parameters.Channels.innerEdge, Parameters.Channels.notEEG])) = [];
 
