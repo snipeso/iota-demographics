@@ -2,35 +2,40 @@ function Parameters = commonParameters()
 % here, all the parameters that are in common across all the subscripts can
 % get saved.
 
+
 Parameters = struct();
 
+%%% dataset information
 Parameters.Datasets.KISPI = {  'Rebound', ...
-    'SleepLearning', 'Providence', 'ADHD', 'Synhom', 'EmoReact', ...
+    'SleepLearning', 'ADHD', 'Synhom', 'EmoReact', ...
     'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'EPISL'};
 
 Parameters.Datasets.NIN = {'ercp', 'ssmd', 'vici', 'wrap'};
+Parameters.Datasets.Providence = {'Providence'};
 
 Parameters.Labs = fieldnames(Parameters.Datasets)';
- Parameters.Datasets.All = {};
+Parameters.Datasets.All = {};
 for Lab = Parameters.Labs
     Parameters.Datasets.All = cat(2,  Parameters.Datasets.All, Parameters.Datasets.(Lab{1}));
 end
 
-Parameters.EpochLengths = struct();
+Parameters.EpochLengths.Providence = 20;
+Parameters.LineNoise.Providence = 60;
 
 for Dataset = Parameters.Datasets.KISPI
     Parameters.EpochLengths.(Dataset{1}) = 20;
+    Parameters.LineNoise.(Dataset{1}) = 50;
 end
 
 for Dataset = Parameters.Datasets.NIN
     Parameters.EpochLengths.(Dataset{1}) = 30;
+    Parameters.LineNoise.(Dataset{1}) = 50;
 end
-Parameters.LineNoise = 50;
-   
+% Parameters.LineNoise = 50; % TODO: track down when used, because providence is 60 Hz
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% locations
-
 
 % add all function subfolders to path
 scriptDir = fileparts(mfilename('fullpath'));
@@ -60,7 +65,6 @@ Parameters.Filenames = Filenames;
 
 Parameters.Labels.ScoringLabels = {'N3', 'N2', 'N1', 'W', 'R'};
 Parameters.Labels.ScoringIndexes = -3:1;
-
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -97,14 +101,17 @@ Parameters.Bands = Bands;
 Parameters.MinTime = 2*60; % minimum file duration in seconds required after preprocessing
 Parameters.MinChannels = 90; % minimum number of channels after preprocessing
 
-
 %%% Plotting parameters
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});
 
 
-Parameters.Channels.Edge = [1 8 14 17 21 25 32 128 38 44 43 48 63 68 73 81 88 94 99 120 119 114 121 125];
-Parameters.Channels.CoreEEG = 1:128;
+%%% Channels
 Parameters.Channels.notEEG = [49, 56, 107, 113, 126, 127];
-Parameters.Channels.CoreEEG([Parameters.Channels.Edge, Parameters.Channels.notEEG]) = [];
 Parameters.Channels.EEG = 1:128;
 Parameters.Channels.EEG(Parameters.Channels.notEEG) = [];
+
+Parameters.Channels.OuterEdge = [1 8 14 17 21 25 32 128 38 44 43 48 63 68 73 81 88 94 99 120 119 114 121 125];
+Parameters.Channels.InnerEdge = [57 64 69 74 82 89 95 100 32 1 38 44 121 114];
+Parameters.Channels.CoreEEG = 1:128;
+Parameters.Channels.CoreEEG(unique([Parameters.Channels.OuterEdge, Parameters.Channels.InnerEdge, Parameters.Channels.notEEG])) = [];
+
