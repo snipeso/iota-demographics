@@ -41,16 +41,12 @@ else % use defaults
 end
 KeepTime.ArtefactsMuscle = toc(F);
 
-% artefacts based on correlation and difference with neighboring channels
-G = tic;
-[~, ArtefactsCorrelation, ArtefactsDifference] = sprep.detect.bad_channels_based_on_neighbors(EEG_arti);
-KeepTime.ArtefactsNeighbors = toc(G);
 
 % downsample artifacts to EEG scoring epochs (this could be more
 % finegrained, but that takes longer)
 H = tic;
-AllArtefacts = {ArtefactsMuscle, ArtefactsCorrelation, ArtefactsDifference, ArtefactsBig,  ArtefactsFlat, ArtefactsDisconnected};
-ArtefactLabels = {'Muscle', 'Correlation', 'Difference', 'Big', 'Flat', 'Unplugged'};
+AllArtefacts = {ArtefactsMuscle, ArtefactsBig,  ArtefactsFlat, ArtefactsDisconnected};
+ArtefactLabels = {'Muscle',  'Big', 'Flat', 'Unplugged'};
 AllArtefactsDS = sprep.resample_artefacts(AllArtefacts, EEG.srate, EpochLength, size(EEG.data, 2), TotEpochs);
 ActualArtefacts = sprep.merge_artefacts(AllArtefactsDS);
 

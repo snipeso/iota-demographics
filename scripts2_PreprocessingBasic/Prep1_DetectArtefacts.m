@@ -5,7 +5,9 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Lab = 'NIN';
+% Lab = 'NIN';
+Lab = 'KISPI';
+% Lab = 'Providence'; % TODO with electrode scramble
 Refresh = false;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
