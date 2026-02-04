@@ -11,10 +11,8 @@ CacheDir = Paths.Cache;
 
 
 %%% paths
-ResultsFolder = fullfile(Paths.Results, 'AllPeaks');
-if ~exist(ResultsFolder,'dir')
-    mkdir(ResultsFolder)
-end
+ResultsFolder = check_folder(fullfile(Paths.Results, 'BandPeaks'));
+
 
 
 % load in analyses on preprocessed data
@@ -32,10 +30,24 @@ clc
 PlotProps = Parameters.PlotProps.Manuscript;
 
 figure('Units','centimeters','Position',[0 0 8 7])
- plot_cumulative_peak_amplitudes(Metadata1, Metadata2, 'Iota', 'R', 2, PlotProps)
+plot_cumulative_peak_amplitudes(Metadata1, Metadata2, 'Iota', 'R', 2, PlotProps);
+chART.save_figure('CumulativeREMiota.svg', ResultsFolder, PlotProps)
+
+%%
+ figure('Units','centimeters','Position',[0 0 8 7])
+ plot_cumulative_peak_amplitudes(Metadata1, Metadata2, 'Beta', 'R', 2, PlotProps);
+ chART.save_figure('CumulativeREMbeta.svg', ResultsFolder, PlotProps)
+
 
  figure('Units','centimeters','Position',[0 0 8 7])
- plot_cumulative_peak_amplitudes(Metadata1, Metadata2, 'Beta', 'R', 2, PlotProps)
+ plot_cumulative_peak_amplitudes(Metadata1, Metadata2, 'Iota', 'W', 2, PlotProps);
+chART.save_figure('CumulativeWiota.svg', ResultsFolder, PlotProps)
+
+
+ figure('Units','centimeters','Position',[0 0 8 7])
+ plot_cumulative_peak_amplitudes(Metadata1, Metadata2, 'Alpha', 'W', 0.5, PlotProps);
+chART.save_figure('CumulativeWiota.svg', ResultsFolder, PlotProps)
+
 
  %%% stacked bar plot for different ages
 
