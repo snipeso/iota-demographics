@@ -29,6 +29,5 @@ Parameters.IotaThresholds = [-inf .02 .2 .4 .8 inf];
 Parameters.IotaBinLabels = {'Noise', 'Microscopic', 'Small', 'Unambiguous', 'Outsized'};
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
-Parameters.MinStageMinutes = 10;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;

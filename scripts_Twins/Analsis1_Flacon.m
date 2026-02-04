@@ -25,6 +25,7 @@ DZ2 = Metadata(ismember(Metadata.PairedCode, DZ1.PairedCode) & Metadata.TwinID==
 Variable = 'HasIota';
 Variable = 'R_PeriodicPower_Iota';
 Variable = 'R_PeakFrequency_Iota';
+SizeVariable = 'R_PeakAmplitude_Iota';
 % Variable = 'R_PeakAmplitude_Iota';
 % Variable = 'R_PeakBandwidth_Iota';
 
@@ -36,7 +37,7 @@ Variable = 'R_PeakFrequency_Iota';
 
 clc
 rMZ = corr(MZ1.(Variable), MZ2.(Variable), 'Rows', 'pairwise');   % identical twins
-rDZ = corr(DZ1.(Variable), DZ2.(Variable), 'Rows', 'pairwise');   % fraternal twins
+rDZ = corr(DZ1.(Variable), DZ2.(Variable),  'Rows', 'pairwise');   % fraternal twins
 
 A = 2*(rMZ - rDZ)
 C = 2*rDZ - rMZ;
@@ -45,15 +46,17 @@ E = 1 - rMZ;
 PlotProps = Parameters.PlotProps.Manuscript;
 figure('Units','centimeters','Position',[0 0 8 8])
 hold on
-scatter(DZ1.(Variable), DZ2.(Variable), 'filled', 'MarkerFaceColor', chART.color_picker(1, '', 'yellow'));
-scatter(MZ1.(Variable), MZ2.(Variable), 'filled', 'MarkerFaceColor', chART.color_picker(1, '', 'blue'));
+scatter(DZ1.(Variable), DZ2.(Variable),  100*(mat2gray(DZ1.(SizeVariable))+.1), 'filled', 'MarkerFaceColor', chART.color_picker(1, '', 'yellow'), 'MarkerFaceAlpha',.75);
+scatter(MZ1.(Variable), MZ2.(Variable), 100*(mat2gray(MZ1.(SizeVariable))+.1), 'filled', 'MarkerFaceColor', chART.color_picker(1, '', 'blue'), 'MarkerFaceAlpha',.75);
 chART.set_axis_properties(PlotProps)
 
 legend({['Dizygotic (R=', num2str(round(rDZ, 2)), ')'], ['Monozygotic (R=', num2str(round(rMZ, 2)), ')']}, 'Location','northwest')
+set(legend, 'itemtokensize', [10 10])
 title(replace(Variable, '_', ' '))
 xlabel('Twin 1')
 ylabel('Twin 2')
-
+xlim([25 40])
+ylim([25 40])
 chART.save_figure(['TwinCorr_' Variable, '.svg'], ResultsFolder, PlotProps)
 
 

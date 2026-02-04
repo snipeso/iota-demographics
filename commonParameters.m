@@ -100,6 +100,7 @@ Parameters.Bands = Bands;
 %%% Thresholds
 Parameters.MinTime = 2*60; % minimum file duration in seconds required after preprocessing
 Parameters.MinChannels = 90; % minimum number of channels after preprocessing
+Parameters.MinStageMinutes = 10;
 
 %%% Plotting parameters
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});
@@ -115,4 +116,6 @@ Parameters.Channels.outerEdge = [1 8 14 17 21 25 32 128 38 44 43 48 63 68 73 81 
 Parameters.Channels.innerEdge = [57 64 69 74 82 89 95 100 32 1 38 44 121 114];
 Parameters.Channels.coreEEG = 1:128;
 Parameters.Channels.coreEEG(unique([Parameters.Channels.outerEdge, Parameters.Channels.innerEdge, Parameters.Channels.notEEG])) = [];
+
+
 

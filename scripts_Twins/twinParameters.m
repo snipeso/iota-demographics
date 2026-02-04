@@ -44,15 +44,6 @@ Parameters.FOOOF.peak_width_limits = [.5 20];
 Parameters.FOOOF.RangeExponents = [0.5 4];
 Parameters.FOOOF.RangeOffsets = [-1 5];
 
-Bands = struct();
-Bands.Theta = [4 8];
-Bands.Alpha = [8 12];
-Bands.Sigma = [12 16];
-Bands.Beta = [16 25];
-Bands.Iota = [25 37];
-Bands.Gamma = [37 45];
-
-Parameters.Bands = Bands;
 
 Parameters.ScoringLabels =  {'N3', 'N2', 'N1', 'W', 'R'};
 Parameters.ScoringIndexes = -3:1;
