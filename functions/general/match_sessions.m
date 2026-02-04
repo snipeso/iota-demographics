@@ -5,7 +5,6 @@ Metadata = Metadata(ismember(Metadata.Participant, ParticipantsWithTwoSessions),
 
 Metadata = sortrows(Metadata, 'Participant');
 
-
 Metadata1 = Metadata(ismember(Metadata.Session, Session1), :);
 Metadata1 = unique_metadata(Metadata1);
 

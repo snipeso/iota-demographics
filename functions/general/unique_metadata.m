@@ -19,9 +19,9 @@ UniqueMetadata = Metadata(UniqueIndx, :);
 
 if ~isempty(OutcomeVariables)
 for ItemIdx = 1:numel(UniqueItems)
-    for Variable = OutcomeVariables'
+    for Variable = OutcomeVariables
         UniqueMetadata.(Variable{1})(ItemIdx) = mean(Metadata.(Variable{1})(ismember(Metadata.(Column), UniqueItems(ItemIdx))), 'omitnan');
-    end
+        end
 end
 else
     disp('not averaging anything')

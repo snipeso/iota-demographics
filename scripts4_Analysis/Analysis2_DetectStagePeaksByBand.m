@@ -21,7 +21,6 @@ BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
 ScoringLabels = Parameters.Labels.ScoringLabels;
 
-
 MinPeakProminance = Parameters.MinPeakProminance;
 MinPeakDistance = Parameters.MinPeakDistance;
 
@@ -36,12 +35,11 @@ CacheName = 'AllStagePeaksByBand.mat';
 
 % prepare metadata and blanks
 Metadata = load_metadata(Paths.Metadata, Datasets);
-Metadata = Metadata(Metadata.Session==1, :);
 
 nRecordings = size(Metadata, 1);
 
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
-
+Metadata.Exists = false(nRecordings, 1);
 
 for RecordingIdx = 1:nRecordings
 
@@ -56,6 +54,7 @@ for RecordingIdx = 1:nRecordings
     MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
 
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
+    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
 
     % remove edge channels
     KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
@@ -98,16 +97,14 @@ for RecordingIdx = 1:nRecordings
     title([File{1}, ' REM iota peak (', num2str(round(Amp, 2)), '+-',  num2str(round(BW, 1)), ' miV)'])
     chART.save_figure([Filename{1}, '_REMpeak.png'], fullfile(SourcePower, Dataset), Parameters.PlotProps.Manuscript)
 
-    disp(['Finished ', Filepath])
 
     if mod(RecordingIdx, 50) ==0
         close all
     end
+
+    Metadata.Exists(RecordingIdx) = true;
+    disp(['Finished ', Filepath])
 end
 
-AllPeriodicPeaks.Stage = nan(size(AllPeriodicPeaks, 1), 1);
-for ScoringIdx = 1:numel(ScoringLabels)
-    AllPeriodicPeaks.Stage(AllPeriodicPeaks.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
-end
 
 save(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs')

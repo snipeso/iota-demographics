@@ -52,6 +52,7 @@ for RecordingIdx = 1:nRecordings
     MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
 
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
+    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
 
     % remove edge channels
     KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);

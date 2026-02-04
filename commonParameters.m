@@ -103,6 +103,7 @@ Parameters.MinChannels = 90; % minimum number of channels after preprocessing
 
 %%% Plotting parameters
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});
+Parameters.PlotProps.Powerpoint = chART.load_plot_properties({ 'Powerpoint', 'Iota'});
 
 
 %%% Channels
