@@ -85,8 +85,8 @@ MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota
 
 ColorCategory = 'Lab';
 ColorCategory = 'Size';
-Colors = chART.color_picker([1 numel(Parameters.IotaBinLabels)]);
-Colors = Colors([3 1], :);
+Colors = chART.color_picker([1 numel(Parameters.IotaBinLabels)+1]);
+Colors = Colors([4 1], :);
 
 % age x frequency
 figure('Units','centimeters', 'Position',Position)
