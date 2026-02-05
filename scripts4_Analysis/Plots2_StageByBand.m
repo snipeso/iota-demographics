@@ -9,6 +9,7 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 
+PlotProps = Parameters.PlotProps.Manuscript;
 
 %%% paths
 ResultsFolder = check_folder(fullfile(Paths.Results, 'BandPeaks'));
@@ -18,6 +19,8 @@ CacheName = 'AllStagePeaksByBand.mat';
 load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 
 Metadata(isnan(Metadata.N3_Power_Delta), :) = []; % TEMP until rerun, then replace with isEmpty
+Metadata = fix_nin_sessions(Metadata);
+% Metadata = assign_unique_session(Metadata);
 
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 [Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
@@ -115,6 +118,52 @@ ylabel('Frequency (Hz)')
 chART.save_figure('Iota_AgeBandwidth.svg', ResultsFolder, PlotProps)
 
 
+%% Mixed effects models
+clc
+
+MetadataStat = Metadata;
+MetadataStat.R_PeakFrequency_Iota(MetadataStat.R_PeakAmplitude_Iota<.2) = nan;
+MetadataStat.R_PeakBandwidth_Iota(MetadataStat.R_PeakAmplitude_Iota<.2) = nan;
+MetadataStat.R_PeakFrequency_Beta(MetadataStat.R_PeakAmplitude_Beta<.2) = nan;
+MetadataStat.R_PeakBandwidth_Beta(MetadataStat.R_PeakAmplitude_Beta<.2) = nan;
+
+MetadataStat.Group(strcmp(MetadataStat.Group, 'HC')) = {'AA'}; % hack so its reference category
+% make categorical (removes the interpetable names, but makes sure the
+% order is correct, so that the first category is the "baseline" kind).
+% Also selects the categories to be considered.
+MetadataStat.Participant = categorical(MetadataStat.Participant);
+MetadataStat.Session = categorical(MetadataStat.Session);
+MetadataStat.Sex = categorical(MetadataStat.Sex);
+MetadataStat.Group = categorical(MetadataStat.Group);
+
+% Measures = {'R_PeakBandwidth_Iota', 'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota'};
+Measures = {'R_PeakBandwidth_Beta', 'R_PeakAmplitude_Beta', 'R_PeakFrequency_Beta'};
+FormulaString =  ' ~ Sex*Age + Group + (1|Participant)';
+for MeasureIdx = 1:numel(Measures)
+    formula = [Measures{MeasureIdx}, FormulaString];
+    Model = fitlme(MetadataStat, formula);
+
+    % Display the model summary
+    disp('   ')
+disp('   ')
+    disp(['____________________ ', Measures{MeasureIdx}, ' ____________________'])
+ disp_mixed_stat(Model, 'Age')
+ disp_mixed_stat(Model, 'Group_ADHD')
+ disp_mixed_stat(Model, 'Group_insomnia')
+ disp_mixed_stat(Model, 'Sex_m')
+end
+
+
+%%
+ColorCategory = 'Sex';
+
+Colors = chART.color_picker(2);
+figure('Units','centimeters', 'Position',[0 0 7 7])
+plot_scattercloud(Metadata1, 'Age', 'R_PeakBandwidth_Beta', PlotProps, ColorCategory, false, Colors, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Beta_SexBandwidth.svg', ResultsFolder, PlotProps)
 %% stage harmonics
 
 Bands = Parameters.Bands;

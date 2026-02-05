@@ -10,7 +10,7 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 
-CacheName = 'PeriodicParameters_redux.mat';
+CacheName = 'PeriodicParameters.mat';
 load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'Metadata', ...
     'ScoringIndexes', 'ScoringLabels', 'Bands', 'Chanlocs', 'PeriodicTopographies')
 
@@ -165,7 +165,7 @@ for SessionIdx = 1:numel(Sessions)
         continue
     end
 
-    RMChannels = labels2indexes([Parameters.Channels.Edge, 129], Chanlocs);
+    RMChannels = labels2indexes(unique([Parameters.Channels.innerEdge, Parameters.Channels.outerEdge, 129]), Chanlocs);
     DataCells = polish_data({PeriodicPower}, Artefacts, RMChannels);
     PeriodicPower = DataCells{1};
 
