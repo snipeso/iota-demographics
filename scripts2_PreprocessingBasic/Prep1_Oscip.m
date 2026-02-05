@@ -47,35 +47,43 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-        try
-            load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
-            load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
 
-            Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
-                MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
+        % load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
 
-            [EEG, Artefacts] =light_eeg_preprocessing(EEG, Artefacts, Channels.EEG, EpochLength);
-            Chanlocs = EEG.chanlocs;
+        % PATCH: (removing old artefact types; they are now gone from previous scripts, but this avoids rerunning everything)
+        load(fullfile(SourceArtefacts, File), 'AllArtefacts', 'ArtefactLabels', 'Chanlocs','Time')
 
-            [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPeriodic, ...
-                Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
-                calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
 
-            save(fullfile(Destination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
-                'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPeaks', 'PeriodicPower', ...
-                'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
-                'Artefacts')
-            close all
-            if isempty(Scoring)
-                continue
-            end
+        load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
 
-            diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
-                Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-                File, Destination)
-        catch
-            warning('something went wrong')
+        KeepArtefacts = ismember(ArtefactLabels, {'Muscle', 'Big', 'Flat', 'Unplugged'});
+
+        AllArtefacts = sprep.resample_artefacts(AllArtefacts(KeepArtefacts), EEG.srate, EpochLength, size(EEG.data, 2), numel(Time));
+        Artefacts = sprep.merge_artefacts(AllArtefacts);
+
+        Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
+            MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
+
+        [EEG, Artefacts] =light_eeg_preprocessing(EEG, Artefacts, Channels.EEG, EpochLength);
+        Chanlocs = EEG.chanlocs;
+
+        [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPeriodic, ...
+            Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
+            calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
+
+        save(fullfile(Destination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
+            'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPeaks', 'PeriodicPower', ...
+            'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
+            'Artefacts')
+
+        close all
+        if isempty(Scoring)
             continue
         end
+
+        diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
+            Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
+            File, Destination)
+        disp(['Finished ' File])
     end
 end

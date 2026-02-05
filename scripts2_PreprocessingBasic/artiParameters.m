@@ -11,8 +11,8 @@ Parameters = commonParameters();
 
 switch Lab
     case 'KISPI'
-        %         Core = 'E:\Sleep';
-        Core = 'I:\Sleep';
+                Core = 'E:\Sleep';
+        % Core = 'I:\Sleep';
         Parameters.EpochLength = 20;
     case 'Bern'
         Core = '';
