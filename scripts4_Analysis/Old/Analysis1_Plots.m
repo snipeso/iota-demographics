@@ -844,9 +844,6 @@ chART.save_figure('Iota_Age.svg', ResultsFolder, PlotProps)
 
 
 %% Correlation with wake
-
-
-
 clc
 
 PlotProps = Parameters.PlotProps.Manuscript;

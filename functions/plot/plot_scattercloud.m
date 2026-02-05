@@ -1,4 +1,4 @@
-function plot_scattercloud(Table, XColumn, YColumn, PlotProps, ColorGroupColumn, PlotZeroLine, XLim, YLim)
+function plot_scattercloud(Table, XColumn, YColumn, PlotProps, ColorGroupColumn, PlotZeroLine, Colors, XLim, YLim)
 arguments
     Table
     XColumn
@@ -6,6 +6,7 @@ arguments
     PlotProps = chART.load_plot_properties();
     ColorGroupColumn = '';
     PlotZeroLine = false;
+        Colors = [];
     XLim = [min(Table.(XColumn)), max(Table.(XColumn))];
     YLim = [min(Table.(YColumn)), max(Table.(YColumn))];
 end
@@ -20,7 +21,9 @@ else
     nGroups = 1;
 end
 
-Colors = flip(chART.color_picker(nGroups), 1);
+if isempty(Colors)
+    Colors = flip(chART.color_picker(nGroups), 1);
+end
 
 hold on
 if PlotZeroLine
@@ -69,8 +72,6 @@ else
     YLim = ylim;
 end
 
-% [x_fit, y_fit, best_order, R] = best_polyfit(Table.(XColumn),  Table.(YColumn));
-
 X = Table.(XColumn);
 Y = Table.(YColumn);
 Nans = isnan(X)| isnan(Y);
@@ -79,12 +80,6 @@ X(Nans) = [];
 
 if numel(X) > 5
 
-
-    % [R, x_fit, y_fit] = corr_poly(X,  Y, 1);
-    % hold on
-    % plot(x_fit, y_fit, 'Color','k', 'LineWidth', PlotProps.Line.Width)
-
-    % if isempty(ColorGroupColumn)
     R = corr(X, Y, 'rows','complete');
     RhoString = num2str(R, '%.2f');
     RhoString = replace(RhoString, '0.', '.');
@@ -92,11 +87,6 @@ if numel(X) > 5
         'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', HA)
 end
 
-% RhoString = [num2str(R, '%.2f'), ' (', num2str(best_order), ')'];
-% else
-%
-% RhoString = strjoin(compose('%.2f', [R, AllR]), ', ');
-% end
 
 
 chART.utils.pad_axis('y', .05)

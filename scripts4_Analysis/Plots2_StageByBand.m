@@ -13,11 +13,9 @@ CacheDir = Paths.Cache;
 %%% paths
 ResultsFolder = check_folder(fullfile(Paths.Results, 'BandPeaks'));
 
-
-
 % load in analyses on preprocessed data
 CacheName = 'AllStagePeaksByBand.mat';
-load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Bands', 'Chanlocs')
+load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 
 Metadata(isnan(Metadata.N3_Power_Delta), :) = []; % TEMP until rerun, then replace with isEmpty
 
@@ -36,13 +34,91 @@ chART.save_figure('CumulativeREMiota.svg', ResultsFolder, PlotProps)
 
  %%% stacked bar plot for different ages
 
+%%
+
+MetadataUnique = Metadata1;
+ MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
+MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
+
+% AgeBins = quantile(MetadataUnique.Age, 0:.2:1);
+AgeBins = [0 12 20 30 55 80];
+MetadataUnique.AgeBins = categorical(discretize(MetadataUnique.Age, AgeBins));
+
+[counts, classNames, categoryNames] = crosstab(MetadataUnique.AgeBins, MetadataUnique.IotaClass);
+rowTotals = sum(counts, 2);          % total people per class
+propCounts = counts ./ rowTotals;
+% propCounts = counts;
+
+figure('Units','centimeters','Position',[0 0 5 7])
+
+% XLabels =  string(round(AgeBins(1:end-1)+diff(AgeBins)));
+AgeBins = round(AgeBins(:));
+XLabels =  compose('%g–%g', AgeBins(1:end-1), AgeBins(2:end));
+chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)])))
+xtickangle(90)
+xlabel('Age (y)')
+ylim([0 100])
+ylabel('%')
+legend off
+chART.save_figure('IotaPeaksDistributionByAge.svg', ResultsFolder, PlotProps)
+
+figure('Units','centimeters','Position',[0 0 7 7])
+
+% XLabels =  string(round(AgeBins(1:end-1)+diff(AgeBins)));
+AgeBins = round(AgeBins(:));
+XLabels =  compose('%g–%g', AgeBins(1:end-1), AgeBins(2:end));
+chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)])))
+xlim([10 11])
+
+axis off
+chART.save_figure('IotaPeaksDistributionByAge_legend.svg', ResultsFolder, PlotProps)
+
+%% 
+
+close all
+PlotProps = Parameters.PlotProps.Manuscript;
+Position = [0 0 6 6];
+
+MetadataUnique = Metadata1;
+MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota<.02 | isnan(MetadataUnique.R_PeakAmplitude_Iota), :) = [];
+MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf .2 inf]));
+
+ColorCategory = 'Lab';
+ColorCategory = 'Size';
+Colors = chART.color_picker([1 numel(Parameters.IotaBinLabels)]);
+Colors = Colors([3 1], :);
+
+% age x frequency
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MetadataUnique, 'Age', 'R_PeakFrequency_Iota', PlotProps, ColorCategory, false, Colors, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Iota_AgeFrequency.svg', ResultsFolder, PlotProps)
 
 
+% age x amplitude
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', PlotProps, ColorCategory, false, Colors, [3 70])
+legend off
+xlabel('Age')
+ylabel('Amplitude')
+chART.save_figure('Iota_AgeAmplitude.svg', ResultsFolder, PlotProps)
 
+
+% age x bandwidth
+figure('Units','centimeters', 'Position',Position)
+plot_scattercloud(MetadataUnique, 'Age', 'R_PeakBandwidth_Iota', PlotProps, ColorCategory, false, Colors, [3 70])
+legend off
+xlabel('Age')
+ylabel('Frequency (Hz)')
+chART.save_figure('Iota_AgeBandwidth.svg', ResultsFolder, PlotProps)
 
 
 %% stage harmonics
 
+Bands = Parameters.Bands;
+BandLabels = fieldnames(Bands);
 clc
 
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -73,7 +149,7 @@ for StageIdx = 1:numel(ScoringIndexes)
     disp([ ScoringLabels{StageIdx}, ' <1 Hz: ' num2str(round(100*nnz(abs(residuals)<1)/numel(residuals))), '%'])
 end
 
-% chART.save_figure('Harmonic.svg', ResultsFolder, PlotProps)
+chART.save_figure('Harmonic.svg', ResultsFolder, PlotProps)
 
 
 %% correlation iota peaks

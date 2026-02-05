@@ -37,7 +37,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 Metadata = load_metadata(Paths.Metadata, Datasets);
 
 nRecordings = size(Metadata, 1);
-
+% TODO exponents and offsets
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
 Metadata.Exists = false(nRecordings, 1);
 
