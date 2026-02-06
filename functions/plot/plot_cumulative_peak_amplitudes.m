@@ -18,7 +18,7 @@ Frequencies1(RM) = [];
 Frequencies2(RM) = [];
 Amplitudes1(RM) = [];
 
-AmplitudeEdges = quantile(Amplitudes1, 0:0.05:1);
+AmplitudeEdges = quantile(Amplitudes1, 0:0.06:1);
 Classes = discretize(Amplitudes1, AmplitudeEdges);
 
 nBins = numel(AmplitudeEdges)-1;
@@ -35,20 +35,20 @@ ProportionMatching(Tot==0) = NaN;
 ProportionMatching = ProportionMatching*100;
 
 yyaxis("left")
-plot(Amplitude, 100*Proportion, 'Color',chART.color_picker(1), 'LineWidth', 3)
-set(gca, 'YColor', chART.color_picker(1))
+plot(Amplitude, 100*Proportion, 'Color',chART.color_picker(1, '', 'gray'), 'LineWidth', 3)
+set(gca, 'YColor', chART.color_picker(1, '', 'gray'))
 chART.set_axis_properties(PlotProps)
 ylabel('Cumulative percentage (%)')
 ylim([0 100])
 
 set(gca, 'XGrid', 'on', 'XTick', 0:.2:1.4, 'YGrid','on', 'YTick', 10:20:100)
-
+set(gca, 'YColor', chART.color_picker(1, '', 'gray'))
 yyaxis("right")
 
 
 out = bootstrap_within_diff(Frequencies1, Frequencies2, 2);
 
-plot([AmplitudeEdges(1), AmplitudeEdges(end)], 100*[out.chanceLevel, out.chanceLevel], '--','Color', chART.color_picker(1, '', 'orange'), 'LineWidth', 1.4)
+plot([eps, AmplitudeEdges(end)], 100*[out.chanceLevel, out.chanceLevel], '--','Color', chART.color_picker(1, '', 'orange'), 'LineWidth', 1.4)
 
 text(AmplitudeEdges(end), out.chanceLevel*100, 'chance   ', ...
     'HorizontalAlignment','right', ...

@@ -20,27 +20,168 @@ load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels
 
 Metadata(isnan(Metadata.N3_Power_Delta)|isinf(Metadata.N3_Power_Delta), :) = []; % TEMP until rerun, then replace with isEmpty
 Metadata = fix_nin_sessions(Metadata);
-% Metadata = assign_unique_session(Metadata);
 
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 [Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
 
+MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
+
 %% distribution of iota amplitudes
+
+
+PlotBands = {'W_PeakAmplitude_Alpha', 'N2_PeakAmplitude_Sigma', 'R_PeakAmplitude_Alpha', 'R_PeakAmplitude_Iota'};
+Colors = {[.7 .7 .7], [.5 .5 .5], [.3 .3 .3], chART.color_picker(1, '', 'orange')};
+figure('Units','centimeters','Position',[0 0 7 5])
+hold on
+for BandIdx = 1:numel(PlotBands)
+    Amplitudes1 = Metadata.(PlotBands{BandIdx});
+    Amplitudes1(isnan(Amplitudes1)) = 0; % set to 0 if no iota peak was found
+    [Proportion, AmplitudeCurve] = ecdf(Amplitudes1);
+    plot(AmplitudeCurve, 100*Proportion, 'Color',Colors{BandIdx}, 'LineWidth', 2)
+end
+
+chART.set_axis_properties(PlotProps)
+ylabel('Cumulative percentage (%)')
+ylim([0 100])
+xlabel('Peak amplitude')
+set(gca, 'XGrid', 'on', 'XTick', [ .2 .5 1 1.5], 'YGrid', 'on', 'Ytick', [10 30 50 70 90])
+legend({'W alpha', 'N2 sigma', 'R alpha', 'R iota'}, 'Location','southeast')
+set(legend, 'itemtokensize', [10 10])
+chART.save_figure('CumulativePeaks.svg', ResultsFolder, PlotProps)
+
+%% compare cumulative peak amplitudes with replicability across sessions
+
 
 clc
 PlotProps = Parameters.PlotProps.Manuscript;
 
-figure('Units','centimeters','Position',[0 0 8 7])
+figure('Units','centimeters','Position',[0 0 7 6])
 plot_cumulative_peak_amplitudes(Metadata1, Metadata2, 'Iota', 'R', 2, PlotProps);
+title('')
+set(gca, 'xscale', 'log', 'XTick', [0 .04 .2 .5], 'XMinorGrid','off', 'XMinorTick','off', 'xlim', [.001 1.5])
 chART.save_figure('CumulativeREMiota.svg', ResultsFolder, PlotProps)
 
 
- %%% stacked bar plot for different ages
+%%% stacked bar plot for different ages
+
+
+%% compare cumulative amplitudes of different oscillations
+
+Colors = chART.color_picker([1 5], '', 'orange');
+
+figure('Units','centimeters','Position',[0 0 6.5 6.5])
+hold on
+Subset = Metadata1.R_PeakAmplitude_Iota < .02;
+scatter(Metadata1.R_PeakFrequency_Iota(Subset), Metadata2.R_PeakFrequency_Iota(Subset), 10, 'MarkerEdgeColor', 'none', 'MarkerFaceColor', Colors(4, :))
+
+Subset = Metadata1.R_PeakAmplitude_Iota >= .02 & Metadata1.R_PeakAmplitude_Iota < .2;
+scatter(Metadata1.R_PeakFrequency_Iota(Subset), Metadata2.R_PeakFrequency_Iota(Subset), 10, 'MarkerEdgeColor', 'none', 'MarkerFaceColor', Colors(3, :))
+
+Subset = Metadata1.R_PeakAmplitude_Iota >= .2 & Metadata1.R_PeakAmplitude_Iota < .5;
+scatter(Metadata1.R_PeakFrequency_Iota(Subset), Metadata2.R_PeakFrequency_Iota(Subset),10, 'MarkerEdgeColor', 'none', 'MarkerFaceColor', Colors(2, :))
+
+Subset = Metadata1.R_PeakAmplitude_Iota >= .5;
+scatter(Metadata1.R_PeakFrequency_Iota(Subset), Metadata2.R_PeakFrequency_Iota(Subset), 10, 'MarkerEdgeColor', 'none', 'MarkerFaceColor', Colors(1, :))
+axis square
+xlim([25 40])
+ylim([25 40])
+chART.set_axis_properties(PlotProps)
+xlabel('Session 1')
+ylabel('Session 2')
+title('Iota center frequency')
+legend(Parameters.IotaBinLabels)
+set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
+chART.save_figure('CorrPeaks.svg', ResultsFolder, PlotProps)
+
+
+%% examples
+close all
+
+Filenames = {
+    'P172_BMSAdults_Session1.mat',
+    'P172_BMSAdults_Session2.mat', % noise (real)
+    'vici0028_vici_Session1.mat',
+    'vici0028_vici_Session2.mat', % noise noise
+    'P204_EPISL_Session1.mat', % microscopic
+    'P204_EPISL_Session2.mat',
+    'P223_EPISL_Session1.mat', % small
+    'P223_EPISL_Session2.mat',
+    'P278_Synhom_Session1.mat', % unambiguous
+    'P278_Synhom_Session2.mat',
+  
+    'P188_EPISL_Session1.mat', % 21 year old thin iota
+     'ercp1062_ercp_Session1.mat', % 64 year old
+         'P003_ADHD_Session1.mat', % 11 year old
+           'P236_Rebound_Session2.mat',  % 22 year old, fat iota
+    };
+
+ColorPalette = chART.color_picker([1, 5], '', 'orange');
+Green = chART.color_picker(1, '', 'green');
+
+Colors = [ ColorPalette(4, :);
+    ColorPalette(4, :);
+    ColorPalette(4, :);
+    ColorPalette(4, :);
+    ColorPalette(3, :);
+    ColorPalette(3, :);
+    ColorPalette(2, :);
+    ColorPalette(2, :);
+    ColorPalette(1, :);
+    ColorPalette(1, :);
+    Green;
+    Green;
+    Green;
+    Green
+    ];
+
+YLim = [-.1 1.1];
+for FileIdx = numel(Filenames):-1:1
+    File = Filenames{FileIdx};
+    Parts = split(File, '_');
+    Dataset = Parts{2};
+
+    RowIdx = strcmp(Metadata.Dataset, Dataset) & strcmp(Metadata.Participant, Parts{1}) & str2double(extractBetween(Parts{3}, 'Session', '.'))==Metadata.Session;
+    Channel = Metadata.R_PeakChannel_Iota(RowIdx, :);
+    Peak = Metadata.R_PeakFrequency_Iota(RowIdx, :);
+    Amp = Metadata.R_PeakAmplitude_Iota(RowIdx, :);
+
+    Filepath = fullfile(Paths.Processed, 'Specparam/', Dataset, File);
+    load(Filepath, 'EpochPower', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'Artefacts', 'Frequencies')
+
+    EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
+    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
+    KeepChannels = labels2indexes(Parameters.Channels.coreEEG, Chanlocs);
+    EpochPowerCore = EpochPower(KeepChannels, :, :);
+    Chanlocs = Chanlocs(KeepChannels);
+
+    [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
+        EpochPowerCore, Frequencies, Scoring, ScoringIndexes, 10, ...
+        Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
+
+
+    figure('Units','centimeters','Position',[0 0 5 4])
+    hold on
+
+    plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(:, 5, :)), 'Color',[.5 .5 .5 .4])
+    plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(Channel, 5, :)), 'Color', [Colors(FileIdx, :), .9], 'LineWidth',3)
+    plot([Peak Peak], [YLim(1), Amp], 'Color','k')
+
+    chART.set_axis_properties(PlotProps)
+    % xlabel('Frequency (Hz)')
+    % ylabel('Periodic power')
+    ylim(YLim)
+    xticks([10 20 30 40])
+    box off
+    chART.save_figure(['Examples_', extractBefore(File, '.'), '.svg'], ResultsFolder, PlotProps)
+end
+
+
 
 %%
 
-MetadataUnique = Metadata1;
- MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
+MetadataUnique = MetadataUnique_OG;
+
+MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
 MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
 
 % AgeBins = quantile(MetadataUnique.Age, 0:.2:1);
@@ -52,44 +193,47 @@ rowTotals = sum(counts, 2);          % total people per class
 propCounts = counts ./ rowTotals;
 % propCounts = counts;
 
-figure('Units','centimeters','Position',[0 0 5 7])
+Colors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', 'green'));
+figure('Units','centimeters','Position',[0 0 6 6])
 
 % XLabels =  string(round(AgeBins(1:end-1)+diff(AgeBins)));
 AgeBins = round(AgeBins(:));
 XLabels =  compose('%g–%g', AgeBins(1:end-1), AgeBins(2:end));
-chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)])))
+chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, Colors)
 xtickangle(90)
 xlabel('Age (y)')
 ylim([0 100])
 ylabel('%')
 legend off
+yticks(100*[.1  .3 .5 .7 .9])
 chART.save_figure('IotaPeaksDistributionByAge.svg', ResultsFolder, PlotProps)
 
-figure('Units','centimeters','Position',[0 0 7 7])
+figure('Units','centimeters','Position',[0 0 5 5])
 
 % XLabels =  string(round(AgeBins(1:end-1)+diff(AgeBins)));
 AgeBins = round(AgeBins(:));
 XLabels =  compose('%g–%g', AgeBins(1:end-1), AgeBins(2:end));
-chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)])))
+chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, Colors)
 xlim([10 11])
 
 axis off
 chART.save_figure('IotaPeaksDistributionByAge_legend.svg', ResultsFolder, PlotProps)
 
-%% 
+%%
 
 close all
 PlotProps = Parameters.PlotProps.Manuscript;
 Position = [0 0 6 6];
 
-MetadataUnique = Metadata1;
+MetadataUnique = MetadataUnique_OG;
+% MetadataUnique(MetadataUnique.R_PeakFrequency_Iota < 27, :) = [];
 MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota<.02 | isnan(MetadataUnique.R_PeakAmplitude_Iota), :) = [];
 MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf .2 inf]));
 
 ColorCategory = 'Lab';
 ColorCategory = 'Size';
-Colors = chART.color_picker([1 numel(Parameters.IotaBinLabels)+1]);
-Colors = Colors([4 1], :);
+Colors = chART.color_picker([1 numel(Parameters.IotaBinLabels)+1], '', 'green');
+Colors = Colors([3 1], :);
 
 % age x frequency
 figure('Units','centimeters', 'Position',Position)
@@ -105,7 +249,7 @@ figure('Units','centimeters', 'Position',Position)
 plot_scattercloud(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', PlotProps, ColorCategory, false, Colors, [3 70])
 legend off
 xlabel('Age')
-ylabel('Amplitude')
+ylabel('Log power')
 chART.save_figure('Iota_AgeAmplitude.svg', ResultsFolder, PlotProps)
 
 
@@ -145,12 +289,12 @@ for MeasureIdx = 1:numel(Measures)
 
     % Display the model summary
     disp('   ')
-disp('   ')
+    disp('   ')
     disp(['____________________ ', Measures{MeasureIdx}, ' ____________________'])
- disp_mixed_stat(Model, 'Age')
- disp_mixed_stat(Model, 'Group_ADHD')
- disp_mixed_stat(Model, 'Group_insomnia')
- disp_mixed_stat(Model, 'Sex_m')
+    disp_mixed_stat(Model, 'Age')
+    disp_mixed_stat(Model, 'Group_ADHD')
+    disp_mixed_stat(Model, 'Group_insomnia')
+    disp_mixed_stat(Model, 'Sex_m')
 end
 
 
