@@ -15,7 +15,6 @@ Datasets = Parameters.Datasets;
 
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
-LineNoise = Parameters.LineNoise;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 ScoringLabels = Parameters.Labels.ScoringLabels;
 
@@ -47,11 +46,10 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-
         % load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
 
         % PATCH: (removing old artefact types; they are now gone from previous scripts, but this avoids rerunning everything)
-        load(fullfile(SourceArtefacts, File), 'AllArtefacts', 'ArtefactLabels', 'Chanlocs','Time')
+        load(fullfile(SourceArtefacts, File), 'AllArtefacts', 'ArtefactLabels', 'Chanlocs')
 
 
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')

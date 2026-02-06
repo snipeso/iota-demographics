@@ -18,7 +18,7 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'BandPeaks'));
 CacheName = 'AllStagePeaksByBand.mat';
 load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 
-Metadata(isnan(Metadata.N3_Power_Delta), :) = []; % TEMP until rerun, then replace with isEmpty
+Metadata(isnan(Metadata.N3_Power_Delta)|isinf(Metadata.N3_Power_Delta), :) = []; % TEMP until rerun, then replace with isEmpty
 Metadata = fix_nin_sessions(Metadata);
 % Metadata = assign_unique_session(Metadata);
 
