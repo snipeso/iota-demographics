@@ -21,10 +21,10 @@ refresh = false;
 % folders = dir('L:\Somnus-Data\Data01\ReboundSL\data\EGI\*\*\sleep\\NSfilter\**');
 
 
-Dataset = 'EmoReact';
-folders = dir('L:\Somnus-Data\Data01\EmoReact\children\EGI\sleep\Netstation and raw files\controls\*\**');
-MaxDepth = 11;
-
+% Dataset = 'EmoReact';
+% folders = dir('L:\Somnus-Data\Data01\EmoReact\children\EGI\sleep\Netstation and raw files\controls\*\**');
+% MaxDepth = 11;
+% 
 
 
 % Dataset = 'Synhom';
@@ -44,9 +44,9 @@ MaxDepth = 11;
 % folders = dir('L:\Somnus-Data\Data01\EPISL\Data\*\EGI\newEGI01filt\*\sleep');
 % MaxDepth = 10;
 
-% Dataset = 'SleepLearning';
-% folders = dir('L:\Somnus-Data\Data01\Sleep and Learning\EGI\sleep\Netstation and raw files\*\*\**');
-% MaxDepth = 9;
+Dataset = 'SleepLearning';
+folders = dir('L:\Somnus-Data\Data01\Sleep and Learning\EGI\sleep\Netstation and raw files\*\*\**');
+MaxDepth = 9;
 
 % Dataset = 'BMSAdults';
 % folders = dir('L:\Somnus-Data\Data01\BMS\adults\data\EGI\*\*\sleep');
@@ -101,8 +101,8 @@ end
 %%% load and resave data
 
 %%% *** Loop through folders ***
-
-for inight = 1:numel(folders)
+%%
+for inight = 29 %1:numel(folders)
 
     % Participant ID
     ID_i = ID{inight};

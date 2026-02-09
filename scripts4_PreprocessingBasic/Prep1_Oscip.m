@@ -11,6 +11,7 @@ Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
 
 Datasets = Parameters.Datasets;
+Datasets = {'SleepLearning'};
 
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;

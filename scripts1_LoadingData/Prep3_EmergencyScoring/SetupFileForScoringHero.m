@@ -13,7 +13,7 @@ if ~exist(Destination, 'dir')
 end
 
 % STEP2: change the filename in this script:
-Filename = 'P118_SleepLearning_Session3.mat';
+Filename = 'P123_SleepLearning_Session3.mat';
 % Step3: run this script
 % Step4: open up ScoringHero, score the data.
 % Step5: Run ConverScoring.m
