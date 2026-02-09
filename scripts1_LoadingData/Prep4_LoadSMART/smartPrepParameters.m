@@ -11,7 +11,7 @@ Parameters = commonParameters();
 
 Core = 'G:\MDD_Corinne';
 
-Parameters.Paths.RawEEG = fullfile(Core);
+Parameters.Paths.RawEEG = fullfile(Core, 'RAW');
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
 Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 

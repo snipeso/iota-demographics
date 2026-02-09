@@ -12,79 +12,92 @@ srateDwn = Parameters.NewSampleRate;
 LowPassFilter = Parameters.LowPassFilter;
 Refresh = false;
 Sessions = Parameters.Sessions;
-Destination = fullfile(Paths.Preprocessed, 'Specparam', 'MAT');
-
+Destination = check_folder(fullfile(Paths.Preprocessed, 'Specparam', 'MAT'));
+Source = fullfile(Paths.RawEEG);
+Dataset = 'SMART';
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-
 % load inskipped sample table
 CSV = readtable(fullfile(Paths.Metadata, 'MissingSamples.csv'));
 
-Participants = oscip.list_filenames(Paths.RawEEG);
+Participants = oscip.list_filenames(Source, '');
 
+load('StandardChanlocs128.mat', 'StandardChanlocs')
+for ParticipantIdx = 1:numel(Participants)
+    for SessionIdx = 1:2
+        A = tic;
 
-for RowIdx = 1:size(CSV, 1)
-    A = tic;
+        %%% load in data
 
-    %%% load in data
-    Path = CSV.path{RowIdx};
-    Path = replace(Path, 'T:\data\nin', Paths.RawEEG);
-    RunID = ['run-0', num2str(CSV.run(RowIdx))];
+        Participant = Participants{ParticipantIdx};
+        Session = Sessions{SessionIdx};
 
-    switch CSV.run(RowIdx)
-        case 1
-            Session = 'Session1';
-        case 2
-            Session = 'Session2';
-        otherwise
-            warning('unknown run')
+        NewFilename = [Participant, '_', Dataset, '_', Session, '.mat'];
+
+        if ~Refresh && exist(fullfile(Destination, NewFilename), 'file')
+            disp(['Already did ', NewFilename])
             continue
-    end
+        end
 
-    ParticipantID = CSV.sub{RowIdx};
-    Dataset = ParticipantID(1:4);
-    NewFilename = [ParticipantID, '_', Dataset, '_', Session, '.mat'];
+        % load in EEG data
+        SourceFolder = fullfile(Source, Participant, Session);
+        EEGFiles = oscip.list_filenames(SourceFolder, '.vhdr');
 
-    Destination_Dataset = fullfile(Destination, Dataset);
-    check_folder(Destination_Dataset)
+        if numel(EEGFiles)>1
+            AllEEG = [];
 
-    if ~Refresh && exist(fullfile(Destination_Dataset, NewFilename), 'file')
-        disp(['Already did ', NewFilename])
-        continue
-    end
+            Row = ismember(CSV.Participant, Participant) & ismember(CSV.Session, Session);
 
-    ninPaths = nin_night_files(Path, RunID);
-    [data, elec, scoring_orig] = nin_BIDS_import(ninPaths);
+            for FileIdx= 1:numel(EEGFiles)
+                EEG = pop_loadbv(SourceFolder, EEGFiles{FileIdx});
 
-    %%% standardize EEG data to KISPI
+                % add blanks for time gaps
+                if Row && FileIdx < numel(EEGFiles)
+                    nExtraPoints = CSV.(['Gap', num2str(FileIdx)]);
+                    if isempty(nExtraPoints)
+                        error('missing gap information')
+                    end
+                    EEG.data(:, end+1:nExtraPoints) = 0;
+                end
 
-    Chanlocs = elec2chanlocs(elec);
+                EEG = eeg_checkset(EEG);
+                AllEEG = eeg_store(AllEEG, EEG, FileIdx);
+            end
+            EEG = pop_mergeset(AllEEG);
 
-    % prepare all the extra information in KISPI format
-    [Time, Scoring, Artefacts, Arousals] = convert_nin_scoring(scoring_orig, numel(Chanlocs));
-
-    % convert EEG
-    EEG = format_eeglab(data, Chanlocs);
-    clear data % reduce stuff in memory
-
+        elseif numel(EEGFiles)==1
+            EEG = pop_loadbv(SourceFolder, EEGFiles{1});
+        else
+            warning(['Could not find ' NewFilename])
+            continue
+        end
     
-    % split data into main net and external channels
-    Periphery = pop_select(EEG, 'channel', find(contains({EEG.chanlocs.labels}, 'P')));
-    EEG = pop_select(EEG, 'channel', find(~contains({EEG.chanlocs.labels}, 'P')));
+        EEG = eeg_checkset(EEG);
+        EEG = pop_select(EEG, 'channel', 1:128);
+        EEG.chanlocs = StandardChanlocs;
 
-    % reduce to 128 channels
-    EEG = downchannel_256_to_128(EEG, true);
+        % load in scoring data
+        ScoringFile = oscip.list_filenames(SourceFolder, '.mat');
+        if numel(ScoringFile) ~=1
+            warning(['Problem with scoring file in ' NewFilename])
+            continue
+        end
 
-    % filter and downsample so its same as kispi data
-    EEG = pop_eegfiltnew(EEG, [], LowPassFilter);
-    EEG = pop_resample(EEG, srateDwn);
-    Chanlocs = EEG.chanlocs;
+        load(fullfile(SourceFolder, ScoringFile), 'n_output_mat')
 
-    EEG.data = single(EEG.data);
+        % prepare all the extra information in KISPI format
+        [Time, Scoring, Artefacts] = convert_smart_scoring(n_output_mat, numel(StandardChanlocs));
 
-    save(fullfile(Destination_Dataset, NewFilename), ...
-        'EEG', 'Chanlocs', 'Scoring', 'Time', 'Artefacts', 'Arousals', 'scoring_orig', 'Periphery', '-v7.3') % ARTF: 0 is art, 1 is clean, nan is rem/wake
-    disp(['Finished ',NewFilename, ' in ', num2str(toc(A)/60), ' min'])
+        % filter and downsample so its same as kispi data
+        EEG = pop_resample(EEG, srateDwn);
+        Chanlocs = EEG.chanlocs;
+
+        EEG.data = single(EEG.data);
+
+        save(fullfile(Destination, NewFilename), ...
+            'EEG', 'Chanlocs', 'Scoring', 'Time', 'Artefacts', '-v7.3') % ARTF: 0 is art, 1 is clean, nan is rem/wake
+        disp(['Finished ',NewFilename, ' in ', num2str(toc(A)/60), ' min'])
+    end
 end
