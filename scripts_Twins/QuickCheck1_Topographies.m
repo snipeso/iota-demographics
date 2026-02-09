@@ -1,0 +1,28 @@
+clear
+clc
+close all
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+% Parameters
+
+Parameters = twinParameters();
+Paths = Parameters.Paths;
+Destination = Paths.results;
+DestinationTopos = check_folder(fullfile(Paths.results, 'IndividualTopographies'));
+Source = Paths.specparam;
+PlotProps = Parameters.PlotProps.Manuscript;
+Bands = Parameters.Bands;
+
+Metadata = readtable(fullfile(Destination, 'TwinSpecparam.csv'));
+
+load('chanLocs.mat', 'eloc')
+
+
+for FileIdx = 1:size(Metadata, 1)
+    File = [Metadata.File{FileIdx}, '.mat'];
+    load(fullfile(Source, File), 'PeriodicPower', 'FrequenciesPeriodic', 'Artefacts', 'Scoring', 'ScoringIndexes', 'ScoringLabels')
+    PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
+    all_sleep_topos(PeriodicPower, FrequenciesPeriodic, Scoring, ScoringIndexes, ScoringLabels, eloc, Bands, PlotProps)
+    chART.save_figure([Metadata.File{FileIdx}, '_Topo.png'], DestinationTopos, PlotProps)
+end

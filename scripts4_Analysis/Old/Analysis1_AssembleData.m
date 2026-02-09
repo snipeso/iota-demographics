@@ -40,26 +40,12 @@ Settings.DistributionBandwidthMax = 20; % how much jitter there can be across pe
 SourcePower =  fullfile(Paths.Processed, 'QuickOscip_thresholds');
 
 CacheDir = Paths.Cache;
-CacheName = 'PeriodicParameters_redux.mat';
+CacheName = 'PeriodicParameters.mat';
 
 % prepare metadata
 Metadata = readtable(fullfile(Paths.Metadata));
 
-
-% TODO TEMP: fix nin table
-% OldSessions = Metadata.Session;
-% Metadata.Session = repmat({""}, size(Metadata, 1), 1);
-% 
-% for RowIdx = 1:size(Metadata, 1) % TODO, fix data table elsewhere
-%     Name = Metadata.Participant{RowIdx};
-%     Metadata.Dataset{RowIdx} = Name(1:4);
-%     Metadata.Session{RowIdx} = ['Session', num2str(OldSessions(RowIdx))];
-% end
-% 
-
-
 Metadata = Metadata(contains(Metadata.Dataset, Datasets), :);
-% Metadata(~strcmp(Metadata.Condition, 'base')) = [];
 Metadata = one_row_each(Metadata, 'Participant'); % ignores sessions (TODO: select only basleines)
 
 

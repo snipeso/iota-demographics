@@ -1,3 +1,5 @@
+% this script detects all the artefacts in the EEG in the time domain.
+
 clear
 clc
 close all
@@ -5,7 +7,9 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
+% Lab = 'NIN';
 Lab = 'KISPI';
+% Lab = 'Providence'; % TODO with electrode scramble
 Refresh = false;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
@@ -15,7 +19,6 @@ Datasets = {'SleepLearning'};
 
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
-LineNoise = Parameters.LineNoise;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 ScoringLabels = Parameters.Labels.ScoringLabels;
 
@@ -29,6 +32,7 @@ MinEpochs = MinTime*60/EpochLength;
 for DatasetIdx = 1:numel(Datasets)
     Dataset = Datasets{DatasetIdx};
 
+    LineNoise = Parameters.LineNoise.(Dataset);
     Source = fullfile(Paths.UncleanEEG, Dataset);
     Destination = check_folder(fullfile(Paths.Artefacts, Dataset));
 
@@ -44,7 +48,6 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-        try
         load(fullfile(Source, File), 'EEG', 'Scoring', 'Time')
 
         EEG = select_eeg_channels(EEG, Channels.EEG, false); % remove first non EEG channels, since these should NOT be involved in interpolation. Also, no cz channel for interp
@@ -63,9 +66,5 @@ for DatasetIdx = 1:numel(Datasets)
         chART.plot.eeglab_topoplot(nArtefacts, Chanlocs)
         colorbar
         chART.save_figure(['Topo_', replace(File, '.mat', '.png')], Destination)
-        catch
-            warning('Something went wrong so skipping')
-            continue % TEMP to run while I'm away
-        end
     end
 end

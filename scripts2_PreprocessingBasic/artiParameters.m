@@ -11,8 +11,9 @@ Parameters = commonParameters();
 
 switch Lab
     case 'KISPI'
-        %         Core = 'E:\Sleep';
-        Core = 'I:\Sleep';
+          Core = 'F:\Sleep';
+                Core = 'E:\Sleep';
+        % Core = 'I:\Sleep';
         Parameters.EpochLength = 20;
     case 'Bern'
         Core = '';
@@ -55,14 +56,15 @@ Parameters.Welch.Overlap = .5;
 Parameters.FOOOF.FrequencyRange = [2 45]; % frequencies over which to fit the model
 Parameters.FOOOF.MeanSmoothSpan = 2;
 Parameters.FOOOF.MedianSmoothSpan = 3;
+
+Parameters.FOOOF.RangeExponents = [0.5 4];
+Parameters.FOOOF.RangeOffsets = [-1 5];
 Parameters.FOOOF.MaxError = .15;
 Parameters.FOOOF.MinRSquared = .95;
 Parameters.FOOOF.ExponentVarianceThreshold = 0.6;
 Parameters.FOOOF.peak_width_limits = [.5 20];
 
 
-Parameters.FOOOF.RangeExponents = [0.5 4];
-Parameters.FOOOF.RangeOffsets = [-1 5];
 
 Bands = struct();
 Bands.Delta = [0.5 4];
