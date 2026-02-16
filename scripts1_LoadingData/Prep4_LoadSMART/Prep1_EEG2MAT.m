@@ -12,9 +12,10 @@ srateDwn = Parameters.NewSampleRate;
 LowPassFilter = Parameters.LowPassFilter;
 Refresh = false;
 Sessions = Parameters.Sessions;
-Destination = check_folder(fullfile(Paths.Preprocessed, 'Specparam', 'MAT'));
-Source = fullfile(Paths.RawEEG);
 Dataset = 'SMART';
+
+Destination = check_folder(fullfile(Paths.Preprocessed, 'Specparam', 'MAT', Dataset));
+Source = fullfile(Paths.RawEEG);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
@@ -36,7 +37,7 @@ for ParticipantIdx = 1:numel(Participants)
 
         NewFilename = [Participant, '_', Dataset, '_', Session, '.mat'];
 
-        if ~Refresh && exist(fullfile(Destination, NewFilename), 'file')
+        if ~Refresh && exist(fullfile(Destination,  NewFilename), 'file')
             disp(['Already did ', NewFilename])
             continue
         end
@@ -54,18 +55,19 @@ for ParticipantIdx = 1:numel(Participants)
                 EEG = pop_loadbv(SourceFolder, EEGFiles{FileIdx});
 
                 % add blanks for time gaps
-                if Row && FileIdx < numel(EEGFiles)
-                    nExtraPoints = CSV.(['Gap', num2str(FileIdx)]);
+                if any(Row) && FileIdx < numel(EEGFiles)
+                    nExtraPoints = CSV.(['Gap', num2str(FileIdx)])(Row);
                     if isempty(nExtraPoints)
                         error('missing gap information')
                     end
-                    EEG.data(:, end+1:nExtraPoints) = 0;
+                    nOriginal = size(EEG.data, 2);
+                    EEG.data(:, nOriginal+1:nOriginal+nExtraPoints) = 0;
                 end
 
                 EEG = eeg_checkset(EEG);
                 AllEEG = eeg_store(AllEEG, EEG, FileIdx);
             end
-            EEG = pop_mergeset(AllEEG);
+            EEG = pop_mergeset(AllEEG, 1:numel(EEGFiles), 0);
 
         elseif numel(EEGFiles)==1
             EEG = pop_loadbv(SourceFolder, EEGFiles{1});
@@ -73,7 +75,7 @@ for ParticipantIdx = 1:numel(Participants)
             warning(['Could not find ' NewFilename])
             continue
         end
-    
+
         EEG = eeg_checkset(EEG);
         EEG = pop_select(EEG, 'channel', 1:128);
         EEG.chanlocs = StandardChanlocs;

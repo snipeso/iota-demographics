@@ -63,7 +63,7 @@ Filenames = struct();
 
 Filenames.NIN.Metadata = 'Metadata_NIN.csv';
 Filenames.KISPI.Metadata = 'Metadata_Children_Sleep.csv';
-
+Filenames.SMART.Metadata = ''; %TODO
 Parameters.Filenames = Filenames;
 
 
