@@ -8,7 +8,8 @@ close all
 %%% Parameters
 
 % Lab = 'NIN';
-Lab = 'KISPI';
+% Lab = 'KISPI';
+Lab = 'SMART';
 % Lab = 'Providence'; % TODO with electrode scramble
 Refresh = false;
 Parameters = artiParameters(Lab);
@@ -53,6 +54,7 @@ for DatasetIdx = 1:numel(Datasets)
         Chanlocs = EEG.chanlocs;
 
         TotEpochs = numel(Time);
+        
         [AllArtefacts, Artefacts, ArtefactLabels] = automatically_detect_artefacts(EEG, LineNoise, EpochLength, TotEpochs);
 
         save(fullfile(Destination, File), 'EpochLength', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...

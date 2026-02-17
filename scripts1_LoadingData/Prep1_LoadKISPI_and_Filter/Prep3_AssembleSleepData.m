@@ -22,7 +22,9 @@ Refresh = false;
 MetadataPath = fullfile(Paths.Metadata, 'ParticipantCodesSleep.csv');
 Codes = readtable(MetadataPath);
 
-Codes(~contains(Codes.Dataset, Datasets), :) = [];
+% Codes(~contains(Codes.Dataset, Datasets), :) = [];
+Codes(~contains(Codes.Dataset, 'SleepLearning'), :) = [];
+
 
 nParticipants = size(Codes, 1);
 
@@ -89,8 +91,8 @@ for ParticipantIdx = 1:nParticipants
         [isComplete, Time, Scoring, Artefacts, Chanlocs] = load_kispi_scoring(FilePathScoring);
 
         if ~isComplete
-            disp(['Missing scoring '  FilenameScoring{1}])
-            continue
+            warning(['Missing scoring '  FilenameScoring{1}])
+%             continue
         end
 
         EEGFilename = SourceEEGFilenames(contains(SourceEEGFilenames, OldName) & ...

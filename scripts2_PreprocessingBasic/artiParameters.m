@@ -10,18 +10,21 @@ end
 Parameters = commonParameters();
 
 switch Lab
+    case 'SMART'
+        Core = 'G:\MDD_Corinne';
     case 'KISPI'
+          Core = 'F:\Sleep';
                 Core = 'E:\Sleep';
         % Core = 'I:\Sleep';
-        Parameters.EpochLength = 20;
     case 'Bern'
         Core = '';
     case 'NIN'
         Core = 'G:\data_nin';
-        Parameters.EpochLength = 30;
     otherwise
         error('Inexisting Lab')
 end
+
+Parameters.EpochLength = Parameters.EpochLengths.(Lab);
 
 %%% locations
 Parameters.Datasets = Parameters.Datasets.(Lab);

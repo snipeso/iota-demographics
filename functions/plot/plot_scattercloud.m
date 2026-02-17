@@ -6,7 +6,7 @@ arguments
     PlotProps = chART.load_plot_properties();
     ColorGroupColumn = '';
     PlotZeroLine = false;
-        Colors = [];
+    Colors = [];
     XLim = [min(Table.(XColumn)), max(Table.(XColumn))];
     YLim = [min(Table.(YColumn)), max(Table.(YColumn))];
 end
@@ -52,9 +52,9 @@ if p<.05 && nnz(Table.(XColumn)) > 1 && nnz(Table.(YColumn)) >1
     for GroupIdx = 1:numel(Groups)
         set(h(GroupIdx),'color', Colors(numel(Groups)+1-GroupIdx,:), 'LineWidth', PlotProps.Line.Width)
         [RGroup, p] = corr(Table.(XColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))),  Table.(YColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))), 'Rows', 'complete');
-        if p < .05
+        % if p < .05
             AllR(GroupIdx) = RGroup;
-        end
+        % end
     end
 end
 
@@ -79,15 +79,29 @@ Y(Nans)= [];
 X(Nans) = [];
 
 if numel(X) > 5
+    if nGroups > 1
+        yTop = YLim(end);
+        % dy   = 0.06 * range(YLim);
+        dy   = 0.08 * range(YLim);
 
-    R = corr(X, Y, 'rows','complete');
-    RhoString = num2str(R, '%.2f');
-    RhoString = replace(RhoString, '0.', '.');
-    text(Start, YLim(end), ['R=', RhoString], ...
-        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', HA)
+        for GroupIdx = 1:nGroups
+            Rstr = num2str(AllR(GroupIdx),'%.2f');
+            Rstr = replace(Rstr,'0.','.');
+            text(Start, yTop-(GroupIdx-1)*dy, ...
+                ['R=', Rstr], ...
+                'FontName', PlotProps.Text.FontName, ...
+                'FontSize', PlotProps.Text.AxisSize, ...
+                'HorizontalAlignment', HA, ...
+                'Color', chART.utils.pale_colors(Colors(GroupIdx,:), .75))
+        end
+    else
+        R = corr(X, Y, 'rows','complete');
+        RhoString = num2str(R, '%.2f');
+        RhoString = replace(RhoString, '0.', '.');
+        text(Start, YLim(end), ['R=', RhoString], ...
+            'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', HA)
+    end
 end
-
-
 
 chART.utils.pad_axis('y', .05)
 chART.utils.pad_axis('x', .05)
@@ -96,4 +110,6 @@ chART.utils.pad_axis('x', .05)
 if nGroups>1
     legend(Groups)
 end
+
+
 

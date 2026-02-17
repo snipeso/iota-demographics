@@ -12,12 +12,15 @@ Parameters = commonParameters();
 
 
 %%% location
-Core = 'E:\Sleep';
+% Core = 'E:\Sleep';
+Core = 'L:\Somnus-Data\Data01\AllSleep\';
 
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
-Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
+
 Parameters.Paths.OriginalScoring = fullfile(Core, 'KISPI_Scoring');
 Parameters.Paths.RawEEG = fullfile(Core, 'Raw');
+Core = 'I:\Sleep';
+Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters

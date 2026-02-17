@@ -12,6 +12,7 @@ Parameters.Datasets.KISPI = {  'Rebound', ...
 
 Parameters.Datasets.NIN = {'ercp', 'ssmd', 'vici', 'wrap'};
 Parameters.Datasets.Providence = {'Providence'};
+Parameters.Datasets.SMART = {'SMART'};
 
 Parameters.Labs = fieldnames(Parameters.Datasets)';
 Parameters.Datasets.All = {};
@@ -31,6 +32,12 @@ for Dataset = Parameters.Datasets.NIN
     Parameters.EpochLengths.(Dataset{1}) = 30;
     Parameters.LineNoise.(Dataset{1}) = 50;
 end
+
+for Dataset = Parameters.Datasets.SMART
+    Parameters.EpochLengths.(Dataset{1}) = 30;
+    Parameters.LineNoise.(Dataset{1}) = 50;
+end
+
 % Parameters.LineNoise = 50; % TODO: track down when used, because providence is 60 Hz
 
 
@@ -56,7 +63,7 @@ Filenames = struct();
 
 Filenames.NIN.Metadata = 'Metadata_NIN.csv';
 Filenames.KISPI.Metadata = 'Metadata_Children_Sleep.csv';
-
+Filenames.SMART.Metadata = ''; %TODO
 Parameters.Filenames = Filenames;
 
 

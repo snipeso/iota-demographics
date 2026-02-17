@@ -1,6 +1,6 @@
 
 Path = 'I:\Sleep\Preprocessed\Specparam\MAT\ToFix\Score';
-fname = 'P118_SleepLearning_Session3_scoringfile.json'; 
+fname = 'P123_SleepLearning_Session3_scoringfile.json'; 
 fid = fopen(fullfile(Path, fname)); 
 raw = fread(fid,inf); 
 str = char(raw'); 
@@ -26,7 +26,7 @@ Artefacts = false(128, numel(Scoring));
 figure
 plot(Time, Scoring)
  Destination = 'I:\Sleep\Preprocessed\Specparam\MAT\SleepLearning';
- Filename = 'P118_SleepLearning_Session3.mat';
+ Filename = 'P123_SleepLearning_Session3.mat';
 
  SourceEEG = 'I:\Sleep\Preprocessed\Specparam\MAT\ToFix';
  load(fullfile(SourceEEG, Filename), 'EEG', 'Chanlocs')
