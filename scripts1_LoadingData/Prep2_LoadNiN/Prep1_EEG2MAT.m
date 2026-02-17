@@ -47,8 +47,7 @@ for RowIdx = 1:size(CSV, 1)
     Dataset = ParticipantID(1:4);
     NewFilename = [ParticipantID, '_', Dataset, '_', Session, '.mat'];
 
-    Destination_Dataset = fullfile(Destination, Dataset);
-    check_folder(Destination_Dataset)
+    Destination_Dataset = check_folder(fullfile(Destination, Dataset));
 
     if ~Refresh && exist(fullfile(Destination_Dataset, NewFilename), 'file')
         disp(['Already did ', NewFilename])
