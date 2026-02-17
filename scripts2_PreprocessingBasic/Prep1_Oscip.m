@@ -47,7 +47,6 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-
         % load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
 
         % PATCH: (removing old artefact types; they are now gone from previous scripts, but this avoids rerunning everything)

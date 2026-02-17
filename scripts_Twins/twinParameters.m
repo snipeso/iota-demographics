@@ -1,10 +1,18 @@
 function Parameters = twinParameters()
 
+Path = fullfile(extractBefore(fileparts(mfilename('fullpath')), 'iota-demographics'), 'iota-demographics');
+
+if ~exist('commonParameters.m', 'file')
+    addpath(Path)
+end
+
 Parameters = commonParameters();
 
 Paths = struct();
 
-Core = 'D:\Data\Twins\';
+% Core = 'D:\Data\Twins\';
+Core = 'E:\Twins\';
+Paths.core = Core;
 Paths.power = fullfile(Core, 'Raw', 'spectra');
 Paths.scoring = fullfile(Core, 'Raw', 'stages');
 Paths.assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
