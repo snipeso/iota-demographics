@@ -1,5 +1,9 @@
 % this code moves the NIN data into the same file and folder structure as
 % the KISPI data. It takes foreeeever
+% Need to run these first, and need to have sleeptrip and bids
+% addpath('C:\Users\colas\Code\External\bids-matlab\')
+% addpath('C:\Users\colas\Code\External\sleeptrip\')
+% st_defaults
 
 clear
 clc

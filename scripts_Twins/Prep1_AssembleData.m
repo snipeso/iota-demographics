@@ -2,7 +2,6 @@ clear
 clc
 close all
 
-% WARNING, BAD CHANLOCS
 Refresh = false;
 Parameters = twinParameters();
 Paths = Parameters.Paths;
@@ -25,7 +24,7 @@ MinGapEpochs = MinGapTime*60/EpochLength;
 ScoringIndexes = Parameters.ScoringIndexes;
 ScoringLabels = Parameters.ScoringLabels;
 
-load('StandardChanlocs64_struct.mat', 'StandardChanlocs64')
+load(fullfile(Paths.core, 'chanLocs.mat'), 'eloc')
 
 for FileIdx = 1:numel(PowerFiles)
 
@@ -51,7 +50,7 @@ for FileIdx = 1:numel(PowerFiles)
     EpochLength = stageData.win;
     SampleRate = stageData.srate;
     Frequencies = f';
-    Chanlocs = eeg_checkchanlocs(StandardChanlocs64);
+    Chanlocs = eeg_checkchanlocs(eloc);
 
     % reformat scoring
     OldScoring = stageData.stages;

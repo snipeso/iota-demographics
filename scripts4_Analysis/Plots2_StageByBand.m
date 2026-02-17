@@ -280,9 +280,14 @@ MetadataStat.Session = categorical(MetadataStat.Session);
 MetadataStat.Sex = categorical(MetadataStat.Sex);
 MetadataStat.Group = categorical(MetadataStat.Group);
 
-% Measures = {'R_PeakBandwidth_Iota', 'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota'};
-Measures = {'R_PeakBandwidth_Beta', 'R_PeakAmplitude_Beta', 'R_PeakFrequency_Beta'};
-FormulaString =  ' ~ Sex*Age + Group + (1|Participant)';
+Measures = {'R_PeakBandwidth_Iota', 'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota'};
+% Measures = {'R_PeakBandwidth_Beta', 'R_PeakAmplitude_Beta', 'R_PeakFrequency_Beta'};
+FormulaString =  ' ~ Sex*Age*Group + (1+ Age |Participant)';
+
+
+% TODO: run top down model reduction, Age*Sex*Group v Age*Sex + Age*Group + Sex*Group)
+% Split into <20 and > 20, do ADHD and insomnia seperately
+
 for MeasureIdx = 1:numel(Measures)
     formula = [Measures{MeasureIdx}, FormulaString];
     Model = fitlme(MetadataStat, formula);
@@ -298,7 +303,14 @@ for MeasureIdx = 1:numel(Measures)
 end
 
 
-%%
+%% Follow up: ADHD vs controls iota bandwdiths
+
+[MetadataPatients, MetadataControls] = match_participants(Metadata1, strcmp(Metadata1.Group, 'ADHD'), true);          
+
+[h, p, c, stats] = ttest2(MetadataControls.R_PeakBandwidth_Iota, MetadataPatients.R_PeakBandwidth_Iota)
+
+%% Follow up; beta bandwidths and sex
+
 ColorCategory = 'Sex';
 
 Colors = chART.color_picker(2);
