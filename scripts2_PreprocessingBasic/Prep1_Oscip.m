@@ -37,7 +37,7 @@ for DatasetIdx = 1:numel(Datasets)
 
     Files = oscip.list_filenames(SourceArtefacts, '.mat');
 
-    for FileIdx = 2 %1:numel(Files)
+    for FileIdx = 1:numel(Files)
 
         %%% load in EEG
         File = Files{FileIdx};
