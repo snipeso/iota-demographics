@@ -15,17 +15,19 @@ switch Lab
     case 'KISPI'
           Core = 'F:\Sleep';
                 Core = 'E:\Sleep';
+                Dataset = 'ADHD';
         % Core = 'I:\Sleep';
     case 'Bern'
         Core = '';
     case 'NIN'
 %         Core = 'G:\data_nin';
+Dataset = 'ercp';
 Core = 'G:\NIN_TEMP';
     otherwise
         error('Inexisting Lab')
 end
 
-Parameters.EpochLength = Parameters.EpochLengths.(Lab);
+Parameters.EpochLength = Parameters.EpochLengths.(Dataset);
 
 %%% locations
 Parameters.Datasets = Parameters.Datasets.(Lab);

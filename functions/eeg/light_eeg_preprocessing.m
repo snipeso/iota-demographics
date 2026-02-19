@@ -1,4 +1,4 @@
-function [EEG, Artefacts] = light_eeg_preprocessing(EEG, Artefacts, ChannelsToKeep, EpochLength)
+function [EEG, Artefacts, AllArtefacts] = light_eeg_preprocessing(EEG, Artefacts, ChannelsToKeep, EpochLength, AllArtefacts)
 % EEG data input is raw
 
 EEG = eeg_checkset(EEG);
@@ -10,6 +10,12 @@ EEG = add_cz(EEG);
 
 if size(Artefacts, 1) == size(EEG.data, 1) -1
     Artefacts(end+1, :) = false;
+
+    for ArtIdx = 1:size(AllArtefacts)
+        BiggerArt = AllArtefacts{ArtIdx};
+        BiggerArt(end+1, :) = false;
+        AllArtefacts{ArtIdx} = BiggerArt;
+    end
 end
 
 % set artefacts to nan so they don't affect rereferencing

@@ -50,7 +50,7 @@ for DatasetIdx = 1:numel(Datasets)
         % load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
 
         % PATCH: (removing old artefact types; they are now gone from previous scripts, but this avoids rerunning everything)
-        load(fullfile(SourceArtefacts, File), 'AllArtefacts', 'ArtefactLabels', 'Chanlocs')
+        load(fullfile(SourceArtefacts, File), 'AllArtefacts', 'ArtefactLabels')
 
 
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
@@ -60,15 +60,24 @@ for DatasetIdx = 1:numel(Datasets)
         AllArtefacts = sprep.resample_artefacts(AllArtefacts(KeepArtefacts), EEG.srate, EpochLength, size(EEG.data, 2), numel(Time));
         Artefacts = sprep.merge_artefacts(AllArtefacts);
 
-        Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
-            MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
-
-        [EEG, Artefacts] =light_eeg_preprocessing(EEG, Artefacts, Channels.EEG, EpochLength);
+        [EEG, Artefacts, AllArtefacts] =light_eeg_preprocessing(EEG, Artefacts, Channels.EEG, EpochLength, AllArtefacts);
         Chanlocs = EEG.chanlocs;
 
         [EpochPower, Frequencies, SmoothPower, PeriodicPower, FrequenciesPeriodic, ...
             Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
             calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
+
+        %%% detect final artefacts based on sepectra
+        [ActualArtefactsSpec, AllArtefactsSpec, ArtefactLabelsSpec] = specparam_artefact_detection( ...
+    Exponents, Offsets,  Errors, RSquared, ParametersFOOOF);
+
+        Artefacts = Artefacts | ActualArtefactsSpec;
+        AllArtefacts = cat(2, AllArtefacts, AllArtefactsSpec);
+        ArtefactLabelsSpec = cat(2, ArtefactLabels, ArtefactLabelsSpec);
+
+        Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
+            MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
+
 
         save(fullfile(Destination, File), 'EpochLength', 'EpochPower', 'Frequencies', 'SmoothPower',...
             'Exponents', 'Offsets', 'FrequenciesPeriodic', 'PeriodicPeaks', 'PeriodicPower', ...
