@@ -7,9 +7,9 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-% Lab = 'NIN';
+Lab = 'NIN';
 % Lab = 'KISPI';
-Lab = 'SMART';
+% Lab = 'SMART';
 % Lab = 'Providence'; % TODO with electrode scramble
 Refresh = false;
 Parameters = artiParameters(Lab);

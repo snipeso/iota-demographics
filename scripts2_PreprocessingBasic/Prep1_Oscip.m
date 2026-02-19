@@ -5,9 +5,9 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-% Lab = 'NIN';
+Lab = 'NIN';
 % Lab = 'KISPI';
-Lab = 'SMART';
+% Lab = 'SMART';
 Refresh = false;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
