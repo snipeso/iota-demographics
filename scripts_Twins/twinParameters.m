@@ -11,13 +11,14 @@ Parameters = commonParameters();
 Paths = struct();
 
 % Core = 'D:\Data\Twins\';
-Core = 'E:\Twins\';
+% Core = 'E:\Twins\';
+Core = 'C:\Users\colas\Data\Twins';
 Paths.core = Core;
 Paths.power = fullfile(Core, 'Raw', 'spectra');
 Paths.scoring = fullfile(Core, 'Raw', 'stages');
 Paths.assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
 Paths.specparam = check_folder(fullfile(Core, 'Processed', 'Specparam'));
-Paths.metadata = fullfile('D:\Data\Twins\Raw\filelist_Twins.xls');
+Paths.metadata = fullfile(Core, 'Metadata'); % 'filelist_Twins.xls'
 Paths.results = check_folder(fullfile(Core, 'Results'));
 Parameters.Paths = Paths;
 

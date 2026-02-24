@@ -38,6 +38,9 @@ for FileIdx = 1:numel(Files)
 
     load(fullfile(Source, File), 'EpochPower', 'Scoring', 'Time', 'Frequencies', 'Chanlocs')
 
+    % remove last 4 channels 
+    EpochPower = EpochPower(1:60, :, :);
+
     [Scoring, nExtra] = oscip.utils.fix_off_by_one_scoring(Scoring, size(EpochPower, 2), 2);
 
     if all(isnan(Scoring))
@@ -62,7 +65,9 @@ for FileIdx = 1:numel(Files)
         'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
         'ActualArtefacts', 'Artefacts', 'AllArtefacts', 'ArtefactLabels')
     close all
-    diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
+    diagnostic_plots(PeriodicPower, FrequenciesPeriodic, EpochLength, ...
         Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-        AllArtefacts, ArtefactLabels, File, Destination)
+        File, Destination)
+     sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['Artefacts', File]);
+
 end

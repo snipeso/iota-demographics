@@ -10,7 +10,7 @@ Destination = Paths.assembled;
 
 PowerFiles = oscip.list_filenames(Paths.power, '.mat');
 ScoringFiles = oscip.list_filenames(Paths.scoring, '.mat');
-PowerFilesAdjusted = replace(PowerFiles, 'time1_', 'time');
+% PowerFilesAdjusted = replace(PowerFiles, 'time1_', 'time');
 
 ParametersFOOOF = Parameters.FOOOF;
 MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;
@@ -24,17 +24,23 @@ MinGapEpochs = MinGapTime*60/EpochLength;
 ScoringIndexes = Parameters.ScoringIndexes;
 ScoringLabels = Parameters.ScoringLabels;
 
-load(fullfile(Paths.core, 'chanLocs.mat'), 'eloc')
+load(fullfile(Paths.metadata, 'chanLocs.mat'), 'eloc')
+Chanlocs = eeg_checkchanlocs(eloc);
 
 for FileIdx = 1:numel(PowerFiles)
 
     % load in info from different files
     PowerFile = PowerFiles{FileIdx};
-    pID = extractBefore(PowerFilesAdjusted{FileIdx}, '_avREF');
+    token = regexp(PowerFile, '^(.*)_\d+_avREF\.mat$', 'tokens');
+    pID = token{1};
+    pID = pID{1};
     ScoringFile = ScoringFiles(contains(ScoringFiles, pID));
 
     if isempty(ScoringFile)
         warning(['couldnt find scoring for ', pID])
+        continue
+    elseif numel(ScoringFile)>1
+        warning(['Too many scoring files for ', pID])
         continue
     end
 
@@ -50,7 +56,6 @@ for FileIdx = 1:numel(PowerFiles)
     EpochLength = stageData.win;
     SampleRate = stageData.srate;
     Frequencies = f';
-    Chanlocs = eeg_checkchanlocs(eloc);
 
     % reformat scoring
     OldScoring = stageData.stages;
