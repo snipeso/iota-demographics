@@ -12,6 +12,7 @@ Paths = struct();
 
 % Core = 'D:\Data\Twins\';
 Core = 'E:\Twins\';
+Core = '/Users/sophia/Documents/Data/Twins/';
 Paths.core = Core;
 Paths.power = fullfile(Core, 'Raw', 'spectra');
 Paths.scoring = fullfile(Core, 'Raw', 'stages');
