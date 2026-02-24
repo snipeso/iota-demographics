@@ -9,7 +9,7 @@ Paths = Parameters.Paths;
 Destination = Paths.assembled;
 
 PowerFiles = oscip.list_filenames(Paths.power, '.mat');
-ScoringFiles =  oscip.list_filenames(Paths.scoring, '.mat');
+ScoringFiles = oscip.list_filenames(Paths.scoring, '.mat');
 PowerFilesAdjusted = replace(PowerFiles, 'time1_', 'time');
 
 ParametersFOOOF = Parameters.FOOOF;

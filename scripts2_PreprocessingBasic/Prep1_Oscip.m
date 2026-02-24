@@ -5,8 +5,8 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Lab = 'NIN';
-% Lab = 'KISPI';
+% Lab = 'NIN';
+Lab = 'KISPI';
 % Lab = 'SMART';
 Refresh = false;
 Parameters = artiParameters(Lab);

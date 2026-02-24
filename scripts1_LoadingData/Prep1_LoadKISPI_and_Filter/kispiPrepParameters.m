@@ -21,6 +21,7 @@ Parameters.Paths.OriginalScoring = fullfile(Core, 'KISPI_Scoring');
 Parameters.Paths.RawEEG = fullfile(Core, 'Raw');
 Core = 'I:\Sleep';
 Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
+Parameters.Paths.Artefacts = fullfile(Core, 'Final', 'Artefacts');
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
