@@ -25,6 +25,7 @@ DZ2 = Metadata(ismember(Metadata.PairedCode, DZ1.PairedCode) & Metadata.TwinID==
 Variable = 'HasIota';
 Variable = 'R_PeriodicPower_Iota';
 Variable = 'R_PeakFrequency_Iota';
+% Variable = 'N2_PeakFrequency_Sigma';
 SizeVariable = 'R_PeakAmplitude_Iota';
 % Variable = 'R_PeakAmplitude_Iota';
 % Variable = 'R_PeakBandwidth_Iota';
@@ -55,13 +56,13 @@ set(legend, 'itemtokensize', [10 10])
 title(replace(Variable, '_', ' '))
 xlabel('Twin 1')
 ylabel('Twin 2')
-xlim([25 40])
-ylim([25 40])
+% xlim([25 40])
+% ylim([25 40])
 chART.save_figure(['TwinCorr_' Variable, '.svg'], ResultsFolder, PlotProps)
 
 
 %% twins with iota
-RMChannels = [20 56 22 52 29 34 44 49 59:64];
+RMChannels = [20 56 22 52 29 34 44 49 59 60];
 
 MZIota = unique(MZ1.PairedCode);
 DZIota = unique(DZ1.PairedCode);
