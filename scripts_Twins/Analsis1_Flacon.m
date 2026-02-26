@@ -51,7 +51,7 @@ falconers(MZ1.(Variable), MZ2.(Variable), DZ1.(Variable), DZ2.(Variable));
 
 RangeHz = 2;
 Variable = 'R_PeakFrequency_Iota';
-
+clc
 report_within_range(MZ1, MZ2, Variable, RangeHz, 'MZ');
 report_within_range(DZ1, DZ2, Variable, RangeHz, 'DZ');
 
@@ -149,7 +149,12 @@ Match = abs(Vec2 - Vec1) <= RangeHz;
 ObsProp = mean(Match);
 Out = bootstrap_within_diff(Vec1, Vec2, RangeHz);
 
+pStr = ['=', num2str(Out.p_ge, '%.3f')];
+if Out.p_ge < 0.001
+    pStr = '<.001';
+end
+
 disp([Label, ' ', Variable, ' within ', num2str(RangeHz), ' Hz: ', ...
     num2str(round(100*ObsProp, 1)), '% (', num2str(sum(Match)), '/', num2str(nnz(Valid)), ' valid pairs); ', ...
-    'chance=', num2str(round(100*Out.chanceLevel, 1)), '% (p=', num2str(Out.p_ge), ')'])
+    'chance=', num2str(round(100*Out.chanceLevel, 1)), '% (p', pStr, ')'])
 end
