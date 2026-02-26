@@ -36,13 +36,16 @@ SizeVariable = 'R_PeakAmplitude_Iota';
 % Variable = 'N2_PeriodicPower_Sigma';
 % Variable = 'W_PeriodicPower_Alpha';
 
-clc
-rMZ = corr(MZ1.(Variable), MZ2.(Variable), 'Rows', 'pairwise');   % identical twins
-rDZ = corr(DZ1.(Variable), DZ2.(Variable),  'Rows', 'pairwise');   % fraternal twins
+% clc
+% rMZ = corr(MZ1.(Variable), MZ2.(Variable), 'Rows', 'pairwise');   % identical twins
+% rDZ = corr(DZ1.(Variable), DZ2.(Variable),  'Rows', 'pairwise');   % fraternal twins
+% 
+% A = 2*(rMZ - rDZ)
+% C = 2*rDZ - rMZ;
+% E = 1 - rMZ;
 
-A = 2*(rMZ - rDZ)
-C = 2*rDZ - rMZ;
-E = 1 - rMZ;
+clc
+falconers(MZ1.(Variable), MZ2.(Variable), DZ1.(Variable), DZ2.(Variable));
 
 PlotProps = Parameters.PlotProps.Manuscript;
 figure('Units','centimeters','Position',[0 0 8 8])
