@@ -68,12 +68,13 @@ for DatasetIdx = 1:numel(Datasets)
             calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
 
         %%% detect final artefacts based on sepectra
+        
         [ActualArtefactsSpec, AllArtefactsSpec, ArtefactLabelsSpec] = specparam_artefact_detection( ...
-    Exponents, Offsets,  Errors, RSquared, ParametersFOOOF);
+    Exponents, Offsets,  Errors, RSquared, Parameters.FOOOF);
 
         Artefacts = Artefacts | ActualArtefactsSpec;
         AllArtefacts = cat(2, AllArtefacts, AllArtefactsSpec);
-        ArtefactLabelsSpec = cat(2, ArtefactLabels, ArtefactLabelsSpec);
+        ArtefactLabels = cat(2, ArtefactLabels, ArtefactLabelsSpec);
 
         Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
             MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
@@ -90,7 +91,8 @@ for DatasetIdx = 1:numel(Datasets)
 
         sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
 
-        diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
+        
+        diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
             Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
             File, Destination)
         disp(['Finished ' File])

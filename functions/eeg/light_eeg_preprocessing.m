@@ -11,7 +11,7 @@ EEG = add_cz(EEG);
 if size(Artefacts, 1) == size(EEG.data, 1) -1
     Artefacts(end+1, :) = false;
 
-    for ArtIdx = 1:size(AllArtefacts)
+    for ArtIdx = 1:numel(AllArtefacts)
         BiggerArt = AllArtefacts{ArtIdx};
         BiggerArt(end+1, :) = false;
         AllArtefacts{ArtIdx} = BiggerArt;

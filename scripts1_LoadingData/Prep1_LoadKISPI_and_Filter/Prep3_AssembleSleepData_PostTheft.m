@@ -44,26 +44,25 @@ for ParticipantIdx = 1:nParticipants
     
     EmergencyArtefactPath = fullfile(Paths.Artefacts, Dataset);
     DestinationPath = fullfile(Paths.Preprocessed, 'Specparam', 'MAT', Dataset);
-    check_folder(DestinationPath)
+    check_folder(DestinationPath);
 
     SourceEEG = fullfile(Paths.RawEEG, Dataset);
     SourceEEGFilenames = list_filenames(SourceEEG);
-    SourceScoring = fullfile(Paths.OriginalScoring, Dataset, OldName);
-    Sessions = list_filenames(SourceScoring);
+    % SourceScoring = fullfile(Paths.OriginalScoring, Dataset, OldName);
+    % Sessions = list_filenames(SourceScoring);
+    SessionsNew = fieldnames(Parameters.OriginalSessionLabels.(Dataset));
 
-    for SessionIdx = 1:numel(Sessions)
+    for SessionIdx = 1:numel(SessionsNew)
 
         %%% load in scoring and artefacts (lightest, so goes first)
-        Session_Folder = Sessions{SessionIdx};
+        Session_Folder_New = SessionsNew{SessionIdx};
+        Session_Folder = Parameters.OriginalSessionLabels.(Dataset).(Session_Folder_New);
        
-
         %%% handle session names
 
         % session code to save in new file
-        Session_Folder_New = switch_sleeplearning_session(Dataset, Session_Folder);
+        % Session_Folder_New = switch_sleeplearning_session(Dataset, Session_Folder);
         Session_Clean = replace(Session_Folder_New, '_', ''); % remove underscores because they are later used to separate other info in name
-
-        Session_Original = Parameters.OriginalSessionLabels.(Dataset).(Session_Folder);
 
         NewFilename = strjoin({NewName, Dataset, [Session_Clean, '.mat']}, '_');
 
@@ -78,19 +77,19 @@ for ParticipantIdx = 1:nParticipants
             warning(['Couldnt find artefacts / scoring for ' NewFilename])
             continue
         end
-        load(FilePathScoring, 'Scoring', 'Time', 'ScorinIndexes', 'ScoringLabels', 'EpochLength')
+        load(FilePathScoring, 'Scoring', 'Time', 'ScoringIndexes', 'ScoringLabels', 'EpochLength')
         % [isComplete, Time, Scoring, Artefacts, Chanlocs] = load_kispi_scoring(FilePathScoring);
         
-        Artefacts = false(numel(Chanlocs), numel(Scoring));
         
         Chanlocs = StandardChanlocs;
+        Artefacts = false(numel(Chanlocs), numel(Scoring));
 
 
         EEGFilename = SourceEEGFilenames(contains(SourceEEGFilenames, OldName) & ...
-            contains(SourceEEGFilenames, Session_Original));
+            contains(SourceEEGFilenames, Session_Folder));
 
         if isempty(EEGFilename)
-            warning(['Missing EEG for ' FilenameScoring{1}, ' ' Session_Original])
+            warning(['Missing EEG for ' FilenameScoring{1}, ' ' Session_Folder])
             continue
         elseif size(EEGFilename, 1)>1
             warning(['Too many EEGs for ' FilenameScoring{1}])

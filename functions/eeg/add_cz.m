@@ -8,6 +8,7 @@ if any(strcmpi({EEG.chanlocs.labels}, 'CZ'))
 end
 
 load('Cz.mat', 'CZ')
+CZ = rmfield(CZ, 'urchan');
 
 EEG.data(end+1, :) = zeros(1, size(EEG.data, 2));
 EEG.chanlocs(end+1) = CZ;
