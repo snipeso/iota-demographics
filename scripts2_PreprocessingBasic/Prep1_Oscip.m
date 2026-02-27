@@ -5,8 +5,8 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Lab = 'NIN';
-% Lab = 'KISPI';
+% Lab = 'NIN';
+Lab = 'KISPI';
 % Lab = 'SMART';
 Refresh = false;
 Parameters = artiParameters(Lab);
@@ -69,6 +69,7 @@ for DatasetIdx = 1:numel(Datasets)
 
        
         %%% detect final artefacts based on sepectra
+        
         [ActualArtefactsSpec, AllArtefactsSpec, ArtefactLabelsSpec] = specparam_artefact_detection( ...
             Exponents, Offsets,  Errors, RSquared, Parameters.FOOOF);
 
@@ -90,8 +91,8 @@ for DatasetIdx = 1:numel(Datasets)
         end
         sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
 
-
-        diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
+        
+        diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
             Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
             File, Destination)
         disp(['Finished ' File])

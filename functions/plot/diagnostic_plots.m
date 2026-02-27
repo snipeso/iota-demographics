@@ -1,4 +1,4 @@
-function diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, ...
+function diagnostic_plots(PeriodicPower, FrequenciesPeriodic, EpochLength, ...
     Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
     File, Destination)
 % diagnostic_plots(PeriodicPower, FrequenciesPeriodic, Time, EpochLength, Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, AllArtefacts, ArtefactLabels, File, Destination) - Generate diagnostic visualization plots
@@ -42,7 +42,7 @@ oscip.plot.frequency_overview(PeriodicPower, FrequenciesPeriodic, PeriodicPeaks,
     Scoring, ScoringIndexes, ScoringLabels, DotSize, Transparancy, false, false)
 chART.save_figure(replace(['Frequency_', File], '.mat', '.png'), Destination)
 
-figure
+figure('Units','centimeters', 'Position',[0 0 10 10])
 oscip.plot.histogram_stages(squeeze(Exponents(11, :, :)), Scoring, ScoringLabels, ScoringIndexes)
 chART.save_figure(replace(['Slopes_', File], '.mat', '.png'), Destination)
 

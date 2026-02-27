@@ -9,11 +9,11 @@ end
 
 Parameters = commonParameters();
 
-% RawCore = 'E:\data_nin';
-% ProcCore = 'G:\data_nin';
+RawCore = 'E:\data_nin'; %laptop
+ProcCore = 'F:\NIN_TEMP';
 
-RawCore = 'H:\data_nin';
-ProcCore = 'G:\NIN_TEMP';
+% RawCore = 'H:\data_nin'; % kisip
+% ProcCore = 'G:\NIN_TEMP';
 
 Parameters.Paths.RawEEG = fullfile(RawCore);
 Parameters.Paths.Metadata = fullfile(ProcCore, 'Metadata');

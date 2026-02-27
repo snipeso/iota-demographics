@@ -7,8 +7,8 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Lab = 'NIN';
-% Lab = 'KISPI';
+% Lab = 'NIN';
+Lab = 'KISPI';
 % Lab = 'SMART';
 % Lab = 'Providence'; % TODO with electrode scramble
 Refresh = false;

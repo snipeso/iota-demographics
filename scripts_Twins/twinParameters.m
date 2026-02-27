@@ -12,12 +12,13 @@ Paths = struct();
 
 % Core = 'D:\Data\Twins\';
 Core = 'E:\Twins\';
+Core = '/Users/sophia/Documents/Data/Twins/';
 Paths.core = Core;
 Paths.power = fullfile(Core, 'Raw', 'spectra');
 Paths.scoring = fullfile(Core, 'Raw', 'stages');
 Paths.assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
 Paths.specparam = check_folder(fullfile(Core, 'Processed', 'Specparam'));
-Paths.metadata = fullfile('D:\Data\Twins\Raw\filelist_Twins.xls');
+Paths.Metadata = fullfile(Core, 'Metadata');
 Paths.results = check_folder(fullfile(Core, 'Results'));
 Parameters.Paths = Paths;
 

@@ -11,23 +11,21 @@ Paths = Parameters.Paths;
 Destination = Paths.results;
 Source = Paths.specparam;
 
-Metadata = readtable(Paths.metadata);
-Metadata.ID1 = replace(Metadata.ID1, 'time1_', 'time');
-Metadata.ID2 = replace(Metadata.ID2, 'time1_', 'time');
+Metadata = readtable(fullfile(Paths.Metadata, 'filelist_Twins.xls'));
+Metadata.ID1 = regexprep(Metadata.ID1, '_\d+$', '');
+Metadata.ID2 = regexprep(Metadata.ID2, '_\d+$', '');
 nPairs = size(Metadata, 1);
 ScoringLabels = Parameters.ScoringLabels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 
 
-RMChannels = [20 56 22 52 29 34 44 49 59:64];
+RMChannels = [20 56 22 52 29 34 44 49 59 60];
 
 TwinMetadata1 = setup_twin_metadata(Metadata, 1, BandLabels, ScoringLabels);
 TwinMetadata2 = setup_twin_metadata(Metadata, 2, BandLabels, ScoringLabels);
 
 SourceFiles = oscip.list_filenames(Source, '.mat');
-
-load('chanLocs.mat', 'eloc')
 
 for PairIdx = 1:nPairs
     Twin1 = Metadata.ID1{PairIdx};
@@ -63,8 +61,6 @@ for PairIdx = 1:nPairs
     File = replace(Filename, '_', ' ');
     title([File, ' REM iota peak (', num2str(round(Amp, 2)), '+-',  num2str(round(BW, 1)), ' miV)'])
     chART.save_figure([Filename, '_REMpeak.png'], Source, Parameters.PlotProps.Manuscript)
-
-
 
     disp(['Finished ', Twin1])
 end
@@ -128,6 +124,6 @@ PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, Fre
 Metadata(PairIdx, :) = oscip.utils.fill_table_row(Metadata(PairIdx, :), ...
     BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
 
-figure
+figure('Units','centimeters','Position',[0 0 9 9])
 oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
 end

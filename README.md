@@ -44,6 +44,10 @@ These scripts were used to create a copy of sleep EEG data from the Children's H
 https://github.com/bids-standard/bids-matlab
 https://github.com/coxroy/sleeptrip.git + `st_defaults`
 
+curve fitting toolbox
+signal processing toolbox
+
+
 
 ## TODO
 
