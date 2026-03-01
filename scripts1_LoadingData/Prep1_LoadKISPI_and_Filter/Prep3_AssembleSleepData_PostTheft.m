@@ -89,17 +89,17 @@ for ParticipantIdx = 1:nParticipants
             contains(SourceEEGFilenames, Session_Folder));
 
         if isempty(EEGFilename)
-            warning(['Missing EEG for ' FilenameScoring{1}, ' ' Session_Folder])
+            warning(['Missing EEG for ' NewFilename, ' ' Session_Folder])
             continue
         elseif size(EEGFilename, 1)>1
-            warning(['Too many EEGs for ' FilenameScoring{1}])
+            warning(['Too many EEGs for ' NewFilename])
             continue
         end
 
         load(fullfile(SourceEEG, EEGFilename), 'EEG')
 
         if isempty(EEG.data)
-            warning(['Missing EEG for ' FilenameScoring{1}])
+            warning(['Missing EEG for ' NewFilename])
             continue
         end
 
