@@ -5,8 +5,8 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-% Lab = 'NIN';
-Lab = 'KISPI';
+Lab = 'NIN';
+% Lab = 'KISPI';
 % Lab = 'SMART';
 Refresh = false;
 Parameters = artiParameters(Lab);
@@ -67,9 +67,9 @@ for DatasetIdx = 1:numel(Datasets)
             Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
             calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
 
-       
+
         %%% detect final artefacts based on sepectra
-        
+
         [ActualArtefactsSpec, AllArtefactsSpec, ArtefactLabelsSpec] = specparam_artefact_detection( ...
             Exponents, Offsets,  Errors, RSquared, Parameters.FOOOF);
 
@@ -89,12 +89,17 @@ for DatasetIdx = 1:numel(Datasets)
         if isempty(Scoring)
             continue
         end
-        sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
 
-        
-        diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
-            Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-            File, Destination)
+        try
+            sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
+
+
+            diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
+                Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
+                File, Destination)
+        catch
+            warning('problem plotting')
+        end
         disp(['Finished ' File])
     end
 end

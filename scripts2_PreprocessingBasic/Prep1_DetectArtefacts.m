@@ -7,8 +7,8 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-% Lab = 'NIN';
-Lab = 'KISPI';
+ Lab = 'NIN';
+% Lab = 'KISPI';
 % Lab = 'SMART';
 % Lab = 'Providence'; % TODO with electrode scramble
 Refresh = false;
@@ -60,6 +60,8 @@ for DatasetIdx = 1:numel(Datasets)
         save(fullfile(Destination, File), 'EpochLength', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
             'Artefacts', 'AllArtefacts', 'ArtefactLabels', 'Chanlocs', '-v7.3')
         close all
+
+        try
         sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['Artefacts', File]);
 
         figure('Units','centimeters', 'Position',[0 0 6 6])
@@ -67,5 +69,8 @@ for DatasetIdx = 1:numel(Datasets)
         chART.plot.eeglab_topoplot(nArtefacts, Chanlocs)
         colorbar
         chART.save_figure(['Topo_', replace(File, '.mat', '.png')], Destination)
-    end
+        catch
+            warning('problem plotting')
+        end
+        end
 end
