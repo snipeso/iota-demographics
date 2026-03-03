@@ -69,7 +69,8 @@ for RecordingIdx = 1:nRecordings
     KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
     EpochPowerCore = PeriodicPower(KeepChannels, :, :);
     Chanlocs = Chanlocs(KeepChannels);
-    MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
+    EpochLength = Parameters.EpochLengths.(Dataset);
+    MinEpochs = ceil(Parameters.MinStageMinutes/EpochLength);
 
     % save epoch power per band
 
@@ -78,9 +79,37 @@ for RecordingIdx = 1:nRecordings
     PowerBands = oscip.average.power_band_by_custom_stage(mean(PeriodicPower, 1, 'omitnan'), ...
         Scoring, ScoringIndexes, FrequenciesPeriodic, CustomBands, MinEpochs);
 
-    % detect sleep cycles using sprep
+    % detect sleep cycles using sprep in scoring
+    [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
+
+    % loop through cycles
+    for CycleIdx = 1:numel(CycleStarts)
+        Start = CycleStarts(CycleIdx);
+        End = CycleEnds(CycleIdx);
+        Scores = Scoring(Start:End);
+
+        % basic cycle information
+        Row = Metadata(RecordingIdx, :);
+
+        Row.CycleIdx = CycleIdx;
+        nEpochs = (End-Start)+1;
+        Row.Duration = nEpochs/EpochLength;
+        
+        
+        for ScoringIdx = 1:numel(ScoringLabels)
+            Row.(['prcnt', ScoringLabels{ScoringIdx}]) = nnz(Scores==ScoringIndexes(ScoringIdx))/nEpochs;
+            [BoutStarts, BoutEnds] = oscip.utils.data2windows(Scores==ScoringIndexes(ScoringIdx));
+            Row.(['boutN' , ScoringLabels{ScoringIdx}]) = numel(BoutStarts);
+            Row.(['boutDur' ScoringLabels{ScoringIdx}])
+        end
+
+% mean periodic power
 
 
-    % loop
+% detected peaks
+
+                    CyclePower = cat(1, CyclePower, Row); % Append the row to the CyclePower table
+
+    end
 
 end
