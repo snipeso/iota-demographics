@@ -30,7 +30,7 @@ CSV = readtable(fullfile(Paths.Metadata, 'selectedRecords.csv'));
 
 for RowIdx = 1:size(CSV, 1)
     A = tic;
-    try
+     try
         %%% load in data
         Path = CSV.path{RowIdx};
         Path = replace(Path, 'T:\data\nin', Paths.RawEEG);
@@ -90,7 +90,7 @@ for RowIdx = 1:size(CSV, 1)
             'EEG', 'Chanlocs', 'Scoring', 'Time', 'Artefacts', 'Arousals', 'scoring_orig', 'Periphery', '-v7.3') % ARTF: 0 is art, 1 is clean, nan is rem/wake
         disp(['Finished ',NewFilename, ' in ', num2str(toc(A)/60), ' min'])
     catch
-        disp('Couldnt run a file')
-    end
+         disp('Couldnt run a file')
+     end
 end
 

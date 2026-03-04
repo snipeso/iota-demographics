@@ -12,16 +12,18 @@ Parameters = commonParameters();
 
 
 %%% location
-% Core = 'E:\Sleep';
-Core = 'L:\Somnus-Data\Data01\AllSleep\';
+% Core = 'L:\Somnus-Data\Data01\AllSleep\';
+Core = 'F:\KISPISleep';
 
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
 
 Parameters.Paths.OriginalScoring = fullfile(Core, 'KISPI_Scoring');
 Parameters.Paths.RawEEG = fullfile(Core, 'Raw');
-Core = 'I:\Sleep';
-Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 Parameters.Paths.Artefacts = fullfile(Core, 'Final', 'Artefacts');
+
+Core = 'D:\Data\KISPISleep';
+
+Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -48,10 +50,12 @@ OriginalSessionLabels.BMSSLmemo = OriginalSessionLabels.BMS;
 OriginalSessionLabels.Rebound = OriginalSessionLabels.BMS;
 OriginalSessionLabels.Synhom = OriginalSessionLabels.BMS;
 
-OriginalSessionLabels.SleepLearning.Session_1_1 = 'Session1'; % I messed up coding the new sessions this way; Prep3 will fix it
-OriginalSessionLabels.SleepLearning.Session_1_2 = 'Session2';
-OriginalSessionLabels.SleepLearning.Session_2 = 'FU_'; % underscore is so that "contains" doesn't group all FU2s as well; Session2 will become session 3, etc
-OriginalSessionLabels.SleepLearning.Session_3 = 'FU2_';
+% OriginalSessionLabels.SleepLearning.Session_1_1 = 'Session1'; % I messed up coding the new sessions this way; Prep3 will fix it
+% OriginalSessionLabels.SleepLearning.Session_1_2 = 'Session2';
+OriginalSessionLabels.SleepLearning.Session_1 = 'Session1'; % I messed up coding the new sessions this way; Prep3 will fix it
+OriginalSessionLabels.SleepLearning.Session_2 = 'Session2';
+OriginalSessionLabels.SleepLearning.Session_3 = 'FU_'; % underscore is so that "contains" doesn't group all FU2s as well; Session2 will become session 3, etc
+OriginalSessionLabels.SleepLearning.Session_4 = 'FU2_';
 
 OriginalSessionLabels.EPISL.Session_1 = 'W1';
 OriginalSessionLabels.EPISL.Session_2 = 'W2';
