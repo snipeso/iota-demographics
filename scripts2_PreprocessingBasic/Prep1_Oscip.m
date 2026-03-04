@@ -5,8 +5,8 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-% Lab = 'NIN';
-Lab = 'KISPI';
+Lab = 'NIN';
+% Lab = 'KISPI';
 % Lab = 'SMART';
 Refresh = false;
 Parameters = artiParameters(Lab);
@@ -96,15 +96,19 @@ for DatasetIdx = 1:numel(Datasets)
             'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
             'Artefacts')
         close all
+        if isempty(Scoring)
+            continue
+        end
 
         try
+            sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
+
+
             diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
                 Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
                 File, Destination)
-            sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
-
         catch
-            warning('problem with plotting')
+            warning('problem plotting')
         end
         disp(['Finished ' File])
     end
