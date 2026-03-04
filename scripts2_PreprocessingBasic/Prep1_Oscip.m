@@ -13,6 +13,8 @@ Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
 
 Datasets = Parameters.Datasets;
+Datasets = { 'EmoReact', ...
+    'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'EPISL'};
 
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
@@ -50,12 +52,17 @@ for DatasetIdx = 1:numel(Datasets)
         % load(fullfile(SourceArtefacts, File), 'Artefacts', 'Chanlocs')
 
         % PATCH: (removing old artefact types; they are now gone from previous scripts, but this avoids rerunning everything)
-        load(fullfile(SourceArtefacts, File), 'AllArtefacts', 'ArtefactLabels')
+        load(fullfile(SourceArtefacts, File), 'AllArtefacts', 'ArtefactLabels', 'Time')
 
 
-        load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
+        if ~exist(fullfile(SourceEEG, File))
+            warning(['Couldnt find EEG for ' File])
+            continue
+        end
+        load(fullfile(SourceEEG, File), 'EEG', 'Scoring')
 
-        KeepArtefacts = ismember(ArtefactLabels, {'Muscle', 'Big', 'Flat', 'Unplugged'});
+        KeepLabels = {'Muscle', 'Big', 'Flat', 'Unplugged'};
+        KeepArtefacts = ismember(ArtefactLabels, KeepLabels);
 
         AllArtefacts = sprep.resample_artefacts(AllArtefacts(KeepArtefacts), EEG.srate, EpochLength, size(EEG.data, 2), numel(Time));
         Artefacts = sprep.merge_artefacts(AllArtefacts);
@@ -67,16 +74,19 @@ for DatasetIdx = 1:numel(Datasets)
             Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
             calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
 
-       
+        if isempty(Scoring) | numel(Scoring) ~= size(EpochPower)% if there was a mismatch with scoring
+            continue
+        end
+
         %%% detect final artefacts based on sepectra
-        
+
         [ActualArtefactsSpec, AllArtefactsSpec, ArtefactLabelsSpec] = specparam_artefact_detection( ...
             Exponents, Offsets,  Errors, RSquared, Parameters.FOOOF);
 
         Artefacts = Artefacts | ActualArtefactsSpec;
         AllArtefacts = cat(2, AllArtefacts, AllArtefactsSpec);
         AllArtefacts = oscip.utils.resize_all_artefacts(AllArtefacts);
-        ArtefactLabels = cat(2, ArtefactLabels, ArtefactLabelsSpec);
+        ArtefactLabels = cat(2, KeepLabels, ArtefactLabelsSpec);
 
         Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
             MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
@@ -86,15 +96,16 @@ for DatasetIdx = 1:numel(Datasets)
             'Errors', 'RSquared', 'Chanlocs', 'Scoring', 'ScoringIndexes', 'ScoringLabels', 'Time', ...
             'Artefacts')
         close all
-        if isempty(Scoring)
-            continue
-        end
-        sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
 
-        
-        diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
-            Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-            File, Destination)
+        try
+            diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
+                Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
+                File, Destination)
+            sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
+
+        catch
+            warning('problem with plotting')
+        end
         disp(['Finished ' File])
     end
 end

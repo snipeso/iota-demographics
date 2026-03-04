@@ -47,7 +47,7 @@ KeepTime.ArtefactsMuscle = toc(F);
 H = tic;
 AllArtefacts = {ArtefactsMuscle, ArtefactsBig,  ArtefactsFlat, ArtefactsDisconnected};
 ArtefactLabels = {'Muscle',  'Big', 'Flat', 'Unplugged'};
-AllArtefactsDS = sprep.resample_artefacts(AllArtefacts, EEG.srate, EpochLength, size(EEG.data, 2), TotEpochs);
-ActualArtefacts = sprep.merge_artefacts(AllArtefactsDS);
+AllArtefacts = sprep.resample_artefacts(AllArtefacts, EEG.srate, EpochLength, size(EEG.data, 2), TotEpochs);
+ActualArtefacts = sprep.merge_artefacts(AllArtefacts);
 
 KeepTime.MergeArtefacts = toc(H);
