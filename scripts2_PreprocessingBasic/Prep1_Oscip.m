@@ -13,8 +13,6 @@ Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
 
 Datasets = Parameters.Datasets;
-Datasets = { 'EmoReact', ...
-    'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'EPISL'};
 
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
