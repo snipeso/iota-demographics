@@ -6,9 +6,10 @@ function check_packages(ListOfPackages)
 if contains('eeglab', ListOfPackages)
     if ~exist('eeglab', 'file')
         error('Missing EEGLAB path')
+    elseif ~exist('topoplot', 'file')
+        eeglab
     end
-elseif ~exist('topoplot', 'file')
-    eeglab
+
 end
 
 AllFound = true;
