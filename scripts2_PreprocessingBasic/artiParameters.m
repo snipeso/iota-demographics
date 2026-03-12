@@ -20,9 +20,10 @@ switch Lab
     case 'Bern'
         Core = '';
     case 'NIN'
-%         Core = 'G:\data_nin';
+        % Core = 'G:\data_nin';
+
 Dataset = 'ercp';
-Core = 'G:\NIN_TEMP';
+Core = 'E:\NIN_TEMP';
     otherwise
         error('Inexisting Lab')
 end
