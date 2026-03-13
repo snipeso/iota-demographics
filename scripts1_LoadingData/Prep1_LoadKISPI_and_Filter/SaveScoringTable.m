@@ -5,7 +5,7 @@ close all
 Parameters = kispiPrepParameters();
 
 MetadataPath = 'D:\Data\KISPISleep\Metadata';
-ProcessedInfo = 'D:\Data\KISPISleep\Processed\Specparam';
+ProcessedInfo = 'D:\Data\KISPISleep\Final\Artefacts';
 
 CSV = readtable(fullfile(MetadataPath, 'Metadata_Children_Sleep.csv'));
 
@@ -15,7 +15,7 @@ for RowIdx = 1:size(CSV, 1)
     Session = replace(CSV.Session{RowIdx}, '_', '');
 
     if strcmp(Dataset, 'Providence')
-        A=1
+        A=1;
     end
 
     File = [Participant, '_', Dataset, '_', Session, '.mat'];
@@ -27,23 +27,26 @@ for RowIdx = 1:size(CSV, 1)
 
     load(Path, 'Scoring', 'EpochLength')
 
-HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
+    HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
 
-% create blanks
-if ~exist('Metadata', 'var')
-    VariableNames = fieldnames(HypnogramSummary);
-    Metadata = CSV;
+    % create blanks
+    if ~exist('ScoringMetadata', 'var')
+        VariableNames = fieldnames(HypnogramSummary);
+        ScoringMetadata = CSV;
+
+        for VarIdx = 1:numel(VariableNames)
+            ScoringMetadata.(VariableNames{VarIdx}) = nan(size(CSV, 1), 1);
+        end
+    end
 
     for VarIdx = 1:numel(VariableNames)
-    Metadata.(VariableNames{VarIdx}) = nan(size(CSV, 1), 1);
+        Variable = HypnogramSummary.(VariableNames{VarIdx});
+        if ~isempty(Variable)
+            ScoringMetadata.(VariableNames{VarIdx})(RowIdx) = Variable;
+        end
     end
 end
 
-    for VarIdx = 1:numel(VariableNames)
-    Metadata.(VariableNames{VarIdx})(RowIdx) = HypnogramSummary.(VariableNames{VarIdx});
-    end
-end
+save(fullfile(MetadataPath, 'SleepScoring.mat'), 'ScoringMetadata')
 
-save(fullfile(MetadataPath, 'SleepScoring.mat'), 'Metadata')
-
-writetable(Metadata, fullfile(MetadataPath, 'SleepScoring.csv'))
+writetable(ScoringMetadata, fullfile(MetadataPath, 'SleepScoring.csv'))
