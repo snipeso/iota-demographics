@@ -14,6 +14,7 @@ close all
 Parameters = kispiPrepParameters();
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets.KISPI;
+Datasets = {'Providence'};
 Refresh = false;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -102,6 +103,13 @@ for ParticipantIdx = 1:nParticipants
             warning(['Missing EEG for ' NewFilename])
             continue
         end
+
+        
+          % fix very stupid channel indexing mistake
+                if strcmp(Datasets, 'Providence')
+                    NewData = [EEG.data(1:64, :); EEG.data(97:128, :); EEG.data(65:96, :)];
+                    EEG.data = NewData;
+                end
 
         %%% save all together
         save(fullfile(DestinationPath, NewFilename), 'EEG', 'Time', 'Artefacts', 'Scoring', 'Chanlocs', '-v7.3')
