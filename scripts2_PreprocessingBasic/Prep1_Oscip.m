@@ -7,13 +7,12 @@ close all
 
 Lab = 'NIN';
 % Lab = 'KISPI';
-% Lab = 'SMART';
+Lab = 'Providence';
 Refresh = false;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
 
 Datasets = Parameters.Datasets;
-Datasets = { 'wrap'};
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
@@ -98,16 +97,16 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-        try
+        % try
             % %
             diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
                 Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
                 File, Destination)
 
             sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
-        catch
-            warning('problem plotting')
-        end
+        % catch
+        %     warning('problem plotting')
+        % end
         disp(['Finished ' File])
     end
 end
