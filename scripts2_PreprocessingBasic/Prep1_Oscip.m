@@ -56,7 +56,7 @@ for DatasetIdx = 1:numel(Datasets)
         if ~exist(fullfile(SourceEEG, File))
             warning(['Couldnt find EEG for ' File])
             continue
-        end
+        end 
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring')
 
         KeepLabels = {'Muscle', 'Big', 'Flat', 'Unplugged'};
@@ -100,11 +100,11 @@ for DatasetIdx = 1:numel(Datasets)
 
         try
             % %
-            % diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
-            %     Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-            %     File, Destination)
-            % 
-            % sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
+            diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
+                Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
+                File, Destination)
+
+            sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
         catch
             warning('problem plotting')
         end
