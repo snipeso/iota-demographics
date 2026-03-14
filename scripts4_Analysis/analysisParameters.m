@@ -15,7 +15,7 @@ Parameters = commonParameters();
 %%% locations
 
 % Core = 'E:\Sleep\';
-Core = 'G:\NIN_TEMP';
+Core = 'D:\Data\NIN_Processed';
 % Core = 'G:\data_nin\';
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
 Parameters.Paths.Results = fullfile(Core, 'Results');

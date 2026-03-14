@@ -60,7 +60,7 @@ for RecordingIdx = 1:nRecordings
     KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
     EpochPowerCore = EpochPower(KeepChannels, :, :);
     Chanlocs = Chanlocs(KeepChannels);
-
+ 
     % save epoch power per band
     PowerBands = squeeze(oscip.average.power_band_by_stage(mean(log(EpochPower), 1, 'omitnan'), ...
         Scoring, ScoringIndexes, Frequencies, Bands, MinEpochs));
@@ -85,8 +85,9 @@ for RecordingIdx = 1:nRecordings
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
         BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
 
+    
     % plot the peak for posterity
-    figure
+    figure('Units','centimeters','Position',[0 0 10 10])
     oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
 
     Amp = Metadata.R_PeakAmplitude_Iota(RecordingIdx);

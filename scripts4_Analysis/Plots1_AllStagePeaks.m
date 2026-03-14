@@ -33,8 +33,7 @@ CLims = [6 60];
 YLims = [.5 25];
 SLims = [.001 max(AllPeriodicPeaks.Amplitude)];
 
-% figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotProps.Figure.Width/2.5])
-close all
+figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotProps.Figure.Width/2.5])
 for ScoringIdx = 1:numel(ScoringIndexes)
 
     % sort rows by age so that the rarer adults come out on top
@@ -46,14 +45,13 @@ for ScoringIdx = 1:numel(ScoringIndexes)
 
     figure('Units','centimeters', 'Position', [0 0 7 7])
 
-      chART.sub_plot([], [1 1], [1, 1], [], 1, '', PlotProps);
-    % chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
+    chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
     Axes = plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, true, PlotProps);
     colorbar off
-    % Axes.Units = 'normalized';
-    % Axes.Position(1) = Axes.Position(1)-.015; % move it a little bit
-    % Axes.Position(3) = Axes.Position(3)+0.0629;
-    % title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
+    Axes.Units = 'normalized';
+    Axes.Position(1) = Axes.Position(1)-.015; % move it a little bit
+    Axes.Position(3) = Axes.Position(3)+0.0629;
+    title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
     if ScoringIdx>1
         % ylabel('')
     end
