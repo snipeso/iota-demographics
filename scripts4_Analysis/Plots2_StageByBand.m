@@ -185,7 +185,7 @@ MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota))
 MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
 
 % AgeBins = quantile(MetadataUnique.Age, 0:.2:1);
-AgeBins = [0 12 20 30 55 80];
+AgeBins = [0 12 20 30 55 70.1];
 MetadataUnique.AgeBins = categorical(discretize(MetadataUnique.Age, AgeBins));
 
 [counts, classNames, categoryNames] = crosstab(MetadataUnique.AgeBins, MetadataUnique.IotaClass);
@@ -210,7 +210,7 @@ chART.save_figure('IotaPeaksDistributionByAge.svg', ResultsFolder, PlotProps)
 
 figure('Units','centimeters','Position',[0 0 5 5])
 
-% XLabels =  string(round(AgeBins(1:end-1)+diff(AgeBins)));
+XLabels =  string(round(AgeBins(1:end-1)+diff(AgeBins)));
 AgeBins = round(AgeBins(:));
 XLabels =  compose('%g–%g', AgeBins(1:end-1), AgeBins(2:end));
 chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, Colors)
@@ -233,7 +233,7 @@ MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota
 ColorCategory = 'Lab';
 ColorCategory = 'Size';
 Colors = chART.color_picker([1 numel(Parameters.IotaBinLabels)+1], '', 'green');
-Colors = Colors([3 1], :);
+Colors = Colors([4 1], :);
 
 % age x frequency
 figure('Units','centimeters', 'Position',Position)
@@ -282,7 +282,7 @@ MetadataStat.Group = categorical(MetadataStat.Group);
 
 Measures = {'R_PeakBandwidth_Iota', 'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota'};
 % Measures = {'R_PeakBandwidth_Beta', 'R_PeakAmplitude_Beta', 'R_PeakFrequency_Beta'};
-FormulaString =  ' ~ Sex*Age*Group + (1+ Age |Participant)';
+FormulaString =  ' ~ Sex * Age + Group + (1|Participant)';
 
 
 % TODO: run top down model reduction, Age*Sex*Group v Age*Sex + Age*Group + Sex*Group)
@@ -300,22 +300,36 @@ for MeasureIdx = 1:numel(Measures)
     disp_mixed_stat(Model, 'Group_ADHD')
     disp_mixed_stat(Model, 'Group_insomnia')
     disp_mixed_stat(Model, 'Sex_m')
+     disp_mixed_stat(Model, 'Sex_m:Age')
 end
 
 
 %% Follow up: ADHD vs controls iota bandwdiths
 
-[MetadataPatients, MetadataControls] = match_participants(Metadata1, strcmp(Metadata1.Group, 'ADHD'), true);          
+[MetadataPatients, MetadataControls] = match_participants(MetadataUnique_OG, strcmp(MetadataUnique_OG.Group, 'ADHD'), true);          
 
 [h, p, c, stats] = ttest2(MetadataControls.R_PeakBandwidth_Iota, MetadataPatients.R_PeakBandwidth_Iota)
+
+
+
+%%
+
+MU = MetadataUnique_OG(MetadataUnique_OG.R_PeakAmplitude_Iota>.2 & MetadataUnique_OG.Age < 20, :);
+[MetadataPatients, MetadataControls] = match_participants(MU, strcmp(MU.Sex, 'm'), false);          
+
+[h, p, c, stats] = ttest2(MetadataControls.R_PeakBandwidth_Iota, MetadataPatients.R_PeakBandwidth_Iota)
+
 
 %% Follow up; beta bandwidths and sex
 
 ColorCategory = 'Sex';
 
+% MU = MetadataUnique_OG(MetadataUnique_OG.R_PeakAmplitude_Iota>.2, :);
+MU = [MetadataPatients(:, 1:end-1); MetadataControls];
+
 Colors = chART.color_picker(2);
 figure('Units','centimeters', 'Position',[0 0 7 7])
-plot_scattercloud(Metadata1, 'Age', 'R_PeakBandwidth_Beta', PlotProps, ColorCategory, false, Colors, [3 70])
+plot_scattercloud(MU, 'Age', 'R_PeakBandwidth_Iota', PlotProps, ColorCategory, false, Colors, [3 70])
 legend off
 xlabel('Age')
 ylabel('Frequency (Hz)')

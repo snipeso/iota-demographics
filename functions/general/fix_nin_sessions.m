@@ -1,15 +1,15 @@
 function Metadata = fix_nin_sessions(Metadata)
 
-Repeats = find(contains(Metadata.Participant_unique, '_'));
+Repeats = find(contains(Metadata.ParticipantUnique, '_'));
 
-RepeatCore = extractBefore(Metadata.Participant_unique(Repeats), '_');
+RepeatCore = extractBefore(Metadata.ParticipantUnique(Repeats), '_');
 
 
 RepeatCoreUnique = unique(RepeatCore);
 
 for UniqueIdx = 1:numel(RepeatCoreUnique)
     Core = RepeatCoreUnique{UniqueIdx};
-    RowIndexes = contains(Metadata.Participant_unique, Core);
+    RowIndexes = contains(Metadata.ParticipantUnique, Core);
 
     MetadataSubset = sortrows(Metadata(RowIndexes, :), {'Age', 'Session'}, 'ascend');
     MetadataSubset.Session = (1:nnz(RowIndexes))';
