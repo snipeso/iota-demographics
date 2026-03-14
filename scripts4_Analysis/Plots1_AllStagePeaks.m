@@ -43,8 +43,6 @@ for ScoringIdx = 1:numel(ScoringIndexes)
     PP = PP(ismember(PP.Session, 1), :);
     PlotProps.Scatter.Alpha = .3;
 
-    figure('Units','centimeters', 'Position', [0 0 7 7])
-
     chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
     Axes = plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, true, PlotProps);
     colorbar off
@@ -53,19 +51,14 @@ for ScoringIdx = 1:numel(ScoringIndexes)
     Axes.Position(3) = Axes.Position(3)+0.0629;
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
     if ScoringIdx>1
-        % ylabel('')
+        ylabel('')
     end
     axis square
-
-    chART.save_figure(['PeaksByStage', ScoringLabels{ScoringIdx}], ResultsFolder, PlotProps)
 end
 
-%%
-  figure('Units','centimeters', 'Position', [0 0 5 5])
-% PlotProps.Colorbar.Location = 'east';
-% chART.sub_plot([], Grid, [1, numel(ScoringLabels)+1], [], 1, '', PlotProps);
+PlotProps.Colorbar.Location = 'west';
+chART.sub_plot([], Grid, [1, numel(ScoringLabels)+1], [], 1, '', PlotProps);
 axis off
 chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
 
-chART.save_figure('Colorbar', ResultsFolder, PlotProps)
-% chART.save_figure('PeaksByStage', ResultsFolder, PlotProps)
+chART.save_figure('PeaksByStage', ResultsFolder, PlotProps)
