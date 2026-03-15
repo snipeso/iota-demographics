@@ -348,13 +348,14 @@ figure('Units','centimeters', 'Position',[0 0 30 6]);
 Colors = oscip.plot.get_stage_colors(ScoringIndexes);
 for StageIdx = 1:numel(ScoringIndexes)
     chART.sub_plot([], Grid, [1 StageIdx], [], true, '', PlotProps);
-    X=Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Sigma']);
-    Y =  Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Iota']);
-    S =  mat2gray(Metadata.([ScoringLabels{StageIdx}, '_PeakAmplitude_Iota']))+.01;
+    Keep = Metadata.([ScoringLabels{StageIdx}, '_PeakAmplitude_Iota'])>.2;
+    X=Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Sigma'])(Keep);
+    Y = Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Iota'])(Keep);
+    S = mat2gray(Metadata.([ScoringLabels{StageIdx}, '_PeakAmplitude_Iota'])(Keep), [.001 30]);
     hold on
     plot(Bands.Sigma, Bands.Sigma*2, 'Color', [.5 .5 .5], 'LineWidth', 2)
 
-    scatter(X, Y, S*50, 'filled', 'MarkerFaceAlpha', .35, 'MarkerFaceColor',Colors(StageIdx, :))
+    scatter(X, Y, S, 'filled', 'MarkerFaceAlpha', .2, 'MarkerFaceColor',Colors(StageIdx, :))
 
     chART.set_axis_properties(PlotProps)
     axis square
@@ -364,8 +365,10 @@ for StageIdx = 1:numel(ScoringIndexes)
     title([ScoringLabels{StageIdx}, ' (r=', num2str(round(corr(X, Y, 'rows', 'complete'), 2)), ')'])
 
     % calculate "residuals"
-    residuals = Y - X*2;
-    disp([ ScoringLabels{StageIdx}, ' <1 Hz: ' num2str(round(100*nnz(abs(residuals)<1)/numel(residuals))), '%'])
+    % residuals = Y - X*2;
+    % disp([ ScoringLabels{StageIdx}, ' <2 Hz: ' num2str(round(100*nnz(abs(residuals)<2)/numel(residuals))), '%'])
+
+    report_within_range(X*2, Y, 'Sigma', 2, ScoringLabels{StageIdx})
 end
 
 chART.save_figure('Harmonic.svg', ResultsFolder, PlotProps)
@@ -376,22 +379,24 @@ clc
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Colorbar.Location = 'eastoutside';
-Grid = [1 numel(ScoringIndexes)];
-figure('Units','centimeters', 'Position',[0 0 30 6]);
+Grid = [1 numel(ScoringIndexes)-1];
+figure('Units','centimeters', 'Position',[0 0 25 6]);
 
-for StageIdx = 1:numel(ScoringIndexes)
+for StageIdx = 1:numel(ScoringIndexes)-1
     chART.sub_plot([], Grid, [1 StageIdx], [], true, '', PlotProps);
-    X =  Metadata.R_PeakFrequency_Iota;
-    Y =  Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Iota']);
-    S =  mat2gray(Metadata.([ScoringLabels{StageIdx}, '_PeakAmplitude_Iota']))+.01;
+        Keep = Metadata.([ScoringLabels{StageIdx}, '_PeakAmplitude_Iota'])>.2;
+
+    X =  Metadata.R_PeakFrequency_Iota(Keep);
+    Y =  Metadata.([ScoringLabels{StageIdx}, '_PeakFrequency_Iota'])(Keep);
+    S =  mat2gray(Metadata.([ScoringLabels{StageIdx}, '_PeakAmplitude_Iota'])(Keep), [.01 50]);
     hold on
     plot(Bands.Iota, Bands.Iota, 'Color', [.5 .5 .5], 'LineWidth', 2)
 
-    scatter(X, Y, S*50, 'filled', 'MarkerFaceAlpha', .35, 'MarkerFaceColor',Colors(StageIdx, :))
+    scatter(X, Y, S, 'filled', 'MarkerFaceAlpha', .35, 'MarkerFaceColor',Colors(StageIdx, :))
 
     chART.set_axis_properties(PlotProps)
     axis square
-    xlabel('Sigma peak (Hz)')
+    xlabel('REM iota peak (Hz)')
     ylabel('Iota peak (Hz)')
 
     title([ScoringLabels{StageIdx}, ' (r=', num2str(round(corr(X, Y, 'rows', 'complete'), 2)), ')'])
@@ -467,3 +472,18 @@ title('Noise peaks (<.02)')
 xlabel('Peak frequency (Hz)')
 chART.save_figure('AmplitudeByFrequencyIota', ResultsFolder, PlotProps)
 
+
+
+%% codex
+
+figure('Units','centimeters', 'Position',[0 0 25 5]);
+
+for BandIdx = 1:numel(BandLabels)
+
+
+Data = Metadata{:, append(ScoringLabels, ['_PeriodicPower_', BandLabels{BandIdx}])};
+
+chART.sub_plot([], [1 numel(BandLabels)], [1 BandIdx], [], false, '', PlotProps);
+chART.plot.average_rows(Data, ScoringLabels, {}, 'IQ', PlotProps)
+title(BandLabels{BandIdx})
+end

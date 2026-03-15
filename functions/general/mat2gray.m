@@ -1,46 +1,57 @@
-function B = mat2gray(A, range)
-%MAT2GRAY Scale numeric data into the [0, 1] interval.
-%   B = MAT2GRAY(A) rescales A using its minimum and maximum values.
-%   B = MAT2GRAY(A, [LOW HIGH]) rescales A using the supplied range.
-%   Values outside the range are clipped to 0 or 1.
+function B = mat2gray(A, outRange)
+%MAT2GRAY Scale numeric data into a target interval.
+%   B = MAT2GRAY(A) rescales A using its minimum and maximum values into
+%   the interval [0, 1].
+%   B = MAT2GRAY(A, [LOW HIGH]) rescales A using its minimum and maximum
+%   values into the interval [LOW, HIGH].
 
 if isempty(A)
     B = A;
     return
 end
 
-if nargin < 2 || isempty(range)
+if nargin < 2 || isempty(outRange)
     validValues = A(~isnan(A));
     if isempty(validValues)
         B = nan(size(A));
         return
     end
-    range = [min(validValues(:)), max(validValues(:))];
+    outRange = [0, 1];
 end
 
-if numel(range) ~= 2
-    error('mat2gray:InvalidRange', 'Range must be a two-element vector.')
+if numel(outRange) ~= 2
+    error('mat2gray:InvalidRange', 'Output range must be a two-element vector.')
 end
 
-low = range(1);
-high = range(2);
-
-if any(isnan([low, high]))
+validValues = A(~isnan(A));
+if isempty(validValues)
     B = nan(size(A));
     return
 end
 
-if high < low
-    error("mat2gray:InvalidRange", "Range must satisfy range(2) >= range(1).")
+low = min(validValues(:));
+high = max(validValues(:));
+outLow = outRange(1);
+outHigh = outRange(2);
+
+if any(isnan([outLow, outHigh]))
+    B = nan(size(A));
+    return
+end
+
+if outHigh < outLow
+    error('mat2gray:InvalidRange', 'Output range must satisfy range(2) >= range(1).')
 end
 
 if high == low
     B = double(A > high);
+    B = outLow + B .* (outHigh - outLow);
     B(isnan(A)) = NaN;
     return
 end
 
 B = (double(A) - low) ./ (high - low);
 B = min(max(B, 0), 1);
+B = outLow + B .* (outHigh - outLow);
 B(isnan(A)) = NaN;
 end
