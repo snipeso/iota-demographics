@@ -55,15 +55,14 @@ Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'CycleStart', 
 % Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower', 'Peak'}); % TODO
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower'});
 
-Colors = [0 0 0;
-    chART.color_picker(1, '', 'green');
+CycleData = table();
+
+PlotBands = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
+PlotColors = [chART.color_picker(1, '', 'green');
     chART.color_picker(1, '', 'blue');
     chART.color_picker(1, '', 'purple');
     chART.color_picker(1, '', 'yellow');
     chART.color_picker(1, '', 'red')];
-CycleData = table();
-
-PlotBands = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
 
 for RecordingIdx = 1:nRecordings
 
@@ -97,11 +96,57 @@ for RecordingIdx = 1:nRecordings
     % detect sleep cycles using sprep in scoring
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
 
-    % loop through cycles
     isREM = Scoring==1;
+    nEpochsTotal = size(PeriodicPowerCore, 2);
+    BandPowerByEpoch = nan(nBands, nEpochsTotal);
 
+    for BandIdx = 1:nBands
+
+        % narrow down to the individual peak frequency for each band
+        Frequency = Metadata.(['R_PeakFrequency_', BandLabels{BandIdx}])(RecordingIdx);
+        Bandwidth = Metadata.(['R_PeakBandwidth_', BandLabels{BandIdx}])(RecordingIdx);
+
+        if isnan(Frequency)
+            Range = Bands.(BandLabels{BandIdx});
+        else
+            Range = Frequency + [-Bandwidth, Bandwidth];
+        end
+
+        RangeIndexes = dsearchn(FrequenciesPeriodic', Range(:));
+        RangeIndexes = sort(RangeIndexes);
+
+        Power = squeeze(mean(PeriodicPowerCore(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
+
+        % identify the top channels of that frequency across all REM sleep
+        [~, MaxCh] = maxk(mean(Power(:, isREM), 2, 'omitnan'), 10);
+
+        % save one power trace per band for reuse across cycles
+        BandPowerByEpoch(BandIdx, :) = mean(Power(MaxCh, :), 1, 'omitnan');
+    end
+
+    Time(Time==0) = nan; % WEEEIRD bug put 0s in my time, must have messed up somewhere
     figure('Units','centimeters', 'Position',[0 0 20 10])
-ws    for CycleIdx = 1:numel(CycleStarts)
+    hold on
+    plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
+    for PlotIdx = 1:numel(BandLabels)-2 % minus 2 is a stupd hack to fix later
+        BandIdx = strcmp(BandLabels, PlotBands{PlotIdx});
+        if ~any(BandIdx)
+            continue
+        end
+        plot(Time, smoothdata(BandPowerByEpoch(BandIdx, :), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
+            'Color', PlotColors(PlotIdx, :))
+    end
+    Core = extractBetween(Filepath, [Dataset, '\'], '.mat');
+    Filename = ['Bandcourses_', Core{1}, '.png'];
+    Path = extractBefore(Filepath, Core{1});
+    legend(PlotBands, 'Location','northwest')
+    xlabel('Time (h)')
+    axis tight
+    chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
+
+
+    % loop through cycles
+    for CycleIdx = 1:numel(CycleStarts)
         Start = CycleStarts(CycleIdx);
         End = CycleEnds(CycleIdx);
         Scores = isREM;
@@ -124,46 +169,15 @@ ws    for CycleIdx = 1:numel(CycleStarts)
         [REMStarts, REMEnds] = sprep.utils.data2windows(Scores);
         Row.meanREMDur = mean(REMEnds-REMStarts)*EpochLength/60; % an index of fragmentation
 
-        for BandIdx = 1:numel(BandLabels)
-
-            % narrow down to the individual peak frequency for each band
-            Frequency = Metadata.(['R_PeakFrequency_', BandLabels{BandIdx}])(RecordingIdx);
-            Bandwidth = Metadata.(['R_PeakBandwidth_', BandLabels{BandIdx}])(RecordingIdx);
-
-            if isnan(Frequency)
-                Range = Bands.(BandLabels{BandIdx})';
-
-            else
-                Range = Frequency + [-Bandwidth; Bandwidth];
-            end
-
-            RangeIndexes = dsearchn(FrequenciesPeriodic', Frequency + [-Bandwidth; Bandwidth]);
-
-            Power = squeeze(mean(PeriodicPowerCore(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
-
-            % identify the top channels of that frequency for REM sleep
-            [~, MaxCh] = maxk(mean(Power(:, Scores), 2, 'omitnan'), 10);
-
-            % average
-            BandPower = mean(Power(MaxCh, :), 1, 'omitnan');
+        for BandIdx = 1:nBands
+            BandPower = BandPowerByEpoch(BandIdx, :);
 
             % TODO: get custom peak for each cycle, to see if frequency changes
-
-            % mean periodic power
             Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPower(Start:End), 'omitnan');
-                hold on
-                plot(Time, smooth(BandPower, 30), 'LineWidth',2, 'Color', Colors(BandIdx, :))
-            
         end
         CycleData = cat(1, CycleData, Row); % Append the row to the CyclePower table
     end
-
-    Core = extractBetween(Filepath, [Dataset, '\'], '.mat');
-    Filename = ['Timecourses_', Core, '.png'];
-    Path = extractBefore(Filepath, Core);
-    legend(PlotBands)
-    chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
-
+    close all
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
