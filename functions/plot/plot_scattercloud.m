@@ -64,7 +64,6 @@ for GroupIdx = 1:numel(Groups)
     XFit = linspace(min(XGroup), max(XGroup), 100);
     YFit = polyval(Fit, XFit);
 
-
     if PGroup < .05
         LineStyle = '-';
         LW = PlotProps.Line.Width;
@@ -72,7 +71,7 @@ for GroupIdx = 1:numel(Groups)
         LineStyle = ':';
         LW = PlotProps.Line.Width/2;
     end
-    plot(XFit, YFit, 'Color', Colors(numel(Groups)+1-GroupIdx,:), 'LineWidth', LW, 'LineStyle', LineStyle)
+    plot(XFit, YFit, 'Color', Colors(GroupIdx,:), 'LineWidth', LW, 'LineStyle', LineStyle)
 end
 
 if R>0
@@ -113,20 +112,6 @@ if numel(X) > 5
                 'Color', chART.utils.pale_colors(Colors(GroupIdx,:), .75))
         end
     else
-        if numel(unique(X)) > 1 && numel(unique(Y)) > 1
-            Fit = polyfit(X, Y, 1);
-            XFit = linspace(min(X), max(X), 100);
-            YFit = polyval(Fit, XFit);
-            if p < .05
-                LineStyle = '-';
-                LW = PlotProps.Line.Width/2;
-            else
-                LineStyle = '--';
-                LW = PlotProps.Line.Width;
-            end
-            plot(XFit, YFit, 'Color', [.4 .4 .4], 'LineWidth', LW, 'LineStyle', LineStyle)
-        end
-
         RhoString = num2str(R, '%.2f');
         RhoString = replace(RhoString, '0.', '.');
         text(Start, YLim(end), ['R=', RhoString], ...

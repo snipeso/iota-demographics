@@ -91,7 +91,7 @@ end
 
 %%
 
-BW = CycleData.R_PeakBandwidth_Iota > 5;
+BW = CycleData.R_PeakBandwidth_Iota > 6;
 CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
 CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
 
@@ -128,3 +128,9 @@ for BandIdx = 1:numel(BandLabels)
     end
 end
 legend({'Broad', 'Narrow'})
+
+
+%%
+
+Formula = 'CustomPower_Iota ~ Age + Bandwidth + CycleIdx*REMDur';
+
