@@ -21,7 +21,23 @@ CacheName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheName), 'CycleData', 'Metadata')
 
 
-CycleData(CycleData.R_PeakAmplitude_Iota < .5, :) = [];
+SplitAmplitudeValue = .2;
+CycleData(CycleData.R_PeakAmplitude_Iota < SplitAmplitudeValue, :) = []; % based on corr between sessions
+
+% check bandwidths
+figure('Units','centimeters','Position',[0 0 7 6]);hold on
+histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota<SplitAmplitudeValue), 1:22, 'EdgeColor','none', 'FaceColor',[.7 .7 .7])
+histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota>SplitAmplitudeValue), 1:22, 'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'red'))
+chART.set_axis_properties(PlotProps)
+xlabel('R iota bandwidth')
+legend({['< ', num2str(SplitAmplitudeValue)], ['> ', num2str(SplitAmplitudeValue)]})
+set(legend, 'itemtokensize', [10 10])
+chART.save_figure('Bandwidths.svg', ResultsFolder, PlotProps)
+
+SplitBandwidthValue = 6;
+BW = CycleData.R_PeakBandwidth_Iota > SplitBandwidthValue; % based on distribution
+CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
+CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
 
 
 %% what correlates with iota, basic check
@@ -89,11 +105,8 @@ end
 
 
 
-%%
+%% check split by bandwdith
 
-BW = CycleData.R_PeakBandwidth_Iota > 6;
-CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
-CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
 
 Colors = [chART.color_picker(1, '', 'blue'); chART.color_picker(1, '', 'yellow')];
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -129,8 +142,100 @@ for BandIdx = 1:numel(BandLabels)
 end
 legend({'Broad', 'Narrow'})
 
+chART.save_figure('BandwidthByCycle.svg', ResultsFolder, PlotProps)
 
-%%
 
-Formula = 'CustomPower_Iota ~ Age + Bandwidth + CycleIdx*REMDur';
+
+%% check split by age
+
+IsMinor = CycleData.Age <20; % based on distribution
+CycleData.Minor = repmat({'Adult'}, size(CycleData, 1), 1);
+CycleData.Minor(IsMinor) = repmat({'Minor'}, nnz(IsMinor), 1);
+
+Colors = [chART.color_picker(1, '', 'gray'); chART.color_picker(1, '', 'red')];
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 5;
+PlotProps.Axes.labelPadding = 0;
+PlotProps.Axes.yPadding = 0;
+PlotProps.Figure.Padding = 20;
+PlotProps.Scatter.Alpha = .3;
+Type = 'CustomPower_';
+Variables = {'CycleIdx', 'REMDur', 'meanREMDur'};
+
+Grid = [numel(BandLabels), numel(Variables)];
+
+figure('Units','centimeters','Position',[0 0 20 30])
+for BandIdx = 1:numel(BandLabels)
+    for VariableIdx = 1:numel(Variables)
+
+        X = CycleData.(Variables{VariableIdx});
+        Y = CycleData.([Type, BandLabels{BandIdx}]);
+
+        chART.sub_plot([], Grid, [BandIdx, VariableIdx], [], true, '', PlotProps);
+        plot_scattercloud(CycleData, Variables{VariableIdx}, [Type, BandLabels{BandIdx}], PlotProps, 'Minor', false, Colors)
+       legend off
+        % xlabel(Variables{VariableIdx})
+        if VariableIdx ==1
+            chART.plot.vertical_text(BandLabels{BandIdx}, .2, .5, PlotProps)
+        end
+
+        if BandIdx == 1
+            title(Variables{VariableIdx})
+        end
+    end
+end
+legend({'>20', '<20'})
+
+
+chART.save_figure('AgeByCycle.svg', ResultsFolder, PlotProps)
+
+
+%% age-match bandwidths
+
+Metadata(Metadata.R_PeakAmplitude_Iota<SplitAmplitudeValue | isnan(Metadata.R_PeakAmplitude_Iota), :) = [];
+MetadataUnique = unique_metadata(Metadata);
+
+
+[MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota>SplitBandwidthValue);
+
+% TODO codex: display mean and standard deviation of age and N
+
+% matched participants
+
+CycleDataMatched = CycleData(ismember(CycleData.Participant, [MetadataBB.Participant; MetadataNB.Participant]), :);
+% CycleDataMatched = CycleData;
+
+Colors = [chART.color_picker(1, '', 'blue'); chART.color_picker(1, '', 'yellow')];
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 0;
+PlotProps.Axes.labelPadding = 0;
+PlotProps.Axes.yPadding = 0;
+PlotProps.Figure.Padding = 10;
+PlotProps.Scatter.Alpha = .6;
+Type = 'CustomPower_';
+Variables = {'CycleIdx', 'REMDur', 'meanREMDur'};
+
+Grid = [1, numel(Variables)];
+BandIdx = find(strcmp(BandLabels, 'Iota'));
+
+XLabels = {'#', 'min', 'min'};
+
+figure('Units','centimeters','Position',[0 0 14 6])
+    for VariableIdx = 1:numel(Variables)
+
+        X = CycleDataMatched.(Variables{VariableIdx});
+        Y = CycleDataMatched.([Type, BandLabels{BandIdx}]);
+
+        chART.sub_plot([], Grid, [1, VariableIdx], [], true, '', PlotProps);
+        plot_scattercloud(CycleDataMatched, Variables{VariableIdx}, [Type, BandLabels{BandIdx}], PlotProps, 'Bandwidth', false, Colors)
+       legend off
+        xlabel(XLabels{VariableIdx})
+
+
+            title(Variables{VariableIdx})
+    end
+
+legend({'Broad', 'Narrow'})
+
+chART.save_figure('BandwidthByCycle.svg', ResultsFolder, PlotProps)
 

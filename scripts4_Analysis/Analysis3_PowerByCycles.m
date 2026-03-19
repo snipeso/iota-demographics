@@ -30,7 +30,7 @@ Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
-ScoringLabels = Parameters.Labels.ScoringLabels;
+DrawPlots = false;
 
 MinPeakProminance = Parameters.MinPeakProminance;
 MinPeakDistance = Parameters.MinPeakDistance;
@@ -48,6 +48,8 @@ CacheCycleName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs')
 
 Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = [];
+Metadata = fix_nin_sessions(Metadata);
+Metadata = assign_unique_session(Metadata);
 
 nRecordings = size(Metadata, 1);
 
@@ -124,26 +126,28 @@ for RecordingIdx = 1:nRecordings
         BandPowerByEpoch(BandIdx, :) = mean(Power(MaxCh, :), 1, 'omitnan');
     end
 
-    Time(Time==0) = nan; % WEEEIRD bug put 0s in my time, must have messed up somewhere
-    figure('Units','centimeters', 'Position',[0 0 20 10])
-    hold on
-    plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
-    for PlotIdx = 1:numel(BandLabels)-2 % minus 2 is a stupd hack to fix later
-        BandIdx = strcmp(BandLabels, PlotBands{PlotIdx});
-        if ~any(BandIdx)
-            continue
+    if DrawPlots
+        Time(Time==0) = nan; % WEEEIRD bug put 0s in my time, must have messed up somewhere
+        figure('Units','centimeters', 'Position',[0 0 20 10])
+        hold on
+        plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
+        for PlotIdx = 1:numel(BandLabels)-2 % minus 2 is a stupd hack to fix later
+            BandIdx = strcmp(BandLabels, PlotBands{PlotIdx});
+            if ~any(BandIdx)
+                continue
+            end
+            plot(Time, smoothdata(BandPowerByEpoch(BandIdx, :), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
+                'Color', PlotColors(PlotIdx, :))
         end
-        plot(Time, smoothdata(BandPowerByEpoch(BandIdx, :), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
-            'Color', PlotColors(PlotIdx, :))
-    end
-    Core = extractBetween(Filepath, [Dataset, '\'], '.mat');
-    Filename = ['Bandcourses_', Core{1}, '.png'];
-    Path = extractBefore(Filepath, Core{1});
-    legend(PlotBands, 'Location','northwest')
-    xlabel('Time (h)')
-    axis tight
-    chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
+        Core = extractBetween(Filepath, [Dataset, '\'], '.mat');
+        Filename = ['Bandcourses_', Core{1}, '.png'];
+        Path = extractBefore(Filepath, Core{1});
+        legend(PlotBands, 'Location','northwest')
+        xlabel('Time (h)')
+        axis tight
+        chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
 
+    end
 
     % loop through cycles
     for CycleIdx = 1:numel(CycleStarts)
