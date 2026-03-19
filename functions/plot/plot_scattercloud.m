@@ -82,7 +82,8 @@ if numel(X) > 5
     if nGroups > 1
         yTop = YLim(end);
         % dy   = 0.06 * range(YLim);
-        dy   = 0.08 * range(YLim);
+        % dy   = 0.08 * range(YLim);
+        dy   = 0.1 * range(YLim);
 
         for GroupIdx = 1:nGroups
             Rstr = num2str(AllR(GroupIdx),'%.2f');
