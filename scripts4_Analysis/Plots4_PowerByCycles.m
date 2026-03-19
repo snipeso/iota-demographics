@@ -203,6 +203,8 @@ MetadataUnique = unique_metadata(Metadata);
 % matched participants
 
 CycleDataMatched = CycleData(ismember(CycleData.Participant, [MetadataBB.Participant; MetadataNB.Participant]), :);
+[~, ~, CycleDataMatched.SessionUnique] = unique(CycleDataMatched.SessionUnique);
+
 % CycleDataMatched = CycleData;
 
 Colors = [chART.color_picker(1, '', 'blue'); chART.color_picker(1, '', 'yellow')];
@@ -239,3 +241,36 @@ legend({'Broad', 'Narrow'})
 
 chART.save_figure('BandwidthByCycle.svg', ResultsFolder, PlotProps)
 
+
+
+%%
+
+figure
+hold on
+for SessionIdx = 1:max(CycleDataMatched.SessionUnique)
+
+    Indexes = find(CycleDataMatched.SessionUnique==SessionIdx);
+
+    if isempty(Indexes) || numel(Indexes)<2
+        continue
+    end
+    Cycles = CycleDataMatched.CustomPower_Iota(Indexes);
+    % Cycles = CycleDataMatched.REMDur(Indexes);
+    BW = CycleDataMatched.Bandwidth(Indexes(1));
+    if strcmp(BW, 'Broad')
+        continue
+        Color = chART.color_picker(1);
+    else
+Color = chART.color_picker(1, '', 'yellow');
+    end
+    plot(1:nnz(Indexes), Cycles, 'Color', [Color])
+
+end
+
+
+%%
+figure('Units','centimeters','Position',[0 0 10 10])
+scatter(CycleDataMatched.REMDur, CycleDataMatched.CustomPower_Iota, 20, CycleDataMatched.CycleIdx, 'filled')
+colormap(PlotProps.Color.Maps.Linear)
+colorbar
+clim([1 6])
