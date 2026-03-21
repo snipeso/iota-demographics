@@ -1,0 +1,5 @@
+general rules:
+
+- you can look at the repositories eeg-oscillations, chart, and sleep-prep to see what functions are available there
+
+write concise code with clear variable names

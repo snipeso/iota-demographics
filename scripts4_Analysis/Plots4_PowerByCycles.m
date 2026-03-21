@@ -20,6 +20,7 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'CyclePower'));
 CacheName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheName), 'CycleData', 'Metadata')
 
+CycleData(CycleData.R_PeakFrequency_Iota<27, :) = [];
 
 SplitAmplitudeValue = .2;
 CycleData(CycleData.R_PeakAmplitude_Iota < SplitAmplitudeValue, :) = []; % based on corr between sessions
@@ -38,6 +39,7 @@ SplitBandwidthValue = 6;
 BW = CycleData.R_PeakBandwidth_Iota > SplitBandwidthValue; % based on distribution
 CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
 CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
+
 
 
 %% what correlates with iota, basic check
@@ -196,7 +198,8 @@ Metadata(Metadata.R_PeakAmplitude_Iota<SplitAmplitudeValue | isnan(Metadata.R_Pe
 MetadataUnique = unique_metadata(Metadata);
 
 
-[MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota>SplitBandwidthValue);
+[MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota>SplitBandwidthValue, false, 5);
+
 
 % TODO codex: display mean and standard deviation of age and N
 
@@ -239,7 +242,7 @@ figure('Units','centimeters','Position',[0 0 14 6])
 
 legend({'Broad', 'Narrow'})
 
-chART.save_figure('BandwidthByCycle.svg', ResultsFolder, PlotProps)
+chART.save_figure('BandwidthByCycleControlAge.svg', ResultsFolder, PlotProps)
 
 
 

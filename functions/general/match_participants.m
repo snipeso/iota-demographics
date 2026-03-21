@@ -1,12 +1,11 @@
-function [MetadataPatients, MetadataControls] = match_participants(Datatable, PatientIndexes, ControlSex)
+function [MetadataPatients, MetadataControls] = match_participants(Datatable, PatientIndexes, ControlSex, MaxAgeGap)
 % matches participants by gender, task and age (should be unique Patients)
 arguments
     Datatable
     PatientIndexes
     ControlSex = true;
+    MaxAgeGap = 1;
 end
-
-MaxAgeGap = 1; % in years
 
 
 MetadataPatients = Datatable(PatientIndexes, :);

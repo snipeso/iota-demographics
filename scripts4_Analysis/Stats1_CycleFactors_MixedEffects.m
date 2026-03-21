@@ -26,6 +26,7 @@ load(fullfile(CacheDir, CacheName), 'CycleData', 'Metadata')
 BW = CycleData.R_PeakBandwidth_Iota > 6;
 CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
 CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
+CycleData(CycleData.R_PeakFrequency_Iota<27, :) = [];
 
 
 %% set up stats table
