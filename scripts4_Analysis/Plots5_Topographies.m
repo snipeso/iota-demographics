@@ -14,6 +14,7 @@ PlotType = 'Custom'; % 'Power', 'Periodic', 'Custom'
 % PlotType = 'Periodic'; % 'Power', 'Periodic', 'Custom'
 REMIotaThreshold = .2;
 
+
 ResultsFolder = check_folder(fullfile(Paths.Results, 'Topographies'));
 
 CacheName = 'Topographies.mat';
@@ -43,6 +44,7 @@ switch lower(PlotType)
         error('PlotType must be Power, Periodic, or Custom')
 end
 
+
 Metadata.AgeGroup = repmat({'YoungAdult'}, size(Metadata, 1), 1);
 Metadata.AgeGroup(Metadata.Age < 20) = {'Kids'};
 Metadata.AgeGroup(Metadata.Age > 40) = {'OlderAdult'};
@@ -57,8 +59,34 @@ PlotProps.Figure.Padding = 20;
 
 %% all recordings
 
-figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+4 PlotProps.Figure.Width])
-Grid = [numel(ScoringLabels), numel(BandLabels)];
+
+PlotProps.Colorbar.Location = 'north';
+CLimsAll.Custom = [-.03 .2;
+   .2 .38;
+    .2 .85;
+    .2 .6;
+    .1 .5;
+    .05 .3;
+    -.02 .14];
+CLimsAll.Periodic = [-.02 .12;
+    -.02 .08;
+    -.02 .06;
+    -.02 .06;
+    -.02 .14;
+    -.02 .18;
+    -.02 .12];
+CLimsAll.Power = [-.2 .8;
+    -.2 .8;
+    -.2 .8;
+    -.2 .8;
+    -.2 .8;
+    -.2 .8;
+    -.2 .8];
+
+CLims = CLimsAll.(TypeLabel);
+
+figure('Units','centimeters', 'Position',[0 0 30 30])
+Grid = [numel(ScoringLabels)+1, numel(BandLabels)];
 
 for BandIdx = 1:numel(BandLabels)
     for StageIdx = 1:numel(ScoringLabels)
@@ -72,16 +100,14 @@ RecordingIndexes = MetadataUnique.Index;
         chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
         Data = squeeze(Topographies(RecordingIndexes, :, StageIdx, BandIdx));
 
-        MeanData = squeeze(mean(Data, 1, 'omitnan'));
-
         if all(isnan(Data))
             axis off
             continue
         end
 
+        MeanData = squeeze(mean(Data, 1, 'omitnan'));
         N = sum(any(~isnan(Data), 2));
-        CLim = quantile(MeanData, [.01 .99]);
-        chART.plot.eeglab_topoplot(MeanData, Chanlocs, [], CLim, ' ', 'Linear', PlotProps)
+        chART.plot.eeglab_topoplot(MeanData, Chanlocs, [], CLims(BandIdx, :), ' ', 'Linear', PlotProps)
         chART.plot.topo_corner_text(['N=', num2str(N)])
         colorbar off
 
@@ -92,6 +118,10 @@ RecordingIndexes = MetadataUnique.Index;
             title(BandLabels{BandIdx})
         end
     end
+
+    chART.sub_plot([], Grid, [numel(ScoringLabels)+1, BandIdx], [], false, '', PlotProps);
+    chART.plot.pretty_colorbar('Linear', CLims(BandIdx, :), 'Log power', PlotProps);
+    axis off
 end
 
 chART.save_figure([TypeLabel, '_Topographies_All.svg'], ResultsFolder, PlotProps)
