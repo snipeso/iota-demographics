@@ -33,4 +33,10 @@ Parameters.MinPeakDistance = 1;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
 
-Parameters.Channels.iota = [123 124 117 27 116 68 28 118 3 24];
+Parameters.Channels.Delta = [ 7 106 13 31 30 80 112 6 29 105 ];
+Parameters.Channels.Theta = [ 75 76 71 83 7 106 84 72 77 70 ];
+Parameters.Channels.Alpha = [ 84 71 76 91 66 90 77 72 75 59 ];
+Parameters.Channels.Sigma = [ 51 50 97 59 58 91 98 92 52 102 ];
+Parameters.Channels.Beta = [ 123 116 124 117 34 27 118 28 24 20 ];
+Parameters.Channels.Iota = [ 123 124 117 118 27 3 24 116 28 4 ];
+Parameters.Channels.Gamma = [ 123 27 124 3 117 4 24 28 2 116 ];

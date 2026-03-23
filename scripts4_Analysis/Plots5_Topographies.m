@@ -84,7 +84,7 @@ for BandIdx = 1:numel(BandLabels)
     end
 end
 
-[~, CLims] = plot_topography_grid(AverageTopographies, Chanlocs, ScoringLabels, BandLabels, 'col', PlotProps, NTopographies);
+[~, CLims] = plot_topography_grid(AverageTopographies, Chanlocs, ScoringLabels, BandLabels, 'col', 'Linear', PlotProps, NTopographies);
 
 chART.save_figure([TypeLabel, '_Topographies_All.svg'], ResultsFolder, PlotProps)
 
@@ -119,7 +119,7 @@ for BandIdx = 1:numel(BandLabels)
         end
     end
 
-    plot_topography_grid(AverageTopographies, Chanlocs, ScoringLabels, AgeGroupLabels, 'row', PlotProps, NTopographies);
+    plot_topography_grid(AverageTopographies, Chanlocs, ScoringLabels, AgeGroupLabels, 'row', 'Linear', PlotProps, NTopographies);
 
     chART.save_figure([TypeLabel, '_Topographies_', BandLabels{BandIdx}, '_ByAge.svg'], ResultsFolder, PlotProps)
 end
@@ -127,33 +127,43 @@ end
 
 %% rem iota by age
 
-BandIdx = strcmp(BandLabels, 'Iota');
+clc
+
+Keep = labels2indexes(Parameters.Channels.coreEEG, Chanlocs);
+CoreChanlocs = Chanlocs(Keep);
+
+AllLabels = {CoreChanlocs.labels};
+
 StageIdx = strcmp(ScoringLabels, 'R');
-KeepIota = Metadata.R_PeakAmplitude_Iota > REMIotaThreshold;
+AverageTopographies = nan(numel(CoreChanlocs), 1, numel(BandLabels));
+NTopographies = zeros(1, numel(BandLabels));
+MaxCh = false(numel(CoreChanlocs), 1, numel(BandLabels));
 
-AverageTopographies = nan(numel(Chanlocs), 1, numel(AgeGroups));
-NTopographies = zeros(1, numel(AgeGroups));
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Color.Maps.Monochrome = flip(PlotProps.Color.Maps.Monochrome);
 
-for AgeIdx = 1:numel(AgeGroups)
-    Keep = strcmp(Metadata.AgeGroup, AgeGroups{AgeIdx}) & KeepIota;
-    Data = squeeze(Topographies(Keep, :, StageIdx, BandIdx));
+
+
+for BandIdx = 1:numel(BandLabels)
+
+      RecordingIndexes = MetadataUnique.Index(...
+                    MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]) > REMIotaThreshold);
+
+    Data = squeeze(Topographies(RecordingIndexes, Keep, StageIdx, BandIdx));
     if isempty(Data) || all(isnan(Data(:)))
         continue
     end
 
-    AverageTopographies(:, 1, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
-    NTopographies(1, AgeIdx) = nnz(Keep);
+    AverageTopographies(:, 1, BandIdx) = squeeze(mean(Data, 1, 'omitnan'));
+    NTopographies(1, BandIdx) = size(Data, 1);
+
+    [~, Order] = maxk(AverageTopographies(:, 1, BandIdx), 10);
+    MaxCh(Order, 1, BandIdx) = true;
+    disp(strjoin([['Parameters.Channels.', BandLabels{BandIdx}], '=', '[' AllLabels(Order), '];'], ' '))
 end
 
-plot_topography_grid(AverageTopographies, Chanlocs, {''}, AgeGroupLabels, '', PlotProps, NTopographies);
 
-chART.save_figure([TypeLabel, '_Topographies_REMIotaByAge.svg'], ResultsFolder, PlotProps)
+plot_topography_grid(AverageTopographies, CoreChanlocs, {''}, BandLabels, '', 'Monochrome', PlotProps, NTopographies, MaxCh);
 
+chART.save_figure([TypeLabel, '_Topographies_REM_ByBand.svg'], ResultsFolder, PlotProps)
 
-
-% get Iota channels
-
-[~, MaxCh] = maxk(squeeze(mean(AverageTopographies, 3, 'omitnan')), 10);
-
-AllLabels = {Chanlocs.labels};
-disp(['Top iota channels: ', AllLabels(MaxCh)])
