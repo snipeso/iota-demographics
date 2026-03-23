@@ -116,10 +116,11 @@ for BandIdx = 1:nBands
     end
     Data = squeeze(TransitionsIntoREM(:, BandIdx, :));
     Keep = Metadata.(['R_PeakAmplitude_', BandLabels{BandIdx}]) > AmplitudeThreshold;
-    plot_group_average(TransitionTimeMinutes, Data(Keep, :), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
+    Data = zscore_rows(Data(Keep, :));
+    plot_group_average(TransitionTimeMinutes, Data, BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
 end
 title('Into REM')
-legend('Location', 'southwest')
+legend('Location', 'southeast')
 set(legend, 'ItemTokenSize', [10 10])
 
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
@@ -132,7 +133,8 @@ for BandIdx = 1:nBands
     Data = squeeze(TransitionsOutofREM(:, BandIdx, :));
     Data = apply_transition_mask(Data, OutMask);
     Keep = Metadata.(['R_PeakAmplitude_', BandLabels{BandIdx}]) > AmplitudeThreshold;
-    plot_group_average(TransitionTimeMinutes, Data(Keep, :), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
+    Data = zscore_rows(Data(Keep, :));
+    plot_group_average(TransitionTimeMinutes, Data, BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
 end
 title('Out of REM')
 
@@ -152,26 +154,28 @@ for PlotIdx = 1:2
 
     if PlotIdx == 1
         Data = squeeze(TransitionsIntoREM(:, strcmp(BandLabels, 'Iota'), :));
-        title('Into REM')
-    else
-        Data = squeeze(TransitionsOutofREM(:, strcmp(BandLabels, 'Iota'), :));
-        title('Out of REM')
-    end
 
-    if PlotIdx == 2
+    elseif PlotIdx == 2
+                Data = squeeze(TransitionsOutofREM(:, strcmp(BandLabels, 'Iota'), :));
+
         Data = apply_transition_mask(Data, OutMask);
     end
     KeepAmplitude = Metadata.R_PeakAmplitude_Iota > AmplitudeThreshold;
 
     for GroupIdx = 1:numel(BandwidthGroups)
         KeepGroup = strcmp(Metadata.Bandwidth, BandwidthGroups{GroupIdx}) & KeepAmplitude;
-        plot_group_average(TransitionTimeMinutes, Data(KeepGroup, :), BandwidthColors(GroupIdx, :), PlotProps, BandwidthLabels{GroupIdx})
+        GroupData = zscore_rows(Data(KeepGroup, :));
+        plot_group_average(TransitionTimeMinutes, GroupData, BandwidthColors(GroupIdx, :), PlotProps, BandwidthLabels{GroupIdx})
     end
 
     if PlotIdx == 1
-        legend('Location', 'southwest')
+        title('Iota Into REM')
+        legend('Location', 'southeast')
         set(legend, 'ItemTokenSize', [10 10])
+    else
+        title('Iota Out of REM')
     end
+
 end
 
 chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProps)
@@ -205,7 +209,7 @@ for BandIdx = 1:numel(BandLabels)
             plot_group_average(TransitionTimeMinutes, Data, PostREMColors(BinIdx, :), PlotProps, PostREMLabels{BinIdx})
         end
 
-       if BandIdx ==1
+        if BandIdx ==1
             title(BandwidthLabels{GroupIdx})
         end
         if GroupIdx == 1
@@ -256,6 +260,21 @@ if isvector(Data)
 end
 
 Data(:, Mask) = nan;
+end
+
+
+function Data = zscore_rows(Data)
+
+if isvector(Data)
+    Data = reshape(Data, 1, []);
+end
+
+RowMean = mean(Data, 2, 'omitnan');
+RowStd = std(Data, 0, 2, 'omitnan');
+ValidStd = RowStd > 0 & ~isnan(RowStd);
+
+Data(~ValidStd, :) = nan;
+Data(ValidStd, :) = (Data(ValidStd, :) - RowMean(ValidStd)) ./ RowStd(ValidStd);
 end
 
 
