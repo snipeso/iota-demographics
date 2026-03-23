@@ -22,6 +22,7 @@ CacheName = 'Transitions.mat';
 MinBoutMinutes = 5;
 FlankWindow = 3;
 UnstableWindowMinutes = 10;
+MaxNanFraction = 1/3;
 TargetEpochLength = 10; % seconds
 
 
@@ -92,24 +93,32 @@ for RecordingIdx = 1:nRecordings
         Start = Starts(BoutIdx);
         End = Ends(BoutIdx);
 
-        if Start > FlankWindowEpochs && ~any(isREM(Start-FlankWindowEpochs:Start-1))
-            IntoTransitions(BoutIdx, :, :) = AverageBandPower(:, Start-FlankWindowEpochs:Start+FlankWindowEpochs-1);
-        end
+        if Start > FlankWindowEpochs
+            IntoTransition = AverageBandPower(:, Start-FlankWindowEpochs:Start+FlankWindowEpochs-1);
+            TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
+            IntoTransition(TooManyNans, :) = nan;
 
-        if End <= numel(isREM)-FlankWindowEpochs && ~any(isREM(End+1:End+FlankWindowEpochs))
-            OutofTransitions(BoutIdx, :, :) = AverageBandPower(:, End-FlankWindowEpochs+1:End+FlankWindowEpochs);
+            if ~any(isREM(Start-FlankWindowEpochs:Start-1))
+                IntoTransitions(BoutIdx, :, :) = IntoTransition;
+            end
         end
 
         if End <= numel(isREM)-FlankWindowEpochs
-            Transition = AverageBandPower(:, End-FlankWindowEpochs+1:End+FlankWindowEpochs);
+            OutofTransition = AverageBandPower(:, End-FlankWindowEpochs+1:End+FlankWindowEpochs);
+            TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
+            OutofTransition(TooManyNans, :) = nan;
+
+            if ~any(isREM(End+1:End+FlankWindowEpochs))
+                OutofTransitions(BoutIdx, :, :) = OutofTransition;
+            end
 
             if End <= numel(isREM)-UnstableWindowEpochs
                 PostWindowScores = isREM(End+1:End+UnstableWindowEpochs);
             else
-                PostWindowScores = isREM(End+1:end);
+                continue
             end
 
-            OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(Transition, 1, nBands, nTime));
+            OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(OutofTransition, 1, nBands, nTime));
 
             Row = Metadata(RecordingIdx, :);
             Row.BoutIdx = BoutIdx;
