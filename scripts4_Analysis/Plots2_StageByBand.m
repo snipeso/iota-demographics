@@ -275,7 +275,7 @@ MetadataStat.Group(strcmp(MetadataStat.Group, 'HC')) = {'AA'}; % hack so its ref
 % make categorical (removes the interpetable names, but makes sure the
 % order is correct, so that the first category is the "baseline" kind).
 % Also selects the categories to be considered.
-MetadataStat.Participant = categorical(MetadataStat.Participant);
+MetadataStat.Participant = categorical( MetadataStat.Participant);
 MetadataStat.Session = categorical(MetadataStat.Session);
 MetadataStat.Sex = categorical(MetadataStat.Sex);
 MetadataStat.Group = categorical(MetadataStat.Group);

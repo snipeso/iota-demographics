@@ -64,7 +64,7 @@ for BandIdx = 1:numel(BandLabels)
     for StageIdx = 1:numel(ScoringLabels)
 
         if strcmp(PlotType, 'Custom')
-        RecordingIndexes = MetadataUnique.Index(MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]));
+        RecordingIndexes = MetadataUnique.Index(MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]) > REMIotaThreshold);
         else
 RecordingIndexes = MetadataUnique.Index;
         end
@@ -72,17 +72,16 @@ RecordingIndexes = MetadataUnique.Index;
         chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
         Data = squeeze(Topographies(RecordingIndexes, :, StageIdx, BandIdx));
 
-        Data(Data == 0) = nan;
-        Data = squeeze(mean(Data, 1, 'omitnan'));
+        MeanData = squeeze(mean(Data, 1, 'omitnan'));
 
         if all(isnan(Data))
             axis off
             continue
         end
 
-        N = sum(any(~isnan(squeeze(Topographies(:, :, StageIdx, BandIdx))), 2));
-        CLim = quantile(Data, [.01 .99]);
-        chART.plot.eeglab_topoplot(Data, Chanlocs, [], CLim, '', 'Linear', PlotProps)
+        N = sum(any(~isnan(Data), 2));
+        CLim = quantile(MeanData, [.01 .99]);
+        chART.plot.eeglab_topoplot(MeanData, Chanlocs, [], CLim, ' ', 'Linear', PlotProps)
         chART.plot.topo_corner_text(['N=', num2str(N)])
         colorbar off
 
