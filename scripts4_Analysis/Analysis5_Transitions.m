@@ -1,20 +1,5 @@
-% this script gathers the information of how EEG power bands change at the
-% transitions into and out of stable REM sleep.
-
-% for each file, identify a continuous REM bout of at least 10 minutes
-% long, of which the prior 5 minutes are not REM. Get the periodic power values, averaged into costom bands based on
-% REM sleep peaks, as in Analysis3. for each bout, carve out a channel x
-% time x band matrix +-3 minutes around the transition into REM, then upsample time to being 10 second epochs (the
-% original EpochLength is variable per dataset and saved in the
-% Parameters). Then save it all into a Recording x Channel x Time x Band
-% matrix, averaging the transitions from the multiple REM bouts within each
-% night. Repeat the process for transitions out of REM (note, the
-% requirement that the REM bout needs to be 10 minute continuous is the
-% same, but now the requirement is the 5 minutes after the REM bout are
-% continuously not REM). so there should be two matrices, one
-% TransitionsIntoREM and TransitionsOutofREM provide a time vector, and
-% save the Metadata table so it can be used to index the recordings.
-
+% This script gathers how custom REM-centered band power changes around
+% transitions into and out of REM sleep.
 
 clear
 clc
@@ -25,20 +10,18 @@ close all
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
-Datasets = Parameters.Datasets;
 Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 
 SourcePower = fullfile(Paths.Processed, 'Specparam');
-
 CacheDir = Paths.Cache;
 CacheWholeNightName = 'AllStagePeaksByBand.mat';
 CacheName = 'Transitions.mat';
 
-MinBoutMinutes = 10;
-FlankMinutes = 5;
-WindowMinutes = 3;
+MinBoutMinutes = 5;
+FlankWindow = 3;
+UnstableWindowMinutes = 10;
 TargetEpochLength = 10; % seconds
 
 
@@ -49,162 +32,101 @@ load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'Scor
 
 nRecordings = size(Metadata, 1);
 nBands = numel(BandLabels);
-WindowSeconds = WindowMinutes*60;
-TransitionTime = (-WindowSeconds + TargetEpochLength/2):TargetEpochLength:(WindowSeconds - TargetEpochLength/2);
+nTime = 2*FlankWindow*60/TargetEpochLength;
+TransitionTime = (-FlankWindow*60 + TargetEpochLength/2):TargetEpochLength:(FlankWindow*60 - TargetEpochLength/2);
+REMStageIdx = ScoringIndexes(strcmp(ScoringLabels, 'R'));
 
-Metadata.nTransitionsIntoREM = zeros(nRecordings, 1);
-Metadata.nTransitionsOutofREM = zeros(nRecordings, 1);
-Metadata.nStableTransitionsOutofREM = zeros(nRecordings, 1);
-Metadata.nUnstableTransitionsOutofREM = zeros(nRecordings, 1);
 Metadata.Exists = false(nRecordings, 1);
 
-TransitionsIntoREM = [];
-TransitionsOutofREM = [];
-StableTransitionsOutofREM = [];
-UnstableTransitionsOutofREM = [];
-OutofREMTransitionsByBout = [];
+TransitionsIntoREM = nan(nRecordings, nBands, nTime);
+TransitionsOutofREM = nan(nRecordings, nBands, nTime);
+
+OutofREMTransitionsByBout = nan(0, nBands, nTime);
 OutofREMTransitionMetadata = table();
 Chanlocs = [];
 
-REMStageIdx = ScoringIndexes(strcmp(ScoringLabels, 'R'));
-
 for RecordingIdx = 1:nRecordings
-
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
-    if ~exist(Filepath, 'file');  continue;   end
+    if ~exist(Filepath, 'file'); continue; end
 
     load(Filepath, 'PeriodicPower', 'FrequenciesPeriodic', 'Artefacts', 'Scoring', 'Chanlocs')
+    if isempty(PeriodicPower); continue; end
 
-    if isempty(PeriodicPower)
-        continue
-    end
+    EpochLength = Parameters.EpochLengths.(Dataset);
+    UpsampleFactor = EpochLength/TargetEpochLength;
+    MinBoutEpochs = ceil(MinBoutMinutes*60/TargetEpochLength);
+    FlankWindowEpochs = ceil(FlankWindow*60/TargetEpochLength);
+    UnstableWindowEpochs = ceil(UnstableWindowMinutes*60/TargetEpochLength);
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
-    
+    CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
+    BandPower = oscip.average.power_bands(PeriodicPower, CustomBands(REMStageIdx), FrequenciesPeriodic);
 
-    EpochLength = Parameters.EpochLengths.(Dataset);
+    AverageBandPower = nan(nBands, size(BandPower, 2));
+    for BandIdx = 1:nBands
+        BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
+        AverageBandPower(BandIdx, :) = mean(BandPower(BandChannels, :, BandIdx), 1, 'omitnan');
+    end
 
-     CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
-     BandPower = oscip.average.power_bands(PeriodicPower, CustomBands(REMStageIdx), FrequenciesPeriodic);
-    
-     % average across custom channels for each band
-     AverageBandPower = nan(nBands, size(PeriodicPower, 2));
-     for BandIdx = 1:nBands
-        AverageBandPower(BandIdx, :) = mean(BandPower(labels2indexes(Parameters.Channels.(BandLabels{BandIdx})), :, :), 1, 'omitnan');
-     end
+    AverageBandPower = repelem(AverageBandPower, 1, UpsampleFactor);
+    Scoring = repelem(Scoring(:)', UpsampleFactor);
 
     isREM = Scoring == REMStageIdx;
     [Starts, Ends] = sprep.utils.data2windows(isREM);
-    Durations = Ends - (Starts-1);
+    Durations = Ends - Starts + 1;
 
-    MinBoutEpochs = ceil(MinBoutMinutes*60/EpochLength);
-    FlankEpochs = ceil(FlankMinutes*60/EpochLength);
-    PostWindowEpochs = ceil(WindowSeconds/EpochLength);
+    Starts = Starts(Durations >= MinBoutEpochs);
+    Ends = Ends(Durations >= MinBoutEpochs);
+    nBouts = numel(Starts);
 
-    Starts = Starts(Durations>=MinBoutEpochs);
-    Ends = Ends(Durations>=MinBoutEpochs);
+    if nBouts == 0
+        continue
+    end
 
-    IntoTransitions = [];
-    OutofTransitions = [];
-    StableOutofTransitions = [];
-    UnstableOutofTransitions = [];
+    IntoTransitions = nan(nBouts, nBands, nTime);
+    OutofTransitions = nan(nBouts, nBands, nTime);
 
-    for BoutIdx = 1:numel(Starts)
+    
+    for BoutIdx = 1:nBouts
         Start = Starts(BoutIdx);
         End = Ends(BoutIdx);
 
-        if Start > FlankEpochs && all(~isREM(Start-FlankEpochs:Start-1))
-            Transition = extract_transition(AverageBandPower, Start, EpochLength, TransitionTime, true);
-            IntoTransitions = cat(4, IntoTransitions, Transition);
+        if Start > FlankWindowEpochs && ~any(isREM(Start-FlankWindowEpochs:Start-1))
+            IntoTransitions(BoutIdx, :, :) = AverageBandPower(:, Start-FlankWindowEpochs:Start+FlankWindowEpochs-1);
         end
 
-        if End <= numel(isREM)-FlankEpochs && all(~isREM(End+1:End+FlankEpochs))
-            Transition = extract_transition(AverageBandPower, End, EpochLength, TransitionTime, false);
-            OutofTransitions = cat(4, OutofTransitions, Transition);
+        if End <= numel(isREM)-FlankWindowEpochs && ~any(isREM(End+1:End+FlankWindowEpochs))
+            OutofTransitions(BoutIdx, :, :) = AverageBandPower(:, End-FlankWindowEpochs+1:End+FlankWindowEpochs);
         end
 
-        if End <= numel(isREM)-PostWindowEpochs
-            Transition = extract_transition(AverageBandPower, End, EpochLength, TransitionTime, false);
-            PostWindowScores = isREM(End+1:End+PostWindowEpochs);
-            PostWindowREMProp = mean(PostWindowScores);
-            IsStable = ~any(PostWindowScores);
+        if End <= numel(isREM)-FlankWindowEpochs
+            Transition = AverageBandPower(:, End-FlankWindowEpochs+1:End+FlankWindowEpochs);
 
-            if IsStable
-                StableOutofTransitions = cat(4, StableOutofTransitions, Transition);
+            if End <= numel(isREM)-UnstableWindowEpochs
+                PostWindowScores = isREM(End+1:End+UnstableWindowEpochs);
             else
-                UnstableOutofTransitions = cat(4, UnstableOutofTransitions, Transition);
+                PostWindowScores = isREM(End+1:end);
             end
 
-            OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(Transition, 1, size(Transition, 1), size(Transition, 2), size(Transition, 3)));
+            OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(Transition, 1, nBands, nTime));
 
             Row = Metadata(RecordingIdx, :);
-            Row.RecordingIdx = RecordingIdx;
             Row.BoutIdx = BoutIdx;
-            Row.BoutStart = Start;
-            Row.BoutEnd = End;
-            Row.BoutDurationEpochs = (End-Start)+1;
-            Row.EpochLength = EpochLength;
-            Row.PostWindowEpochs = PostWindowEpochs;
-            Row.PostWindowREMEpochs = nnz(PostWindowScores);
-            Row.PostWindowREMProp = PostWindowREMProp;
-            Row.PostWindowREMPercent = 100*PostWindowREMProp;
-            Row.Stable = IsStable;
+            Row.PostWindowREMPercent = 100*mean(PostWindowScores);
             OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, Row);
         end
     end
 
-    if ~isempty(IntoTransitions)
-        TransitionsIntoREM(RecordingIdx, :, :, :) = mean(IntoTransitions, 4, 'omitnan');
-        Metadata.nTransitionsIntoREM(RecordingIdx) = size(IntoTransitions, 4);
-    end
-
-    if ~isempty(OutofTransitions)
-        TransitionsOutofREM(RecordingIdx, :, :, :) = mean(OutofTransitions, 4, 'omitnan');
-        Metadata.nTransitionsOutofREM(RecordingIdx) = size(OutofTransitions, 4);
-    end
-
-    if ~isempty(StableOutofTransitions)
-        StableTransitionsOutofREM(RecordingIdx, :, :, :) = mean(StableOutofTransitions, 4, 'omitnan');
-        Metadata.nStableTransitionsOutofREM(RecordingIdx) = size(StableOutofTransitions, 4);
-    end
-
-    if ~isempty(UnstableOutofTransitions)
-        UnstableTransitionsOutofREM(RecordingIdx, :, :, :) = mean(UnstableOutofTransitions, 4, 'omitnan');
-        Metadata.nUnstableTransitionsOutofREM(RecordingIdx) = size(UnstableOutofTransitions, 4);
-    end
+    
+    TransitionsIntoREM(RecordingIdx, :, :) = mean(IntoTransitions, 1, 'omitnan');
+    TransitionsOutofREM(RecordingIdx, :, :) = mean(OutofTransitions, 1, 'omitnan');
 
     Metadata.Exists(RecordingIdx) = true;
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
 save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM', ...
-    'StableTransitionsOutofREM', 'UnstableTransitionsOutofREM', ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'Chanlocs', ...
-    'ScoringLabels', 'ScoringIndexes', 'WindowSeconds', 'TargetEpochLength')
-
-
-function Transition = extract_transition(BandPower, TransitionEpoch, EpochLength, TransitionTime, IsIntoREM)
-
-nChannels = size(BandPower, 1);
-nTime = numel(TransitionTime);
-nBands = size(BandPower, 3);
-nEpochs = size(BandPower, 2);
-
-Transition = nan(nChannels, nTime, nBands);
-
-for TimeIdx = 1:nTime
-    if IsIntoREM
-        EpochIdx = floor(TransitionTime(TimeIdx)/EpochLength) + TransitionEpoch;
-    else
-        EpochIdx = floor(TransitionTime(TimeIdx)/EpochLength) + TransitionEpoch + 1;
-    end
-
-    if EpochIdx<1 || EpochIdx>nEpochs
-        continue
-    end
-
-    Transition(:, TimeIdx, :) = BandPower(:, EpochIdx, :);
-end
-end
+    'ScoringLabels', 'ScoringIndexes', 'TargetEpochLength')
