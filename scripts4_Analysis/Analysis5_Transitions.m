@@ -84,8 +84,18 @@ for RecordingIdx = 1:nRecordings
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
+    
+
     EpochLength = Parameters.EpochLengths.(Dataset);
-    BandPower = compute_custom_band_power(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, Bands, BandLabels, Channels, Chanlocs);
+
+     CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
+     BandPower = oscip.average.power_bands(PeriodicPower, CustomBands(REMStageIdx), FrequenciesPeriodic);
+    
+     % average across custom channels for each band
+     AverageBandPower = nan(nBands, size(PeriodicPower, 2));
+     for BandIdx = 1:nBands
+        AverageBandPower(BandIdx, :) = mean(BandPower(labels2indexes(Parameters.Channels.(BandLabels{BandIdx})), :, :), 1, 'omitnan');
+     end
 
     isREM = Scoring == REMStageIdx;
     [Starts, Ends] = sprep.utils.data2windows(isREM);
@@ -108,17 +118,17 @@ for RecordingIdx = 1:nRecordings
         End = Ends(BoutIdx);
 
         if Start > FlankEpochs && all(~isREM(Start-FlankEpochs:Start-1))
-            Transition = extract_transition(BandPower, Start, EpochLength, TransitionTime, true);
+            Transition = extract_transition(AverageBandPower, Start, EpochLength, TransitionTime, true);
             IntoTransitions = cat(4, IntoTransitions, Transition);
         end
 
         if End <= numel(isREM)-FlankEpochs && all(~isREM(End+1:End+FlankEpochs))
-            Transition = extract_transition(BandPower, End, EpochLength, TransitionTime, false);
+            Transition = extract_transition(AverageBandPower, End, EpochLength, TransitionTime, false);
             OutofTransitions = cat(4, OutofTransitions, Transition);
         end
 
         if End <= numel(isREM)-PostWindowEpochs
-            Transition = extract_transition(BandPower, End, EpochLength, TransitionTime, false);
+            Transition = extract_transition(AverageBandPower, End, EpochLength, TransitionTime, false);
             PostWindowScores = isREM(End+1:End+PostWindowEpochs);
             PostWindowREMProp = mean(PostWindowScores);
             IsStable = ~any(PostWindowScores);
@@ -176,37 +186,6 @@ save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM',
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'Chanlocs', ...
     'ScoringLabels', 'ScoringIndexes', 'WindowSeconds', 'TargetEpochLength')
-
-
-function BandPower = compute_custom_band_power(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, Bands, BandLabels, Channels, Chanlocs)
-
-nBands = numel(BandLabels);
-nChannels = size(PeriodicPower, 1);
-nEpochs = size(PeriodicPower, 2);
-
-BandPower = nan(nChannels, nEpochs, nBands);
-
-for BandIdx = 1:nBands
-    Range = get_rem_custom_range(Metadata, RecordingIdx, BandLabels{BandIdx}, Bands.(BandLabels{BandIdx}));
-    RangeIdx = dsearchn(FrequenciesPeriodic', Range(:));
-    RangeIdx = sort(RangeIdx);
-    BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
-    BandPower(BandChannels, :, BandIdx) = mean(PeriodicPower(BandChannels, :, RangeIdx(1):RangeIdx(2)), 3, 'omitnan');
-end
-end
-
-
-function Range = get_rem_custom_range(Metadata, RecordingIdx, BandLabel, FallbackRange)
-
-Frequency = Metadata.(['R_PeakFrequency_', BandLabel])(RecordingIdx);
-Bandwidth = Metadata.(['R_PeakBandwidth_', BandLabel])(RecordingIdx);
-
-if isnan(Frequency) || isnan(Bandwidth) || Bandwidth<=0
-    Range = FallbackRange;
-else
-    Range = sort(Frequency + [-Bandwidth, Bandwidth]);
-end
-end
 
 
 function Transition = extract_transition(BandPower, TransitionEpoch, EpochLength, TransitionTime, IsIntoREM)
