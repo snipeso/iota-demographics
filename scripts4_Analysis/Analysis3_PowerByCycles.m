@@ -81,25 +81,20 @@ for RecordingIdx = 1:nRecordings
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
     EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower); % ? Wasn't smoothed yet.
 
-    % remove edge channels
-    KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
-    EpochPowerCore = EpochPower(KeepChannels, :, :);
-    PeriodicPowerCore = PeriodicPower(KeepChannels, :, :);
-    Chanlocs = Chanlocs(KeepChannels);
     EpochLength = Parameters.EpochLengths.(Dataset);
     MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
 
 
     % compute periodic power for all channels but only REM
     [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
-        EpochPowerCore, Frequencies, Scoring, 1, MinEpochs, ...
+        EpochPower, Frequencies, Scoring, 1, MinEpochs, ...
         Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
 
     % detect sleep cycles using sprep in scoring
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
 
     isREM = Scoring==1;
-    nEpochsTotal = size(PeriodicPowerCore, 2);
+    nEpochsTotal = size(PeriodicPower, 2);
     BandPowerByEpoch = nan(nBands, nEpochsTotal);
 
     for BandIdx = 1:nBands
@@ -117,13 +112,9 @@ for RecordingIdx = 1:nRecordings
         RangeIndexes = dsearchn(FrequenciesPeriodic', Range(:));
         RangeIndexes = sort(RangeIndexes);
 
-        Power = squeeze(mean(PeriodicPowerCore(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
-
-        % identify the top channels of that frequency across all REM sleep
-        [~, MaxCh] = maxk(mean(Power(:, isREM), 2, 'omitnan'), 10);
-
-        % save one power trace per band for reuse across cycles
-        BandPowerByEpoch(BandIdx, :) = mean(Power(MaxCh, :), 1, 'omitnan');
+        Power = squeeze(mean(PeriodicPower(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
+        BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
+        BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
     end
 
     if DrawPlots

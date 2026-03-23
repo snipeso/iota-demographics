@@ -84,11 +84,8 @@ for RecordingIdx = 1:nRecordings
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
-    KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs); 
-    PeriodicPower = PeriodicPower(KeepChannels, :, :);
-
     EpochLength = Parameters.EpochLengths.(Dataset);
-    BandPower = compute_custom_band_power(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, Bands, BandLabels);
+    BandPower = compute_custom_band_power(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, Bands, BandLabels, Channels, Chanlocs);
 
     isREM = Scoring == REMStageIdx;
     [Starts, Ends] = sprep.utils.data2windows(isREM);
@@ -181,7 +178,7 @@ save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM',
     'ScoringLabels', 'ScoringIndexes', 'WindowSeconds', 'TargetEpochLength')
 
 
-function BandPower = compute_custom_band_power(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, Bands, BandLabels)
+function BandPower = compute_custom_band_power(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, Bands, BandLabels, Channels, Chanlocs)
 
 nBands = numel(BandLabels);
 nChannels = size(PeriodicPower, 1);
@@ -193,7 +190,8 @@ for BandIdx = 1:nBands
     Range = get_rem_custom_range(Metadata, RecordingIdx, BandLabels{BandIdx}, Bands.(BandLabels{BandIdx}));
     RangeIdx = dsearchn(FrequenciesPeriodic', Range(:));
     RangeIdx = sort(RangeIdx);
-    BandPower(:, :, BandIdx) = mean(PeriodicPower(:, :, RangeIdx(1):RangeIdx(2)), 3, 'omitnan');
+    BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
+    BandPower(BandChannels, :, BandIdx) = mean(PeriodicPower(BandChannels, :, RangeIdx(1):RangeIdx(2)), 3, 'omitnan');
 end
 end
 
