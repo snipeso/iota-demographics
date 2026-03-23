@@ -33,16 +33,16 @@ CacheName = 'Topographies.mat';
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata')
 
 Metadata = fix_nin_sessions(Metadata);
-Metadata = assign_unique_session(Metadata);
 
 nRecordings = size(Metadata, 1);
 nStages = numel(ScoringIndexes);
 nBands = numel(BandLabels);
 
-PowerTopographies = [];
-PeriodicTopographies = [];
-CustomTopographies = [];
-Chanlocs = [];
+Metadata.Index = transpose(1:nRecordings);
+
+PowerTopographies = nan(nRecordings, numel(Channels.EEG), nStages, nBands);
+PeriodicTopographies = PowerTopographies;
+CustomTopographies = PowerTopographies;
 
 for RecordingIdx = 1:nRecordings
 
@@ -52,37 +52,38 @@ for RecordingIdx = 1:nRecordings
     load(Filepath, 'EpochPower', 'Frequencies', 'PeriodicPower', 'FrequenciesPeriodic', ...
         'Artefacts', 'Scoring', 'Chanlocs')
 
-    if isempty(EpochPower) || isempty(PeriodicPower)
-        continue
-    end
+    if isempty(EpochPower) || isempty(PeriodicPower); continue; end
 
+    % clean up data
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
     EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
 
+    % select only channels to plot
+    KeepChannels = labels2indexes(Channels.EEG, Chanlocs);
+    EpochPower = EpochPower(KeepChannels, :, :);
+    PeriodicPower = PeriodicPower(KeepChannels, :, :);
+    Chanlocs = Chanlocs(KeepChannels);
+
+
     EpochLength = Parameters.EpochLengths.(Dataset);
     MinEpochs = ceil(Parameters.MinStageMinutes/EpochLength);
 
-    for StageIdx = 1:nStages
-        Scores = Scoring == ScoringIndexes(StageIdx);
-        if nnz(Scores) < MinEpochs
-            continue
-        end
+    %%% get averages
+    PowerTopographies(RecordingIdx, :, :, :) = ...
+        oscip.average.power_band_by_stage(log10(EpochPower), Scoring, ScoringIndexes, ...
+        Frequencies, Bands, MinEpochs);
 
-        for BandIdx = 1:nBands
-            StandardRange = Bands.(BandLabels{BandIdx});
 
-            PowerTopographies(RecordingIdx, :, StageIdx, BandIdx) = average_band_topography( ...
-                EpochPower, Frequencies, Scores, StandardRange, true);
+    PeriodicTopographies(RecordingIdx, :, :, :) = ...
+        oscip.average.power_band_by_stage(PeriodicPower, Scoring, ScoringIndexes, ...
+        FrequenciesPeriodic, Bands, MinEpochs);
 
-            PeriodicTopographies(RecordingIdx, :, StageIdx, BandIdx) = average_band_topography( ...
-                PeriodicPower, FrequenciesPeriodic, Scores, StandardRange, false);
+    CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
 
-            CustomRange = get_custom_range(Metadata, RecordingIdx, ScoringLabels{StageIdx}, BandLabels{BandIdx}, StandardRange);
-            CustomTopographies(RecordingIdx, :, StageIdx, BandIdx) = average_band_topography( ...
-                PeriodicPower, FrequenciesPeriodic, Scores, CustomRange, false);
-        end
-    end
+    CustomTopographies(RecordingIdx, :, :, :) = ...
+        oscip.average.power_band_by_custom_stage(PeriodicPower, Scoring, ScoringIndexes, ...
+        FrequenciesPeriodic, CustomBands, MinEpochs);
 
     Metadata.Exists(RecordingIdx) = true;
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
@@ -93,33 +94,3 @@ save(fullfile(CacheDir, CacheName), 'Metadata', 'Bands', 'BandLabels', ...
     'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
 
 
-function Topography = average_band_topography(Power, Frequencies, Scores, Range, UseLogPower)
-
-RangeIdx = dsearchn(Frequencies', Range(:));
-RangeIdx = sort(RangeIdx);
-
-Data = Power(:, Scores, RangeIdx(1):RangeIdx(2));
-
-if UseLogPower
-    Data = log10(Data);
-end
-
-Topography = squeeze(mean(mean(Data, 3, 'omitnan'), 2, 'omitnan'));
-Topography = reshape(Topography, 1, []);
-end
-
-
-function Range = get_custom_range(Metadata, RecordingIdx, StageLabel, BandLabel, FallbackRange)
-
-FrequencyColumn = [StageLabel, '_PeakFrequency_', BandLabel];
-BandwidthColumn = [StageLabel, '_PeakBandwidth_', BandLabel];
-
-Frequency = Metadata.(FrequencyColumn)(RecordingIdx);
-Bandwidth = Metadata.(BandwidthColumn)(RecordingIdx);
-
-if isnan(Frequency) || isnan(Bandwidth) || Bandwidth<=0
-    Range = FallbackRange;
-else
-    Range = sort(Frequency + [-Bandwidth, Bandwidth]);
-end
-end

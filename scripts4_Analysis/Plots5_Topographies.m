@@ -1,26 +1,3 @@
-% load in data from analysis4
-
-% have a Index arrat in metadata, so that it corresponds to the dimentiosn
-% of the Topograpies matrices. Then have only unique metadata, (see
-% function used elsewhere)
-
-
-%% in the Metadata table, create a column that assigns categories of age as kids < 20, young (20-40) and old adults (>40)
-
-% make optional whether to plot custom, periodic, or standard topographies,
-% and save the filename accordingly.
-
-%% plot a general band x stage grid for the topographies of all the recordings
-
-
-
-%% repeat, but splitting into kids < 20, young adults 20-30, and older adults >40
-
-
-
-%% plot just custom iota in REM sleep for the three age groups as a smaller figure, selecting only recordings in metadata that have a rem iota peak amplitude > .2
-
-
 clear
 clc
 close all
@@ -31,28 +8,40 @@ close all
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-Bands = Parameters.Bands;
-BandLabels = fieldnames(Bands);
 PlotProps = Parameters.PlotProps.Manuscript;
 
 PlotType = 'Custom'; % 'Power', 'Periodic', 'Custom'
+% PlotType = 'Periodic'; % 'Power', 'Periodic', 'Custom'
 REMIotaThreshold = .2;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'Topographies'));
 
 CacheName = 'Topographies.mat';
-load(fullfile(CacheDir, CacheName), 'Metadata', 'Bands', 'BandLabels', ...
-    'ScoringLabels', 'ScoringIndexes', 'Chanlocs', ...
+load(fullfile(CacheDir, CacheName), 'Metadata', 'BandLabels', ...
+    'ScoringLabels', 'Chanlocs', ...
     'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
 
-KeepExisting = Metadata.Exists;
-Metadata = Metadata(KeepExisting, :);
-PowerTopographies = PowerTopographies(KeepExisting, :, :, :);
-PeriodicTopographies = PeriodicTopographies(KeepExisting, :, :, :);
-CustomTopographies = CustomTopographies(KeepExisting, :, :, :);
+% select metadata files
 
-[Topographies, TypeLabel] = select_topography_matrix(PlotType, PowerTopographies, PeriodicTopographies, CustomTopographies);
-[Metadata, Topographies] = keep_unique_rows(Metadata, Topographies);
+Metadata.Index = transpose(1:size(Metadata, 1)); % keep track of indexes in topographies
+Metadata = Metadata(Metadata.Exists, :);
+
+MetadataUnique = unique_metadata(Metadata, 'Participant', false);
+
+
+switch lower(PlotType)
+    case 'power'
+        Topographies = PowerTopographies;
+        TypeLabel = 'Power';
+    case 'periodic'
+        Topographies = PeriodicTopographies;
+        TypeLabel = 'Periodic';
+    case 'custom'
+        Topographies = CustomTopographies;
+        TypeLabel = 'Custom';
+    otherwise
+        error('PlotType must be Power, Periodic, or Custom')
+end
 
 Metadata.AgeGroup = repmat({'YoungAdult'}, size(Metadata, 1), 1);
 Metadata.AgeGroup(Metadata.Age < 20) = {'Kids'};
@@ -69,70 +58,22 @@ PlotProps.Figure.Padding = 20;
 %% all recordings
 
 figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+4 PlotProps.Figure.Width])
-plot_topography_grid(Topographies, Chanlocs, ScoringLabels, BandLabels, PlotProps)
-chART.save_figure([TypeLabel, '_Topographies_All.svg'], ResultsFolder, PlotProps)
-
-
-%% age groups
-
-for AgeIdx = 1:numel(AgeGroups)
-    Keep = strcmp(Metadata.AgeGroup, AgeGroups{AgeIdx});
-
-    if ~any(Keep)
-        continue
-    end
-
-    figure('Units','centimeters', 'Position',[0 0 PlotProps.Figure.Width+4 PlotProps.Figure.Width])
-    plot_topography_grid(Topographies(Keep, :, :, :), Chanlocs, ScoringLabels, BandLabels, PlotProps)
-    chART.save_figure([TypeLabel, '_Topographies_', AgeGroups{AgeIdx}, '.svg'], ResultsFolder, PlotProps)
-end
-
-
-%% rem iota by age
-
-BandIdxIota = strcmp(BandLabels, 'Iota');
-StageIdxREM = strcmp(ScoringLabels, 'R');
-KeepStrongIota = Metadata.R_PeakAmplitude_Iota > REMIotaThreshold;
-
-figure('Units','centimeters', 'Position',[0 0 14 5])
-Grid = [1 numel(AgeGroups)];
-
-for AgeIdx = 1:numel(AgeGroups)
-    Keep = strcmp(Metadata.AgeGroup, AgeGroups{AgeIdx}) & KeepStrongIota;
-    chART.sub_plot([], Grid, [1 AgeIdx], [], false, '', PlotProps);
-
-    if any(Keep)
-        Data = squeeze(Topographies(Keep, :, StageIdxREM, BandIdxIota));
-        Data = mean_rows(Data);
-        N = nnz(Keep);
-        CLim = quantile(Data, [.01 .99]);
-        if CLim(1) == CLim(2)
-            CLim = [min(Data), max(Data)];
-        end
-        chART.plot.eeglab_topoplot(Data, Chanlocs, [], CLim, '', 'Linear', PlotProps)
-        chART.plot.topo_corner_text(['N=', num2str(N)])
-    else
-        axis off
-    end
-
-    title(AgeGroupLabels{AgeIdx})
-end
-
-chART.save_figure([TypeLabel, '_Topographies_REMIotaByAge.svg'], ResultsFolder, PlotProps)
-
-
-
-
-function plot_topography_grid(Topographies, Chanlocs, ScoringLabels, BandLabels, PlotProps)
-
 Grid = [numel(ScoringLabels), numel(BandLabels)];
 
 for BandIdx = 1:numel(BandLabels)
     for StageIdx = 1:numel(ScoringLabels)
-        chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
 
-        Data = squeeze(Topographies(:, :, StageIdx, BandIdx));
-        Data = mean_rows(Data);
+        if strcmp(PlotType, 'Custom')
+        RecordingIndexes = MetadataUnique.Index(MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]));
+        else
+RecordingIndexes = MetadataUnique.Index;
+        end
+
+        chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
+        Data = squeeze(Topographies(RecordingIndexes, :, StageIdx, BandIdx));
+
+        Data(Data == 0) = nan;
+        Data = squeeze(mean(Data, 1, 'omitnan'));
 
         if all(isnan(Data))
             axis off
@@ -141,9 +82,6 @@ for BandIdx = 1:numel(BandLabels)
 
         N = sum(any(~isnan(squeeze(Topographies(:, :, StageIdx, BandIdx))), 2));
         CLim = quantile(Data, [.01 .99]);
-        if CLim(1) == CLim(2)
-            CLim = [min(Data), max(Data)];
-        end
         chART.plot.eeglab_topoplot(Data, Chanlocs, [], CLim, '', 'Linear', PlotProps)
         chART.plot.topo_corner_text(['N=', num2str(N)])
         colorbar off
@@ -151,47 +89,81 @@ for BandIdx = 1:numel(BandLabels)
         if BandIdx == 1
             chART.plot.vertical_text(ScoringLabels{StageIdx}, .15, .5, PlotProps)
         end
-
         if StageIdx == 1
             title(BandLabels{BandIdx})
         end
     end
 end
+
+chART.save_figure([TypeLabel, '_Topographies_All.svg'], ResultsFolder, PlotProps)
+
+
+%% age groups by band
+
+for BandIdx = 1:numel(BandLabels)
+    figure('Units','centimeters', 'Position',[0 0 12 PlotProps.Figure.Width])
+    Grid = [numel(ScoringLabels), numel(AgeGroups)];
+
+    for StageIdx = 1:numel(ScoringLabels)
+        for AgeIdx = 1:numel(AgeGroups)
+            Keep = strcmp(Metadata.AgeGroup, AgeGroups{AgeIdx});
+
+            chART.sub_plot([], Grid, [StageIdx, AgeIdx], [], false, '', PlotProps);
+            Data = squeeze(Topographies(Keep, :, StageIdx, BandIdx));
+            if isvector(Data); Data = reshape(Data, 1, []); end
+            Data(Data == 0) = nan;
+            Data = squeeze(mean(Data, 1, 'omitnan'));
+
+            if all(isnan(Data))
+                axis off
+                continue
+            end
+
+            N = nnz(Keep);
+            CLim = quantile(Data, [.01 .99]);
+            chART.plot.eeglab_topoplot(Data, Chanlocs, [], CLim, '', 'Linear', PlotProps)
+            chART.plot.topo_corner_text(['N=', num2str(N)])
+            colorbar off
+
+            if AgeIdx == 1
+                chART.plot.vertical_text(ScoringLabels{StageIdx}, .15, .5, PlotProps)
+            end
+            if StageIdx == 1
+                title(AgeGroupLabels{AgeIdx})
+            end
+        end
+    end
+
+    chART.save_figure([TypeLabel, '_Topographies_', BandLabels{BandIdx}, '_ByAge.svg'], ResultsFolder, PlotProps)
 end
 
 
-function Data = mean_rows(Data)
+%% rem iota by age
 
-if isvector(Data)
-    Data = reshape(Data, 1, []);
+BandIdx = strcmp(BandLabels, 'Iota');
+StageIdx = strcmp(ScoringLabels, 'R');
+KeepIota = Metadata.R_PeakAmplitude_Iota > REMIotaThreshold;
+
+figure('Units','centimeters', 'Position',[0 0 14 5])
+Grid = [1 numel(AgeGroups)];
+
+for AgeIdx = 1:numel(AgeGroups)
+    Keep = strcmp(Metadata.AgeGroup, AgeGroups{AgeIdx}) & KeepIota;
+    chART.sub_plot([], Grid, [1 AgeIdx], [], false, '', PlotProps);
+
+    Data = squeeze(Topographies(Keep, :, StageIdx, BandIdx));
+    if isvector(Data); Data = reshape(Data, 1, []); end
+    Data(Data == 0) = nan;
+    Data = squeeze(mean(Data, 1, 'omitnan'));
+
+    if all(isnan(Data))
+        axis off
+        continue
+    end
+
+    chART.plot.eeglab_topoplot(Data, Chanlocs, [], quantile(Data, [.01 .99]), '', 'Linear', PlotProps)
+    chART.plot.topo_corner_text(['N=', num2str(nnz(Keep))])
+    title(AgeGroupLabels{AgeIdx})
 end
 
-Data(Data == 0) = nan;
-Data = squeeze(mean(Data, 1, 'omitnan'));
-end
-
-
-function [MetadataUnique, TopographiesUnique] = keep_unique_rows(Metadata, Topographies)
-
-[~, Keep] = unique(Metadata.SessionUnique, 'stable');
-MetadataUnique = Metadata(Keep, :);
-TopographiesUnique = Topographies(Keep, :, :, :);
-end
-
-
-function [Topographies, Label] = select_topography_matrix(PlotType, PowerTopographies, PeriodicTopographies, CustomTopographies)
-
-switch lower(PlotType)
-    case 'power'
-        Topographies = PowerTopographies;
-        Label = 'Power';
-    case 'periodic'
-        Topographies = PeriodicTopographies;
-        Label = 'Periodic';
-    case 'custom'
-        Topographies = CustomTopographies;
-        Label = 'Custom';
-    otherwise
-        error('PlotType must be Power, Periodic, or Custom')
-end
-end
+chART.save_figure([TypeLabel, '_Topographies_REMIotaByAge.svg'], ResultsFolder, PlotProps)

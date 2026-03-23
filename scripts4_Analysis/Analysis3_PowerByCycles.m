@@ -48,7 +48,7 @@ CacheCycleName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs')
 
 Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = [];
-Metadata = fix_nin_sessions(Metadata);
+Metadata = fix_nin_sessions(Metadata); % WARNING: this might not be working right, since it won't select the right file!!!
 Metadata = assign_unique_session(Metadata);
 
 nRecordings = size(Metadata, 1);
