@@ -148,3 +148,12 @@ end
 plot_topography_grid(AverageTopographies, Chanlocs, {''}, AgeGroupLabels, '', PlotProps, NTopographies);
 
 chART.save_figure([TypeLabel, '_Topographies_REMIotaByAge.svg'], ResultsFolder, PlotProps)
+
+
+
+% get Iota channels
+
+[~, MaxCh] = maxk(squeeze(mean(AverageTopographies, 3, 'omitnan')), 10);
+
+AllLabels = {Chanlocs.labels};
+disp(['Top iota channels: ', AllLabels(MaxCh)])

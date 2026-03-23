@@ -32,3 +32,5 @@ Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
+
+Parameters.Channels.iota = [123 124 117 27 116 68 28 118 3 24];

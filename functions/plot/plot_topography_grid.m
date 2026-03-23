@@ -5,6 +5,7 @@ function [FigureHandle, CLims] = plot_topography_grid(Topographies, Chanlocs, Ro
 % ConstantClims:
 %   'col' -> one colorscale per column, colorbars on bottom
 %   'row' -> one colorscale per row, colorbars on right
+%   'all' -> one colorscale for the whole figure, one shared colorbar
 %   ''    -> one colorscale per panel, no shared colorbar
 
 arguments
@@ -45,6 +46,20 @@ switch ConstantClims
             if isempty(Data); continue; end
             CLims(RowIdx, :) = quantile(Data, [.01 .99]);
         end
+    case 'all'
+        Data = Topographies(isfinite(Topographies));
+        if isempty(Data)
+            CLims = [nan nan];
+        else
+            CLims = quantile(Data, [.01 .99]);
+        end
+        if nRows < nCols
+            Grid = [nRows+1, nCols];
+            FigureSize(2) = TopoWidth*(nRows+1);
+        else
+            Grid = [nRows, nCols+1];
+            FigureSize(1) = TopoWidth*(nCols+1);
+        end
     otherwise
         CLims = nan(nRows, nCols, 2);
         for RowIdx = 1:nRows
@@ -74,6 +89,8 @@ for ColIdx = 1:nCols
                 CLim = CLims(ColIdx, :);
             case 'row'
                 CLim = CLims(RowIdx, :);
+            case 'all'
+                CLim = CLims;
             otherwise
                 CLim = squeeze(CLims(RowIdx, ColIdx, :))';
         end
@@ -106,4 +123,12 @@ switch ConstantClims
             chART.plot.pretty_colorbar('Linear', CLims(RowIdx, :), '', PlotProps);
             axis off
         end
+    case 'all'
+        if nRows < nCols
+            chART.sub_plot([], Grid, [nRows+1, nCols], [], false, '', PlotProps);
+        else
+            chART.sub_plot([], Grid, [nRows, nCols+1], [], false, '', PlotProps);
+        end
+        chART.plot.pretty_colorbar('Linear', CLims, '', PlotProps);
+        axis off
 end
