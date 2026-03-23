@@ -59,70 +59,30 @@ PlotProps.Figure.Padding = 20;
 
 %% all recordings
 
-
 PlotProps.Colorbar.Location = 'north';
-CLimsAll.Custom = [-.03 .2;
-   .2 .38;
-    .2 .85;
-    .2 .6;
-    .1 .5;
-    .05 .3;
-    -.02 .14];
-CLimsAll.Periodic = [-.02 .12;
-    -.02 .08;
-    -.02 .06;
-    -.02 .06;
-    -.02 .14;
-    -.02 .18;
-    -.02 .12];
-CLimsAll.Power = [-.2 .8;
-    -.2 .8;
-    -.2 .8;
-    -.2 .8;
-    -.2 .8;
-    -.2 .8;
-    -.2 .8];
 
-CLims = CLimsAll.(TypeLabel);
-
-figure('Units','centimeters', 'Position',[0 0 30 30])
-Grid = [numel(ScoringLabels)+1, numel(BandLabels)];
+AverageTopographies = nan(numel(Chanlocs), numel(ScoringLabels), numel(BandLabels));
+NTopographies = zeros(numel(ScoringLabels), numel(BandLabels));
 
 for BandIdx = 1:numel(BandLabels)
     for StageIdx = 1:numel(ScoringLabels)
-
         if strcmp(PlotType, 'Custom')
-        RecordingIndexes = MetadataUnique.Index(MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]) > REMIotaThreshold);
+            RecordingIndexes = MetadataUnique.Index(MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]) > REMIotaThreshold);
         else
-RecordingIndexes = MetadataUnique.Index;
+            RecordingIndexes = MetadataUnique.Index;
         end
 
-        chART.sub_plot([], Grid, [StageIdx, BandIdx], [], false, '', PlotProps);
         Data = squeeze(Topographies(RecordingIndexes, :, StageIdx, BandIdx));
-
-        if all(isnan(Data))
-            axis off
+        if isempty(Data) || all(isnan(Data(:)))
             continue
         end
 
-        MeanData = squeeze(mean(Data, 1, 'omitnan'));
-        N = sum(any(~isnan(Data), 2));
-        chART.plot.eeglab_topoplot(MeanData, Chanlocs, [], CLims(BandIdx, :), ' ', 'Linear', PlotProps)
-        chART.plot.topo_corner_text(['N=', num2str(N)])
-        colorbar off
-
-        if BandIdx == 1
-            chART.plot.vertical_text(ScoringLabels{StageIdx}, .15, .5, PlotProps)
-        end
-        if StageIdx == 1
-            title(BandLabels{BandIdx})
-        end
+        AverageTopographies(:, StageIdx, BandIdx) = squeeze(mean(Data, 1, 'omitnan'));
+        NTopographies(StageIdx, BandIdx) = sum(any(~isnan(Data), 2));
     end
-
-    chART.sub_plot([], Grid, [numel(ScoringLabels)+1, BandIdx], [], false, '', PlotProps);
-    chART.plot.pretty_colorbar('Linear', CLims(BandIdx, :), 'Log power', PlotProps);
-    axis off
 end
+
+[~, CLims] = plot_topography_grid(AverageTopographies, Chanlocs, ScoringLabels, BandLabels, 'col', PlotProps, NTopographies);
 
 chART.save_figure([TypeLabel, '_Topographies_All.svg'], ResultsFolder, PlotProps)
 
