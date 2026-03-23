@@ -37,7 +37,7 @@ switch ConstantClims
         end
     case 'row'
         Grid = [nRows, nCols+1];
-        FigureSize(1) = 5*(nCols+1);
+        FigureSize(1) = TopoWidth*(nCols+1);
         CLims = nan(nRows, 2);
         for RowIdx = 1:nRows
             Data = squeeze(Topographies(:, RowIdx, :));

@@ -27,6 +27,13 @@ load(fullfile(CacheDir, CacheName), 'Metadata', 'BandLabels', ...
 Metadata.Index = transpose(1:size(Metadata, 1)); % keep track of indexes in topographies
 Metadata = Metadata(Metadata.Exists, :);
 
+Metadata.AgeGroup = repmat({'YoungAdult'}, size(Metadata, 1), 1);
+Metadata.AgeGroup(Metadata.Age < 20) = {'Kids'};
+Metadata.AgeGroup(Metadata.Age > 40) = {'OlderAdult'};
+
+AgeGroups = {'Kids', 'YoungAdult', 'OlderAdult'};
+AgeGroupLabels = {'<20', '20-40', '>40'};
+
 MetadataUnique = unique_metadata(Metadata, 'Participant', false);
 
 
@@ -45,12 +52,7 @@ switch lower(PlotType)
 end
 
 
-Metadata.AgeGroup = repmat({'YoungAdult'}, size(Metadata, 1), 1);
-Metadata.AgeGroup(Metadata.Age < 20) = {'Kids'};
-Metadata.AgeGroup(Metadata.Age > 40) = {'OlderAdult'};
 
-AgeGroups = {'Kids', 'YoungAdult', 'OlderAdult'};
-AgeGroupLabels = {'<20', '20-40', '>40'};
 
 PlotProps.Axes.xPadding = 5;
 PlotProps.Axes.yPadding = 5;
@@ -89,39 +91,35 @@ chART.save_figure([TypeLabel, '_Topographies_All.svg'], ResultsFolder, PlotProps
 
 %% age groups by band
 
+close all
+
 for BandIdx = 1:numel(BandLabels)
-    figure('Units','centimeters', 'Position',[0 0 12 PlotProps.Figure.Width])
-    Grid = [numel(ScoringLabels), numel(AgeGroups)];
+    AverageTopographies = nan(numel(Chanlocs), numel(ScoringLabels), numel(AgeGroups));
+    NTopographies = zeros(numel(ScoringLabels), numel(AgeGroups));
 
     for StageIdx = 1:numel(ScoringLabels)
         for AgeIdx = 1:numel(AgeGroups)
-            Keep = strcmp(Metadata.AgeGroup, AgeGroups{AgeIdx});
 
-            chART.sub_plot([], Grid, [StageIdx, AgeIdx], [], false, '', PlotProps);
-            Data = squeeze(Topographies(Keep, :, StageIdx, BandIdx));
-            if isvector(Data); Data = reshape(Data, 1, []); end
-            Data(Data == 0) = nan;
-            Data = squeeze(mean(Data, 1, 'omitnan'));
+            if strcmp(PlotType, 'Custom')
+                RecordingIndexes = MetadataUnique.Index(...
+                    MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]) > REMIotaThreshold & ...
+                    strcmp(MetadataUnique.AgeGroup, AgeGroups{AgeIdx}));
+            else
+                RecordingIndexes = MetadataUnique.Index( strcmp(MetadataUnique.AgeGroup, AgeGroups{AgeIdx}));
+            end
 
-            if all(isnan(Data))
-                axis off
+            Data = squeeze(Topographies(RecordingIndexes, :, StageIdx, BandIdx));
+
+            if isempty(Data) || all(isnan(Data(:)))
                 continue
             end
 
-            N = nnz(Keep);
-            CLim = quantile(Data, [.01 .99]);
-            chART.plot.eeglab_topoplot(Data, Chanlocs, [], CLim, '', 'Linear', PlotProps)
-            chART.plot.topo_corner_text(['N=', num2str(N)])
-            colorbar off
-
-            if AgeIdx == 1
-                chART.plot.vertical_text(ScoringLabels{StageIdx}, .15, .5, PlotProps)
-            end
-            if StageIdx == 1
-                title(AgeGroupLabels{AgeIdx})
-            end
+            AverageTopographies(:, StageIdx, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
+            NTopographies(StageIdx, AgeIdx) = nnz(RecordingIndexes);
         end
     end
+
+    plot_topography_grid(AverageTopographies, Chanlocs, ScoringLabels, AgeGroupLabels, 'row', PlotProps, NTopographies);
 
     chART.save_figure([TypeLabel, '_Topographies_', BandLabels{BandIdx}, '_ByAge.svg'], ResultsFolder, PlotProps)
 end
@@ -133,26 +131,20 @@ BandIdx = strcmp(BandLabels, 'Iota');
 StageIdx = strcmp(ScoringLabels, 'R');
 KeepIota = Metadata.R_PeakAmplitude_Iota > REMIotaThreshold;
 
-figure('Units','centimeters', 'Position',[0 0 14 5])
-Grid = [1 numel(AgeGroups)];
+AverageTopographies = nan(numel(Chanlocs), 1, numel(AgeGroups));
+NTopographies = zeros(1, numel(AgeGroups));
 
 for AgeIdx = 1:numel(AgeGroups)
     Keep = strcmp(Metadata.AgeGroup, AgeGroups{AgeIdx}) & KeepIota;
-    chART.sub_plot([], Grid, [1 AgeIdx], [], false, '', PlotProps);
-
     Data = squeeze(Topographies(Keep, :, StageIdx, BandIdx));
-    if isvector(Data); Data = reshape(Data, 1, []); end
-    Data(Data == 0) = nan;
-    Data = squeeze(mean(Data, 1, 'omitnan'));
-
-    if all(isnan(Data))
-        axis off
+    if isempty(Data) || all(isnan(Data(:)))
         continue
     end
 
-    chART.plot.eeglab_topoplot(Data, Chanlocs, [], quantile(Data, [.01 .99]), '', 'Linear', PlotProps)
-    chART.plot.topo_corner_text(['N=', num2str(nnz(Keep))])
-    title(AgeGroupLabels{AgeIdx})
+    AverageTopographies(:, 1, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
+    NTopographies(1, AgeIdx) = nnz(Keep);
 end
+
+plot_topography_grid(AverageTopographies, Chanlocs, {''}, AgeGroupLabels, '', PlotProps, NTopographies);
 
 chART.save_figure([TypeLabel, '_Topographies_REMIotaByAge.svg'], ResultsFolder, PlotProps)
