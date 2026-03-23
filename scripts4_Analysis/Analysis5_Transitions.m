@@ -47,9 +47,6 @@ TargetEpochLength = 10; % seconds
 
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes')
 
-Metadata = fix_nin_sessions(Metadata);
-Metadata = assign_unique_session(Metadata);
-
 nRecordings = size(Metadata, 1);
 nBands = numel(BandLabels);
 WindowSeconds = WindowMinutes*60;
