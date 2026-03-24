@@ -1,0 +1,1 @@
+Arash Salarian (2026). Intraclass Correlation Coefficient (ICC) (https://ch.mathworks.com/matlabcentral/fileexchange/22099-intraclass-correlation-coefficient-icc), MATLAB Central File Exchange. Retrieved March 24, 2026.

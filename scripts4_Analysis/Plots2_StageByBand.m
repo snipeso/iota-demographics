@@ -487,3 +487,16 @@ chART.sub_plot([], [1 numel(BandLabels)], [1 BandIdx], [], false, '', PlotProps)
 chART.plot.average_rows(Data, ScoringLabels, {}, 'IQ', PlotProps)
 title(BandLabels{BandIdx})
 end
+
+
+%% ICC
+
+Matrix = [Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota];
+
+Threshold = .4;
+Matrix(any(isnan(Matrix), 2) | Metadata1.R_PeakAmplitude_Iota < Threshold | Metadata2.R_PeakAmplitude_Iota < Threshold, :) = [];
+
+[ICCValue, LowerCI, UpperCI, FValue, DF1, DF2, PValue] = ICC(Matrix, 'A-1', .05);
+
+disp(['ICC: ', num2str(round(ICCValue,2)), ' [', num2str(round(LowerCI, 2)), '-', num2str(round(UpperCI, 2)), ']'])
+
