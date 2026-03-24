@@ -71,7 +71,6 @@ for RecordingIdx = 1:nRecordings
     end
 
     AverageBandPower = repelem(AverageBandPower, 1, UpsampleFactor);
-    AverageBandPower = zscore_rows(AverageBandPower);
     Scoring = repelem(Scoring(:)', UpsampleFactor);
 
     isREM = Scoring == REMStageIdx;
@@ -93,9 +92,12 @@ for RecordingIdx = 1:nRecordings
     for BoutIdx = 1:nBouts
         Start = Starts(BoutIdx);
         End = Ends(BoutIdx);
+        BoutBandPower = AverageBandPower(:, Start:End);
+        BoutMean = mean(BoutBandPower, 2, 'omitnan');
 
         if Start > FlankWindowEpochs
             IntoTransition = AverageBandPower(:, Start-FlankWindowEpochs:Start+FlankWindowEpochs-1);
+            IntoTransition = 100 * (IntoTransition - BoutMean) ./ BoutMean;
             TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
             IntoTransition(TooManyNans, :) = nan;
 
@@ -106,6 +108,7 @@ for RecordingIdx = 1:nRecordings
 
         if End <= numel(isREM)-FlankWindowEpochs
             OutofTransition = AverageBandPower(:, End-FlankWindowEpochs+1:End+FlankWindowEpochs);
+            OutofTransition = 100 * (OutofTransition - BoutMean) ./ BoutMean;
             TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
             OutofTransition(TooManyNans, :) = nan;
 
@@ -140,14 +143,3 @@ save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM',
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'Chanlocs', ...
     'ScoringLabels', 'ScoringIndexes', 'TargetEpochLength')
-
-
-function Data = zscore_rows(Data)
-
-RowMean = mean(Data, 2, 'omitnan');
-RowStd = std(Data, 0, 2, 'omitnan');
-ValidStd = RowStd > 0 & ~isnan(RowStd);
-
-Data(~ValidStd, :) = nan;
-Data(ValidStd, :) = (Data(ValidStd, :) - RowMean(ValidStd)) ./ RowStd(ValidStd);
-end
