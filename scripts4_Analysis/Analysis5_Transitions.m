@@ -71,6 +71,7 @@ for RecordingIdx = 1:nRecordings
     end
 
     AverageBandPower = repelem(AverageBandPower, 1, UpsampleFactor);
+    AverageBandPower = zscore_rows(AverageBandPower);
     Scoring = repelem(Scoring(:)', UpsampleFactor);
 
     isREM = Scoring == REMStageIdx;
@@ -139,3 +140,14 @@ save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM',
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'Chanlocs', ...
     'ScoringLabels', 'ScoringIndexes', 'TargetEpochLength')
+
+
+function Data = zscore_rows(Data)
+
+RowMean = mean(Data, 2, 'omitnan');
+RowStd = std(Data, 0, 2, 'omitnan');
+ValidStd = RowStd > 0 & ~isnan(RowStd);
+
+Data(~ValidStd, :) = nan;
+Data(ValidStd, :) = (Data(ValidStd, :) - RowMean(ValidStd)) ./ RowStd(ValidStd);
+end
