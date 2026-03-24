@@ -4,7 +4,7 @@ function Result = calculate_icc(DataTable, Formula, FitMethod, Options)
 % Supported formulas:
 %   Outcome ~ 1 + Session + (1|Participant)   -> ICC(A,1)
 %   Outcome ~ 1 + (1|Participant)             -> ICC(1,1)
-
+% NOT ACTUALLY USED; gpt nonsense
 arguments
     DataTable table
     Formula {mustBeTextScalar}

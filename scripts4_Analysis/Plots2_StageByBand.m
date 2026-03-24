@@ -493,8 +493,9 @@ end
 
 Matrix = [Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota];
 
-Threshold = .4;
+Threshold = .1;
 Matrix(any(isnan(Matrix), 2) | Metadata1.R_PeakAmplitude_Iota < Threshold | Metadata2.R_PeakAmplitude_Iota < Threshold, :) = [];
+% Matrix(any(isnan(Matrix), 2) | Metadata1.R_PeakAmplitude_Iota > Threshold | Metadata2.R_PeakAmplitude_Iota > Threshold, :) = [];
 
 [ICCValue, LowerCI, UpperCI, FValue, DF1, DF2, PValue] = ICC(Matrix, 'A-1', .05);
 
