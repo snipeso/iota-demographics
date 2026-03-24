@@ -20,7 +20,7 @@ CacheWholeNightName = 'AllStagePeaksByBand.mat';
 CacheName = 'Transitions.mat';
 
 MinBoutMinutes = 5;
-FlankWindow = 3;
+FlankWindow = 5;
 UnstableWindowMinutes = 10;
 MaxNanFraction = 1/3;
 TargetEpochLength = 10; % seconds
@@ -92,12 +92,16 @@ for RecordingIdx = 1:nRecordings
     for BoutIdx = 1:nBouts
         Start = Starts(BoutIdx);
         End = Ends(BoutIdx);
-        BoutBandPower = AverageBandPower(:, Start:End);
+        
+        BandStart = max(Start-FlankWindowEpochs, 1);
+        BandEnd = min(End+FlankWindowEpochs, numel(isREM));
+        BoutBandPower = AverageBandPower(:, BandStart:BandEnd );
         BoutMean = mean(BoutBandPower, 2, 'omitnan');
+         BoutSTD = std(BoutBandPower, 0, 2, 'omitnan');
 
         if Start > FlankWindowEpochs
             IntoTransition = AverageBandPower(:, Start-FlankWindowEpochs:Start+FlankWindowEpochs-1);
-            IntoTransition = 100 * (IntoTransition - BoutMean) ./ BoutMean;
+            IntoTransition = (IntoTransition - BoutMean) ./ BoutSTD;
             TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
             IntoTransition(TooManyNans, :) = nan;
 
@@ -108,7 +112,7 @@ for RecordingIdx = 1:nRecordings
 
         if End <= numel(isREM)-FlankWindowEpochs
             OutofTransition = AverageBandPower(:, End-FlankWindowEpochs+1:End+FlankWindowEpochs);
-            OutofTransition = 100 * (OutofTransition - BoutMean) ./ BoutMean;
+            OutofTransition = (OutofTransition - BoutMean) ./ BoutSTD;
             TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
             OutofTransition(TooManyNans, :) = nan;
 

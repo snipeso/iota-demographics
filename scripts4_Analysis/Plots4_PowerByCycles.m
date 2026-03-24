@@ -277,3 +277,94 @@ scatter(CycleDataMatched.REMDur, CycleDataMatched.CustomPower_Iota, 20, CycleDat
 colormap(PlotProps.Color.Maps.Linear)
 colorbar
 clim([1 6])
+
+
+%% iota by cycle, only nights with at least 4 cycles
+
+Cycle4Nights = CycleData(CycleData.CycleIdx == 4, {'Participant', 'Session'});
+Cycle4Nights = unique(Cycle4Nights);
+ReduxCycleData = innerjoin(CycleData, Cycle4Nights, 'Keys', {'Participant', 'Session'});
+[~, ~, ReduxCycleData.SessionUnique] = unique(ReduxCycleData.SessionUnique);
+ReduxCycleData.Participant = categorical(ReduxCycleData.Participant);
+ReduxCycleData.SessionUnique = categorical(ReduxCycleData.SessionUnique);
+
+BroadData = ReduxCycleData(strcmp(ReduxCycleData.Bandwidth, 'Broad'), :);
+NarrowData = ReduxCycleData(strcmp(ReduxCycleData.Bandwidth, 'Narrow'), :);
+
+BroadModel = fitlme(BroadData, 'CustomPower_Iota ~ CycleIdx + R_PeakAmplitude_Iota + (1|Participant) + (1|Participant:SessionUnique)');
+NarrowModel = fitlme(NarrowData, 'CustomPower_Iota ~ CycleIdx + R_PeakAmplitude_Iota + (1|Participant) +  (1|Participant:SessionUnique)');
+
+BroadBeta = BroadModel.Coefficients.Estimate(strcmp(BroadModel.Coefficients.Name, 'CycleIdx'));
+NarrowBeta = NarrowModel.Coefficients.Estimate(strcmp(NarrowModel.Coefficients.Name, 'CycleIdx'));
+
+BroadColor = chART.color_picker(1, '', 'blue');
+NarrowColor = chART.color_picker(1, '', 'yellow');
+CycleRange = min(ReduxCycleData.CycleIdx):max(ReduxCycleData.CycleIdx);
+
+figure('Units','centimeters','Position',[0 0 10 8])
+hold on
+
+for SessionIdx = 1:max(double(ReduxCycleData.SessionUnique))
+    Indexes = find(double(ReduxCycleData.SessionUnique) == SessionIdx);
+
+    if isempty(Indexes) || numel(Indexes) < 2
+        continue
+    end
+
+    X = ReduxCycleData.CycleIdx(Indexes);
+    Y = ReduxCycleData.CustomPower_Iota(Indexes);
+    BW = ReduxCycleData.Bandwidth{Indexes(1)};
+
+    if strcmp(BW, 'Broad')
+        Color = BroadColor;
+    else
+        Color = NarrowColor;
+    end
+
+    patch('XData', X, 'YData', Y, ...
+        'FaceColor', 'none', ...
+        'EdgeColor', Color, ...
+        'EdgeAlpha', .2, ...
+        'LineWidth', .5, ...
+        'HandleVisibility', 'off');
+end
+
+BroadMean = nan(size(CycleRange));
+NarrowMean = nan(size(CycleRange));
+for CycleIdx = CycleRange
+    BroadMean(CycleIdx - CycleRange(1) + 1) = mean(BroadData.CustomPower_Iota(BroadData.CycleIdx == CycleIdx), 'omitnan');
+    NarrowMean(CycleIdx - CycleRange(1) + 1) = mean(NarrowData.CustomPower_Iota(NarrowData.CycleIdx == CycleIdx), 'omitnan');
+end
+
+plot(CycleRange, BroadMean, 'Color', BroadColor, 'LineWidth', 3, 'DisplayName', 'Broad')
+plot(CycleRange, NarrowMean, 'Color', NarrowColor, 'LineWidth', 3, 'DisplayName', 'Narrow')
+
+chART.set_axis_properties(PlotProps)
+xlabel('CycleIdx')
+ylabel('Iota Power')
+xlim([CycleRange(1), CycleRange(end)])
+xticks(CycleRange)
+legend('Location', 'best')
+
+YLim = ylim;
+XLim = xlim;
+dy = 0.08 * range(YLim);
+TextX = XLim(1) + 0.03 * range(XLim);
+TextY = YLim(2) - 0.05 * range(YLim);
+
+NarrowString = replace(num2str(NarrowBeta, '%.2f'), '0.', '.');
+BroadString = replace(num2str(BroadBeta, '%.2f'), '0.', '.');
+text(TextX, TextY, ['beta=', NarrowString], ...
+    'FontName', PlotProps.Text.FontName, ...
+    'FontSize', PlotProps.Text.AxisSize, ...
+    'HorizontalAlignment', 'left', ...
+    'VerticalAlignment', 'top', ...
+    'Color', NarrowColor)
+text(TextX, TextY-dy, ['beta=', BroadString], ...
+    'FontName', PlotProps.Text.FontName, ...
+    'FontSize', PlotProps.Text.AxisSize, ...
+    'HorizontalAlignment', 'left', ...
+    'VerticalAlignment', 'top', ...
+    'Color', BroadColor)
+
+chART.save_figure('IotaByCycle_Min4Cycles.svg', ResultsFolder, PlotProps)
