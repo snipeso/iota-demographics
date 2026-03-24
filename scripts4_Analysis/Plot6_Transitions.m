@@ -106,7 +106,7 @@ PlotProps.Figure.Padding = 20;
 %%
 figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
-
+YLim = [-1.2 1];
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
 hold on
 plot([0 0], [-inf inf], 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
@@ -118,6 +118,7 @@ for BandIdx = 1:nBands
     Keep = Metadata.(['R_PeakAmplitude_', BandLabels{BandIdx}]) > AmplitudeThreshold;
     plot_group_average(TransitionTimeMinutes, Data(Keep, :), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
 end
+ylim(YLim)
 title('Into REM')
 legend('Location', 'southeast')
 set(legend, 'ItemTokenSize', [10 10])
@@ -134,6 +135,7 @@ for BandIdx = 1:nBands
     Keep = Metadata.(['R_PeakAmplitude_', BandLabels{BandIdx}]) > AmplitudeThreshold;
     plot_group_average(TransitionTimeMinutes, Data(Keep, :), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
 end
+ylim(YLim)
 title('Out of REM')
 
 chART.save_figure('StableTransitions_AllBands.svg', ResultsFolder, PlotProps)
@@ -144,21 +146,27 @@ chART.save_figure('StableTransitions_AllBands.svg', ResultsFolder, PlotProps)
 %%
 figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
+YLim = [-1.1 .5];
 
 for PlotIdx = 1:2
     chART.sub_plot([], Grid, [1, PlotIdx], [], true, '', PlotProps);
     hold on
-    plot([0 0], [-inf inf], 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+    plot([0 0], [-2 2], 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 
     if PlotIdx == 1
         Data = squeeze(TransitionsIntoREM(:, strcmp(BandLabels, 'Iota'), :));
+        BetaData = squeeze(TransitionsIntoREM(:, strcmp(BandLabels, 'Beta'), :));
 
     elseif PlotIdx == 2
-                Data = squeeze(TransitionsOutofREM(:, strcmp(BandLabels, 'Iota'), :));
+        Data = squeeze(TransitionsOutofREM(:, strcmp(BandLabels, 'Iota'), :));
+        BetaData = squeeze(TransitionsOutofREM(:, strcmp(BandLabels, 'Beta'), :));
 
         Data = apply_transition_mask(Data, OutMask);
+        BetaData = apply_transition_mask(BetaData, OutMask);
     end
     KeepAmplitude = Metadata.R_PeakAmplitude_Iota > AmplitudeThreshold;
+    KeepBetaAmplitude = Metadata.R_PeakAmplitude_Beta > AmplitudeThreshold;
+    plot_group_average(TransitionTimeMinutes, BetaData(KeepBetaAmplitude, :), [.7 .7 .7], PlotProps, 'Beta')
 
     for GroupIdx = 1:numel(BandwidthGroups)
         KeepGroup = strcmp(Metadata.Bandwidth, BandwidthGroups{GroupIdx}) & KeepAmplitude;
@@ -169,10 +177,12 @@ for PlotIdx = 1:2
         title('Iota Into REM')
         legend('Location', 'southeast')
         set(legend, 'ItemTokenSize', [10 10])
+        ylabel('z-scored periodic power')
     else
         title('Iota Out of REM')
     end
-
+ylim(YLim)
+xlabel('Time (min)')
 end
 
 chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProps)
@@ -241,6 +251,8 @@ if isempty(Data)
     axis off
     return
 end
+
+Data = movmedian(Data, 10, 2, 'omitnan');
 
 hold on
 plot([0 0], [-inf inf], 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
