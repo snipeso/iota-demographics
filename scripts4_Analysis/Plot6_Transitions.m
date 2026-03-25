@@ -186,13 +186,16 @@ chART.save_figure('TransitionsOutofREM_Stages_ByNotREM.svg', ResultsFolder, Plot
 %%% stable iota transitions by bandwidth
 %% Figure 2
 
+
+
 BandwidthLabels = {'Narrowband', 'Broadband'};
-BandwidthColors = chART.color_picker(2);
+BandwidthColors = flip(chART.color_picker(2));
 
 
 IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
 BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 
+Model = ''
 
 figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
@@ -202,19 +205,20 @@ for PlotIdx = 1:2
     chART.sub_plot([], Grid, [1, PlotIdx], [], true, '', PlotProps);
     hold on
 
+
     if PlotIdx == 1
-        Data = squeeze(TransitionsIntoREM(:, IotaIdx, :));
+        NBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 0, IotaIdx, :));
+        BBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 1, IotaIdx, :));
         BetaData = squeeze(TransitionsIntoREM(:, BetaIdx, :));
     else
-        Data = squeeze(TransitionsOutofREM(:, IotaIdx, :));
-        BetaData = squeeze(TransitionsOutofREM(:, BetaIdx, :));
+        NBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 0, IotaIdx, :));
+        BBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 1, IotaIdx, :));
+        BetaData = squeeze(TransitionsOutofREM(Keep, BetaIdx, :));
     end
     plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
-
-    for GroupIdx = 1:2
-        KeepGroup = (Metadata.Bandwidth == (GroupIdx == 2));
-        plot_group_average(TransitionTimeMinutes, Data(KeepGroup, :), BandwidthColors(GroupIdx, :), PlotProps, BandwidthLabels{GroupIdx})
-    end
+    plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
+    plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
+% plot_timecourse_comparison({NBData, BBData, BetaData}, TransitionTimeMinutes, Metadata, Model, PlotProps)
 
     if PlotIdx == 1
         title('Iota Into REM')
@@ -243,7 +247,7 @@ MetadataUnique = unique_metadata(Metadata);
 Keep = ismember(Metadata.Participant, [MetadataBB.Participant; MetadataNB.Participant]);
 
 BandwidthLabels = {'Narrowband', 'Broadband'};
-BandwidthColors = chART.color_picker(2);
+BandwidthColors = flip(chART.color_picker(2));
 
 
 IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
