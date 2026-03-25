@@ -94,21 +94,8 @@ end
 BandColors = oscip.plot.get_band_colors(BandLabels);
 StableStageRows = Metadata.Indexes;
 
-if isempty(OutofREMTransitionMetadata)
-    NotREMEdges = linspace(0, 100, 5);
-else
-    NotREMEdges = quantile(OutofREMTransitionMetadata.PostWindowNotREMPercent, linspace(0, 1, 5));
-    NotREMEdges(1) = 0;
-    NotREMEdges(end) = 100;
-end
-NotREMBins = [NotREMEdges(1:end-1)', NotREMEdges(2:end)'];
-NotREMLabels = cell(1, size(NotREMBins, 1));
-for BinIdx = 1:size(NotREMBins, 1)
-    NotREMLabels{BinIdx} = [num2str(round(NotREMBins(BinIdx, 1))), '-', num2str(round(NotREMBins(BinIdx, 2))), '% not REM'];
-end
-
-figure('Units','centimeters', 'Position',[0 0 22 18])
-Grid = [2, 4];
+figure('Units','centimeters', 'Position',[0 0 18 8])
+Grid = [1, 2];
 YLim = [-1.3 1.6];
 
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
@@ -134,23 +121,55 @@ i_plot_zero_line(YLim)
 title('REM offset')
 xlabel('Time (min)')
 
-chART.sub_plot([], Grid, [1, 3], [], true, '', PlotProps);
+chART.save_figure('StableTransitions_AllBands.svg', ResultsFolder, PlotProps)
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% stage composition for stable transitions
+%%
+
+figure('Units','centimeters', 'Position',[0 0 18 8])
+Grid = [1, 2];
+
+chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
 plot_stacked_bar_stages(StagesIntoREM(StableStageRows, :, :), TargetEpochLength, 'both', ScoringLabels, PlotProps, 'proportion')
 ylim([0 100])
 ylabel('% recordings')
-i_plot_zero_line([0 100])
-title('REM onset stage composition')
+title('REM onset')
 legend('Location', 'northwest')
 set(legend, 'ItemTokenSize', [10 10])
 
-chART.sub_plot([], Grid, [1, 4], [], true, '', PlotProps);
+chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
 plot_stacked_bar_stages(StagesOutofREM(StableStageRows, :, :), TargetEpochLength, 'both', ScoringLabels, PlotProps, 'proportion')
 ylim([0 100])
-i_plot_zero_line([0 100])
-title('REM offset stage composition')
+title('REM offset')
+
+chART.save_figure('StableTransitions_Stages.svg', ResultsFolder, PlotProps)
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% out-of-rem stage composition by subsequent not-REM amount
+
+%%
+if isempty(OutofREMTransitionMetadata)
+    NotREMEdges = linspace(0, 100, 5);
+else
+    NotREMEdges = quantile(OutofREMTransitionMetadata.PostWindowNotREMPercent, linspace(0, 1, 5));
+    NotREMEdges(1) = 0;
+    NotREMEdges(end) = 100;
+end
+NotREMBins = [NotREMEdges(1:end-1)', NotREMEdges(2:end)'];
+NotREMLabels = cell(1, size(NotREMBins, 1));
+for BinIdx = 1:size(NotREMBins, 1)
+    NotREMLabels{BinIdx} = [num2str(round(NotREMBins(BinIdx, 1))), '-', num2str(round(NotREMBins(BinIdx, 2))), '% not REM'];
+end
+
+
+figure('Units','centimeters', 'Position',[0 0 18 5])
+Grid = [1, 4];
 
 for BinIdx = 1:size(NotREMBins, 1)
-    chART.sub_plot([], Grid, [2, BinIdx], [], true, '', PlotProps);
+    chART.sub_plot([], Grid, [1, BinIdx], [], true, '', PlotProps);
     if BinIdx == size(NotREMBins, 1)
         KeepBin = OutofREMTransitionMetadata.PostWindowNotREMPercent >= NotREMBins(BinIdx, 1) & ...
             OutofREMTransitionMetadata.PostWindowNotREMPercent <= NotREMBins(BinIdx, 2);
@@ -160,14 +179,15 @@ for BinIdx = 1:size(NotREMBins, 1)
     end
     plot_stacked_bar_stages(OutofREMStagesByBout(KeepBin, :, :), TargetEpochLength, 'both', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
-    i_plot_zero_line([0 100])
     title(NotREMLabels{BinIdx})
     if BinIdx == 1
         ylabel('% bouts')
+        legend('Location', 'northwest')
+        set(legend, 'ItemTokenSize', [10 10])
     end
 end
 
-chART.save_figure('StableTransitions_AllBands.svg', ResultsFolder, PlotProps)
+chART.save_figure('TransitionsOutofREM_Stages_ByNotREM.svg', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

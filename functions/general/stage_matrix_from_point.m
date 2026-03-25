@@ -57,3 +57,4 @@ for StartIdx = 1:numel(StartIndexes)
         StageTally(:, StageIdx) = StageTally(:, StageIdx)' + isStageInChunk;
     end
 end
+end

@@ -31,9 +31,11 @@ if isempty(StageFrom)
     return
 end
 
-StageSummary = squeeze(sum(StageFrom, 1, 'omitnan'));
+StageSummary = squeeze(mean(StageFrom, 1, 'omitnan'));
 if strcmpi(Normalization, 'proportion')
-    StageSummary = 100 * StageSummary ./ size(StageFrom, 1);
+    StageSummary = 100 * StageSummary;
+else
+    StageSummary = StageSummary * size(StageFrom, 1);
 end
 
 Bars = bar(xLabels, StageSummary, 'stacked', 'BarWidth', 1);
@@ -58,3 +60,4 @@ if ~isempty(PlotProps)
 end
 
 xlim([xLabels(1), xLabels(end)])
+end
