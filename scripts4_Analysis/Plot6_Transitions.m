@@ -10,6 +10,7 @@ close all
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 PlotProps = Parameters.PlotProps.Manuscript;
+StatsP = Parameters.Stats;
 CacheDir = Paths.Cache;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
@@ -200,13 +201,17 @@ BandwidthColors = flip(chART.color_picker(2));
 IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
 BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 
-Model = ''
 
 figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
 YLim = [-1.1 .5];
 
-Colors = chART.color_picker([2, 2]);
+Colors = chART.color_picker([3, 2]);
+Colors(:, :, 1) = [];
+Colors = permute(Colors, [3, 2, 1]);
+ComparisonBandLabels = {'Beta', 'Iota'};
+ComparisonDatasetLabels = {'Narrowband', 'Broadband'};
+
 
 for PlotIdx = 1:2
     chART.sub_plot([], Grid, [1, PlotIdx], [], true, '', PlotProps);
@@ -223,7 +228,7 @@ for PlotIdx = 1:2
     % plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
     % plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
     % plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
- plot_timecourse_comparison(NBData, BBData, TransitionTimeMinutes, Colors, 1, PlotProps)
+    plot_timecourse_comparison(NBData, BBData, TransitionTimeMinutes, Colors, 1, PlotProps, StatsP, ComparisonBandLabels, ComparisonDatasetLabels);
 
     if PlotIdx == 1
         title('Iota Into REM')
@@ -233,6 +238,7 @@ for PlotIdx = 1:2
 
     else
         title('Iota Out of REM')
+        legend off
     end
     ylim(YLim)
     % i_plot_zero_line(YLim)

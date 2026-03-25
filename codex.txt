@@ -5,4 +5,4 @@ general rules:
 write concise code with clear variable names
 
 
-DO NOT invent functions without asking permission first. I prefer to avoid using in-script functions.
+DO NOT invent functions, either saved in a separate script or within a script, without asking permission first. I prefer to avoid using in-script functions.

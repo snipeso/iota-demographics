@@ -114,6 +114,18 @@ Parameters.MinStageMinutes = 10;
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});
 Parameters.PlotProps.Powerpoint = chART.load_plot_properties({ 'Powerpoint', 'Iota'});
 
+%%% Statistics
+Stats = struct();
+Stats.ANOVA.ES = 'eta2';
+Stats.ANOVA.nBoot = 2000;
+Stats.ANOVA.pValue = 'pValueGG';
+Stats.ttest.nBoot = 2000;
+Stats.ttest.dep = 'pdep'; % use 'dep' for ERPs, pdep for power
+Stats.Alpha = .05;
+Stats.Trend = .1;
+Stats.Paired.ES = 'hedgesg';
+Parameters.Stats = Stats;
+
 
 %%% Channels
 Parameters.Channels.notEEG = [49, 56, 107, 113, 126, 127];
