@@ -158,25 +158,15 @@ chART.save_figure('StableTransitions_Stages.svg', ResultsFolder, PlotProps)
 %%% out-of-rem stage composition by subsequent not-REM amount
 
 %%
-
-[NotREMBinIndex, NotREMEdges] = i_make_quantile_bins(OutofREMTransitionMetadata.PostWindowNotREMPercent, 4, [0 100]);
-
-NotREMBins = [NotREMEdges(1:end-1)', NotREMEdges(2:end)'];
-NotREMLabels = cell(1, size(NotREMBins, 1));
-for BinIdx = 1:size(NotREMBins, 1)
-    NotREMLabels{BinIdx} = [num2str(round(NotREMBins(BinIdx, 1))), '-', num2str(round(NotREMBins(BinIdx, 2))), '% not REM'];
-end
-
-
 figure('Units','centimeters', 'Position',[0 0 18 5])
 Grid = [1, 4];
 
-for BinIdx = 1:size(NotREMBins, 1)
+for BinIdx = 1:numel(PostREMCategoryLabels)
     chART.sub_plot([], Grid, [1, BinIdx], [], true, '', PlotProps);
-    KeepBin = NotREMBinIndex == BinIdx;
+    KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
     plot_stacked_bar_stages(OutofREMStagesByBout(KeepBin, :, :), TargetEpochLength, 'both', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
-    title(NotREMLabels{BinIdx})
+    title(PostREMCategoryLabels{BinIdx})
     if BinIdx == 1
         ylabel('% bouts')
         legend('Location', 'northwest')
@@ -241,23 +231,7 @@ chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProp
 %%% out-of-rem transitions by subsequent REM amount
 
 BandwidthLabels = {'Narrow-band', 'Broad-band'};
-
-PositiveREM = OutofREMTransitionMetadata.PostWindowREMPercent(OutofREMTransitionMetadata.PostWindowREMPercent > 0);
-if isempty(PositiveREM)
-    PositiveEdges = [0 100];
-else
-    PositiveEdges = quantile(PositiveREM, linspace(0, 1, 4));
-    PositiveEdges(1) = 0;
-    PositiveEdges(end) = 100;
-end
-
-PostREMBins = [0 0; PositiveEdges(1:end-1)', PositiveEdges(2:end)'];
-PostREMLabels = {'0% REM'};
-for BinIdx = 2:size(PostREMBins, 1)
-    PostREMLabels{BinIdx} = [num2str(round(PostREMBins(BinIdx, 1))), '-', num2str(round(PostREMBins(BinIdx, 2))), '% REM'];
-end
-
-PostREMColors = chART.color_picker([1, size(PostREMBins, 1)+1], '', 'blue');
+PostREMColors = chART.color_picker([1, numel(PostREMCategoryLabels)], '', 'blue');
 
 
 figure('Units','centimeters', 'Position',[0 0 12 25])
@@ -269,15 +243,9 @@ for BandIdx = 1:numel(BandLabels)
         chART.sub_plot([], Grid, [BandIdx, GroupIdx], [], true, '', PlotProps);
         hold on
 
-        for BinIdx = size(PostREMBins, 1):-1:1
-            if BinIdx == 1
-                KeepBin = OutofREMTransitionMetadata.PostWindowREMPercent == 0;
-            else
-                KeepBin = OutofREMTransitionMetadata.PostWindowREMPercent > PostREMBins(BinIdx, 1) & ...
-                    OutofREMTransitionMetadata.PostWindowREMPercent <= PostREMBins(BinIdx, 2);
-            end
-
-            plot_group_average(TransitionTimeMinutes, squeeze(OutofREMTransitionsByBout(KeepGroup & KeepBin, BandIdx, :)), PostREMColors(BinIdx, :), PlotProps, PostREMLabels{BinIdx})
+        for BinIdx = numel(PostREMCategoryLabels):-1:1
+            KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
+            plot_group_average(TransitionTimeMinutes, squeeze(OutofREMTransitionsByBout(KeepGroup & KeepBin, BandIdx, :)), PostREMColors(BinIdx, :), PlotProps, PostREMCategoryLabels{BinIdx})
         end
 
         if BandIdx ==1
@@ -325,48 +293,4 @@ end
 
 function i_plot_zero_line(YLim)
 plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
-end
-
-
-function [BinIndex, BinEdges] = i_make_quantile_bins(Data, nBins, DisplayRange)
-
-if nargin < 3
-    DisplayRange = [min(Data) max(Data)];
-end
-
-BinIndex = nan(size(Data));
-BinEdges = linspace(DisplayRange(1), DisplayRange(2), nBins+1);
-
-if isempty(Data)
-    return
-end
-
-Valid = ~isnan(Data);
-if ~any(Valid)
-    return
-end
-
-[SortedData, SortOrder] = sort(Data(Valid));
-nValid = numel(SortedData);
-SortedBins = ceil((1:nValid) * nBins / nValid);
-SortedBins(SortedBins < 1) = 1;
-SortedBins(SortedBins > nBins) = nBins;
-
-ValidIndexes = find(Valid);
-BinIndex(ValidIndexes(SortOrder)) = SortedBins;
-
-for BinIdx = 2:nBins
-    ThisBin = SortedData(SortedBins == BinIdx);
-    PrevBin = SortedData(SortedBins == (BinIdx-1));
-    if isempty(ThisBin)
-        BinEdges(BinIdx) = BinEdges(BinIdx-1);
-    elseif isempty(PrevBin)
-        BinEdges(BinIdx) = min(ThisBin);
-    else
-        BinEdges(BinIdx) = mean([max(PrevBin), min(ThisBin)]);
-    end
-end
-
-BinEdges(1) = DisplayRange(1);
-BinEdges(end) = DisplayRange(2);
 end
