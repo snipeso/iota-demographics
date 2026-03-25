@@ -152,7 +152,7 @@ legend('Location', 'northwest')
 set(legend, 'ItemTokenSize', [10 10])
 
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
-plot_stacked_bar_stages(StagesOutofREM(StableStageRows, :, :), TargetEpochLength, 'after', ScoringLabels, PlotProps, 'count')
+plot_stacked_bar_stages(StagesOutofREM, TargetEpochLength, 'after', ScoringLabels, PlotProps, 'count')
 % ylim([0 100])
 axis tight
 title('REM offset')
@@ -220,10 +220,10 @@ for PlotIdx = 1:2
         NBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 0, [BetaIdx, IotaIdx], :));
         BBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 1, [BetaIdx, IotaIdx], :));
     end
-    % plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
-    % plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
-    % plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
- plot_timecourse_comparison(NBData, BBData, TransitionTimeMinutes, Colors, 1, PlotProps)
+    plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
+    plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
+    plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
+ % plot_timecourse_comparison(NBData, BBData, TransitionTimeMinutes, Colors, 1, PlotProps)
 
     if PlotIdx == 1
         title('Iota Into REM')
