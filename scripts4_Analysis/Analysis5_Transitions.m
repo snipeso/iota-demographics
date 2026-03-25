@@ -33,6 +33,7 @@ load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'Scor
 
 nRecordings = size(Metadata, 1);
 nBands = numel(BandLabels);
+nStages = numel(ScoringLabels);
 nTime = 2*FlankWindow*60/TargetEpochLength;
 TransitionTime = (-FlankWindow*60 + TargetEpochLength/2):TargetEpochLength:(FlankWindow*60 - TargetEpochLength/2);
 REMStageIdx = ScoringIndexes(strcmp(ScoringLabels, 'R'));
@@ -40,9 +41,13 @@ REMStageIdx = ScoringIndexes(strcmp(ScoringLabels, 'R'));
 Metadata.Exists = false(nRecordings, 1);
 
 TransitionsIntoREM = nan(nRecordings, nBands, nTime);
-TransitionsOutofREM = nan(nRecordings, nBands, nTime);
+TransitionsOutofREM = TransitionsIntoREM;
+StagesIntoREM = nan(nRecordings, nTime, nStages);
+StagesOutofREM = StagesIntoREM;
 
 OutofREMTransitionsByBout = nan(0, nBands, nTime);
+OutofREMStagesByBout = nan(0, nTime, nStages);
+
 OutofREMTransitionMetadata = table();
 Chanlocs = [];
 
@@ -87,6 +92,8 @@ for RecordingIdx = 1:nRecordings
 
     IntoTransitions = nan(nBouts, nBands, nTime);
     OutofTransitions = nan(nBouts, nBands, nTime);
+    IntoStages = nan(nBouts, nTime, nStages);
+    OutofStages = nan(nBouts, nTime, nStages);
 
     
     for BoutIdx = 1:nBouts
@@ -101,23 +108,33 @@ for RecordingIdx = 1:nRecordings
 
         if Start > FlankWindowEpochs
             IntoTransition = AverageBandPower(:, Start-FlankWindowEpochs:Start+FlankWindowEpochs-1);
+            IntoStageWindow = Scoring(Start-FlankWindowEpochs:Start+FlankWindowEpochs-1);
             IntoTransition = (IntoTransition - BoutMean) ./ BoutSTD;
             TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
             IntoTransition(TooManyNans, :) = nan;
 
             if ~any(isREM(Start-FlankWindowEpochs:Start-1))
                 IntoTransitions(BoutIdx, :, :) = IntoTransition;
+                IntoStageMatrix = cat(1, ...
+                    stage_matrix_from_point(IntoStageWindow, FlankWindowEpochs, FlankWindowEpochs, 'before'), ...
+                    stage_matrix_from_point(IntoStageWindow, FlankWindowEpochs+1, FlankWindowEpochs, 'after'));
+                IntoStages(BoutIdx, :, :) = IntoStageMatrix(:, 1:nStages);
             end
         end
 
         if End <= numel(isREM)-FlankWindowEpochs
             OutofTransition = AverageBandPower(:, End-FlankWindowEpochs+1:End+FlankWindowEpochs);
+            OutofStageWindow = Scoring(End-FlankWindowEpochs+1:End+FlankWindowEpochs);
+            OutofStageMatrix = cat(1, ...
+                stage_matrix_from_point(OutofStageWindow, FlankWindowEpochs, FlankWindowEpochs, 'before'), ...
+                stage_matrix_from_point(OutofStageWindow, FlankWindowEpochs+1, FlankWindowEpochs, 'after'));
             OutofTransition = (OutofTransition - BoutMean) ./ BoutSTD;
             TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
             OutofTransition(TooManyNans, :) = nan;
 
             if ~any(isREM(End+1:End+FlankWindowEpochs))
                 OutofTransitions(BoutIdx, :, :) = OutofTransition;
+                OutofStages(BoutIdx, :, :) = OutofStageMatrix(:, 1:nStages);
             end
 
             if End <= numel(isREM)-UnstableWindowEpochs
@@ -127,23 +144,28 @@ for RecordingIdx = 1:nRecordings
             end
 
             OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(OutofTransition, 1, nBands, nTime));
+            OutofREMStagesByBout = cat(1, OutofREMStagesByBout, reshape(OutofStageMatrix(:, 1:nStages), 1, nTime, nStages));
 
             Row = Metadata(RecordingIdx, :);
             Row.BoutIdx = BoutIdx;
             Row.PostWindowREMPercent = 100*mean(PostWindowScores);
+            Row.PostWindowNotREMPercent = 100*mean(~PostWindowScores);
             OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, Row);
         end
     end
 
-    
     TransitionsIntoREM(RecordingIdx, :, :) = mean(IntoTransitions, 1, 'omitnan');
     TransitionsOutofREM(RecordingIdx, :, :) = mean(OutofTransitions, 1, 'omitnan');
+    StagesIntoREM(RecordingIdx, :, :) = mean(IntoStages, 1, 'omitnan');
+    StagesOutofREM(RecordingIdx, :, :) = mean(OutofStages, 1, 'omitnan');
 
     Metadata.Exists(RecordingIdx) = true;
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
 save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM', ...
+    'StagesIntoREM', 'StagesOutofREM', ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
+    'OutofREMStagesByBout', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'Chanlocs', ...
     'ScoringLabels', 'ScoringIndexes', 'TargetEpochLength')
