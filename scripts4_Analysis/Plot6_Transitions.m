@@ -71,11 +71,17 @@ for BandIdx = 1:nBands
     OutofREMTransitionsByBout(OutofREMAmplitudeRM, BandIdx, :) = nan;
 end
 
+
+% average within participant also across sessions
+
+[TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, Metadata, 'Participant');
+[TransitionsOutofREM, Metadata, ~] = average_by_metadata(TransitionsOutofREM, Metadata, 'Participant');
+
 % smooth all transitions
-SmoothEpochs = 6;
-TransitionsIntoREM = movmedian(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
-TransitionsOutofREM = movmedian(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
-OutofREMTransitionsByBout = movmedian(OutofREMTransitionsByBout, SmoothEpochs, 3, 'omitnan');
+SmoothEpochs = 10;
+TransitionsIntoREM = movmean(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
+TransitionsOutofREM = movmean(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
+OutofREMTransitionsByBout = movmean(OutofREMTransitionsByBout, SmoothEpochs, 3, 'omitnan');
 
 
 % hide transition out of REM because usually artefacts
@@ -99,7 +105,6 @@ end
 
 %%
 BandColors = oscip.plot.get_band_colors(BandLabels);
-StableStageRows = Metadata.Indexes;
 
 figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
@@ -139,7 +144,7 @@ figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
 
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
-plot_stacked_bar_stages(StagesIntoREM(StableStageRows, :, :), TargetEpochLength, 'before', ScoringLabels, PlotProps, 'count') % TODO: Problem is that it is tally within each particicipnt, without knowing how many
+plot_stacked_bar_stages(StagesIntoREM, TargetEpochLength, 'before', ScoringLabels, PlotProps, 'count') % TODO: Problem is that it is tally within each particicipnt, without knowing how many
 % ylim([0 100])
 axis tight
 title('REM onset')
@@ -201,37 +206,36 @@ figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
 YLim = [-1.1 .5];
 
+Colors = chART.color_picker([2, 2]);
+
 for PlotIdx = 1:2
     chART.sub_plot([], Grid, [1, PlotIdx], [], true, '', PlotProps);
     hold on
 
 
     if PlotIdx == 1
-        NBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 0, IotaIdx, :));
-        BBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 1, IotaIdx, :));
-        BetaData = squeeze(TransitionsIntoREM(:, BetaIdx, :));
+        NBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 0, [BetaIdx, IotaIdx], :));
+        BBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 1, [BetaIdx, IotaIdx], :));
     else
-        NBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 0, IotaIdx, :));
-        BBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 1, IotaIdx, :));
-        BetaData = squeeze(TransitionsOutofREM(Keep, BetaIdx, :));
+        NBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 0, [BetaIdx, IotaIdx], :));
+        BBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 1, [BetaIdx, IotaIdx], :));
     end
-    plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
-    plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
-    plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
-% plot_timecourse_comparison({NBData, BBData, BetaData}, TransitionTimeMinutes, Metadata, Model, PlotProps)
+    % plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
+    % plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
+    % plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
+ plot_timecourse_comparison(NBData, BBData, TransitionTimeMinutes, Colors, 1, PlotProps)
 
     if PlotIdx == 1
         title('Iota Into REM')
-        legend('Location', 'southeast')
-        set(legend, 'ItemTokenSize', [10 10])
+        % legend('Location', 'southeast')
+        % set(legend, 'ItemTokenSize', [10 10])
         ylabel('z-scored periodic power')
-
 
     else
         title('Iota Out of REM')
     end
     ylim(YLim)
-    i_plot_zero_line(YLim)
+    % i_plot_zero_line(YLim)
     xlabel('Time (min)')
 end
 
@@ -300,7 +304,7 @@ chART.save_figure('StableTransitions_IotaBandwidth_ControlAge.svg', ResultsFolde
 %%% out-of-rem transitions by subsequent REM amount
 %%
 BandwidthLabels = {'Narrow-band', 'Broad-band'};
-PostREMColors = chART.color_picker([1, numel(PostREMCategoryLabels)], '', 'blue');
+PostREMColors = chART.color_picker([1, numel(PostREMCategoryLabels)+1], '', 'blue');
 
 
 figure('Units','centimeters', 'Position',[0 0 12 25])
