@@ -149,7 +149,6 @@ for RecordingIdx = 1:nRecordings
             Row = Metadata(RecordingIdx, :);
             Row.BoutIdx = BoutIdx;
             Row.PostWindowREMPercent = 100*mean(PostWindowScores);
-            Row.PostWindowNotREMPercent = 100*mean(~PostWindowScores);
             OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, Row);
         end
     end

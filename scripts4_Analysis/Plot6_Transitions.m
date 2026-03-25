@@ -75,12 +75,12 @@ OutofREMTransitionsByBout = movmedian(OutofREMTransitionsByBout, SmoothEpochs, 3
 TransitionTimeMinutes = TransitionTime/60;
 
 if MaskOut
-ZeroIdx = dsearchn(TransitionTime', [0; 30]);
-OutMask = false(1, numel(TransitionTime));
-OutMask(ZeroIdx(1):ZeroIdx(2)) = true;
+    ZeroIdx = dsearchn(TransitionTime', [0; 30]);
+    OutMask = false(1, numel(TransitionTime));
+    OutMask(ZeroIdx(1):ZeroIdx(2)) = true;
 
-TransitionsOutofREM(:, :, OutMask) = nan;
-OutofREMTransitionsByBout(:, :, OutMask) = nan;
+    TransitionsOutofREM(:, :, OutMask) = nan;
+    OutofREMTransitionsByBout(:, :, OutMask) = nan;
 end
 
 % PlotProps.Axes.xPadding = 0;
@@ -151,13 +151,9 @@ chART.save_figure('StableTransitions_Stages.svg', ResultsFolder, PlotProps)
 %%% out-of-rem stage composition by subsequent not-REM amount
 
 %%
-if isempty(OutofREMTransitionMetadata)
-    NotREMEdges = linspace(0, 100, 5);
-else
-    NotREMEdges = quantile(OutofREMTransitionMetadata.PostWindowNotREMPercent, linspace(0, 1, 5));
-    NotREMEdges(1) = 0;
-    NotREMEdges(end) = 100;
-end
+
+[NotREMBinIndex, NotREMEdges] = i_make_quantile_bins(OutofREMTransitionMetadata.PostWindowNotREMPercent, 4, [0 100]);
+
 NotREMBins = [NotREMEdges(1:end-1)', NotREMEdges(2:end)'];
 NotREMLabels = cell(1, size(NotREMBins, 1));
 for BinIdx = 1:size(NotREMBins, 1)
@@ -170,13 +166,7 @@ Grid = [1, 4];
 
 for BinIdx = 1:size(NotREMBins, 1)
     chART.sub_plot([], Grid, [1, BinIdx], [], true, '', PlotProps);
-    if BinIdx == size(NotREMBins, 1)
-        KeepBin = OutofREMTransitionMetadata.PostWindowNotREMPercent >= NotREMBins(BinIdx, 1) & ...
-            OutofREMTransitionMetadata.PostWindowNotREMPercent <= NotREMBins(BinIdx, 2);
-    else
-        KeepBin = OutofREMTransitionMetadata.PostWindowNotREMPercent >= NotREMBins(BinIdx, 1) & ...
-            OutofREMTransitionMetadata.PostWindowNotREMPercent < NotREMBins(BinIdx, 2);
-    end
+    KeepBin = NotREMBinIndex == BinIdx;
     plot_stacked_bar_stages(OutofREMStagesByBout(KeepBin, :, :), TargetEpochLength, 'both', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
     title(NotREMLabels{BinIdx})
@@ -232,9 +222,9 @@ for PlotIdx = 1:2
     else
         title('Iota Out of REM')
     end
-ylim(YLim)
-i_plot_zero_line(YLim)
-xlabel('Time (min)')
+    ylim(YLim)
+    i_plot_zero_line(YLim)
+    xlabel('Time (min)')
 end
 
 chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProps)
@@ -328,4 +318,48 @@ end
 
 function i_plot_zero_line(YLim)
 plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+end
+
+
+function [BinIndex, BinEdges] = i_make_quantile_bins(Data, nBins, DisplayRange)
+
+if nargin < 3
+    DisplayRange = [min(Data) max(Data)];
+end
+
+BinIndex = nan(size(Data));
+BinEdges = linspace(DisplayRange(1), DisplayRange(2), nBins+1);
+
+if isempty(Data)
+    return
+end
+
+Valid = ~isnan(Data);
+if ~any(Valid)
+    return
+end
+
+[SortedData, SortOrder] = sort(Data(Valid));
+nValid = numel(SortedData);
+SortedBins = ceil((1:nValid) * nBins / nValid);
+SortedBins(SortedBins < 1) = 1;
+SortedBins(SortedBins > nBins) = nBins;
+
+ValidIndexes = find(Valid);
+BinIndex(ValidIndexes(SortOrder)) = SortedBins;
+
+for BinIdx = 2:nBins
+    ThisBin = SortedData(SortedBins == BinIdx);
+    PrevBin = SortedData(SortedBins == (BinIdx-1));
+    if isempty(ThisBin)
+        BinEdges(BinIdx) = BinEdges(BinIdx-1);
+    elseif isempty(PrevBin)
+        BinEdges(BinIdx) = min(ThisBin);
+    else
+        BinEdges(BinIdx) = mean([max(PrevBin), min(ThisBin)]);
+    end
+end
+
+BinEdges(1) = DisplayRange(1);
+BinEdges(end) = DisplayRange(2);
 end
