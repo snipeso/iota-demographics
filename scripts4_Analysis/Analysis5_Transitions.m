@@ -146,8 +146,8 @@ for RecordingIdx = 1:nRecordings
 
     TransitionsIntoREM(RecordingIdx, :, :) = mean(IntoTransitions, 1, 'omitnan');
     TransitionsOutofREM(RecordingIdx, :, :) = mean(OutofTransitions, 1, 'omitnan');
-    StagesIntoREM(RecordingIdx, :, :) = stage_matrix_from_point(Scoring, ScoringIndexes, KeptStarts, nFlankWindowEpochs, 'before');
-    StagesOutofREM(RecordingIdx, :, :)= stage_matrix_from_point(Scoring, ScoringIndexes, KeptEnds, nFlankWindowEpochs, 'after');
+    StagesIntoREM(RecordingIdx, :, :) = stage_matrix_from_point(Scoring, ScoringIndexes, KeptStarts, nFlankWindowEpochs, 'before')./numel(KeptStarts);
+    StagesOutofREM(RecordingIdx, :, :)= stage_matrix_from_point(Scoring, ScoringIndexes, KeptEnds, nFlankWindowEpochs, 'after')./numel(KeptEnds);
 
     Metadata.Exists(RecordingIdx) = true;
 

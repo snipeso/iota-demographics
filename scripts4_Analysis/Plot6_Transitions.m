@@ -36,13 +36,13 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
 Metadata.Indexes = transpose(1:size(Metadata, 1));
 OutofREMTransitionMetadata.Indexes = transpose(1:size(OutofREMTransitionMetadata, 1));
 
-Metadata(~Metadata.Exists, :) = [];
+% Metadata(~Metadata.Exists, :) = [];
 
 % create boolean for bandwidths
 Metadata.Bandwidth = Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 OutofREMTransitionMetadata.Bandwidth = OutofREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 
-% create categories for Post-REM 
+% create categories for Post-REM
 PostREMCategoryLabels = {'0%', '<50%', '50-80%', '90-100%'};
 OutofREMTransitionMetadata.PostREMCategory = ones(size(OutofREMTransitionMetadata, 1), 1);
 OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent>0 & OutofREMTransitionMetadata.PostWindowREMPercent<=50) = 2;
@@ -72,7 +72,7 @@ for BandIdx = 1:nBands
 end
 
 % smooth all transitions
-SmoothEpochs = 10;
+SmoothEpochs = 6;
 TransitionsIntoREM = movmedian(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
 TransitionsOutofREM = movmedian(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
 OutofREMTransitionsByBout = movmedian(OutofREMTransitionsByBout, SmoothEpochs, 3, 'omitnan');
@@ -139,16 +139,17 @@ figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
 
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
-plot_stacked_bar_stages(StagesIntoREM(StableStageRows, :, :), TargetEpochLength, 'both', ScoringLabels, PlotProps, 'proportion')
-ylim([0 100])
-ylabel('% recordings')
+plot_stacked_bar_stages(StagesIntoREM(StableStageRows, :, :), TargetEpochLength, 'before', ScoringLabels, PlotProps, 'count') % TODO: Problem is that it is tally within each particicipnt, without knowing how many
+% ylim([0 100])
+axis tight
 title('REM onset')
 legend('Location', 'northwest')
 set(legend, 'ItemTokenSize', [10 10])
 
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
-plot_stacked_bar_stages(StagesOutofREM(StableStageRows, :, :), TargetEpochLength, 'both', ScoringLabels, PlotProps, 'proportion')
-ylim([0 100])
+plot_stacked_bar_stages(StagesOutofREM(StableStageRows, :, :), TargetEpochLength, 'after', ScoringLabels, PlotProps, 'count')
+% ylim([0 100])
+axis tight
 title('REM offset')
 
 chART.save_figure('StableTransitions_Stages.svg', ResultsFolder, PlotProps)
@@ -158,18 +159,22 @@ chART.save_figure('StableTransitions_Stages.svg', ResultsFolder, PlotProps)
 %%% out-of-rem stage composition by subsequent not-REM amount
 
 %%
-figure('Units','centimeters', 'Position',[0 0 18 5])
+
+PlotProps.Axes.xPadding = 3;
+PlotProps.Axes.yPadding = 3;
+PlotProps.Figure.Padding = 20;
+figure('Units','centimeters', 'Position',[0 0 18 6])
 Grid = [1, 4];
 
 for BinIdx = 1:numel(PostREMCategoryLabels)
     chART.sub_plot([], Grid, [1, BinIdx], [], true, '', PlotProps);
     KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
-    plot_stacked_bar_stages(OutofREMStagesByBout(KeepBin, :, :), TargetEpochLength, 'both', ScoringLabels, PlotProps, 'proportion')
+    plot_stacked_bar_stages(OutofREMStagesByBout(KeepBin, :, :), TargetEpochLength, 'after', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
     title(PostREMCategoryLabels{BinIdx})
-    if BinIdx == 1
+    if BinIdx == numel(PostREMCategoryLabels)
         ylabel('% bouts')
-        legend('Location', 'northwest')
+        legend('Location', 'northeast')
         set(legend, 'ItemTokenSize', [10 10])
     end
 end
@@ -179,9 +184,9 @@ chART.save_figure('TransitionsOutofREM_Stages_ByNotREM.svg', ResultsFolder, Plot
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% stable iota transitions by bandwidth
-%%
+%% Figure 2
 
-BandwidthLabels = {'Narrow-band', 'Broad-band'};
+BandwidthLabels = {'Narrowband', 'Broadband'};
 BandwidthColors = chART.color_picker(2);
 
 
@@ -216,6 +221,8 @@ for PlotIdx = 1:2
         legend('Location', 'southeast')
         set(legend, 'ItemTokenSize', [10 10])
         ylabel('z-scored periodic power')
+
+
     else
         title('Iota Out of REM')
     end
@@ -225,11 +232,69 @@ for PlotIdx = 1:2
 end
 
 chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProps)
-%%
+
+
+%% Figure 3: age-match bandwidths
+
+MetadataUnique = unique_metadata(Metadata);
+
+[MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota>SplitBandwidthValue, false, 5);
+
+Keep = ismember(Metadata.Participant, [MetadataBB.Participant; MetadataNB.Participant]);
+
+BandwidthLabels = {'Narrowband', 'Broadband'};
+BandwidthColors = chART.color_picker(2);
+
+
+IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
+BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
+
+
+figure('Units','centimeters', 'Position',[0 0 18 8])
+Grid = [1, 2];
+YLim = [-1.1 .5];
+
+for PlotIdx = 1:2
+    chART.sub_plot([], Grid, [1, PlotIdx], [], true, '', PlotProps);
+    hold on
+
+
+    if PlotIdx == 1
+        NBData = squeeze(TransitionsIntoREM(Keep & Metadata.Bandwidth == 0, IotaIdx, :));
+        BBData = squeeze(TransitionsIntoREM(Keep & Metadata.Bandwidth == 1, IotaIdx, :));
+        BetaData = squeeze(TransitionsIntoREM(Keep, BetaIdx, :));
+    else
+        NBData = squeeze(TransitionsOutofREM(Keep  & Metadata.Bandwidth == 0, IotaIdx, :));
+        BBData = squeeze(TransitionsOutofREM(Keep  & Metadata.Bandwidth == 1, IotaIdx, :));
+        BetaData = squeeze(TransitionsOutofREM(Keep, BetaIdx, :));
+    end
+    plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
+    plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
+    plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
+
+    if PlotIdx == 1
+        title('Iota Into REM')
+        legend('Location', 'southeast')
+        set(legend, 'ItemTokenSize', [10 10])
+        ylabel('z-scored periodic power')
+
+
+    else
+        title('Iota Out of REM')
+    end
+    ylim(YLim)
+    i_plot_zero_line(YLim)
+    xlabel('Time (min)')
+end
+
+chART.save_figure('StableTransitions_IotaBandwidth_ControlAge.svg', ResultsFolder, PlotProps)
+
+
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% out-of-rem transitions by subsequent REM amount
-
+%%
 BandwidthLabels = {'Narrow-band', 'Broad-band'};
 PostREMColors = chART.color_picker([1, numel(PostREMCategoryLabels)], '', 'blue');
 
@@ -254,7 +319,7 @@ for BandIdx = 1:numel(BandLabels)
         if GroupIdx == 1
             chART.plot.vertical_text(BandLabels{BandIdx}, .3, .5, PlotProps)
         end
-        if BandIdx == numel(BandLabels) && GroupIdx == 2
+        if BandIdx == 1 && GroupIdx == 2
             legend('Location', 'northwest')
             set(legend, 'ItemTokenSize', [10 10])
         end
@@ -264,6 +329,7 @@ for BandIdx = 1:numel(BandLabels)
         i_plot_zero_line(ylim);
     end
 end
+
 
 chART.save_figure('TransitionsOutofREM_ByBandwidthAndREM.svg', ResultsFolder, PlotProps)
 

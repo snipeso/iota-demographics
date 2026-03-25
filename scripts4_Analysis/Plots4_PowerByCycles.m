@@ -198,7 +198,7 @@ Metadata(Metadata.R_PeakAmplitude_Iota<AmplitudeThreshold | isnan(Metadata.R_Pea
 MetadataUnique = unique_metadata(Metadata);
 
 
-[MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota>SplitBandwidthValue, false, 5Parameters.EpochLengths.(Dataset)Parameters.EpochLengths.(Dataset));
+[MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota>SplitBandwidthValue, false, 5);
 
 
 % TODO codex: display mean and standard deviation of age and N
