@@ -1,6 +1,7 @@
-function [StageTally, Stages] = stage_matrix_from_point(Scoring, StartIndexes, nEpochs, Direction)
+function [StageTally, ScoringIndexes] = stage_matrix_from_point(Scoring, ScoringIndexes, StartIndexes, nEpochs, Direction)
 arguments
     Scoring
+    ScoringIndexes
     StartIndexes
     nEpochs = 20;
     Direction = 'after';
@@ -12,16 +13,15 @@ end
 % Direction is whether to go "before", "after" or "both" from the start
 % point.
 
-Stages = [-3:1, nan];
 
 if strcmp(Direction, 'both')
-    StageTally = zeros(nEpochs*2-1, numel(Stages));
+    StageTally = zeros(nEpochs*2-1, numel(ScoringIndexes));
 else
-    StageTally = zeros(nEpochs, numel(Stages));
+    StageTally = zeros(nEpochs, numel(ScoringIndexes));
 end
 
 for StartIdx = 1:numel(StartIndexes)
-    for StageIdx = 1:numel(Stages)
+    for StageIdx = 1:numel(ScoringIndexes)
         Start = StartIndexes(StartIdx);
 
         switch Direction
@@ -53,7 +53,7 @@ for StartIdx = 1:numel(StartIndexes)
                 error('wrong direction for stage_matrix_from_point.m')
         end
 
-        isStageInChunk = Chunk == Stages(StageIdx);
+        isStageInChunk = Chunk == ScoringIndexes(StageIdx);
         StageTally(:, StageIdx) = StageTally(:, StageIdx)' + isStageInChunk;
     end
 end
