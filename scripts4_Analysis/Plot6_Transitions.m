@@ -153,7 +153,7 @@ legend('Location', 'northwest')
 set(legend, 'ItemTokenSize', [10 10])
 
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
-plot_stacked_bar_stages(StagesOutofREM(StableStageRows, :, :), TargetEpochLength, 'after', ScoringLabels, PlotProps, 'count')
+plot_stacked_bar_stages(StagesOutofREM, TargetEpochLength, 'after', ScoringLabels, PlotProps, 'count')
 % ylim([0 100])
 axis tight
 title('REM offset')
@@ -218,18 +218,19 @@ for PlotIdx = 1:2
     hold on
 
 
+ 
     if PlotIdx == 1
-        NBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 0, [BetaIdx, IotaIdx], :));
-        BBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 1, [BetaIdx, IotaIdx], :));
+        NBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 0, IotaIdx, :));
+        BBData = squeeze(TransitionsIntoREM(Metadata.Bandwidth == 1, IotaIdx, :));
+        BetaData = squeeze(TransitionsIntoREM(:, BetaIdx, :));
     else
-        NBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 0, [BetaIdx, IotaIdx], :));
-        BBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 1, [BetaIdx, IotaIdx], :));
+        NBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 0, IotaIdx, :));
+        BBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 1, IotaIdx, :));
+        BetaData = squeeze(TransitionsOutofREM(:, BetaIdx, :));
     end
-    % plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
-    % plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
-    % plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
-    plot_timecourse_comparison(NBData, BBData, TransitionTimeMinutes, Colors, 1, PlotProps, StatsP, ComparisonBandLabels, ComparisonDatasetLabels);
-
+    plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
+    plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
+    plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
     if PlotIdx == 1
         title('Iota Into REM')
         % legend('Location', 'southeast')
