@@ -1,6 +1,5 @@
 % This script gathers how custom REM-centered band power changes around
 % transitions into and out of REM sleep.
-
 clear
 clc
 close all
@@ -94,9 +93,6 @@ for RecordingIdx = 1:nRecordings
 
     IntoTransitions = nan(nBouts, nBands, nTime);
     OutofTransitions = nan(nBouts, nBands, nTime);
-    IntoStages = nan(nBouts, nTime, nStages);
-    OutofStages = nan(nBouts, nTime, nStages);
-
     KeptStarts = [];
     KeptEnds = [];
     for BoutIdx = 1:nBouts
@@ -111,7 +107,6 @@ for RecordingIdx = 1:nRecordings
 
         if Start > nFlankWindowEpochs
             IntoTransition = AverageBandPower(:, Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
-            IntoStageWindow = Scoring(Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
             IntoTransition = (IntoTransition - BoutMean) ./ BoutSTD;
             TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
             IntoTransition(TooManyNans, :) = nan;
@@ -124,9 +119,6 @@ for RecordingIdx = 1:nRecordings
 
         if End <= numel(isREM)-nFlankWindowEpochs
             OutofTransition = AverageBandPower(:, End-nFlankWindowEpochs+1:End+nFlankWindowEpochs);
-
-
-
             OutofTransition = (OutofTransition - BoutMean) ./ BoutSTD;
             TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
             OutofTransition(TooManyNans, :) = nan;
@@ -141,9 +133,9 @@ for RecordingIdx = 1:nRecordings
             else
                 continue
             end
-            OutofStages = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
+            OutofStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
             OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(OutofTransition, 1, nBands, nTime));
-            OutofREMStagesByBout = cat(1, OutofREMStagesByBout, reshape(OutofStages, 1, nFlankWindowEpochs, nStages));
+            OutofREMStagesByBout = cat(1, OutofREMStagesByBout, reshape(OutofStageMatrix, 1, nFlankWindowEpochs, nStages));
 
             Row = Metadata(RecordingIdx, :);
             Row.BoutIdx = BoutIdx;
@@ -158,7 +150,8 @@ for RecordingIdx = 1:nRecordings
     StagesOutofREM(RecordingIdx, :, :)= stage_matrix_from_point(Scoring, ScoringIndexes, KeptEnds, nFlankWindowEpochs, 'after');
 
     Metadata.Exists(RecordingIdx) = true;
-    disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
+
+     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
 save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM', ...
