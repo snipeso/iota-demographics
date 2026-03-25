@@ -11,11 +11,11 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 PlotProps = Parameters.PlotProps.Manuscript;
 CacheDir = Paths.Cache;
+SplitBandwidthValue = Parameters.SplitBandwidthValue;
+AmplitudeThreshold = Parameters.AmplitudeThreshold;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'Transitions'));
 PlotCacheName = 'TransitionPlotData.mat';
-
-SplitBandwidthValue = 6;
 nQuantileBins = 3; % plus one separate 0% REM bin
 
 
@@ -74,8 +74,6 @@ Colors = chART.color_picker([1, nBins+1], '', 'blue');
 PlotProps.Axes.xPadding = 0;
 PlotProps.Axes.yPadding = 0;
 PlotProps.Figure.Padding = 20;
-
-AmplitudeThreshold = 0.2;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% out-of-rem transitions by subsequent REM amount

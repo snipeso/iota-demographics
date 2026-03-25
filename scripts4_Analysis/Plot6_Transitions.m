@@ -11,11 +11,12 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 PlotProps = Parameters.PlotProps.Manuscript;
 CacheDir = Paths.Cache;
+SplitBandwidthValue = Parameters.SplitBandwidthValue;
+AmplitudeThreshold = Parameters.AmplitudeThreshold;
+
+MaskOut = false;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'Transitions'));
-
-SplitBandwidthValue = 6;
-AmplitudeThreshold = 0.2;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -26,92 +27,89 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
     'TransitionTime', 'Metadata', 'BandLabels')
 
+%%% adjust data
+
+% adjust metadata
+Metadata.Indexes = transpose(1:size(Metadata, 1));
+OutofREMTransitionMetadata.Indexes = transpose(1:size(OutofREMTransitionMetadata, 1));
+
+Metadata(~Metadata.Exists, :) = [];
+
+% create boolean for bandwidths
+Metadata.Bandwidth = Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
+OutofREMTransitionMetadata.Bandwidth = OutofREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
+
 
 % ignore these bands to tighten graphics
-PlotBandMask = ismember(BandLabels, {'Delta', 'Gamma'}); % don't bother with these bands
-BandLabels(PlotBandMask) = [];
-TransitionsOutofREM(:, PlotBandMask, :) = [];
-TransitionsIntoREM(:, PlotBandMask, :) = [];
-OutofREMTransitionsByBout(:, PlotBandMask, :) = [];
+RMBands = ismember(BandLabels, {'Delta', 'Gamma'}); % don't bother with these bands
+BandLabels(RMBands) = [];
+TransitionsOutofREM(:, RMBands, :) = [];
+TransitionsIntoREM(:, RMBands, :) = [];
+OutofREMTransitionsByBout(:, RMBands, :) = [];
 
 nBands = numel(BandLabels);
 
-TransitionTimeMinutes = TransitionTime/60;
-ZeroIdx = dsearchn(TransitionTime', [0; 30]);
-OutMask = false(1, numel(TransitionTime)); % Hide transition out of REM, because artefacts
-OutMask(ZeroIdx(1):ZeroIdx(2)) = true;
 
 
-MetadataBandwidth = Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
-OutofREMMetadataBandwidth = OutofREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
-BandwidthLabels = {'Narrow-band', 'Broad-band'};
-BandwidthColors = [chART.color_picker(1, '', 'blue'); chART.color_picker(1, '', 'yellow')];
-PostREMColors = chART.color_picker([1, size(PostREMBins, 1)+1], '', 'blue');
-
-BandColors = nan(nBands, 3);
-for BandIdx = 1:nBands
-    switch BandLabels{BandIdx}
-        case 'Iota'
-            BandColors(BandIdx, :) = chART.color_picker(1, '', 'red');
-        case 'Beta'
-            BandColors(BandIdx, :) = chART.color_picker(1, '', 'yellow');
-        case 'Theta'
-            BandColors(BandIdx, :) = chART.color_picker(1, '', 'green');
-        case 'Alpha'
-            BandColors(BandIdx, :) = chART.color_picker(1, '', 'blue');
-        case 'Sigma'
-            BandColors(BandIdx, :) = chART.color_picker(1, '', 'purple');
-        otherwise
-            BandColors(BandIdx, :) = chART.color_picker(1);
-    end
-end
-
-AmplitudeKeep = false(size(Metadata, 1), nBands);
-OutofREMAmplitudeKeep = false(size(OutofREMTransitionMetadata, 1), nBands);
+% nan all transitions that have a peak below threshold
 for BandIdx = 1:nBands
     BandName = BandLabels{BandIdx};
-    AmplitudeKeep(:, BandIdx) = Metadata.(['R_PeakAmplitude_', BandName]) > AmplitudeThreshold;
-    OutofREMAmplitudeKeep(:, BandIdx) = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) > AmplitudeThreshold;
+    MetadataRM = Metadata.Indexes(Metadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold);
+    OutofREMAmplitudeRM = OutofREMTransitionMetadata.Indexes(OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold);
+    TransitionsOutofREM(MetadataRM, BandIdx, :) = nan;
+    TransitionsIntoREM(MetadataRM, BandIdx, :) = nan;
+    OutofREMTransitionsByBout(OutofREMAmplitudeRM, BandIdx, :) = nan;
 end
 
-TransitionsIntoREMSmoothed = movmedian(TransitionsIntoREM, 10, 3, 'omitnan');
-TransitionsOutofREMMasked = TransitionsOutofREM;
-TransitionsOutofREMMasked(:, :, OutMask) = nan;
-TransitionsOutofREMSmoothed = movmedian(TransitionsOutofREMMasked, 10, 3, 'omitnan');
-OutofREMTransitionsByBout = movmean(OutofREMTransitionsByBout, 5, 3, 'omitnan');
+% smooth all transitions
+SmoothEpochs = 10;
+TransitionsIntoREM = movmedian(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
+TransitionsOutofREM = movmedian(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
+OutofREMTransitionsByBout = movmedian(OutofREMTransitionsByBout, SmoothEpochs, 3, 'omitnan');
+
+
+% hide transition out of REM because usually artefacts
+TransitionTimeMinutes = TransitionTime/60;
+
+if MaskOut
+ZeroIdx = dsearchn(TransitionTime', [0; 30]);
+OutMask = false(1, numel(TransitionTime));
+OutMask(ZeroIdx(1):ZeroIdx(2)) = true;
+
+TransitionsOutofREM(:, :, OutMask) = nan;
 OutofREMTransitionsByBout(:, :, OutMask) = nan;
+end
 
-IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
-BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
-
-PlotProps.Axes.xPadding = 0;
-PlotProps.Axes.yPadding = 0;
-PlotProps.Figure.Padding = 20;
+% PlotProps.Axes.xPadding = 0;
+% PlotProps.Axes.yPadding = 0;
+% PlotProps.Figure.Padding = 20;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% stable transitions, all bands
 
 %%
+BandColors = oscip.plot.get_band_colors(BandLabels);
+
 figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
-YLim = [-1.2 1];
+YLim = [-1.3 1.6];
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
 hold on
 for BandIdx = 1:nBands
-    plot_group_average(TransitionTimeMinutes, squeeze(TransitionsIntoREMSmoothed(AmplitudeKeep(:, BandIdx), BandIdx, :)), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
+    plot_group_average(TransitionTimeMinutes, squeeze(TransitionsIntoREM(:, BandIdx, :)), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
 end
 ylim(YLim)
 ylabel('z-scored power')
 xlabel('Time (min)')
 i_plot_zero_line(YLim)
 title('Into REM')
-legend('Location', 'southeast')
+legend('Location', 'northeast')
 set(legend, 'ItemTokenSize', [10 10])
 
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
 hold on
 for BandIdx = 1:nBands
-    plot_group_average(TransitionTimeMinutes, squeeze(TransitionsOutofREMSmoothed(AmplitudeKeep(:, BandIdx), BandIdx, :)), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
+    plot_group_average(TransitionTimeMinutes, squeeze(TransitionsOutofREM(:, BandIdx, :)), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
 end
 ylim(YLim)
 i_plot_zero_line(YLim)
@@ -125,6 +123,15 @@ chART.save_figure('StableTransitions_AllBands.svg', ResultsFolder, PlotProps)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% stable iota transitions by bandwidth
 %%
+
+BandwidthLabels = {'Narrow-band', 'Broad-band'};
+BandwidthColors = chART.color_picker(2);
+
+
+IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
+BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
+
+
 figure('Units','centimeters', 'Position',[0 0 18 8])
 Grid = [1, 2];
 YLim = [-1.1 .5];
@@ -134,16 +141,16 @@ for PlotIdx = 1:2
     hold on
 
     if PlotIdx == 1
-        Data = squeeze(TransitionsIntoREMSmoothed(:, IotaIdx, :));
-        BetaData = squeeze(TransitionsIntoREMSmoothed(:, BetaIdx, :));
+        Data = squeeze(TransitionsIntoREM(:, IotaIdx, :));
+        BetaData = squeeze(TransitionsIntoREM(:, BetaIdx, :));
     else
-        Data = squeeze(TransitionsOutofREMSmoothed(:, IotaIdx, :));
-        BetaData = squeeze(TransitionsOutofREMSmoothed(:, BetaIdx, :));
+        Data = squeeze(TransitionsOutofREM(:, IotaIdx, :));
+        BetaData = squeeze(TransitionsOutofREM(:, BetaIdx, :));
     end
-    plot_group_average(TransitionTimeMinutes, BetaData(AmplitudeKeep(:, BetaIdx), :), [.7 .7 .7], PlotProps, 'Beta')
+    plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
 
     for GroupIdx = 1:2
-        KeepGroup = (MetadataBandwidth == (GroupIdx == 2)) & AmplitudeKeep(:, IotaIdx);
+        KeepGroup = (Metadata.Bandwidth == (GroupIdx == 2));
         plot_group_average(TransitionTimeMinutes, Data(KeepGroup, :), BandwidthColors(GroupIdx, :), PlotProps, BandwidthLabels{GroupIdx})
     end
 
@@ -166,6 +173,7 @@ chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProp
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% out-of-rem transitions by subsequent REM amount
 
+BandwidthLabels = {'Narrow-band', 'Broad-band'};
 
 PositiveREM = OutofREMTransitionMetadata.PostWindowREMPercent(OutofREMTransitionMetadata.PostWindowREMPercent > 0);
 if isempty(PositiveREM)
@@ -182,6 +190,7 @@ for BinIdx = 2:size(PostREMBins, 1)
     PostREMLabels{BinIdx} = [num2str(round(PostREMBins(BinIdx, 1))), '-', num2str(round(PostREMBins(BinIdx, 2))), '% REM'];
 end
 
+PostREMColors = chART.color_picker([1, size(PostREMBins, 1)+1], '', 'blue');
 
 
 figure('Units','centimeters', 'Position',[0 0 12 25])
@@ -189,7 +198,7 @@ Grid = [numel(BandLabels), 2];
 
 for BandIdx = 1:numel(BandLabels)
     for GroupIdx = 1:2
-        KeepGroup = (OutofREMMetadataBandwidth == (GroupIdx == 2)) & OutofREMAmplitudeKeep(:, BandIdx);
+        KeepGroup = (OutofREMTransitionMetadata.Bandwidth == (GroupIdx == 2));
         chART.sub_plot([], Grid, [BandIdx, GroupIdx], [], true, '', PlotProps);
         hold on
 
@@ -226,9 +235,9 @@ chART.save_figure('TransitionsOutofREM_ByBandwidthAndREM.svg', ResultsFolder, Pl
 
 function plot_group_average(Time, Data, Color, PlotProps, Label)
 
-if nargin < 5
-    Label = '';
-end
+% if nargin < 5
+%     Label = '';
+% end
 
 if isvector(Data)
     Data = reshape(Data, 1, []);

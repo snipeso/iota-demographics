@@ -10,6 +10,8 @@ Paths = Parameters.Paths;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 CacheDir = Paths.Cache;
+SplitBandwidthValue = Parameters.SplitBandwidthValue;
+AmplitudeThreshold = Parameters.AmplitudeThreshold;
 
 PlotProps = Parameters.PlotProps.Manuscript;
 
@@ -22,20 +24,18 @@ load(fullfile(CacheDir, CacheName), 'CycleData', 'Metadata')
 
 CycleData(CycleData.R_PeakFrequency_Iota<27, :) = [];
 
-SplitAmplitudeValue = .2;
-CycleData(CycleData.R_PeakAmplitude_Iota < SplitAmplitudeValue, :) = []; % based on corr between sessions
+CycleData(CycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = []; % based on corr between sessions
 
 % check bandwidths
 figure('Units','centimeters','Position',[0 0 7 6]);hold on
-histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota<SplitAmplitudeValue), 1:22, 'EdgeColor','none', 'FaceColor',[.7 .7 .7])
-histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota>SplitAmplitudeValue), 1:22, 'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'red'))
+histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota<AmplitudeThreshold), 1:22, 'EdgeColor','none', 'FaceColor',[.7 .7 .7])
+histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota>AmplitudeThreshold), 1:22, 'EdgeColor','none', 'FaceColor',chART.color_picker(1, '', 'red'))
 chART.set_axis_properties(PlotProps)
 xlabel('R iota bandwidth')
-legend({['< ', num2str(SplitAmplitudeValue)], ['> ', num2str(SplitAmplitudeValue)]})
+legend({['< ', num2str(AmplitudeThreshold)], ['> ', num2str(AmplitudeThreshold)]})
 set(legend, 'itemtokensize', [10 10])
 chART.save_figure('Bandwidths.svg', ResultsFolder, PlotProps)
 
-SplitBandwidthValue = 6;
 BW = CycleData.R_PeakBandwidth_Iota > SplitBandwidthValue; % based on distribution
 CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
 CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
@@ -194,7 +194,7 @@ chART.save_figure('AgeByCycle.svg', ResultsFolder, PlotProps)
 
 %% age-match bandwidths
 
-Metadata(Metadata.R_PeakAmplitude_Iota<SplitAmplitudeValue | isnan(Metadata.R_PeakAmplitude_Iota), :) = [];
+Metadata(Metadata.R_PeakAmplitude_Iota<AmplitudeThreshold | isnan(Metadata.R_PeakAmplitude_Iota), :) = [];
 MetadataUnique = unique_metadata(Metadata);
 
 

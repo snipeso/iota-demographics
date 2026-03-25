@@ -30,6 +30,8 @@ Parameters.IotaThresholds = [-inf .02 .2 .5 inf];
 Parameters.IotaBinLabels = {'Noise', 'Microscopic', 'Small', 'Unambiguous'};
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
+Parameters.SplitBandwidthValue = 6;
+Parameters.AmplitudeThreshold = 0.2;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
 
