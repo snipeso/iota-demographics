@@ -42,6 +42,13 @@ Metadata(~Metadata.Exists, :) = [];
 Metadata.Bandwidth = Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 OutofREMTransitionMetadata.Bandwidth = OutofREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 
+% create categories for Post-REM 
+PostREMCategoryLabels = {'0%', '<50%', '50-80%', '90-100%'};
+OutofREMTransitionMetadata.PostREMCategory = ones(size(OutofREMTransitionMetadata, 1), 1);
+OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent>0 & OutofREMTransitionMetadata.PostWindowREMPercent<=50) = 2;
+OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent>50 & OutofREMTransitionMetadata.PostWindowREMPercent<=80) = 3;
+OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent>80) = 4;
+
 
 % ignore these bands to tighten graphics
 RMBands = ismember(BandLabels, {'Delta', 'Gamma'}); % don't bother with these bands
