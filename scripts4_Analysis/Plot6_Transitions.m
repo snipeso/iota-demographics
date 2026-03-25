@@ -26,34 +26,21 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
     'TransitionTime', 'Metadata', 'BandLabels')
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Plot data
+
+% ignore these bands to tighten graphics
+PlotBandMask = ismember(BandLabels, {'Delta', 'Gamma'}); % don't bother with these bands
+BandLabels(PlotBandMask) = [];
+TransitionsOutofREM(:, PlotBandMask, :) = [];
+TransitionsIntoREM(:, PlotBandMask, :) = [];
+OutofREMTransitionsByBout(:, PlotBandMask, :) = [];
 
 nBands = numel(BandLabels);
+
 TransitionTimeMinutes = TransitionTime/60;
-ZeroIdx = dsearchn(TransitionTime', 0);
+ZeroIdx = dsearchn(TransitionTime', [0; 30]);
 OutMask = false(1, numel(TransitionTime)); % Hide transition out of REM, because artefacts
-OutMask(ZeroIdx:min(ZeroIdx+3, numel(TransitionTime))) = true;
-PlotBandMask = ~ismember(BandLabels, {'Delta', 'Gamma'}); % don't bother with these bands
+OutMask(ZeroIdx(1):ZeroIdx(2)) = true;
 
-PositiveREM = OutofREMTransitionMetadata.PostWindowREMPercent(OutofREMTransitionMetadata.PostWindowREMPercent > 0);
-if isempty(PositiveREM)
-    PositiveEdges = [0 100];
-else
-    PositiveEdges = quantile(PositiveREM, linspace(0, 1, 4));
-    PositiveEdges(1) = 0;
-    PositiveEdges(end) = 100;
-end
-
-PostREMBins = [0 0; PositiveEdges(1:end-1)', PositiveEdges(2:end)'];
-PostREMLabels = {'0% REM'};
-for BinIdx = 2:size(PostREMBins, 1)
-    PostREMLabels{BinIdx} = [num2str(round(PostREMBins(BinIdx, 1))), '-', num2str(round(PostREMBins(BinIdx, 2))), '% REM'];
-end
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Grouping and colors
 
 MetadataBandwidth = Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 OutofREMMetadataBandwidth = OutofREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
@@ -111,12 +98,11 @@ YLim = [-1.2 1];
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
 hold on
 for BandIdx = 1:nBands
-    if ~PlotBandMask(BandIdx)
-        continue
-    end
     plot_group_average(TransitionTimeMinutes, squeeze(TransitionsIntoREMSmoothed(AmplitudeKeep(:, BandIdx), BandIdx, :)), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
 end
 ylim(YLim)
+ylabel('z-scored power')
+xlabel('Time (min)')
 i_plot_zero_line(YLim)
 title('Into REM')
 legend('Location', 'southeast')
@@ -125,14 +111,13 @@ set(legend, 'ItemTokenSize', [10 10])
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
 hold on
 for BandIdx = 1:nBands
-    if ~PlotBandMask(BandIdx)
-        continue
-    end
     plot_group_average(TransitionTimeMinutes, squeeze(TransitionsOutofREMSmoothed(AmplitudeKeep(:, BandIdx), BandIdx, :)), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
 end
 ylim(YLim)
 i_plot_zero_line(YLim)
 title('Out of REM')
+xlabel('Time (min)')
+
 
 chART.save_figure('StableTransitions_AllBands.svg', ResultsFolder, PlotProps)
 
@@ -180,6 +165,24 @@ chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProp
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% out-of-rem transitions by subsequent REM amount
+
+
+PositiveREM = OutofREMTransitionMetadata.PostWindowREMPercent(OutofREMTransitionMetadata.PostWindowREMPercent > 0);
+if isempty(PositiveREM)
+    PositiveEdges = [0 100];
+else
+    PositiveEdges = quantile(PositiveREM, linspace(0, 1, 4));
+    PositiveEdges(1) = 0;
+    PositiveEdges(end) = 100;
+end
+
+PostREMBins = [0 0; PositiveEdges(1:end-1)', PositiveEdges(2:end)'];
+PostREMLabels = {'0% REM'};
+for BinIdx = 2:size(PostREMBins, 1)
+    PostREMLabels{BinIdx} = [num2str(round(PostREMBins(BinIdx, 1))), '-', num2str(round(PostREMBins(BinIdx, 2))), '% REM'];
+end
+
+
 
 figure('Units','centimeters', 'Position',[0 0 12 25])
 Grid = [numel(BandLabels), 2];
