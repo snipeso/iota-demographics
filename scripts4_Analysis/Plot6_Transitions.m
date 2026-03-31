@@ -85,8 +85,10 @@ TransitionsOutofREM = movmean(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
 OutofREMTransitionsByBout = movmean(OutofREMTransitionsByBout, SmoothEpochs, 3, 'omitnan');
 
 
+
 % hide transition out of REM because usually artefacts
 TransitionTimeMinutes = TransitionTime/60;
+
 
 if MaskOut
     ZeroIdx = dsearchn(TransitionTime', [0; 30]);
@@ -248,6 +250,14 @@ end
 
 chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProps)
 
+%%
+
+SmoothEpochs = 20;
+SmootherTransitionsIntoREM = movmean(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
+SmootherTransitionsOutofREM = movmean(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
+
+SigmoidsIntoREM = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTimeMinutes, .3);
+SigmoidsOutofREM = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTimeMinutes, .3);
 
 %% Figure 3: age-match bandwidths
 
