@@ -48,12 +48,10 @@ CacheCycleName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs')
 
 Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = [];
-Metadata = fix_nin_sessions(Metadata); % WARNING: this might not be working right, since it won't select the right file!!!
-Metadata = assign_unique_session(Metadata);
 
 nRecordings = size(Metadata, 1);
 
-Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'meanREMDur', 'prcntREM'});
+Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'meanREMDur', 'prcntREM', 'nREMbouts'});
 % Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower', 'Peak'}); % TODO
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower'});
 
@@ -163,6 +161,7 @@ for RecordingIdx = 1:nRecordings
 
         [REMStarts, REMEnds] = sprep.utils.data2windows(Scores);
         Row.meanREMDur = mean(REMEnds-REMStarts)*EpochLength/60; % an index of fragmentation
+        Row.nREMbouts = numel(REMStarts);
 
         for BandIdx = 1:nBands
             BandPower = BandPowerByEpoch(BandIdx, :);
