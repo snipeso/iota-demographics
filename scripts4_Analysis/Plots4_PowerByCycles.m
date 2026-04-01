@@ -118,7 +118,7 @@ PlotProps.Axes.yPadding = 0;
 PlotProps.Figure.Padding = 20;
 PlotProps.Scatter.Alpha = .3;
 Type = 'CustomPower_';
-Variables = {'CycleIdx', 'REMDur', 'meanREMDur'};
+Variables = {'CycleIdx', 'REMDur', 'nREMbouts'};
 
 Grid = [numel(BandLabels), numel(Variables)];
 
