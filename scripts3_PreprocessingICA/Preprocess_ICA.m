@@ -12,7 +12,7 @@ close all
 Lab = 'NIN';
 % Lab = 'KISPI';
 Refresh = false;
-muscle
+
 Parameters = icaPrepParameters(Lab);
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
@@ -47,7 +47,6 @@ for DatasetIdx = 1:numel(Datasets)
     Files = oscip.list_filenames(SourceEEG);
 
     for FileIdx = 1:numel(Files)
-        A = tic;
         File = Files{FileIdx};
         DestinationPath = fullfile(Destination, File);
 
@@ -62,8 +61,6 @@ for DatasetIdx = 1:numel(Datasets)
         end
 
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
-        KeepTime = struct();
-        KeepTime.LoadEEG = toc(A);
 
         load(fullfile(SourceArtefacts, File), 'Artefacts', 'AllArtefacts', 'ArtefactLabels')
 
@@ -74,21 +71,17 @@ for DatasetIdx = 1:numel(Datasets)
             Time = linspace(0, numel(Scoring)*EpochLength/60/60, numel(Scoring));
         end
 
-        B = tic;
         EEG = sprep.line_filter(EEG, LineNoise, false);
-        KeepTime.LineFilter = toc(B);
 
-        C = tic;
         ActualArtefacts = sprep.merge_artefacts(AllArtefacts);
         Artefacts = remove_bad_epochs_and_channels(ActualArtefacts, EEG.chanlocs, ...
             MaxChannelsToInterpolate, MinEpochs, MinGapEpochs);
-        KeepTime.PrepareArtefacts = toc(C);
 
         ICACachePath = fullfile(check_folder(fullfile(Paths.Cache, 'ICA', Dataset)), File);
-        [EEG, EpochsNoICA, Artefacts, InterpolatedArtefacts, ActualArtefacts, KeepTime] = ...
+        [EEG, EpochsNoICA, Artefacts, InterpolatedArtefacts, ActualArtefacts] = ...
             interpolate_and_run_ica(EEG, Scoring, EpochLength, Artefacts, ActualArtefacts, ...
             Channels, EdgeChannels, ICAMinutes, ICAArtefactTypes, MaxBadMuscleChannels, ...
-            MaxChannelsToInterpolate, MinTimeSleepCycles, KeepTime, ICACachePath, Refresh);
+            MaxChannelsToInterpolate, MinTimeSleepCycles, ICACachePath, Refresh);
 
         EEG = eeg_checkset(EEG);
         Chanlocs = EEG.chanlocs;
@@ -96,7 +89,7 @@ for DatasetIdx = 1:numel(Datasets)
         save(DestinationPath, 'EEG', 'EpochLength', 'Scoring', 'ScoringIndexes', ...
             'ScoringLabels', 'Time', 'Artefacts', 'ActualArtefacts', ...
             'InterpolatedArtefacts', 'AllArtefacts', 'ArtefactLabels', ...
-            'EpochsNoICA', 'KeepTime', 'Chanlocs', '-v7.3')
+            'EpochsNoICA', 'Chanlocs', '-v7.3')
 
         close all
     end
