@@ -24,8 +24,7 @@ ScoringLabels = Parameters.Labels.ScoringLabels;
 
 
 CacheDir = Paths.Cache;
-CacheName = 'PeriodicParameters_redux.mat';
-CacheDestinationName = 'ICA_Metadata.mat';
+CacheName = 'PeriodicParameters.mat';
 
 SourceEEG = Paths.UncleanEEG;
 SourceQuickPower = Paths.QuickProcessed;
@@ -56,12 +55,8 @@ Bands.Iota = Parameters.Bands.Iota;
 
 load(fullfile(CacheDir, CacheName), 'Metadata')
 
-Metadata(Metadata.Age<15 | Metadata.Age>30, :) = [];
-Metadata(isnan(Metadata.R_PeakFrequency_Iota), :) = [];
-Metadata = sortrows(Metadata, 'R_PeakAmplitude_Iota');
-
 nParticipants = size(Metadata, 1);
-save(fullfile(CacheDir, CacheDestinationName), 'Metadata')
+
 
 for FileIdx = 1:nParticipants
 
@@ -88,9 +83,9 @@ for FileIdx = 1:nParticipants
 
     EEG = pop_select(EEG, 'nochannel', [labels2indexes(Channels.notEEG, EEG.chanlocs), CzIdx]);
 
-    % select only NREM2 and REM
+    % select only NREM2-3 and REM
     REMScores = select_bouts_by_length(Scoring == 1, MinTimeEpochs);
-    NREMScores = select_bouts_by_length(Scoring == -2, MinTimeEpochs);
+    NREMScores = select_bouts_by_length(Scoring <= -2, MinTimeEpochs);
     KeepScores = REMScores | NREMScores;
     Scoring = Scoring(KeepScores);
     PeriodicPower = PeriodicPower(:, KeepScores, :);
@@ -110,7 +105,7 @@ for FileIdx = 1:nParticipants
     Iota = smooth(transpose(squeeze(mean(BandData(:, :, 2), 1, 'omitnan'))), 10);
 
 
-    NREMEpochs = select_best_data(Scoring==-2, Artefacts,MinTimeEpochs, MaxTimeEpochs, Sigma);
+    NREMEpochs = select_best_data(Scoring<=-2, Artefacts,MinTimeEpochs, MaxTimeEpochs, Sigma);
 
     REMEpochs = select_best_data(Scoring==1, Artefacts, MinTimeEpochs, MaxTimeEpochs, Iota);
 

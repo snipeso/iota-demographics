@@ -32,15 +32,18 @@ Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
 Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam', 'MAT');
 Parameters.Paths.QuickProcessed = fullfile(Core, 'Processed', 'QuickOscip_thresholds');
-Parameters.Paths.ICAProcessed = fullfile(Core, 'Processed', 'ICASources');
+Parameters.Paths.ICAPreprocessed = fullfile(Core, 'Preprocessed', 'ICASources');
+Parameters.Paths.Artefacts  = fullfile(Core, 'Final', 'Artefacts');
+Parameters.Paths.ICAProcessed = Parameters.Paths.ICAPreprocessed;
 Parameters.Paths.Final = fullfile(Core, 'Final', 'SourceLoc_119ch');
+
+
+if ~exist(Parameters.Paths.ICAPreprocessed, 'dir')
+    mkdir(Parameters.Paths.ICAPreprocessed)
+end
 
 if ~exist(Parameters.Paths.Final, 'dir')
     mkdir(Parameters.Paths.Final)
-end
-
-if ~exist(Parameters.Paths.ICAProcessed, 'dir')
-    mkdir(Parameters.Paths.ICAProcessed)
 end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -50,3 +53,10 @@ notSourceLoc = [Parameters.Channels.notEEG, 48, 119, 17];
 
 Parameters.Channels.SourceLocChannels = 1:128;
 Parameters.Channels.SourceLocChannels(notSourceLoc) = [];
+
+Parameters.MinChannelData = 30; % minutes
+Parameters.MinGap = 1; % minutes
+Parameters.MinTimeSleepCycles = 10; % minutes
+Parameters.MaxChannelsToInterpolate = 20;
+
+end
