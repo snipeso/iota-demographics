@@ -62,10 +62,9 @@ for DatasetIdx = 1:numel(Datasets)
 
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
 
-        load(fullfile(SourceArtefacts, File), 'Artefacts', 'AllArtefacts', 'ArtefactLabels')
+        load(fullfile(SourceArtefacts, File), 'Artefacts', 'ArtefactLabels')
 
         EEG = select_eeg_channels(EEG, Channels.EEG, false);
-        Chanlocs = EEG.chanlocs;
 
         if numel(Time) ~= numel(Scoring)
             Time = linspace(0, numel(Scoring)*EpochLength/60/60, numel(Scoring));
@@ -73,23 +72,20 @@ for DatasetIdx = 1:numel(Datasets)
 
         EEG = sprep.line_filter(EEG, LineNoise, false);
 
-        ActualArtefacts = sprep.merge_artefacts(AllArtefacts);
-        Artefacts = remove_bad_epochs_and_channels(ActualArtefacts, EEG.chanlocs, ...
-            MaxChannelsToInterpolate, MinEpochs, MinGapEpochs);
 
         ICACachePath = fullfile(check_folder(fullfile(Paths.Cache, 'ICA', Dataset)), File);
+        
         [EEG, EpochsNoICA, Artefacts, InterpolatedArtefacts, ActualArtefacts] = ...
             interpolate_and_run_ica(EEG, Scoring, EpochLength, Artefacts, ActualArtefacts, ...
             Channels, EdgeChannels, ICAMinutes, ICAArtefactTypes, MaxBadMuscleChannels, ...
             MaxChannelsToInterpolate, MinTimeSleepCycles, ICACachePath, Refresh);
 
         EEG = eeg_checkset(EEG);
-        Chanlocs = EEG.chanlocs;
 
         save(DestinationPath, 'EEG', 'EpochLength', 'Scoring', 'ScoringIndexes', ...
-            'ScoringLabels', 'Time', 'Artefacts', 'ActualArtefacts', ...
-            'InterpolatedArtefacts', 'AllArtefacts', 'ArtefactLabels', ...
-            'EpochsNoICA', 'Chanlocs', '-v7.3')
+            'ScoringLabels', 'Time', 'Artefacts', ...
+            'InterpolatedArtefacts', 'ArtefactLabels', ...
+            'EpochsNoICA', '-v7.3')
 
         close all
     end
