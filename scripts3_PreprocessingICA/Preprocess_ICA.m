@@ -72,13 +72,10 @@ for DatasetIdx = 1:numel(Datasets)
 
         EEG = sprep.line_filter(EEG, LineNoise, false);
 
-
-        ICACachePath = fullfile(check_folder(fullfile(Paths.Cache, 'ICA', Dataset)), File);
-        
-        [EEG, EpochsNoICA, Artefacts, InterpolatedArtefacts, ActualArtefacts] = ...
-            interpolate_and_run_ica(EEG, Scoring, EpochLength, Artefacts, ActualArtefacts, ...
+        [EEG, EpochsNoICA, Artefacts, InterpolatedArtefacts] = ...
+            interpolate_and_run_ica(EEG, Scoring, EpochLength, Artefacts, ...
             Channels, EdgeChannels, ICAMinutes, ICAArtefactTypes, MaxBadMuscleChannels, ...
-            MaxChannelsToInterpolate, MinTimeSleepCycles, ICACachePath, Refresh);
+            MaxChannelsToInterpolate, MinTimeSleepCycles);
 
         EEG = eeg_checkset(EEG);
 
