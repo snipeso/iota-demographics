@@ -10,14 +10,13 @@ close all
 %%% parameters
 
 Lab = 'NIN';
-% Lab = 'KISPI';
+Lab = 'KISPI';
 Refresh = false;
 
 Parameters = icaPrepParameters(Lab);
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
 
-EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 ScoringLabels = Parameters.Labels.ScoringLabels;
@@ -27,12 +26,11 @@ ICAArtefactTypes = {'Eye', 'Heart', 'Muscle'};
 MaxBadMuscleChannels = 10;
 
 MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;
-MinTime = Parameters.MinChannelData;
-MinEpochs = MinTime*60/EpochLength;
-MinGapTime = Parameters.MinGap;
-MinGapEpochs = MinGapTime*60/EpochLength;
 MinTimeSleepCycles = Parameters.MinTimeSleepCycles;
 EdgeChannels = unique([Channels.outerEdge, Channels.innerEdge]);
+
+MinTime = Parameters.MinChannelData;
+MinGapTime = Parameters.MinGap;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% run
@@ -43,10 +41,15 @@ for DatasetIdx = 1:numel(Datasets)
     SourceArtefacts = fullfile(Paths.Artefacts, Dataset);
     Destination = check_folder(fullfile(Paths.ICAPreprocessed, Dataset));
     LineNoise = Parameters.LineNoise.(Dataset);
+    EpochLength = Parameters.EpochLengths.(Dataset);
+
+    MinEpochs = MinTime*60/EpochLength;
+MinGapEpochs = MinGapTime*60/EpochLength;
+
 
     Files = oscip.list_filenames(SourceEEG);
 
-    for FileIdx = 1:numel(Files)
+    for FileIdx = 2:numel(Files)
         File = Files{FileIdx};
         DestinationPath = fullfile(Destination, File);
 
@@ -61,8 +64,15 @@ for DatasetIdx = 1:numel(Datasets)
         end
 
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring', 'Time')
+        EEG = eeg_checkset(EEG);
+        EEG.filename = '';
+        EEG.filepath = ''; % not sure why this is suddenly a problem but oh well
 
-        load(fullfile(SourceArtefacts, File), 'Artefacts', 'ArtefactLabels')
+        load(fullfile(SourceArtefacts, File), 'Artefacts', 'ArtefactLabels', 'Chanlocs')
+
+                Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
+            MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
+
 
         EEG = select_eeg_channels(EEG, Channels.EEG, false);
 
@@ -70,12 +80,25 @@ for DatasetIdx = 1:numel(Datasets)
             Time = linspace(0, numel(Scoring)*EpochLength/60/60, numel(Scoring));
         end
 
-        EEG = sprep.line_filter(EEG, LineNoise, false);
+        EEG = sprep.eeg.line_filter(EEG, LineNoise, false);
 
-        [EEG, EpochsNoICA, Artefacts, InterpolatedArtefacts] = ...
-            interpolate_and_run_ica(EEG, Scoring, EpochLength, Artefacts, ...
-            Channels, EdgeChannels, ICAMinutes, ICAArtefactTypes, MaxBadMuscleChannels, ...
-            MaxChannelsToInterpolate, MinTimeSleepCycles);
+        EEGOLD = EEG; % TEMP
+
+        %%
+        profile on
+        [EEG, ~, InterpolatedArtefacts] = sprep.interpolate_artefacts(EEG, Artefacts, EpochLength, MaxChannelsToInterpolate);
+        
+        profile viewer
+%%
+        Artefacts = remove_interpolated_from_artefacts(InterpolatedArtefacts, Artefacts, EEG.chanlocs, EdgeChannels);
+
+        [EEG, Artefacts, InterpolatedArtefacts] = average_reference( ...
+            EEG, Artefacts, InterpolatedArtefacts, Channels);
+
+        [EEG, EpochsNoICA] = sprep.eeg.clean_whole_night_ica(EEG, Scoring, EpochLength, ...
+            Artefacts, ICAMinutes, ICAArtefactTypes, MaxBadMuscleChannels, MinTimeSleepCycles);
+
+        EEG.data = single(EEG.data);
 
         EEG = eeg_checkset(EEG);
 

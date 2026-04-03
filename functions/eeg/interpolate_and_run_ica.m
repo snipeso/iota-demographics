@@ -6,6 +6,7 @@ function [EEG, EpochsNoICA, Artefacts, InterpolatedArtefacts] = ...
 
 [EEG, ~, InterpolatedArtefacts] = sprep.interpolate_artefacts(EEG, Artefacts, EpochLength, MaxChannelsToInterpolate);
 Artefacts = remove_interpolated_from_artefacts(InterpolatedArtefacts, Artefacts, EEG.chanlocs, EdgeChannels);
+
 [EEG, Artefacts, InterpolatedArtefacts] = average_reference( ...
     EEG, Artefacts, InterpolatedArtefacts, Channels);
 

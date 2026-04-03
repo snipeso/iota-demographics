@@ -12,14 +12,11 @@ Parameters = commonParameters();
 
 switch Lab
     case 'KISPI'
-%         Core = 'E:\Sleep';
-Core = 'I:\Sleep';
-        Parameters.EpochLength = 20;
+        Core = 'D:\Data\KISPISleep';
     case 'Bern'
         Core = '';
     case 'NIN'
-        Core = 'G:\data_nin';
-        Parameters.EpochLength = 30;
+        Core = 'E:\NIN_TEMP';
     otherwise
         error('Inexisting Lab')
 end
