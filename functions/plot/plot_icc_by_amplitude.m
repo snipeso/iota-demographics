@@ -64,7 +64,7 @@ errorbar(BinCenters, ICCValues, LowerError, UpperError, 'o', ...
 
 
 chART.set_axis_properties(PlotProps)
-xlabel('Peak amplitude')
+xlabel('Peak amplitude (pp)')
 ylabel('Frequency ICC')
 xlim([AmplitudeEdges(1), AmplitudeEdges(end)])
 axis tight

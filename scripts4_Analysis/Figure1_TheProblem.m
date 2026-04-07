@@ -125,3 +125,26 @@ bar(Parameters.IotaBinLabels, [InRange, OutofRange], 'stacked')
 box off
 chART.plot.stacked_bars([InRange, OutofRange], Parameters.IotaBinLabels, [], {'Same', 'Different'}, PlotProps, chART.color_picker([1 2], '', 'pink'))
 ylabel('# participants')
+set(gca, 'XTickLabelRotation', 30)
+
+Total = InRange + OutofRange;
+PercentInRange = 100 * InRange ./ Total;
+for BinIdx = 1:nIotaBins
+    if Total(BinIdx) == 0
+        continue
+    end
+
+    text(BinIdx, 6, [num2str(round(PercentInRange(BinIdx))), '%'], ...
+        'Color', 'w', ...
+        'FontName', PlotProps.Text.FontName, ...
+        'FontSize', PlotProps.Text.LegendSize, ...
+        'FontWeight', 'bold', ...
+        'HorizontalAlignment', 'center', ...
+        'VerticalAlignment', 'middle')
+end
+xlabel('Peak amplitude')
+
+
+% CODEX TODO:
+clc
+disp(['All participnt'])
