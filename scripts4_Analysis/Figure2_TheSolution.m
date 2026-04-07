@@ -64,9 +64,22 @@ hold on
 plot(FrequenciesPeriodic, squeeze(StagePower(:, 5, :)), 'LineWidth', 1, 'Color',[.5 .5 .5 .05])
 plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color','k')
 
-plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', chART.color_picker(1, '', 'yellow'), 'LineStyle', ':', 'LineWidth', 2)
-plot([IotaPeak(1) - IotaPeak(3)/2 IotaPeak(1) + IotaPeak(3)/2 ], [IotaPeak(2) IotaPeak(2)]/2, 'Color', chART.color_picker(1, '', 'blue'), 'LineStyle', '-', 'LineWidth', 2)
-scatter(IotaPeak(1), IotaPeak(2), 50, chART.color_picker(1, '', 'red'), 'filled')
+AmplitudeColor = chART.color_picker(1, '', 'yellow');
+BandwidthColor = chART.color_picker(1, '', 'blue');
+PeakColor = chART.color_picker(1, '', 'pink');
+
+plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
+plot([IotaPeak(1) - IotaPeak(3)/2 IotaPeak(1) + IotaPeak(3)/2 ], [IotaPeak(2) IotaPeak(2)]/2, 'Color', BandwidthColor, 'LineStyle', '-', 'LineWidth', 2)
+scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled')
+text(IotaPeak(1), IotaPeak(2)+.07, 'Peak freqency', ...
+    'Color', PeakColor, 'FontName', PlotProps.Text.FontName, ...
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'center')
+text(IotaPeak(1)-2, IotaPeak(2)*3/4, 'Amplitude', ...
+    'Color', AmplitudeColor, 'FontName', PlotProps.Text.FontName, ...
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'right')
+text(IotaPeak(1)-IotaPeak(3)/2-1, IotaPeak(2)/2, 'Bandwidth', ...
+    'Color', BandwidthColor, 'FontName', PlotProps.Text.FontName, ...
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'right')
 xlim([10 35])
 ylim([0 1])
 xlabel('Frequency (Hz)')
@@ -74,7 +87,7 @@ ylabel('Periodic power (pp)')
 box off
 chART.set_axis_properties(PlotProps)
 
-%%
+
 
 %%% B) amplitude histogram
 PlotBands = {'W_PeakAmplitude_Alpha', 'N2_PeakAmplitude_Sigma', 'R_PeakAmplitude_Iota'};
