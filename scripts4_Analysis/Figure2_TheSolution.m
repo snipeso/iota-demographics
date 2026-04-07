@@ -55,7 +55,7 @@ IotaPeak = squeeze(PeaksByStageByBand(5, strcmp(BandLabels, 'Iota'), :));
 % MeanPower = squeeze(mean(StagePower(labels2indexes(Parameters.Channels.Iota, Chanlocs), :, :), 1, 'omitnan'));
 MeanPower = squeeze(StagePower(IotaPeak(end), :, :));
 
-%% A) peak properties
+%%% A) peak properties
 close all
 figure('Units','centimeters','Position',[0 0 30 8])
 
@@ -174,7 +174,6 @@ xlabel('Session 1 iota frequency (Hz)')
 ylabel('Session 2 iota frequency (Hz)')
 legend(append(Parameters.IotaBinLabels, ' pp'))
 set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
-% chART.save_figure('CorrPeaks.svg', ResultsFolder, PlotProps)
 
 
 %%% D) plot proportion of recordings iwith differnt amplitudes
