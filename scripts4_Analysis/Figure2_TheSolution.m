@@ -35,14 +35,48 @@ MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 
 %% 
 
+close all
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
-Grid = [1 4];
+Grid = [1 5];
 
+
+
+%%% A) peak properties
+load(fullfile(Paths.Processed, "Specparam/", 'Synhom', 'P278_Synhom_Session2.mat'), 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs')
+PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
+
+StagePower = oscip.utils.average_stages(PeriodicPower, Scoring, ScoringIndexes, 10);
+
+ PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(StagePower, FrequenciesPeriodic, Parameters.Bands);
+ BandLabels = fieldnames(Parameters.Bands);
+IotaPeak = squeeze(PeaksByStageByBand(5, strcmp(BandLabels, 'Iota'), :));
+
+% MeanPower = squeeze(mean(StagePower(labels2indexes(Parameters.Channels.Iota, Chanlocs), :, :), 1, 'omitnan'));
+MeanPower = squeeze(StagePower(IotaPeak(end), :, :));
+
+%% A) peak properties
+close all
 figure('Units','centimeters','Position',[0 0 30 8])
 
+chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
+hold on
+plot(FrequenciesPeriodic, squeeze(StagePower(:, 5, :)), 'LineWidth', 1, 'Color',[.5 .5 .5 .05])
+plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color','k')
 
-%%% A) amplitude histogram
+plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', chART.color_picker(1, '', 'yellow'), 'LineStyle', ':', 'LineWidth', 2)
+plot([IotaPeak(1) - IotaPeak(3)/2 IotaPeak(1) + IotaPeak(3)/2 ], [IotaPeak(2) IotaPeak(2)]/2, 'Color', chART.color_picker(1, '', 'blue'), 'LineStyle', '-', 'LineWidth', 2)
+scatter(IotaPeak(1), IotaPeak(2), 50, chART.color_picker(1, '', 'red'), 'filled')
+xlim([10 35])
+ylim([0 1])
+xlabel('Frequency (Hz)')
+ylabel('Periodic power (pp)')
+box off
+chART.set_axis_properties(PlotProps)
+
+%%
+
+%%% B) amplitude histogram
 PlotBands = {'W_PeakAmplitude_Alpha', 'N2_PeakAmplitude_Sigma', 'R_PeakAmplitude_Iota'};
 Legend = {'W alpha', 'N2 sigma', 'R iota'};
 % Colors = {[.7 .7 .7], [.5 .5 .5], [.3 .3 .3], chART.color_picker(1, '', 'orange')};
@@ -51,7 +85,7 @@ Legend = {'W alpha', 'N2 sigma', 'R iota'};
 Colors = select_band_colors(extractAfter(PlotBands, '_PeakAmplitude_'));
 
 
-chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
+chART.sub_plot([], Grid, [1, 2], [], true, 'B', PlotProps);
 hold on
 for BandIdx = 1:numel(PlotBands)
     Amplitudes1 = MetadataUnique_OG.(PlotBands{BandIdx});
@@ -67,7 +101,7 @@ set(legend, 'itemtokensize', [10 10])
 
 
 
-chART.sub_plot([], Grid, [1, 2], [], true, 'B', PlotProps);
+chART.sub_plot([], Grid, [1, 3], [], true, 'C', PlotProps);
 
 %%% B) iota ICC
 
@@ -102,7 +136,7 @@ Lims = Parameters.Bands.(BandName);
 InRange = nan(nIotaBins, 1);
 OutofRange = InRange;
 
-chART.sub_plot([], Grid, [1, 3], [], true, 'C', PlotProps);
+chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
 hold on
 
 plot(Lims, Lims-BandRange, ':', 'Color',[.5 .5 .5], 'HandleVisibility', 'off')
@@ -128,7 +162,7 @@ set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
 
 
 %%% D) plot proportion of recordings iwith differnt amplitudes
-chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
+chART.sub_plot([], Grid, [1, 5], [], true, 'E', PlotProps);
 
 bar(Parameters.IotaBinLabels, [InRange, OutofRange], 'stacked')
 box off
