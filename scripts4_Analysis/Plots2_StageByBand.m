@@ -29,23 +29,23 @@ MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 %% distribution of iota amplitudes
 
 
-PlotBands = {'W_PeakAmplitude_Alpha', 'N2_PeakAmplitude_Sigma', 'R_PeakAmplitude_Alpha', 'R_PeakAmplitude_Iota'};
-Colors = {[.7 .7 .7], [.5 .5 .5], [.3 .3 .3], chART.color_picker(1, '', 'orange')};
+PlotBands = {'W_PeakAmplitude_Alpha', 'N2_PeakAmplitude_Sigma', 'R_PeakAmplitude_Iota'};
+Legend = {'W alpha', 'N2 sigma', 'R iota'};
+% Colors = {[.7 .7 .7], [.5 .5 .5], [.3 .3 .3], chART.color_picker(1, '', 'orange')};
+
+
+Colors = select_band_colors(extractAfter(PlotBands, '_PeakAmplitude_'));
 figure('Units','centimeters','Position',[0 0 7 5])
 hold on
 for BandIdx = 1:numel(PlotBands)
-    Amplitudes1 = Metadata.(PlotBands{BandIdx});
+    Amplitudes1 = MetadataUnique_OG.(PlotBands{BandIdx});
     Amplitudes1(isnan(Amplitudes1)) = 0; % set to 0 if no iota peak was found
-    [Proportion, AmplitudeCurve] = ecdf(Amplitudes1);
-    plot(AmplitudeCurve, 100*Proportion, 'Color',Colors{BandIdx}, 'LineWidth', 2)
+    histogram(Amplitudes1, -.1:.1:2.2, 'FaceColor',Colors(BandIdx, :), 'EdgeColor','none')
 end
 
 chART.set_axis_properties(PlotProps)
-ylabel('Cumulative percentage (%)')
-ylim([0 100])
 xlabel('Peak amplitude')
-set(gca, 'XGrid', 'on', 'XTick', [ .2 .5 1 1.5], 'YGrid', 'on', 'Ytick', [10 30 50 70 90])
-legend({'W alpha', 'N2 sigma', 'R alpha', 'R iota'}, 'Location','southeast')
+legend(Legend, 'Location','northeast')
 set(legend, 'itemtokensize', [10 10])
 chART.save_figure('CumulativePeaks.svg', ResultsFolder, PlotProps)
 
