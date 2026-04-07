@@ -70,10 +70,6 @@ set(legend, 'itemtokensize', [10 10])
 
 %% compare two sessions
 
-close all
-Parameters.IotaThresholds = [-inf .1 .3  .8 inf];
-Parameters.IotaBinLabels = [string(Parameters.IotaThresholds(2:end-1)), 'e'];
-
 
 StageName = 'R';
 BandName = 'Iota';
@@ -122,8 +118,7 @@ set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
 % chART.save_figure('CorrPeaks.svg', ResultsFolder, PlotProps)
 
 
-
-
+%%% plot proportion of recordings iwith differnt amplitudes
 figure('Units','centimeters','Position',[0 0 6.5 6.5])
 
 bar(Parameters.IotaBinLabels, [InRange, OutofRange], 'stacked')
