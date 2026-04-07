@@ -2,10 +2,10 @@ function Colors = select_band_colors(BandLabels)
 
 ColorStruct = struct();
 ColorStruct.Delta = chART.color_picker(1, '', 'blue');
-ColorStruct.Theta = chART.color_picker(1, '', 'teal');
+ColorStruct.Theta = chART.color_picker(1, '', 'orange');
 ColorStruct.Alpha = chART.color_picker(1, '', 'brown');
-ColorStruct.Sigma = chART.color_picker(1, '', 'olive');
-ColorStruct.Beta = chART.color_picker(1, '', 'orange');
+ColorStruct.Sigma = chART.color_picker(1, '', 'teal');
+ColorStruct.Beta = chART.color_picker(1, '', 'olive');
 ColorStruct.Iota = chART.color_picker(1, '', 'pink');
 
 PossibleColors = fieldnames(ColorStruct);

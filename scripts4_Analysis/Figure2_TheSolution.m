@@ -16,7 +16,7 @@ CacheDir = Paths.Cache;
 PlotProps = Parameters.PlotProps.Manuscript;
 
 %%% paths
-ResultsFolder = check_folder(fullfile(Paths.Results, 'IttyBittyIota'));
+ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
 % load in analyses on preprocessed data
 CacheName = 'AllStagePeaksByBand.mat';
@@ -130,6 +130,9 @@ set(legend, 'itemtokensize', [10 10])
 
 %%% C) compare two sessions
 
+Parameters.IotaThresholds = [-inf .1 .3 .8 inf];
+Parameters.IotaBinLabels = {'< 0.1', '0.1-0.3', '0.3-0.8', '> 0.8'};
+
 StageName = 'R';
 BandName = 'Iota';
 % proportion that have a peak within 2 Hz
@@ -138,7 +141,7 @@ BandRange = 1.5; % Hz
 Frequencies1 = Metadata1.([StageName, '_PeakFrequency_', BandName]);
 Frequencies2 = Metadata2.([StageName, '_PeakFrequency_', BandName]);
 Amplitudes = mean([Metadata1.([StageName, '_PeakAmplitude_', BandName]),  Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2);
-isMatch = abs(Frequencies2 - Frequencies1) <= BandRange;
+isMatch = abs(Frequencies2 - Frequencies1) <= BandRange*2;
 valid = isfinite(Frequencies1) & isfinite(Frequencies2);
 
 IotaEdges = Parameters.IotaThresholds;
@@ -202,7 +205,7 @@ xlabel('Peak amplitude (pp)')
 
 
 %%% overall proportion across all participants
-out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange);
+out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange*2);
 OverallCounts = [nnz(valid & isMatch), nnz(valid & ~isMatch)];
 
 clc
