@@ -82,22 +82,22 @@ MinGapEpochs = MinGapTime*60/EpochLength;
 
         EEG = sprep.eeg.line_filter(EEG, LineNoise, false);
 
-        EEGOLD = EEG; % TEMP
+        EEG = sprep.eeg.add_cz(EEG);
+        EEG = sprep.eeg.reref(EEG, []);
+        EEG = pop_select(EEG, 'nochannel', size(EEG.data, 1)); % remove and then add CZ for rereferencing
 
-        %%
-        profile on
+
         [EEG, ~, InterpolatedArtefacts] = sprep.interpolate_artefacts(EEG, Artefacts, EpochLength, MaxChannelsToInterpolate);
         
-        profile viewer
-%%
         Artefacts = remove_interpolated_from_artefacts(InterpolatedArtefacts, Artefacts, EEG.chanlocs, EdgeChannels);
 
         [EEG, Artefacts, InterpolatedArtefacts] = average_reference( ...
             EEG, Artefacts, InterpolatedArtefacts, Channels);
 
+        
         [EEG, EpochsNoICA] = sprep.eeg.clean_whole_night_ica(EEG, Scoring, EpochLength, ...
             Artefacts, ICAMinutes, ICAArtefactTypes, MaxBadMuscleChannels, MinTimeSleepCycles);
-
+        
         EEG.data = single(EEG.data);
 
         EEG = eeg_checkset(EEG);
