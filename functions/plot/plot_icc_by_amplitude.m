@@ -24,7 +24,7 @@ if numel(Frequencies1) < 2 || numel(unique(Amplitudes)) < 2
     return
 end
 
-AmplitudeEdges = unique(quantile(Amplitudes, [0:0.15:1, 1]));
+AmplitudeEdges = unique(quantile(Amplitudes, [0:0.05:1, 1]));
 Classes = discretize(Amplitudes, AmplitudeEdges);
 
 nBins = numel(AmplitudeEdges)-1;
@@ -35,7 +35,7 @@ N = zeros(1, nBins);
 Matrix = [Frequencies1, Frequencies2];
 
 for BinIdx = 1:nBins
-    Rows = Classes == BinIdx;
+    Rows = Classes >= BinIdx;
     N(BinIdx) = nnz(Rows);
 
     if N(BinIdx) < 2
@@ -45,15 +45,7 @@ for BinIdx = 1:nBins
     [ICCValue, LowerCI, UpperCI, FValue, DF1, DF2, PValue] = ICC(Matrix(Rows, :), 'A-1', .05);
     AllICC(:, BinIdx) = [ICCValue; LowerCI; UpperCI; FValue; DF1; DF2; PValue];
 end
-
-PValuesFDR = nan(1, nBins);
-Sig = false(1, nBins);
-ValidP = ~isnan(AllICC(7, :));
-if any(ValidP)
-    [SigValid, ~, ~, PValuesFDRValid] = fdr_bh(AllICC(7, ValidP), .05, 'dep', 'no');
-    Sig(ValidP) = SigValid;
-    PValuesFDR(ValidP) = PValuesFDRValid;
-end
+disp(N)
 
 ICCValues = AllICC(1, :);
 LowerCI = AllICC(2, :);
@@ -70,18 +62,11 @@ errorbar(BinCenters, ICCValues, LowerError, UpperError, 'o', ...
     'MarkerSize', PlotProps.Scatter.Size, ...
     'CapSize', 0)
 
-if any(Sig)
-    scatter(BinCenters(Sig), ICCValues(Sig), PlotProps.Scatter.Size, 'white', 'filled')
-end
 
 chART.set_axis_properties(PlotProps)
 xlabel([BandName, ' peak amplitude'])
-ylabel('Peak frequency ICC(A,1)')
+ylabel('Frequency ICC')
 xlim([AmplitudeEdges(1), AmplitudeEdges(end)])
+axis tight
 ylim([0 1])
-axis square
 
-disp([BandName, ' ', StageName, ' ICC by amplitude: median ICC=', ...
-    num2str(median(ICCValues, 'omitnan'), '%.2f'), '; bins=', num2str(nnz(ValidP)), ...
-    '; FDR-significant bins=', num2str(nnz(Sig)), '; min FDR p=', ...
-    num2str(min(PValuesFDR, [], 'omitnan'), '%.3f')])

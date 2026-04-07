@@ -57,4 +57,12 @@ set(legend, 'itemtokensize', [10 10])
 
 %%
 
-
+PlotProps.Scatter.Size = 3;
+PlotProps.Line.Width = 1;
+figure('Units','centimeters','Position',[0 0 7 5])
+hold on
+plot_icc_by_amplitude(Metadata1, Metadata2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps)
+plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps)
+ylim([.45 1])
+legend({'N2 sigma', 'R iota'}, 'Location','southeast')
+set(legend, 'itemtokensize', [10 10])
