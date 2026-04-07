@@ -55,7 +55,7 @@ set(legend, 'itemtokensize', [10 10])
 
 
 
-%%
+%% iota ICC
 
 PlotProps.Scatter.Size = 3;
 PlotProps.Line.Width = 1;
@@ -64,5 +64,34 @@ hold on
 plot_icc_by_amplitude(Metadata1, Metadata2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps)
 plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps)
 ylim([.45 1])
+xticks(0:.2:1.4)
 legend({'N2 sigma', 'R iota'}, 'Location','southeast')
 set(legend, 'itemtokensize', [10 10])
+
+%% compare cumulative amplitudes of different oscillations
+
+Colors = chART.color_picker([1 5], '', 'pink');
+
+figure('Units','centimeters','Position',[0 0 6.5 6.5])
+hold on
+Subset = Metadata1.R_PeakAmplitude_Iota < .02;
+scatter(Metadata1.R_PeakFrequency_Iota(Subset), Metadata2.R_PeakFrequency_Iota(Subset), 10, 'MarkerEdgeColor', 'none', 'MarkerFaceColor', Colors(4, :))
+
+Subset = Metadata1.R_PeakAmplitude_Iota >= .02 & Metadata1.R_PeakAmplitude_Iota < .2;
+scatter(Metadata1.R_PeakFrequency_Iota(Subset), Metadata2.R_PeakFrequency_Iota(Subset), 10, 'MarkerEdgeColor', 'none', 'MarkerFaceColor', Colors(3, :))
+
+Subset = Metadata1.R_PeakAmplitude_Iota >= .2 & Metadata1.R_PeakAmplitude_Iota < .5;
+scatter(Metadata1.R_PeakFrequency_Iota(Subset), Metadata2.R_PeakFrequency_Iota(Subset),10, 'MarkerEdgeColor', 'none', 'MarkerFaceColor', Colors(2, :))
+
+Subset = Metadata1.R_PeakAmplitude_Iota >= .5;
+scatter(Metadata1.R_PeakFrequency_Iota(Subset), Metadata2.R_PeakFrequency_Iota(Subset), 10, 'MarkerEdgeColor', 'none', 'MarkerFaceColor', Colors(1, :))
+axis square
+xlim([25 40])
+ylim([25 40])
+chART.set_axis_properties(PlotProps)
+xlabel('Session 1')
+ylabel('Session 2')
+title('Iota center frequency')
+legend(Parameters.IotaBinLabels)
+set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
+chART.save_figure('CorrPeaks.svg', ResultsFolder, PlotProps)
