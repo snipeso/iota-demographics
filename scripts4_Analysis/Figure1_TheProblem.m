@@ -86,8 +86,6 @@ chART.save_figure('Figure1_TheProblem.svg', ResultsFolder, PlotProps)
 
 %% Suppl Figure 3-1 N3 iota
 
-close all
-
 Grid = [5 3];
 
 figure('Units','centimeters','Position',[0 0 20 25])
@@ -95,12 +93,49 @@ figure('Units','centimeters','Position',[0 0 20 25])
 % Harmonic
 Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'BMS', 'P049_BMS_Session2.mat');
-[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG,  '"Iota" as sigma harmonic');
+[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG,  'NREM "iota" as sigma harmonic');
 
 Space = chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
 plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
 
 
+% Environment
+Space = chART.sub_plot([], Grid, [2 1], [1 2], true, 'B', PlotProps);
+Filepath = fullfile(Paths.Processed, "Specparam", 'BMSAdults', 'P174_BMSAdults_Session2.mat');
+[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, 1:128,  '"Iota" as environmental noise');
+
+Space = chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
+plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
+legend off
+
+% Genuine N3 iota
+Space = chART.sub_plot([], Grid, [3 1], [1 2], true, 'C', PlotProps);
+Filepath = fullfile(Paths.Processed, "Specparam", 'ercp', 'ercp1130_ercp_Session1.mat');
+[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, 1:128,  'N2 iota');
+
+Space = chART.sub_plot([], Grid, [3 3], [], true, '', PlotProps);
+plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
+legend off
+
+% Genuine N3 iota type 2
+Space = chART.sub_plot([], Grid, [4 1], [1 2], true, 'D', PlotProps);
+Filepath = fullfile(Paths.Processed, "Specparam", 'wrap', 'wrap0012_wrap_Session1.mat');
+[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, 1:128,  'N3 iota');
+
+Space = chART.sub_plot([], Grid, [4 3], [], true, '', PlotProps);
+plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
+legend off
+
+% Genuine N3 iota type 2
+Space = chART.sub_plot([], Grid, [5 1], [1 2], true, 'E', PlotProps);
+Filepath = fullfile(Paths.Processed, "Specparam", 'SleepLearning', 'P137_SleepLearning_Session2.mat');
+[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, 1:128,  'High frequency flare due to poor aperiodic fit');
+
+Space = chART.sub_plot( [], Grid, [5 3], [], true, '', PlotProps);
+plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
+legend off
+
+chART.save_figure('SupplFig3-1_NREMiota.svg', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -142,7 +177,7 @@ xlabel('Frequency (Hz)')
 ylabel('Periodic power (pp)')
 legend(flip(ScoringLabels))
 set(legend, 'itemtokensize', [10 10])
-ylim([-.05 1])
+ylim([-.1 1.5])
 end
 
 
