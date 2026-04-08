@@ -8,6 +8,7 @@ close all
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
+Bands = Parameters.Bands;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
@@ -19,12 +20,12 @@ nStages = numel(ScoringIndexes);
 
 AllPeriodicPeaksWithHarmonics.Stage = nan(size(AllPeriodicPeaksWithHarmonics, 1), 1);
 for ScoringIdx = 1:numel(ScoringLabels)
-AllPeriodicPeaksWithHarmonics.Stage(AllPeriodicPeaksWithHarmonics.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
+    AllPeriodicPeaksWithHarmonics.Stage(AllPeriodicPeaksWithHarmonics.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
 end % TEMP
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Scatter.Alpha = .1;
- PlotProps.Figure.Padding = 50; 
+PlotProps.Figure.Padding = 50;
 PlotProps.Axes.xPadding = 5;
 Grid = [4, nStages];
 
@@ -38,11 +39,11 @@ SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude) max(AllPeriodicPeaksWithHa
 figure('Units','centimeters', 'Position', [0 0 30 25])
 for ScoringIdx = 1:numel(ScoringIndexes)
 
-        % PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
-        % AllPeriodicPeaks.Session==1, ...
-        % :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+    % PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
+    % AllPeriodicPeaks.Session==1, ...
+    % :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
 
-        PP = sortrows(AllPeriodicPeaksWithHarmonics(AllPeriodicPeaksWithHarmonics.Stage==ScoringIndexes(ScoringIdx) &...
+    PP = sortrows(AllPeriodicPeaksWithHarmonics(AllPeriodicPeaksWithHarmonics.Stage==ScoringIndexes(ScoringIdx) &...
         AllPeriodicPeaksWithHarmonics.Session==1, ...
         :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
     PP = PP(ismember(PP.Session, 1), :);
@@ -54,7 +55,7 @@ for ScoringIdx = 1:numel(ScoringIndexes)
         Letter = '';
     end
     chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, Letter, PlotProps);
-   plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
+    plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
 
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
     if ScoringIdx>1
@@ -62,7 +63,42 @@ for ScoringIdx = 1:numel(ScoringIndexes)
     end
 end
 
+% TODO
 % PlotProps.Colorbar.Location = 'west';
 % chART.sub_plot([], Grid, [1, numel(ScoringLabels)+1], [], 1, '', PlotProps);
 % axis off
 % chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
+
+
+%%% B: harmonics correlation
+Colors = oscip.plot.get_stage_colors(ScoringIndexes);
+TrendColor = [0 0 0];
+for ScoringIdx = 1:numel(ScoringIndexes)
+
+      if ScoringIdx==1
+        Letter = 'B';
+    else
+        Letter = '';
+      end
+
+      X = MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Frequency_Lower']); 
+         Y = MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Frequency_Iota']); 
+            S = chART.mat2gray(MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Amplitude_Lower']), [1 30]); 
+            % C = Colors(StageIdx, :);
+            C = MatchHarmonics.Age;
+    chART.sub_plot([], Grid, [2, ScoringIdx], [], 1, Letter, PlotProps);
+
+     hold on
+    plot([8 13], [8 14]*3, 'Color', TrendColor, 'LineWidth', 1)
+    plot([12 20], [12 20]*2, 'Color', TrendColor, 'LineWidth', 1)
+    chART.set_axis_properties(PlotProps)
+
+    scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
+xlim([8 20])
+ylim(Bands.Iota)
+xlabel(['Main ', ScoringLabels{ScoringIdx} ' peak (Hz)'])
+
+if ScoringIdx == 1
+        ylabel('Iota peak (Hz)')
+end
+end
