@@ -71,7 +71,7 @@ end
 
 
 %%% B: harmonics correlation
-Colors = oscip.plot.get_stage_colors(ScoringIndexes);
+StageColors = oscip.plot.get_stage_colors(ScoringIndexes);
 TrendColor = [0 0 0];
 for ScoringIdx = 1:numel(ScoringIndexes)
 
@@ -110,7 +110,7 @@ end
 Band = 'Iota';
 AgeBins = [0 12 20 30 55 70.1];
 HarmonicRange = 1;
-Colors = {'purple', 'blue', 'green', 'red', 'yellow'};
+StageColors = {'purple', 'blue', 'green', 'red', 'yellow'};
 % load in analyses on preprocessed data
 CacheName = 'AllStagePeaksByBand.mat';
 load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
@@ -141,7 +141,7 @@ isHarmonicAlpha = abs(Frequencies3*3 - Frequencies1) <= HarmonicRange;
 MU.IotaClass(isHarmonicSigma) = categorical(HarmonicSigmaClass);
 MU.IotaClass(isHarmonicAlpha) = categorical(HarmonicAlphaClass);
         chART.sub_plot([], Grid, [3, ScoringIdx], [], 1, Letter, PlotProps);
-stacked_bars_by_age(MU, 'IotaClass', [  'Alpha harmonic', 'Sigma harmonic', Parameters.IotaBinLabels], 'green', PlotProps, AgeBins)
+stacked_bars_by_age(MU, 'IotaClass', [  'Alpha harmonic', 'Sigma harmonic', Parameters.IotaBinLabels], StageColors{ScoringIdx}, PlotProps, AgeBins)
 if ScoringIdx~=3
     legend off
 end
