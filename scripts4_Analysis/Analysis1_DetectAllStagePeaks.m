@@ -17,6 +17,8 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
 Channels = Parameters.Channels;
+ScoringLabels = Parameters.Labels.ScoringLabels;
+Bands = Parameters.Bands;
 
 MinPeakProminance = Parameters.MinPeakProminance;
 MinPeakDistance = Parameters.MinPeakDistance;
@@ -35,9 +37,15 @@ CacheName = 'AllStagePeaks.mat';
 Metadata = load_metadata(Paths.Metadata, Datasets);
 Metadata = Metadata(Metadata.Session==1, :);
 
+
 nRecordings = size(Metadata, 1);
 
 AllPeriodicPeaks = table();
+AllPeriodicPeaksWithHarmonics = table();
+
+MatchHarmonics = Metadata;
+
+MatchHarmonics = oscip.utils.setup_blank_columns(MatchHarmonics, {'Lower', 'Iota'}, ScoringLabels, {'Frequency', 'Amplitude'});
 
 for RecordingIdx = 1:nRecordings
 
@@ -68,6 +76,39 @@ for RecordingIdx = 1:nRecordings
         MinPeakProminance, MinPeakDistance, HarmonicsRange);
 
     AllPeriodicPeaks = cat(1, AllPeriodicPeaks, AllPeaks);
+
+    AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, Metadata(RecordingIdx, :), ...
+        MinPeakProminance, MinPeakDistance, []);
+
+    AllPeriodicPeaksWithHarmonics = cat(1, AllPeriodicPeaksWithHarmonics, AllPeaks);
+
+    % match harmonics
+    for StageIdx = 1:numel(ScoringLabels)
+
+        Peaks = AllPeaks(AllPeaks.Index == StageIdx, :);
+
+        % get iota peak
+        ColumnNames = append([ScoringLabels{StageIdx}, '_'], {'Frequency', 'Amplitude'}, '_Iota');
+
+        IotaPeak = sortrows(Peaks(Peaks.Frequency>= Bands.Iota(1) & Peaks.Frequency<=Bands.Iota(2), :), 'Amplitude', 'descend');
+        if isempty(IotaPeak)
+            continue
+        end
+        MatchHarmonics(RecordingIdx, ColumnNames) = IotaPeak(1, {'Frequency', 'Amplitude'});
+
+
+        % get largest low-frequency peak
+        ColumnNames = append([ScoringLabels{StageIdx}, '_'], {'Frequency', 'Amplitude'}, '_Lower');
+
+        LowerPeak = sortrows(Peaks(Peaks.Frequency>=Bands.Iota(1)/3 & Peaks.Frequency<=Bands.Iota(2)/2, :), 'Amplitude', 'descend');
+
+        if ~isempty(LowerPeak)
+            MatchHarmonics(RecordingIdx, ColumnNames) = LowerPeak(1, {'Frequency', 'Amplitude'});
+        else
+            MatchHarmonics(RecordingIdx, ColumnNames) = {0, 0};
+        end
+
+    end
 
     disp(['Finished ', Filepath])
 end
