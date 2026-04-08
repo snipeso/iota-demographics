@@ -16,6 +16,8 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 CacheName = 'AllStagePeaks.mat';
 load(fullfile(CacheDir, CacheName), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
+
+UniqueMatched = unique_metadata(MatchHarmonics);
 nStages = numel(ScoringIndexes);
 
 AllPeriodicPeaksWithHarmonics.Stage = nan(size(AllPeriodicPeaksWithHarmonics, 1), 1);
@@ -95,6 +97,7 @@ for ScoringIdx = 1:numel(ScoringIndexes)
     xlim([8 20])
     ylim(Bands.Iota)
     xlabel(['Main ', ScoringLabels{ScoringIdx} ' peak (Hz)'])
+    clim(CLims)
 
     if ScoringIdx == 1
         ylabel('Iota peak (Hz)')
@@ -105,21 +108,17 @@ end
 
 %%% C: plot distribution of peak amplitudes
 
+
+Parameters.IotaThresholds = [-inf, -1, 0.1, 0.3 inf]; 
+Parameters.IotaBinLabels = {'no peak',  '< 0.1 pp', '0.1-0.3 pp', '>0.3 pp' };
+
 Band = 'Iota';
 AgeBins = [0 12 20 30 55 70.1];
 HarmonicRange = 2;
 StageColorNames = {'purple', 'blue', 'green', 'red', 'yellow'};
-HarmonicLabels = {'Sigma harmonic', 'Alpha harmonic'};
-HarmonicColors = [.45 .45 .45; .7 .7 .7];
-IotaClassLabels = [HarmonicLabels, append(Parameters.IotaBinLabels, ' pp')];
-% load in analyses on preprocessed data
-CacheName = 'AllStagePeaksByBand.mat';
-load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
-
-Metadata(isnan(Metadata.N3_Power_Delta)|isinf(Metadata.N3_Power_Delta), :) = []; % TEMP until rerun, then replace with isEmpty
-Metadata = fix_nin_sessions(Metadata);
-Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
-MetadataUnique = unique_metadata(Metadata, 'Participant');
+HarmonicLabels = {'Harmonic'};
+HarmonicColors = [.55 .55 .55];
+IotaClassLabels = [HarmonicLabels, Parameters.IotaBinLabels];
 LegendColors = [];
 
 for ScoringIdx = 1:nStages
@@ -129,29 +128,29 @@ for ScoringIdx = 1:nStages
         Letter = '';
     end
 
-    Column = [ScoringLabels{ScoringIdx}, '_PeakAmplitude_Iota'];
-    MU = MetadataUnique;
-    MU.(Column)(isnan(MU.(Column))) = 0;
-    MU.IotaClass = categorical(2 + discretize(MU.(Column), Parameters.IotaThresholds));
+    MU = UniqueMatched;
+    AmplitudeColumn = [ScoringLabels{ScoringIdx}, '_Amplitude_Iota'];
+    MU.(AmplitudeColumn)(isnan(MU.(AmplitudeColumn))) = -2;
+    MU.IotaClass = categorical(1 + discretize(MU.(AmplitudeColumn), Parameters.IotaThresholds));
 
-    HarmonicSigmaClass = 1;
-    HarmonicAlphaClass = 2;
+    HarmonicClass = 1;
 
-    Frequencies1 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Iota']);
-    Frequencies2 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Sigma']);
-    Frequencies3 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Alpha']);
-    Amplitudes1 = MU.([ScoringLabels{ScoringIdx}, '_PeakAmplitude_Iota']);
-    Amplitudes2 = MU.([ScoringLabels{ScoringIdx}, '_PeakAmplitude_Sigma']);
-    Amplitudes3 = MU.([ScoringLabels{ScoringIdx}, '_PeakAmplitude_Alpha']);
+    Frequencies1 = MU.([ScoringLabels{ScoringIdx}, '_Frequency_Iota']);
+    FrequenciesLower = MU.([ScoringLabels{ScoringIdx}, '_Frequency_Lower']);
+    Amplitudes1 = MU.([ScoringLabels{ScoringIdx}, '_Amplitude_Iota']);
+    AmplitudesLower = MU.([ScoringLabels{ScoringIdx}, '_Amplitude_Lower']);
 
-    isHarmonicSigma = abs(Frequencies2*2 - Frequencies1) <= HarmonicRange & Amplitudes2 >= 2*Amplitudes1;
-    isHarmonicAlpha = abs(Frequencies3*3 - Frequencies1) <= HarmonicRange & Amplitudes3 >= 2*Amplitudes1;
+    isHarmonic = ...
+        (abs(FrequenciesLower*2 - Frequencies1) <= HarmonicRange | ...
+        abs(FrequenciesLower*3 - Frequencies1) <= HarmonicRange) & ...
+        AmplitudesLower >= Amplitudes1;
 
-    MU.IotaClass(isHarmonicSigma) = categorical(HarmonicSigmaClass);
-    MU.IotaClass(isHarmonicAlpha) = categorical(HarmonicAlphaClass);
+    MU.IotaClass(isHarmonic) = categorical(HarmonicClass);
 
-    IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', StageColorNames{ScoringIdx}));
+    % IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', StageColorNames{ScoringIdx}));
+     IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', 'pink'));
     BarColors = [HarmonicColors; IotaColors];
+    BarColors(2, :) = [.95 .95 .95];
     if isempty(LegendColors)
         LegendColors = BarColors;
     end
@@ -172,3 +171,32 @@ chART.set_axis_properties(PlotProps)
 axis off
 legend(LegendHandles, IotaClassLabels)
 set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
+
+
+%%% D
+
+
+for ScoringIdx = 1:nStages-1
+    if ScoringIdx == 1
+        Letter = 'D';
+    else
+        Letter = '';
+    end
+
+    MU = UniqueMatched;
+    C = MU.Age;
+    X = MU.R_Frequency_Iota;
+    Y = MU.([ScoringLabels{ScoringIdx}, '_Frequency_Iota']);
+    S = mat2gray(MU.([ScoringLabels{ScoringIdx}, '_Amplitude_Iota']), [1 30]);
+    chART.sub_plot([], Grid, [4, ScoringIdx], [], true, Letter, PlotProps);
+
+       hold on
+    plot(Bands.Iota, Bands.Iota, 'Color', TrendColor, 'LineWidth', 1)
+    scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
+    chART.set_axis_properties(PlotProps)
+    xlim(Bands.Iota)
+    ylim(Bands.Iota)
+    xlabel('R iota frequency (Hz)')
+    ylabel([ScoringLabels{ScoringIdx}, ' iota frequency (Hz)'])
+    clim(CLims)
+end
