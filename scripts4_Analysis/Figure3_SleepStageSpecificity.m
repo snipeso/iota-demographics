@@ -75,32 +75,32 @@ StageColors = oscip.plot.get_stage_colors(ScoringIndexes);
 TrendColor = [0 0 0];
 for ScoringIdx = 1:numel(ScoringIndexes)
 
-      if ScoringIdx==1
+    if ScoringIdx==1
         Letter = 'B';
     else
         Letter = '';
-      end
+    end
 
-      X = MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Frequency_Lower']); 
-         Y = MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Frequency_Iota']); 
-            S = chART.mat2gray(MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Amplitude_Lower']), [1 30]); 
-            % C = Colors(StageIdx, :);
-            C = MatchHarmonics.Age;
+    X = MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Frequency_Lower']);
+    Y = MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Frequency_Iota']);
+    S = chART.mat2gray(MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Amplitude_Lower']), [1 30]);
+    % C = Colors(StageIdx, :);
+    C = MatchHarmonics.Age;
     chART.sub_plot([], Grid, [2, ScoringIdx], [], 1, Letter, PlotProps);
 
-     hold on
+    hold on
     plot([8 13], [8 14]*3, 'Color', TrendColor, 'LineWidth', 1)
     plot([12 20], [12 20]*2, 'Color', TrendColor, 'LineWidth', 1)
     chART.set_axis_properties(PlotProps)
 
     scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
-xlim([8 20])
-ylim(Bands.Iota)
-xlabel(['Main ', ScoringLabels{ScoringIdx} ' peak (Hz)'])
+    xlim([8 20])
+    ylim(Bands.Iota)
+    xlabel(['Main ', ScoringLabels{ScoringIdx} ' peak (Hz)'])
 
-if ScoringIdx == 1
+    if ScoringIdx == 1
         ylabel('Iota peak (Hz)')
-end
+    end
 end
 
 
@@ -109,7 +109,7 @@ end
 
 Band = 'Iota';
 AgeBins = [0 12 20 30 55 70.1];
-HarmonicRange = 1;
+HarmonicRange = 2;
 StageColorNames = {'purple', 'blue', 'green', 'red', 'yellow'};
 HarmonicLabels = {'Sigma harmonic', 'Alpha harmonic'};
 HarmonicColors = [.45 .45 .45; .7 .7 .7];
@@ -141,9 +141,12 @@ for ScoringIdx = 1:nStages
     Frequencies1 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Iota']);
     Frequencies2 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Sigma']);
     Frequencies3 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Alpha']);
+    Amplitudes1 = MU.([ScoringLabels{ScoringIdx}, '_PeakAmplitude_Iota']);
+    Amplitudes2 = MU.([ScoringLabels{ScoringIdx}, '_PeakAmplitude_Sigma']);
+    Amplitudes3 = MU.([ScoringLabels{ScoringIdx}, '_PeakAmplitude_Alpha']);
 
-    isHarmonicSigma = abs(Frequencies2*2 - Frequencies1) <= HarmonicRange;
-    isHarmonicAlpha = abs(Frequencies3*3 - Frequencies1) <= HarmonicRange;
+    isHarmonicSigma = abs(Frequencies2*2 - Frequencies1) <= HarmonicRange & Amplitudes2 >= 2*Amplitudes1;
+    isHarmonicAlpha = abs(Frequencies3*3 - Frequencies1) <= HarmonicRange & Amplitudes3 >= 2*Amplitudes1;
 
     MU.IotaClass(isHarmonicSigma) = categorical(HarmonicSigmaClass);
     MU.IotaClass(isHarmonicAlpha) = categorical(HarmonicAlphaClass);
@@ -153,7 +156,5 @@ for ScoringIdx = 1:nStages
 
     chART.sub_plot([], Grid, [3, ScoringIdx], [], 1, Letter, PlotProps);
     stacked_bars_by_age(MU, 'IotaClass', IotaClassLabels, BarColors, PlotProps, AgeBins)
-    if ScoringIdx ~= 3
-        legend off
-    end
+    legend off
 end
