@@ -27,7 +27,7 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Scatter.Alpha = .1;
 PlotProps.Figure.Padding = 50;
 PlotProps.Axes.xPadding = 5;
-Grid = [4, nStages];
+Grid = [4, nStages+1];
 
 XLim = [2 45];
 CLims = [6 60];
@@ -63,11 +63,10 @@ for ScoringIdx = 1:numel(ScoringIndexes)
     end
 end
 
-% TODO
-% PlotProps.Colorbar.Location = 'west';
-% chART.sub_plot([], Grid, [1, numel(ScoringLabels)+1], [], 1, '', PlotProps);
-% axis off
-% chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
+PlotProps.Colorbar.Location = 'west';
+chART.sub_plot([], Grid, [1, nStages+1], [], 1, '', PlotProps);
+axis off
+chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
 
 
 %%% B: harmonics correlation
@@ -122,6 +121,7 @@ Metadata(isnan(Metadata.N3_Power_Delta)|isinf(Metadata.N3_Power_Delta), :) = [];
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 MetadataUnique = unique_metadata(Metadata, 'Participant');
+LegendColors = [];
 
 for ScoringIdx = 1:nStages
     if ScoringIdx == 1
@@ -153,8 +153,20 @@ for ScoringIdx = 1:nStages
 
     IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', StageColorNames{ScoringIdx}));
     BarColors = [HarmonicColors; IotaColors];
+    if isempty(LegendColors)
+        LegendColors = BarColors;
+    end
 
     chART.sub_plot([], Grid, [3, ScoringIdx], [], 1, Letter, PlotProps);
     stacked_bars_by_age(MU, 'IotaClass', IotaClassLabels, BarColors, PlotProps, AgeBins)
     legend off
 end
+
+chART.sub_plot([], Grid, [3, nStages+1], [], 1, '', PlotProps);
+LegendTable = table;
+LegendTable.Age = repmat(mean(AgeBins(1:2)), numel(IotaClassLabels), 1);
+LegendTable.IotaClass = categorical((1:numel(IotaClassLabels))');
+stacked_bars_by_age(LegendTable, 'IotaClass', IotaClassLabels, LegendColors, PlotProps, AgeBins)
+xlim([10 11])
+axis off
+legend(IotaClassLabels)
