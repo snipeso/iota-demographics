@@ -117,4 +117,10 @@ AllPeriodicPeaks.Stage = nan(size(AllPeriodicPeaks, 1), 1);
 for ScoringIdx = 1:numel(ScoringLabels)
     AllPeriodicPeaks.Stage(AllPeriodicPeaks.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
 end
-save(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'ScoringLabels', 'ScoringIndexes')
+
+AllPeriodicPeaksWithHarmonics.Stage = nan(size(AllPeriodicPeaksWithHarmonics, 1), 1);
+for ScoringIdx = 1:numel(ScoringLabels)
+    AllPeriodicPeaksWithHarmonics.Stage(AllPeriodicPeaksWithHarmonics.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
+end
+
+save(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'ScoringLabels', 'ScoringIndexes', 'MatchHarmonics', 'AllPeriodicPeaksWithHarmonics')

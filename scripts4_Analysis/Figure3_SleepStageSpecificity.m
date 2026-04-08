@@ -1,0 +1,68 @@
+clear
+clc
+close all
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Parameters
+
+Parameters = analysisParameters();
+Paths = Parameters.Paths;
+CacheDir = Paths.Cache;
+
+ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+
+% load in analyses on preprocessed data
+CacheName = 'AllStagePeaks.mat';
+load(fullfile(CacheDir, CacheName), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+
+nStages = numel(ScoringIndexes);
+
+AllPeriodicPeaksWithHarmonics.Stage = nan(size(AllPeriodicPeaksWithHarmonics, 1), 1);
+for ScoringIdx = 1:numel(ScoringLabels)
+AllPeriodicPeaksWithHarmonics.Stage(AllPeriodicPeaksWithHarmonics.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
+end % TEMP
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Scatter.Alpha = .1;
+ PlotProps.Figure.Padding = 50; 
+PlotProps.Axes.xPadding = 5;
+Grid = [4, nStages];
+
+XLim = [2 45];
+CLims = [6 60];
+YLims = [0 25];
+SLims = [.001 max(AllPeriodicPeaksWithHarmonics.Amplitude)];
+SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude) max(AllPeriodicPeaksWithHarmonics.Amplitude)];
+
+
+figure('Units','centimeters', 'Position', [0 0 30 25])
+for ScoringIdx = 1:numel(ScoringIndexes)
+
+        % PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
+        % AllPeriodicPeaks.Session==1, ...
+        % :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+
+        PP = sortrows(AllPeriodicPeaksWithHarmonics(AllPeriodicPeaksWithHarmonics.Stage==ScoringIndexes(ScoringIdx) &...
+        AllPeriodicPeaksWithHarmonics.Session==1, ...
+        :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+    PP = PP(ismember(PP.Session, 1), :);
+    PlotProps.Scatter.Alpha = .3;
+
+    if ScoringIdx==1
+        Letter = 'A';
+    else
+        Letter = '';
+    end
+    chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, Letter, PlotProps);
+   plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
+
+    title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
+    if ScoringIdx>1
+        ylabel('')
+    end
+end
+
+% PlotProps.Colorbar.Location = 'west';
+% chART.sub_plot([], Grid, [1, numel(ScoringLabels)+1], [], 1, '', PlotProps);
+% axis off
+% chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);

@@ -19,7 +19,7 @@ end
 
 % load in analyses on preprocessed data
 CacheName = 'AllStagePeaks.mat';
-load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks',  'ScoringLabels', 'ScoringIndexes')
+load(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks',  'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics')
 
 
 %% plot scatter of detected peaks
@@ -37,8 +37,12 @@ figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width*1.8 PlotPr
 for ScoringIdx = 1:numel(ScoringIndexes)
 
     % sort rows by age so that the rarer adults come out on top
-    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
-        AllPeriodicPeaks.Session==1, ...
+    % PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
+    %     AllPeriodicPeaks.Session==1, ...
+    %     :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+
+        PP = sortrows(AllPeriodicPeaksWithHarmonics(AllPeriodicPeaksWithHarmonics.Stage==ScoringIndexes(ScoringIdx) &...
+        AllPeriodicPeaksWithHarmonics.Session==1, ...
         :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
     PP = PP(ismember(PP.Session, 1), :);
     PlotProps.Scatter.Alpha = .3;
