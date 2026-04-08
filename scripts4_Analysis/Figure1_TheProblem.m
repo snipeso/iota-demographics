@@ -1,13 +1,10 @@
-
-
-
 clear
 clc
 close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
-%%
+
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
@@ -15,8 +12,14 @@ Channels = Parameters.Channels;
 PlotProps = Parameters.PlotProps.Manuscript;
 Bands = Parameters.Bands;
 
+ScoringLabels = Parameters.Labels.ScoringLabels;
+ScoringIndexes = Parameters.Labels.ScoringIndexes;
+
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Plot
+%% Figure 1
 PlotProps.Axes.yPadding = 5;
 PlotProps.Axes.xPadding = 7;
 
@@ -27,62 +30,83 @@ Grid = [4 5];
 %%% clear iota
 Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P188_EPISL_Session1.mat');
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels,  'Session 1');
+Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota,  'Session 1');
 
 Space = chART.sub_plot([], Grid, [1 3], [1 2], true, 'B', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P188_EPISL_Session2.mat');
-[Spectra2, Frequencies] = plot_timecourse(Filepath,  Space, PlotProps, Channels,  'Session 2');
+[Spectra2, Frequencies] = plot_timecourse(Filepath,  Space, PlotProps, Channels.Iota,  'Session 2');
 
 Space = chART.sub_plot([], Grid, [1 5], [], true, 'C', PlotProps);
-plot_spectra(Spectra1, Spectra2, Frequencies, PlotProps, Space)
+plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 legend off
 
 %%% weak iota
 Space = chART.sub_plot([], Grid, [2 1], [1 2], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P204_EPISL_Session1.mat');
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels);
+Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota);
 
 Space = chART.sub_plot([], Grid, [2 3], [1 2], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P204_EPISL_Session2.mat');
-[Spectra2, Frequencies] = plot_timecourse(Filepath,  Space, PlotProps, Channels);
+[Spectra2, Frequencies] = plot_timecourse(Filepath,  Space, PlotProps, Channels.Iota);
 
 Space = chART.sub_plot([], Grid, [2 5], [], true, '', PlotProps);
-plot_spectra(Spectra1, Spectra2, Frequencies, PlotProps, Space)
+plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 legend off
 
 
 %%% broadband iota
 Space = chART.sub_plot([], Grid, [3 1], [1 2], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'ssmd', 'ssmd0122_ssmd_Session1.mat');
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels);
+Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota);
 
 Space = chART.sub_plot([], Grid, [3 3], [1 2], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'ssmd', 'ssmd0122_ssmd_Session2.mat');
-[Spectra2, Frequencies] = plot_timecourse(Filepath,  Space, PlotProps, Channels);
+[Spectra2, Frequencies] = plot_timecourse(Filepath,  Space, PlotProps, Channels.Iota);
 
 Space = chART.sub_plot([], Grid, [3 5], [], true, '', PlotProps);
-plot_spectra(Spectra1, Spectra2, Frequencies, PlotProps, Space)
+plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 legend off
 
 %%% no iota
 Space = chART.sub_plot([], Grid, [4 1], [1 2], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'Rebound', 'P242_Rebound_Session1.mat');
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels);
+Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota);
 
 Space = chART.sub_plot([], Grid, [4 3], [1 2], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'Rebound', 'P242_Rebound_Session3.mat');
-[Spectra2, Frequencies] = plot_timecourse(Filepath,  Space, PlotProps, Channels);
+[Spectra2, Frequencies] = plot_timecourse(Filepath,  Space, PlotProps, Channels.Iota); % REMEMBER when reporting this is just the iota channels
 
 Space = chART.sub_plot([], Grid, [4 5], [], true, '', PlotProps);
-plot_spectra(Spectra1, Spectra2, Frequencies, PlotProps, Space)
+plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 
 
 chART.save_figure('Figure1_TheProblem.svg', ResultsFolder, PlotProps)
 
+
+
+%% Suppl Figure 3-1 N3 iota
+
+close all
+
+Grid = [5 3];
+
+figure('Units','centimeters','Position',[0 0 20 25])
+
+% Harmonic
+Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
+Filepath = fullfile(Paths.Processed, "Specparam", 'BMS', 'P049_BMS_Session2.mat');
+[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG,  '"Iota" as sigma harmonic');
+
+Space = chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
+plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
+
+
+
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
 
-function plot_spectra(Spectra1, Spectra2, Frequencies, PlotProps, Space)
+function plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 
 ColorsREM = chART.color_picker([1, 2], '', 'yellow');
 ColorsNREM = chART.color_picker([1, 2], '', 'blue');
@@ -104,6 +128,24 @@ ylim([-.05 1])
 end
 
 
+function plot_spectra_sessions(Spectra, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
+
+Colors = oscip.plot.get_stage_colors(ScoringIndexes);
+
+hold on
+for StageIdx = numel(ScoringLabels):-1:1
+plot(Frequencies, squeeze(Spectra(StageIdx, :)), 'LineWidth', 2, 'Color',Colors(StageIdx, :))
+end
+
+chART.set_axis_properties(PlotProps);
+xlabel('Frequency (Hz)')
+ylabel('Periodic power (pp)')
+legend(flip(ScoringLabels))
+set(legend, 'itemtokensize', [10 10])
+ylim([-.05 1])
+end
+
+
 
 function [StagePower, FrequenciesPeriodic] = plot_timecourse(Filepath, Space, PlotProps, Channels, Title)
 
@@ -112,7 +154,7 @@ load(Filepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodi
 
 PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
-Power = squeeze(mean(PeriodicPower(labels2indexes(Channels.Iota, Chanlocs), :, :), 1, 'omitnan'));
+Power = squeeze(mean(PeriodicPower(labels2indexes(Channels, Chanlocs), :, :), 1, 'omitnan'));
 
 Colors = oscip.plot.get_stage_colors(ScoringIndexes);
 
@@ -156,5 +198,5 @@ xlabel('Time (h)')
 box off
 % save spectra
 StagePower = oscip.average.stages(PeriodicPower, Scoring, ScoringIndexes,  10);
-StagePower = squeeze(mean(StagePower(labels2indexes(Channels.Iota, Chanlocs), :, :), 1, 'omitnan'));
+StagePower = squeeze(mean(StagePower(labels2indexes(Channels, Chanlocs), :, :), 1, 'omitnan'));
 end
