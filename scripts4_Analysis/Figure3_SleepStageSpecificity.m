@@ -25,7 +25,6 @@ end % TEMP
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Scatter.Alpha = .1;
-PlotProps.Figure.Padding = 50;
 PlotProps.Axes.xPadding = 5;
 Grid = [4, nStages+1];
 
@@ -64,10 +63,10 @@ for ScoringIdx = 1:numel(ScoringIndexes)
 end
 
 PlotProps.Colorbar.Location = 'west';
-chART.sub_plot([], Grid, [1, nStages+1], [], 1, '', PlotProps);
+chART.sub_plot([], Grid, [1, nStages+1], [], true, '', PlotProps);
 axis off
 chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
-
+chART.set_axis_properties(PlotProps)
 
 %%% B: harmonics correlation
 StageColors = oscip.plot.get_stage_colors(ScoringIndexes);
@@ -112,7 +111,7 @@ HarmonicRange = 2;
 StageColorNames = {'purple', 'blue', 'green', 'red', 'yellow'};
 HarmonicLabels = {'Sigma harmonic', 'Alpha harmonic'};
 HarmonicColors = [.45 .45 .45; .7 .7 .7];
-IotaClassLabels = [HarmonicLabels, Parameters.IotaBinLabels];
+IotaClassLabels = [HarmonicLabels, append(Parameters.IotaBinLabels, ' pp')];
 % load in analyses on preprocessed data
 CacheName = 'AllStagePeaksByBand.mat';
 load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
@@ -157,16 +156,19 @@ for ScoringIdx = 1:nStages
         LegendColors = BarColors;
     end
 
-    chART.sub_plot([], Grid, [3, ScoringIdx], [], 1, Letter, PlotProps);
+    chART.sub_plot([], Grid, [3, ScoringIdx], [], true, Letter, PlotProps);
     stacked_bars_by_age(MU, 'IotaClass', IotaClassLabels, BarColors, PlotProps, AgeBins)
     legend off
 end
 
-chART.sub_plot([], Grid, [3, nStages+1], [], 1, '', PlotProps);
-LegendTable = table;
-LegendTable.Age = repmat(mean(AgeBins(1:2)), numel(IotaClassLabels), 1);
-LegendTable.IotaClass = categorical((1:numel(IotaClassLabels))');
-stacked_bars_by_age(LegendTable, 'IotaClass', IotaClassLabels, LegendColors, PlotProps, AgeBins)
-xlim([10 11])
+chART.sub_plot([], Grid, [3, nStages+1], [], false, '', PlotProps);
+hold on
+LegendHandles = gobjects(numel(IotaClassLabels), 1);
+for LabelIdx = 1:numel(IotaClassLabels)
+    LegendHandles(LabelIdx) = patch(nan, nan, LegendColors(LabelIdx, :), ...
+        'EdgeColor', 'none', 'DisplayName', IotaClassLabels{LabelIdx});
+end
+chART.set_axis_properties(PlotProps)
 axis off
-legend(IotaClassLabels)
+legend(LegendHandles, IotaClassLabels)
+set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
