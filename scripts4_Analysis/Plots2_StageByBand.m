@@ -184,36 +184,15 @@ MetadataUnique = MetadataUnique_OG;
 MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
 MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
 
-% AgeBins = quantile(MetadataUnique.Age, 0:.2:1);
 AgeBins = [0 12 20 30 55 70.1];
-MetadataUnique.AgeBins = categorical(discretize(MetadataUnique.Age, AgeBins));
-
-[counts, classNames, categoryNames] = crosstab(MetadataUnique.AgeBins, MetadataUnique.IotaClass);
-rowTotals = sum(counts, 2);          % total people per class
-propCounts = counts ./ rowTotals;
-% propCounts = counts;
-
-Colors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', 'green'));
 figure('Units','centimeters','Position',[0 0 6 6])
-
-% XLabels =  string(round(AgeBins(1:end-1)+diff(AgeBins)));
-AgeBins = round(AgeBins(:));
-XLabels =  compose('%g–%g', AgeBins(1:end-1), AgeBins(2:end));
-chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, Colors)
+stacked_bars_by_age(MetadataUnique, 'IotaClass', Parameters.IotaBinLabels, 'green', PlotProps, AgeBins)
 xtickangle(90)
-xlabel('Age (y)')
-ylim([0 100])
-ylabel('%')
 legend off
-yticks(100*[.1  .3 .5 .7 .9])
 chART.save_figure('IotaPeaksDistributionByAge.svg', ResultsFolder, PlotProps)
 
 figure('Units','centimeters','Position',[0 0 5 5])
-
-XLabels =  string(round(AgeBins(1:end-1)+diff(AgeBins)));
-AgeBins = round(AgeBins(:));
-XLabels =  compose('%g–%g', AgeBins(1:end-1), AgeBins(2:end));
-chART.plot.stacked_bars(100*propCounts, XLabels, [], Parameters.IotaBinLabels, PlotProps, Colors)
+stacked_bars_by_age(MetadataUnique, 'IotaClass', Parameters.IotaBinLabels, 'green', PlotProps, AgeBins)
 xlim([10 11])
 
 axis off

@@ -102,3 +102,47 @@ if ScoringIdx == 1
         ylabel('Iota peak (Hz)')
 end
 end
+
+
+
+%%% C: plot distribution of peak amplitudes
+
+Band = 'Iota';
+AgeBins = [0 12 20 30 55 70.1];
+HarmonicRange = 1;
+Colors = {'purple', 'blue', 'green', 'red', 'yellow'};
+% load in analyses on preprocessed data
+CacheName = 'AllStagePeaksByBand.mat';
+load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
+
+Metadata(isnan(Metadata.N3_Power_Delta)|isinf(Metadata.N3_Power_Delta), :) = []; % TEMP until rerun, then replace with isEmpty
+Metadata = fix_nin_sessions(Metadata);
+Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
+MetadataUnique = unique_metadata(Metadata, 'Participant');
+
+for ScoringIdx = 1:nStages
+
+
+        Column = [ScoringLabels{ScoringIdx}, '_PeakAmplitude_Iota'];
+        MU = MetadataUnique;
+MU.(Column)(isnan(MU.(Column))) = 0;
+MU.IotaClass = categorical(2+discretize(MU.(Column), Parameters.IotaThresholds));
+
+HarmonicAlphaClass = 1;
+HarmonicSigmaClass = 2;
+
+Frequencies1 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Iota']);
+Frequencies2 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Sigma']);
+Frequencies3 = MU.([ScoringLabels{ScoringIdx}, '_PeakFrequency_Alpha']);
+
+isHarmonicSigma = abs(Frequencies2*2 - Frequencies1) <= HarmonicRange;
+isHarmonicAlpha = abs(Frequencies3*3 - Frequencies1) <= HarmonicRange;
+
+MU.IotaClass(isHarmonicSigma) = categorical(HarmonicSigmaClass);
+MU.IotaClass(isHarmonicAlpha) = categorical(HarmonicAlphaClass);
+        chART.sub_plot([], Grid, [3, ScoringIdx], [], 1, Letter, PlotProps);
+stacked_bars_by_age(MU, 'IotaClass', [  'Alpha harmonic', 'Sigma harmonic', Parameters.IotaBinLabels], 'green', PlotProps, AgeBins)
+if ScoringIdx~=3
+    legend off
+end
+end
