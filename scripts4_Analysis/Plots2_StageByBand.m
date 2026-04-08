@@ -185,14 +185,15 @@ MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota))
 MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
 
 AgeBins = [0 12 20 30 55 70.1];
+IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', 'green'));
 figure('Units','centimeters','Position',[0 0 6 6])
-stacked_bars_by_age(MetadataUnique, 'IotaClass', Parameters.IotaBinLabels, 'green', PlotProps, AgeBins)
+stacked_bars_by_age(MetadataUnique, 'IotaClass', Parameters.IotaBinLabels, IotaColors, PlotProps, AgeBins)
 xtickangle(90)
 legend off
 chART.save_figure('IotaPeaksDistributionByAge.svg', ResultsFolder, PlotProps)
 
 figure('Units','centimeters','Position',[0 0 5 5])
-stacked_bars_by_age(MetadataUnique, 'IotaClass', Parameters.IotaBinLabels, 'green', PlotProps, AgeBins)
+stacked_bars_by_age(MetadataUnique, 'IotaClass', Parameters.IotaBinLabels, IotaColors, PlotProps, AgeBins)
 xlim([10 11])
 
 axis off
