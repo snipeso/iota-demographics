@@ -7,7 +7,7 @@ close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
-
+%%
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
@@ -18,7 +18,7 @@ Bands = Parameters.Bands;
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
 PlotProps.Axes.yPadding = 5;
-PlotProps.Axes.xPadding = 10;
+PlotProps.Axes.xPadding = 7;
 
 figure('Units','centimeters','Position',[0 0 28 20])
 
@@ -88,15 +88,17 @@ ColorsREM = chART.color_picker([1, 2], '', 'yellow');
 ColorsNREM = chART.color_picker([1, 2], '', 'blue');
 
 hold on
+plot(Frequencies, squeeze(Spectra1(2, :)), 'LineWidth', 2, 'Color',ColorsNREM(1, :))
+plot(Frequencies, squeeze(Spectra2(2, :)), 'LineWidth', 2, 'Color',ColorsNREM(2, :))
+
 plot(Frequencies, squeeze(Spectra1(5, :)), 'LineWidth', 2, 'Color',ColorsREM(1, :))
 plot(Frequencies, squeeze(Spectra2(5, :)), 'LineWidth', 2, 'Color',ColorsREM(2, :))
 
-plot(Frequencies, squeeze(Spectra1(2, :)), 'LineWidth', 2, 'Color',ColorsNREM(1, :))
-plot(Frequencies, squeeze(Spectra2(2, :)), 'LineWidth', 2, 'Color',ColorsNREM(2, :))
+
 chART.set_axis_properties(PlotProps);
 xlabel('Frequency (Hz)')
 ylabel('Periodic power (pp)')
-legend({'REM S1', 'REM S2', 'N2 S1', 'N2 S2'})
+legend({'N2 S1', 'N2 S2', 'REM S1', 'REM S2'})
 set(legend, 'itemtokensize', [10 10])
 ylim([-.05 1])
 end
@@ -114,7 +116,7 @@ Power = squeeze(mean(PeriodicPower(labels2indexes(Channels.Iota, Chanlocs), :, :
 
 Colors = oscip.plot.get_stage_colors(ScoringIndexes);
 
-Grid = [4, 1];
+Grid = [5, 1];
 
 %%% plot stages
 
@@ -142,14 +144,16 @@ end
 
 
 % plot periodic power
-chART.sub_figure(Grid, [4 1], [3, 1], '', PlotProps, Space, false)
-oscip.plot.spectral_hypnogram(Power, FrequenciesPeriodic, Time, [], [])
+chART.sub_figure(Grid, [5 1], [4, 1], '', PlotProps, Space, false)
+oscip.plot.spectral_hypnogram(Power, FrequenciesPeriodic, Time, [-.2 1], [])
+chART.set_axis_properties(PlotProps)
 xlabel('')
 chART.set_axis_properties(PlotProps)
-colormap(PlotProps.Color.Maps.Linear)
+colormap(flip(PlotProps.Color.Maps.Monochrome))
 xlabel('Time (h)')
+% colormap(PlotProps.Color.Maps.Linear)
 
-
+box off
 % save spectra
 StagePower = oscip.average.stages(PeriodicPower, Scoring, ScoringIndexes,  10);
 StagePower = squeeze(mean(StagePower(labels2indexes(Channels.Iota, Chanlocs), :, :), 1, 'omitnan'));

@@ -1,4 +1,4 @@
-%%% These scripts plot Figure 1, outlining the main obstacle to studying
+  %%% These scripts plot Figure 1, outlining the main obstacle to studying
 %%% iota: the high individual variability
 
 clc
