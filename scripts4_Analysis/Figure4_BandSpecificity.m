@@ -55,9 +55,13 @@ StagePower = oscip.average.stages(PeriodicPower, Scoring, ScoringIndexes,  10);
 StagePower = squeeze(mean(StagePower(labels2indexes(Channels.coreEEG, Chanlocs), :, :), 1, 'omitnan'));
 
 
+
+chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
+hold on
+
 % TODO codex: plot patches for the custom bands as gray areas behind the
 % spectra
-chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
+
 plot_spectra_sessions(StagePower, FrequenciesPeriodic, ScoringLabels, ScoringIndexes, PlotProps)
 ylim(YLim)
 
