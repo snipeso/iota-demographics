@@ -67,15 +67,8 @@ for RecordingIdx = 1:nRecordings
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
-    CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
-    BandPower = oscip.average.power_bands(PeriodicPower, CustomBands(REMStageIdx), FrequenciesPeriodic);
 
-    AverageBandPower = nan(nBands, size(BandPower, 2));
-    for BandIdx = 1:nBands
-        BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
-        AverageBandPower(BandIdx, :) = mean(BandPower(BandChannels, :, BandIdx), 1, 'omitnan');
-    end
-
+    AverageBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Bands, ScoringLabels, Metadata(RecordingIdx, :));
     AverageBandPower = repelem(AverageBandPower, 1, UpsampleFactor);
     Scoring = repelem(Scoring(:)', UpsampleFactor);
 
@@ -151,7 +144,7 @@ for RecordingIdx = 1:nRecordings
 
     Metadata.Exists(RecordingIdx) = true;
 
-     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
+    disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
 save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM', ...
