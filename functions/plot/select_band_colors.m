@@ -1,6 +1,6 @@
 function Colors = select_band_colors(BandLabels, Size)
 arguments
-    BandLabels 
+    BandLabels
     Size = 1;
 end
 
@@ -21,5 +21,9 @@ end
 Colors = [];
 
 for BandIdx  = 1:numel(BandLabels)
-Colors = cat(1, Colors, ColorStruct.(BandLabels{BandIdx}));
+    if all(Size == 1)
+        Colors = cat(1, Colors, ColorStruct.(BandLabels{BandIdx}));
+    else
+        Colors = cat(3, Colors, ColorStruct.(BandLabels{BandIdx}));
+    end
 end

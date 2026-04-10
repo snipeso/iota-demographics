@@ -32,8 +32,6 @@ Grid = [3 3];
 %%% example spectra
 File = 'P083_BMSSL_Session1.mat';
 YLim = [-.07 1];
-% File = 'P226_EPISL_Session2.mat';
-% YLim = [-0.05 .82];
 Parts = split(extractBefore(File, '.mat'), '_');
 
 Filepath = fullfile(Paths.Processed, "Specparam", Parts{2}, File);
@@ -42,7 +40,7 @@ PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
 RowIdx = strcmp(Metadata.Participant, Parts{1}) & Metadata.Session==str2double(extractAfter(Parts{3}, 'Session'));
 
-    CustomBands_AllStages = oscip.utils.bandtable2struct(Metadata(RowIdx, :), Bands, ScoringLabels, []);
+CustomBands_AllStages = oscip.utils.bandtable2struct(Metadata(RowIdx, :), Bands, ScoringLabels, []);
 CustomBands = struct();
 CustomBands.Theta = CustomBands_AllStages(5).Theta; % REM theta
 CustomBands.Sigma = CustomBands_AllStages(2).Sigma; % N2 sigma
@@ -104,3 +102,47 @@ axis tight
 ylim(YLim)
 xlabel('Time (h)')
 ylabel('Periodic power (pp)')
+
+
+%%% C: Power v Periodic Power v peak amplitude
+
+
+BandLabels = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
+nBands  = numel(BandLabels);
+Grid = [3 nBands];
+PlotProps.Axes.xPadding= 5;
+Colors = flip(select_band_colors(BandLabels, 3));
+
+Legend = {'Power', 'Periodic power', 'Peak amplitude'};
+
+for BandIdx = 1:nBands
+
+
+    Band = BandLabels{BandIdx};
+    Power = zscore(Metadata{:, append(ScoringLabels, ['_Power_', Band])}, 0, 2);
+    PeriodicPower = zscore(Metadata{:, append(ScoringLabels, ['_PeriodicPower_', Band])}, 0, 2);
+
+    PeriodicPeak = Metadata{:, append(ScoringLabels, ['_PeakAmplitude_', Band])};
+    PeriodicPeak(isnan(PeriodicPeak)) = 0;
+    PeriodicPeak = zscore(PeriodicPeak, 0, 2);
+
+
+    if BandIdx == 1
+        Letter = 'C';
+    else
+        Letter = '';
+    end
+
+    Data = cat(3, Power, PeriodicPower, PeriodicPeak);
+
+    chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotProps);
+    chART.plot.average_rows(Data, ScoringLabels, Legend, 'IQ', PlotProps, Colors(:, :, BandIdx))
+    title(Band)
+    if BandIdx ~=1
+        legend off
+    else
+                ylabel('z-scores')
+        set(legend, 'itemtokensize', [10 10], 'location', 'south')
+    end
+    ylim([-2 2])
+end
