@@ -234,7 +234,6 @@ MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 30;
 
-Grid = [1 2];
 figure('Units','centimeters', 'Position', [0 0 15 7])
 
     chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
@@ -295,6 +294,10 @@ ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
 axis square
 
+
+chART.save_figure('SupplFig_3-2_meanvmax.svg', ResultsFolder, PlotProps)
+
 % NOTE TO SELF: most of the high amplitude missing peaks are either at 25
 % Hz, so they just flipped to beta, or they're consumed by the equally
-% large and broadband beta peak when looking at average.
+% large and broadband beta peak when looking at average. See ercp 1020 and
+% ercp1188
