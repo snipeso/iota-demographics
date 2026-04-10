@@ -29,14 +29,11 @@ SourcePower =  fullfile(Paths.Processed, 'Specparam');
 CacheDir = Paths.Cache;
 CacheName = 'AllStagePeaks.mat';
 
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
 % prepare metadata and blanks
 Metadata = load_metadata(Paths.Metadata, Datasets);
-Metadata = Metadata(Metadata.Session==1, :);
-
 
 nRecordings = size(Metadata, 1);
 

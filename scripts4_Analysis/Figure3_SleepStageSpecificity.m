@@ -16,14 +16,9 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 CacheName = 'AllStagePeaks.mat';
 load(fullfile(CacheDir, CacheName), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
-
+MatchHarmonics = fix_nin_sessions(MatchHarmonics);
 UniqueMatched = unique_metadata(MatchHarmonics);
 nStages = numel(ScoringIndexes);
-
-AllPeriodicPeaksWithHarmonics.Stage = nan(size(AllPeriodicPeaksWithHarmonics, 1), 1);
-for ScoringIdx = 1:numel(ScoringLabels)
-    AllPeriodicPeaksWithHarmonics.Stage(AllPeriodicPeaksWithHarmonics.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
-end % TEMP
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Scatter.Alpha = .1;
@@ -199,4 +194,35 @@ for ScoringIdx = 1:nStages-1
     xlabel('R iota frequency (Hz)')
     ylabel([ScoringLabels{ScoringIdx}, ' iota frequency (Hz)'])
     clim(CLims)
+
+    Valid = ~isnan(X) & ~isnan(Y);
+    XValid = X(Valid);
+    YValid = Y(Valid);
+    if numel(XValid) > 2 && numel(unique(XValid)) > 1 && numel(unique(YValid)) > 1
+        R = corr(XValid, YValid, 'Rows', 'complete');
+        RString = num2str(R, '%.2f');
+        RString = replace(RString, '0.', '.');
+        XLims = xlim;
+        YLimsCurrent = ylim;
+        text(XLims(1), YLimsCurrent(2), ['R=', RString], ...
+            'FontName', PlotProps.Text.FontName, ...
+            'FontSize', PlotProps.Text.AxisSize, ...
+            'HorizontalAlignment', 'left', ...
+            'VerticalAlignment', 'top')
+    end
 end
+
+
+chART.save_figure('Figure3_Stages.svg', ResultsFolder, PlotProps)
+
+
+%% check on meanch vs maxch
+
+
+% load in analyses on preprocessed data
+CacheName = 'AllStagePeaksByBand.mat';
+load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
+
+
+Metadata = fix_nin_sessions(Metadata);
+MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
