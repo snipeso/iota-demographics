@@ -292,6 +292,8 @@ plot([0 0], TransitionYLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibi
 title('REM offset')
 xlabel('Time (min)')
 
+
+%%% E: correlations with REM duration
 PlotProps = Parameters.PlotProps.Manuscript;
 
 PlotProps.Axes.xPadding = 15;
@@ -311,12 +313,14 @@ title('Sigma')
 chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, false)
 plot_scatter(CycleData.REMDur, CycleData.CustomPower_Beta,CustomBandColors(3, :), PlotProps)
 title('Beta')
+xlabel('REM duration (min)')
+ylabel('Periodic power (pp)')
 
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false)
 plot_scatter(CycleData.REMDur, CycleData.CustomPower_Iota, CustomBandColors(4, :), PlotProps)
 title('Iota')
 
-chART.save_figure('Figure4_BandSpecificity.tiff', ResultsFolder, PlotProps)
+chART.save_figure('Figure4_BandSpecificity.tff', ResultsFolder, PlotProps)
 
 
 
@@ -379,5 +383,19 @@ scatter(X, Y, Size, C, 'filled', 'MarkerFaceAlpha', Alpha)
 colormap(PlotProps.Color.Maps.Rainbow)
 chART.set_axis_properties(PlotProps)
 clim([3 70])
-lsline
+[R, p] = corr(X, Y, 'rows', 'complete');
+Lines = lsline;
+set(Lines, 'Color', 'k')
+
+XLim = xlim;
+YLim = ylim;
+RText = regexprep(sprintf('%.2f', R), '^(-?)0\.', '$1.');
+if p < .0001
+    PText = 'p < .001';
+else
+    PText = ['p = ', regexprep(sprintf('%.3f', p), '^0\.', '.')];
+end
+text(XLim(1) + .05 * range(XLim), YLim(2) - .05 * range(YLim), ...
+    ['R = ', RText, '; ', PText], ...
+    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'FontSize', PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName)
 end
