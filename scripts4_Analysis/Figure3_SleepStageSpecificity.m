@@ -226,3 +226,48 @@ load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels
 
 Metadata = fix_nin_sessions(Metadata);
 MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
+
+
+%% Suppl Figure 5
+%
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 30;
+
+Grid = [1 2];
+figure('Units','centimeters', 'Position', [0 0 15 7])
+
+    chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
+
+hold on
+
+YColor = [.5 .5 .5];
+yyaxis left
+set(gca, 'ycolor', YColor)
+histogram(MetadataUnique_OG.R_PeakAmplitude_Iota(isnan(UniqueMatched.R_Amplitude_Iota)), 'FaceColor','white', 'EdgeColor',YColor)
+ylabel('# peaks only with max')
+chART.set_axis_properties(PlotProps)
+axis tight
+
+yyaxis right
+YColor = chART.color_picker(1, '', 'pink');
+hold on
+plot([-.2 1.5], [-.2 1.5], 'LineWidth',1, 'Color', YColor)
+scatter(MetadataUnique_OG.R_PeakAmplitude_Iota, UniqueMatched.R_Amplitude_Iota, 'filled', 'MarkerFaceAlpha',.2, 'MarkerFaceColor',YColor)
+axis tight
+ylabel('Mean amplitude')
+xlabel('Max amplitude')
+set(gca, 'ycolor', YColor)
+title('Peak amplitude')
+
+axis square
+    chART.sub_plot([], Grid, [1, 2], [], true, 'B', PlotProps);
+    hold on
+    plot(Bands.Iota, Bands.Iota, 'LineWidth',1, 'Color', 'k')
+
+scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, mat2gray(MetadataUnique_OG.R_PeakAmplitude_Iota, [1 50]), 'filled', 'MarkerFaceAlpha',.2, 'MarkerFaceColor',YColor)
+chART.set_axis_properties(PlotProps)
+title('Peak frequency')
+ylabel('Mean channel peak (Hz)')
+xlabel('Max channel peak (Hz)')
+axis square
