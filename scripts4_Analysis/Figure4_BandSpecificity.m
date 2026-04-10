@@ -30,7 +30,10 @@ figure('Units','centimeters','Position',[0 0 28 24])
 Grid = [3 3];
 
 %%% example spectra
-File = 'P188_EPISL_Session1.mat';
+File = 'P083_BMSSL_Session1.mat';
+YLim = [-.05 0.8];
+% File = 'P226_EPISL_Session2.mat';
+% YLim = [-0.05 .82];
 Parts = split(extractBefore(File, '.mat'), '_');
 
 Filepath = fullfile(Paths.Processed, "Specparam", Parts{2}, File);
@@ -42,7 +45,6 @@ RowIdx = strcmp(Metadata.Participant, Parts{1}) & Metadata.Session==str2double(e
     CustomBands_AllStages = oscip.utils.bandtable2struct(Metadata(RowIdx, :), Bands, ScoringLabels, []);
 CustomBands = struct();
 CustomBands.Theta = CustomBands_AllStages(5).Theta; % REM theta
-CustomBands.Alpha = CustomBands_AllStages(4).Alpha; % W alpha
 CustomBands.Sigma = CustomBands_AllStages(2).Sigma; % N2 sigma
 CustomBands.Beta = CustomBands_AllStages(5).Beta; % R beta
 CustomBands.Iota = CustomBands_AllStages(5).Iota; % R beta
@@ -57,12 +59,40 @@ StagePower = squeeze(mean(StagePower(labels2indexes(Channels.coreEEG, Chanlocs),
 % spectra
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 plot_spectra_sessions(StagePower, FrequenciesPeriodic, ScoringLabels, ScoringIndexes, PlotProps)
+ylim(YLim)
 
+
+%%% B) time course of bands
 BandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, Channels); % NB currently the channels are based on REM peaks TOFIX
 
 Space = chART.sub_plot([], Grid, [1 2], [1 2], true, 'B', PlotProps);
 
 
+yyaxis right
+hold on
+ScoringColor = [.7 .7 .7];
+plot(Time, Scoring, 'Color',ScoringColor)
+chART.set_axis_properties(PlotProps)
+yticks(ScoringIndexes)
+yticklabels(ScoringLabels)
+set(gca, 'ycolor', ScoringColor)
+ylim([-3.1 1.1])
+yyaxis left
+set(gca, 'YColor', 'k')
+BandLabels = fieldnames(CustomBands);
+Colors = select_band_colors(BandLabels);
 
-
+hold on
+for BandIdx = 1:numel(BandLabels)
+    Band = smoothdata(BandPower(BandIdx, :), 'movmedian', 30, 'omitnan');
+    Band = smoothdata(Band, 'loess', 50, 'omitnan');
+    plot(Time, Band,'-', 'LineWidth',3, 'Color', Colors(BandIdx, :));
+end
+legend(BandLabels)
+set(legend, 'itemtokensize', [10 10], 'location', 'northeast')
 Grid = [2 2];
+axis tight
+ylim(YLim)
+xlabel('Time (h)')
+ylabel('Periodic power (pp)')
+xlim([0 8])
