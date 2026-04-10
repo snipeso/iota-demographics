@@ -116,12 +116,22 @@ YLim = [-1.3 1.6];
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
 hold on
 for BandIdx = 1:nBands
-    plot_group_average(TransitionTimeMinutes, squeeze(TransitionsIntoREM(:, BandIdx, :)), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
+    Data = squeeze(TransitionsIntoREM(:, BandIdx, :));
+    if isvector(Data)
+        Data = reshape(Data, 1, []);
+    end
+    ValidRows = any(~isnan(Data), 2);
+    Data = Data(ValidRows, :);
+    if ~isempty(Data)
+        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', BandColors(BandIdx, :), 'LineWidth', 2, 'DisplayName', BandLabels{BandIdx})
+    end
 end
+chART.set_axis_properties(PlotProps)
+xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 ylim(YLim)
 ylabel('z-scored power')
 xlabel('Time (min)')
-i_plot_zero_line(YLim)
+plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 title('REM onset')
 legend('Location', 'northeast')
 set(legend, 'ItemTokenSize', [10 10])
@@ -129,10 +139,20 @@ set(legend, 'ItemTokenSize', [10 10])
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
 hold on
 for BandIdx = 1:nBands
-    plot_group_average(TransitionTimeMinutes, squeeze(TransitionsOutofREM(:, BandIdx, :)), BandColors(BandIdx, :), PlotProps, BandLabels{BandIdx})
+    Data = squeeze(TransitionsOutofREM(:, BandIdx, :));
+    if isvector(Data)
+        Data = reshape(Data, 1, []);
+    end
+    ValidRows = any(~isnan(Data), 2);
+    Data = Data(ValidRows, :);
+    if ~isempty(Data)
+        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', BandColors(BandIdx, :), 'LineWidth', 2, 'DisplayName', BandLabels{BandIdx})
+    end
 end
+chART.set_axis_properties(PlotProps)
+xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 ylim(YLim)
-i_plot_zero_line(YLim)
+plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 title('REM offset')
 xlabel('Time (min)')
 
@@ -230,9 +250,37 @@ for PlotIdx = 1:2
         BBData = squeeze(TransitionsOutofREM(Metadata.Bandwidth == 1, IotaIdx, :));
         BetaData = squeeze(TransitionsOutofREM(:, BetaIdx, :));
     end
-    plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
-    plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
-    plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
+    Data = BetaData;
+    if isvector(Data)
+        Data = reshape(Data, 1, []);
+    end
+    ValidRows = any(~isnan(Data), 2);
+    Data = Data(ValidRows, :);
+    if ~isempty(Data)
+        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', [.7 .7 .7], 'LineWidth', 2, 'DisplayName', 'Beta')
+    end
+
+    Data = NBData;
+    if isvector(Data)
+        Data = reshape(Data, 1, []);
+    end
+    ValidRows = any(~isnan(Data), 2);
+    Data = Data(ValidRows, :);
+    if ~isempty(Data)
+        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', BandwidthColors(1, :), 'LineWidth', 2, 'DisplayName', BandwidthLabels{1})
+    end
+
+    Data = BBData;
+    if isvector(Data)
+        Data = reshape(Data, 1, []);
+    end
+    ValidRows = any(~isnan(Data), 2);
+    Data = Data(ValidRows, :);
+    if ~isempty(Data)
+        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', BandwidthColors(2, :), 'LineWidth', 2, 'DisplayName', BandwidthLabels{2})
+    end
+    chART.set_axis_properties(PlotProps)
+    xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
     if PlotIdx == 1
         title('Iota Into REM')
         % legend('Location', 'southeast')
@@ -244,7 +292,7 @@ for PlotIdx = 1:2
         legend off
     end
     ylim(YLim)
-    % i_plot_zero_line(YLim)
+    % plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
     xlabel('Time (min)')
 end
 
@@ -293,9 +341,37 @@ for PlotIdx = 1:2
         BBData = squeeze(TransitionsOutofREM(Keep  & Metadata.Bandwidth == 1, IotaIdx, :));
         BetaData = squeeze(TransitionsOutofREM(Keep, BetaIdx, :));
     end
-    plot_group_average(TransitionTimeMinutes, BetaData, [.7 .7 .7], PlotProps, 'Beta')
-    plot_group_average(TransitionTimeMinutes, NBData, BandwidthColors(1, :), PlotProps,  BandwidthLabels{1})
-    plot_group_average(TransitionTimeMinutes, BBData, BandwidthColors(2, :), PlotProps,  BandwidthLabels{2})
+    Data = BetaData;
+    if isvector(Data)
+        Data = reshape(Data, 1, []);
+    end
+    ValidRows = any(~isnan(Data), 2);
+    Data = Data(ValidRows, :);
+    if ~isempty(Data)
+        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', [.7 .7 .7], 'LineWidth', 2, 'DisplayName', 'Beta')
+    end
+
+    Data = NBData;
+    if isvector(Data)
+        Data = reshape(Data, 1, []);
+    end
+    ValidRows = any(~isnan(Data), 2);
+    Data = Data(ValidRows, :);
+    if ~isempty(Data)
+        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', BandwidthColors(1, :), 'LineWidth', 2, 'DisplayName', BandwidthLabels{1})
+    end
+
+    Data = BBData;
+    if isvector(Data)
+        Data = reshape(Data, 1, []);
+    end
+    ValidRows = any(~isnan(Data), 2);
+    Data = Data(ValidRows, :);
+    if ~isempty(Data)
+        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', BandwidthColors(2, :), 'LineWidth', 2, 'DisplayName', BandwidthLabels{2})
+    end
+    chART.set_axis_properties(PlotProps)
+    xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 
     if PlotIdx == 1
         title('Iota Into REM')
@@ -308,7 +384,7 @@ for PlotIdx = 1:2
         title('Iota Out of REM')
     end
     ylim(YLim)
-    i_plot_zero_line(YLim)
+    plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
     xlabel('Time (min)')
 end
 
@@ -335,8 +411,18 @@ for BandIdx = 1:numel(BandLabels)
 
         for BinIdx = numel(PostREMCategoryLabels):-1:1
             KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
-            plot_group_average(TransitionTimeMinutes, squeeze(OutofREMTransitionsByBout(KeepGroup & KeepBin, BandIdx, :)), PostREMColors(BinIdx, :), PlotProps, PostREMCategoryLabels{BinIdx})
+            Data = squeeze(OutofREMTransitionsByBout(KeepGroup & KeepBin, BandIdx, :));
+            if isvector(Data)
+                Data = reshape(Data, 1, []);
+            end
+            ValidRows = any(~isnan(Data), 2);
+            Data = Data(ValidRows, :);
+            if ~isempty(Data)
+                plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', PostREMColors(BinIdx, :), 'LineWidth', 2, 'DisplayName', PostREMCategoryLabels{BinIdx})
+            end
         end
+        chART.set_axis_properties(PlotProps)
+        xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 
         if BandIdx ==1
             title(BandwidthLabels{GroupIdx})
@@ -351,37 +437,9 @@ for BandIdx = 1:numel(BandLabels)
         if BandIdx == numel(BandLabels)
             xlabel('Time (min)')
         end
-        i_plot_zero_line(ylim);
+        plot([0 0], ylim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
     end
 end
 
 
 chART.save_figure('TransitionsOutofREM_ByBandwidthAndREM.svg', ResultsFolder, PlotProps)
-
-
-function plot_group_average(Time, Data, Color, PlotProps, Label)
-
-% if nargin < 5
-%     Label = '';
-% end
-
-if isvector(Data)
-    Data = reshape(Data, 1, []);
-end
-
-ValidRows = any(~isnan(Data), 2);
-Data = Data(ValidRows, :);
-if isempty(Data)
-    axis off
-    return
-end
-
-hold on
-plot(Time, mean(Data, 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', Label)
-chART.set_axis_properties(PlotProps)
-xlim([Time(1), Time(end)])
-end
-
-function i_plot_zero_line(YLim)
-plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
-end
