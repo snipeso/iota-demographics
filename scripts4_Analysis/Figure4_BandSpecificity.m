@@ -31,7 +31,7 @@ Grid = [3 3];
 
 %%% example spectra
 File = 'P083_BMSSL_Session1.mat';
-YLim = [-.05 0.8];
+YLim = [-.05 1];
 % File = 'P226_EPISL_Session2.mat';
 % YLim = [-0.05 .82];
 Parts = split(extractBefore(File, '.mat'), '_');
@@ -59,12 +59,18 @@ StagePower = squeeze(mean(StagePower(labels2indexes(Channels.coreEEG, Chanlocs),
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 hold on
 
-% TODO codex: plot patches for the custom bands as gray areas behind the
-% spectra
+BandLabels = fieldnames(CustomBands);
+PatchColor = [.9 .9 .9];
+for BandIdx = 1:numel(BandLabels)
+    Range = CustomBands.(BandLabels{BandIdx});
+    patch([Range(1), Range(2), Range(2), Range(1)], ...
+        [YLim(1), YLim(1), YLim(2), YLim(2)], PatchColor, ...
+        'EdgeColor', 'none', 'FaceAlpha', .35, 'HandleVisibility', 'off');
+end
 
 plot_spectra_sessions(StagePower, FrequenciesPeriodic, ScoringLabels, ScoringIndexes, PlotProps)
 ylim(YLim)
-
+xlim(Parameters.FOOOF.FrequencyRange)
 
 %%% B) time course of bands
 BandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, Channels); % NB currently the channels are based on REM peaks TOFIX
@@ -93,10 +99,9 @@ for BandIdx = 1:numel(BandLabels)
     plot(Time, Band,'-', 'LineWidth',3, 'Color', Colors(BandIdx, :));
 end
 legend(BandLabels)
-set(legend, 'itemtokensize', [10 10], 'location', 'northeast')
+set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
 Grid = [2 2];
 axis tight
 ylim(YLim)
 xlabel('Time (h)')
 ylabel('Periodic power (pp)')
-xlim([0 8])
