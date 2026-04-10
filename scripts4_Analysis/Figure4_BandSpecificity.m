@@ -25,13 +25,13 @@ load(fullfile(CacheDir, CacheName), 'Metadata')
 %% Figure 4
 PlotProps = Parameters.PlotProps.Manuscript;
 
-figure('Units','centimeters','Position',[0 0 28 24])
+figure('Units','centimeters','Position',[0 0 24 20])
 
 Grid = [3 3];
 
 %%% example spectra
 File = 'P083_BMSSL_Session1.mat';
-YLim = [-.05 1];
+YLim = [-.07 1];
 % File = 'P226_EPISL_Session2.mat';
 % YLim = [-0.05 .82];
 Parts = split(extractBefore(File, '.mat'), '_');
@@ -60,12 +60,12 @@ chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 hold on
 
 BandLabels = fieldnames(CustomBands);
-PatchColor = [.9 .9 .9];
+Colors = select_band_colors(BandLabels);
 for BandIdx = 1:numel(BandLabels)
     Range = CustomBands.(BandLabels{BandIdx});
     patch([Range(1), Range(2), Range(2), Range(1)], ...
-        [YLim(1), YLim(1), YLim(2), YLim(2)], PatchColor, ...
-        'EdgeColor', 'none', 'FaceAlpha', .35, 'HandleVisibility', 'off');
+        [YLim(1), YLim(1), YLim(2), YLim(2)], Colors(BandIdx, :), ...
+        'EdgeColor', 'none', 'FaceAlpha', .1, 'HandleVisibility', 'off');
 end
 
 plot_spectra_sessions(StagePower, FrequenciesPeriodic, ScoringLabels, ScoringIndexes, PlotProps)
@@ -81,7 +81,7 @@ Space = chART.sub_plot([], Grid, [1 2], [1 2], true, 'B', PlotProps);
 yyaxis right
 hold on
 ScoringColor = [.7 .7 .7];
-plot(Time, Scoring, 'Color',ScoringColor)
+plot(Time, Scoring, 'Color',[ScoringColor, .3])
 chART.set_axis_properties(PlotProps)
 yticks(ScoringIndexes)
 yticklabels(ScoringLabels)
@@ -90,13 +90,12 @@ ylim([-3.1 1.1])
 yyaxis left
 set(gca, 'YColor', 'k')
 BandLabels = fieldnames(CustomBands);
-Colors = select_band_colors(BandLabels);
 
 hold on
 for BandIdx = 1:numel(BandLabels)
     Band = smoothdata(BandPower(BandIdx, :), 'movmedian', 30, 'omitnan');
     Band = smoothdata(Band, 'loess', 50, 'omitnan');
-    plot(Time, Band,'-', 'LineWidth',3, 'Color', Colors(BandIdx, :));
+    plot(Time, Band,'-', 'LineWidth',2, 'Color', Colors(BandIdx, :));
 end
 legend(BandLabels)
 set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
