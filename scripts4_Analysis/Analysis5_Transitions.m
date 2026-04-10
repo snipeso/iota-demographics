@@ -67,8 +67,10 @@ for RecordingIdx = 1:nRecordings
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
+    CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
 
-    AverageBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Bands, ScoringLabels, Metadata(RecordingIdx, :));
+    AverageBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, ...
+        Chanlocs, CustomBands(REMStageIdx), Channels);
     AverageBandPower = repelem(AverageBandPower, 1, UpsampleFactor);
     Scoring = repelem(Scoring(:)', UpsampleFactor);
 

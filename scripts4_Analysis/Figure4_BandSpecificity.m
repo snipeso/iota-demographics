@@ -11,37 +11,58 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 Bands = Parameters.Bands;
+Channels = Parameters.Channels;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
-
-load(fullfile(CacheDir, CacheWholeNightName), 'Metadata')
+CacheName = 'AllStagePeaksByBand.mat';
+load(fullfile(CacheDir, CacheName), 'Metadata')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 
 %% Figure 4
+PlotProps = Parameters.PlotProps.Manuscript;
 
+figure('Units','centimeters','Position',[0 0 28 24])
 
-figure('Units','centimeters','Position',[0 0 28 20])
+Grid = [3 3];
 
-Grid = [2 3];
+%%% example spectra
+File = 'P188_EPISL_Session1.mat';
+Parts = split(extractBefore(File, '.mat'), '_');
 
-Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P188_EPISL_Session1.mat');
-load(Filepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time')
+Filepath = fullfile(Paths.Processed, "Specparam", Parts{2}, File);
+load(Filepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time', 'ScoringLabels')
 PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
-Power = squeeze(mean(PeriodicPower(labels2indexes(Channels, Chanlocs), :, :), 1, 'omitnan'));
 
-    CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
-    BandPower = oscip.average.power_bands(PeriodicPower, CustomBands(REMStageIdx), FrequenciesPeriodic);
+RowIdx = strcmp(Metadata.Participant, Parts{1}) & Metadata.Session==str2double(extractAfter(Parts{3}, 'Session'));
 
-    AverageBandPower = nan(nBands, size(BandPower, 2));
-    for BandIdx = 1:nBands
-        BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
-        AverageBandPower(BandIdx, :) = mean(BandPower(BandChannels, :, BandIdx), 1, 'omitnan');
-    end
+    CustomBands_AllStages = oscip.utils.bandtable2struct(Metadata(RowIdx, :), Bands, ScoringLabels, []);
+CustomBands = struct();
+CustomBands.Theta = CustomBands_AllStages(5).Theta; % REM theta
+CustomBands.Alpha = CustomBands_AllStages(4).Alpha; % W alpha
+CustomBands.Sigma = CustomBands_AllStages(2).Sigma; % N2 sigma
+CustomBands.Beta = CustomBands_AllStages(5).Beta; % R beta
+CustomBands.Iota = CustomBands_AllStages(5).Iota; % R beta
+
+
+%%% A) spectra
+StagePower = oscip.average.stages(PeriodicPower, Scoring, ScoringIndexes,  10);
+StagePower = squeeze(mean(StagePower(labels2indexes(Channels.coreEEG, Chanlocs), :, :), 1, 'omitnan'));
+
+
+% TODO codex: plot patches for the custom bands as gray areas behind the
+% spectra
+chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
+plot_spectra_sessions(StagePower, FrequenciesPeriodic, ScoringLabels, ScoringIndexes, PlotProps)
+
+BandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, Channels); % NB currently the channels are based on REM peaks TOFIX
+
+Space = chART.sub_plot([], Grid, [1 2], [1 2], true, 'B', PlotProps);
+
+
 
 
 Grid = [2 2];

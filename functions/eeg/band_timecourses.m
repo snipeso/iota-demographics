@@ -1,10 +1,9 @@
-function AverageBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Bands, ScoringLabels, MetadataRow )
+function AverageBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, Bands, Channels)
 
 BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
 
-    CustomBands = oscip.utils.bandtable2struct(MetadataRow, Bands, ScoringLabels, []);
-    BandPower = oscip.average.power_bands(PeriodicPower, CustomBands(REMStageIdx), FrequenciesPeriodic);
+    BandPower = oscip.average.power_bands(PeriodicPower, Bands, FrequenciesPeriodic);
 
     AverageBandPower = nan(nBands, size(BandPower, 2));
     for BandIdx = 1:nBands
