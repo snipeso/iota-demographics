@@ -229,7 +229,7 @@ MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 
 
 %% Suppl Figure 5
-%
+
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 30;
@@ -241,20 +241,42 @@ figure('Units','centimeters', 'Position', [0 0 15 7])
 
 hold on
 
-YColor = [.5 .5 .5];
+YColor = [.7 .7 .7];
+XBins = 0:.2:1.6;
+AmplitudeMax = MetadataUnique_OG.R_PeakAmplitude_Iota;
+AmplitudeMean = UniqueMatched.R_Amplitude_Iota;
+MissingInMatched = isnan(AmplitudeMean);
+InBoth = ~MissingInMatched;
+BinCenters = XBins(1:end-1) + diff(XBins)/2;
+OnlyInMUCounts = histcounts(AmplitudeMax(MissingInMatched), XBins);
+InBothCounts = histcounts(AmplitudeMax(InBoth), XBins);
+TotalCount = sum([OnlyInMUCounts(:), InBothCounts(:)], 2);
+
 yyaxis left
 set(gca, 'ycolor', YColor)
-histogram(MetadataUnique_OG.R_PeakAmplitude_Iota(isnan(UniqueMatched.R_Amplitude_Iota)), 'FaceColor','white', 'EdgeColor',YColor)
-ylabel('# peaks only with max')
+Bars = bar(BinCenters, 100*[OnlyInMUCounts(:), InBothCounts(:)]./TotalCount, 'stacked');
+Bars(1).FaceColor = YColor;
+Bars(1).EdgeColor = YColor;
+Bars(2).FaceColor = 'none';
+Bars(2).EdgeColor = 'none';
+
+% Bars = bar(BinCenters, [ OnlyInMUCounts(:), InBothCounts(:)], 'stacked');
+% Bars(1).FaceColor = YColor;
+% Bars(1).EdgeColor = YColor;
+% Bars(2).FaceColor = 'none';
+% Bars(2).EdgeColor = 'k';
+
+ylabel('% missing peaks')
 chART.set_axis_properties(PlotProps)
-axis tight
+xlim([XBins(1) XBins(end)])
 
 yyaxis right
 YColor = chART.color_picker(1, '', 'pink');
 hold on
-plot([-.2 1.5], [-.2 1.5], 'LineWidth',1, 'Color', YColor)
-scatter(MetadataUnique_OG.R_PeakAmplitude_Iota, UniqueMatched.R_Amplitude_Iota, 'filled', 'MarkerFaceAlpha',.2, 'MarkerFaceColor',YColor)
+plot([XBins(1) XBins(end)], [XBins(1) XBins(end)], 'LineWidth',1, 'Color', YColor)
+scatter(AmplitudeMax, AmplitudeMean, 'filled', 'MarkerFaceAlpha',.4, 'MarkerFaceColor',YColor)
 axis tight
+xlim([XBins(1) XBins(end)])
 ylabel('Mean amplitude')
 xlabel('Max amplitude')
 set(gca, 'ycolor', YColor)
@@ -265,9 +287,14 @@ axis square
     hold on
     plot(Bands.Iota, Bands.Iota, 'LineWidth',1, 'Color', 'k')
 
-scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, mat2gray(MetadataUnique_OG.R_PeakAmplitude_Iota, [1 50]), 'filled', 'MarkerFaceAlpha',.2, 'MarkerFaceColor',YColor)
+scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, ...
+    mat2gray(MetadataUnique_OG.R_PeakAmplitude_Iota, [1 50]), 'filled', 'MarkerFaceAlpha',.4, 'MarkerFaceColor',YColor)
 chART.set_axis_properties(PlotProps)
 title('Peak frequency')
 ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
 axis square
+
+% NOTE TO SELF: most of the high amplitude missing peaks are either at 25
+% Hz, so they just flipped to beta, or they're consumed by the equally
+% large and broadband beta peak when looking at average.
