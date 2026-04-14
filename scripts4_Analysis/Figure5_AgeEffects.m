@@ -63,6 +63,8 @@ Colors = [Colors(4, :); select_band_colors({'Iota'})];
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakFrequency_Iota, PlotProps, Parameters.IotaThresholds)
+AxA1 = gca;
+colormap(AxA1, Colormap)
 
 title('Frequency')
 ylabel('Frequency (Hz)')
@@ -70,6 +72,8 @@ xlabel('Age (y)')
 
 chART.sub_plot([], Grid, [1 2], [], true, '', PlotProps);
 plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakAmplitude_Iota, PlotProps, Parameters.IotaThresholds)
+AxA2 = gca;
+colormap(AxA2, Colormap)
 
 title('Amplitude')
 legend off
@@ -79,12 +83,13 @@ xlabel('Age (y)')
 
 chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
 plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota, PlotProps, Parameters.IotaThresholds)
+AxA3 = gca;
+colormap(AxA3, Colormap)
 
 title('Bandwidth')
 legend off
 ylabel('Frequency (Hz)')
 xlabel('Age (y)')
-colormap(Colormap)
 
 
 % NOTE TO SELF: do t-test in age-matched group for frequency
@@ -125,6 +130,7 @@ for AgeIdx = 1:nAges
         Data = squeeze(mean(Data, 1, 'omitnan'));
         chART.sub_figure(MiniGrid, [AgeIdx, BandIdx], [], '', PlotProps, Space, false)
                 chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
+                colormap(gca, PlotProps.Color.Maps.Linear)
         
  chART.plot.topo_corner_text(['N=', num2str(N)])
  if AgeIdx ==1
@@ -136,6 +142,10 @@ chART.plot.vertical_text(AgeGroupLabels{AgeIdx})
  end
     end
 end
+
+colormap(AxA1, Colormap)
+colormap(AxA2, Colormap)
+colormap(AxA3, Colormap)
 
 
 
