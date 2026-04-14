@@ -27,7 +27,7 @@ Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 
 MetadataUnique = unique_metadata(Metadata, 'Participant');
 MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
-MetadataUnique(MetadataUnique.R_PeakFrequency_Iota < 26, :) = []; % just quality check, dont use in final figure
+% MetadataUnique(MetadataUnique.R_PeakFrequency_Iota < 26, :) = []; % just quality check, dont use in final figure
 % MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
 MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf Parameters.AmplitudeThreshold inf]));
 
@@ -36,11 +36,12 @@ MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota
 %%% Load data
 
 %% Figure 5
+clc
 
 Parameters.IotaThresholds = [-inf .1 .3 inf ];
 
 PlotProps = Parameters.PlotProps.Manuscript;
-
+PlotProps.Axes.xPadding = 20;
 Grid = [3 3];
 
 figure('Units', 'centimeters', 'Position', [0 0 24 20])
@@ -95,11 +96,13 @@ end
 
 hold on
 XLim = xlim;
+YLim = ylim;
 Amp = Metadata.R_PeakAmplitude_Iota;
 Classes = discretize(Amp, AmplitudeEdges);
 nBins = numel(AmplitudeEdges) - 1;
 LineWidths = linspace(0.5, 2, nBins);
 LineColor = [.15 .15 .15];
+XText = XLim(2) + 0.01 * range(XLim);
 
 for BinIdx = 1:nBins
     Indexes = Classes == BinIdx;
@@ -114,6 +117,7 @@ for BinIdx = 1:nBins
     end
 
     [RGroup, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
+    NGroup = numel(XGroup);
 
     Fit = polyfit(XGroup, YGroup, 1);
     XFit = XLim;
@@ -122,7 +126,7 @@ for BinIdx = 1:nBins
     if PGroup < .05
         LineStyle = '-';
     else
-        LineStyle = '--';
+        LineStyle = ':';
     end
 
     plot(XFit, YFit, 'Color', LineColor, 'LineWidth', LineWidths(BinIdx), 'LineStyle', LineStyle)
@@ -130,12 +134,16 @@ for BinIdx = 1:nBins
     Rstr = num2str(RGroup, '%.2f');
     Rstr = replace(Rstr, '0.', '.');
     Rstr = replace(Rstr, '-0.', '-.');
-    text(XLim(2), YFit(end), ['R=', Rstr], ...
+    YText = min(max(YFit(end), YLim(1)), YLim(2));
+    text(XText, YText, ['R=', Rstr], ...
         'FontName', PlotProps.Text.FontName, ...
         'FontSize', PlotProps.Text.AxisSize, ...
-        'HorizontalAlignment', 'right', ...
+        'HorizontalAlignment', 'left', ...
         'VerticalAlignment', 'middle', ...
         'Color', LineColor)
+
+    fprintf('Amplitude bin %d [%.3g, %.3g]: R = %.3f, p = %.3g, N = %d\n', ...
+        BinIdx, AmplitudeEdges(BinIdx), AmplitudeEdges(BinIdx + 1), RGroup, PGroup, NGroup)
 end
 end
 
