@@ -25,6 +25,7 @@ load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 Metadata.Indexes = transpose([1:size(Metadata, 1)]);
+Metadata.Bandwidth = categorical(discretize(Metadata.R_PeakBandwidth_Iota, [0 Parameters.SplitBandwidthValue, 40]));
 
 MetadataUnique = unique_metadata(Metadata, 'Participant');
 MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
@@ -34,7 +35,7 @@ MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota
 
 
 MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
-AgeGroupLabels = {'< 20', '20-40', ' > 40'}
+AgeGroupLabels = {'< 20', '20-40', ' > 40'};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
@@ -190,7 +191,28 @@ xlabel('Frequency (Hz)')
 
 %% quality check:
 
+figure('Units', 'centimeters', 'Position', [0 0 10 20])
+BandwidthGroupLabels = {'Narrowband', 'Broadband'};
+BandIdx = strcmp(BandLabels, 'Iota');
+StageIdx = 5;
 
+for GroupIdx = 1:2
+    Rows = MetadataUnique.R_PeakAmplitude_Iota > .2 & ...
+        MetadataUnique.Bandwidth == categorical(GroupIdx) & strcmp(MetadataUnique.Lab, 'KISPI');
+    Data = squeeze(Topographies(MetadataUnique.Indexes, :, StageIdx, BandIdx));
+    Data = Data(Rows, :);
+
+    N = nnz(~isnan(Data(:, 1)));
+    Data = squeeze(mean(Data, 1, 'omitnan'));
+
+    subplot(2, 1, GroupIdx)
+    chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
+    colormap(gca, PlotProps.Color.Maps.Linear)
+    chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
+    title(BandwidthGroupLabels{GroupIdx})
+end
+
+% outcome: the funny frontal dots are due to the net
 
 
 
