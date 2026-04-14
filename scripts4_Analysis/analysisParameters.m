@@ -32,6 +32,7 @@ Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
 Parameters.SplitBandwidthValue = 6;
 Parameters.AmplitudeThreshold = 0.3;
+% Parameters.AmplitudeThreshold = 0.2;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
 

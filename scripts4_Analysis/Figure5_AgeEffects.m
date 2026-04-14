@@ -25,6 +25,11 @@ load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 
+MetadataUnique = unique_metadata(Metadata, 'Participant');
+MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
+MetadataUnique(MetadataUnique.R_PeakFrequency_Iota < 26, :) = []; % just quality check, dont use in final figure
+% MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
+MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf Parameters.AmplitudeThreshold inf]));
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -40,17 +45,50 @@ figure('Units', 'centimeters', 'Position', [0 0 24 20])
 
 
 %%% A) Correlations with age
+Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.5);
+Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.5);
+Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
+
+ColorCategory = 'Lab';
+ColorCategory = 'Size';
+Colors = select_band_colors({'Iota'}, [1 4]);
+Colors = [Colors(4, :); select_band_colors({'Iota'})];
+
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
+plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakFrequency_Iota, PlotProps)
+
 title('Frequency')
+ylabel('Frequency (Hz)')
+xlabel('Age (y)')
 
 chART.sub_plot([], Grid, [1 2], [], true, '', PlotProps);
+plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakAmplitude_Iota, PlotProps)
+
 title('Amplitude')
+legend off
+ylabel('Periodic power (pp)')
+xlabel('Age (y)')
 
 
 chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
+plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota, PlotProps)
+
 title('Bandwidth')
+legend off
+ylabel('Frequency (Hz)')
+xlabel('Age (y)')
+colormap(Colormap)
 
+function plot_scatterplot_band(Metadata, Y, PlotProps)
+scatter(Metadata.Age, Y, mat2gray(Metadata.R_PeakAmplitude_Iota, [1 40]), ...
+    Metadata.R_PeakFrequency_Iota, 'filled', 'MarkerFaceAlpha',.6)
+chART.set_axis_properties(PlotProps)
+axis tight
+xlim([3 70])
+clim([25 40])
+end
 
+%%
 Grid = [3 2];
 
 %%% B) Topographies
