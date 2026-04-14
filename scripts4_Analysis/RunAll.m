@@ -1,0 +1,5 @@
+Analysis1_DetectAllStagePeaks
+Analysis2_DetectStagePeaksByBand
+Analysis3_PowerByCycles
+Analysis4_Topographies
+Analysis5_Transitions

@@ -121,7 +121,7 @@ for BandIdx = 1:numel(BandLabels)
 
     plot_topography_grid(AverageTopographies, Chanlocs, ScoringLabels, AgeGroupLabels, 'row', 'Linear', PlotProps, NTopographies);
 
-    chART.save_figure([TypeLabel, '_Topographies_', BandLabels{BandIdx}, '_ByAge.svg'], ResultsFolder, PlotProps)
+    chART.save_figure([TypeLabel, '_Topographies_', BandLabels{BandIdx}, '_ByAge.tif'], ResultsFolder, PlotProps)
 end
 
 

@@ -193,7 +193,7 @@ xlabel('Frequency (Hz)')
     chART.save_figure('Figure5_AgeEffects.tif', ResultsFolder, PlotProps)
 
 
-%% Suppl Figure 
+%% Suppl Figure 1-3
 close all
 
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -237,7 +237,46 @@ end
 
 
 
+%% Suppl Figure 4-8
 
+
+% topographies of all bands and all stages
+TopographyPlotProps = Parameters.PlotProps.Manuscript;
+TopographyPlotProps.Axes.xPadding = 5;
+TopographyPlotProps.Axes.yPadding = 5;
+TopographyPlotProps.Figure.Padding = 20;
+TopographyPlotProps.Colorbar.Location = 'north';
+SupplementTopographies = CustomTopographies;
+
+AgeGroupNames = {'Kids', 'YoungAdult', 'OlderAdult'};
+AgeGroupLabels = {'<20', '20-40', '>40'};
+MetadataUnique.AgeGroupName = repmat({'YoungAdult'}, size(MetadataUnique, 1), 1);
+MetadataUnique.AgeGroupName(MetadataUnique.Age < 20) = {'Kids'};
+MetadataUnique.AgeGroupName(MetadataUnique.Age > 40) = {'OlderAdult'};
+
+for StageIdx = 1:numel(ScoringLabels)
+    AverageTopographies = nan(numel(Chanlocs), numel(BandLabels), numel(AgeGroupNames));
+    NTopographies = zeros(numel(BandLabels), numel(AgeGroupNames));
+
+    for BandIdx = 1:numel(BandLabels)
+        for AgeIdx = 1:numel(AgeGroupNames)
+            RecordingIndexes = MetadataUnique.Indexes(...
+                MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]) > Parameters.AmplitudeThreshold & ...
+                strcmp(MetadataUnique.AgeGroupName, AgeGroupNames{AgeIdx}));
+
+            Data = squeeze(SupplementTopographies(RecordingIndexes, :, StageIdx, BandIdx));
+            if isempty(Data) || all(isnan(Data(:)))
+                continue
+            end
+
+            AverageTopographies(:, BandIdx, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
+            NTopographies(BandIdx, AgeIdx) = nnz(RecordingIndexes);
+        end
+    end
+
+    plot_topography_grid(AverageTopographies, Chanlocs, BandLabels, AgeGroupLabels, 'row', 'Linear', TopographyPlotProps, NTopographies);
+    chART.save_figure(['SupplFig_', num2str(StageIdx + 3), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], ResultsFolder, TopographyPlotProps)
+end
 
 
 %% quality check:
