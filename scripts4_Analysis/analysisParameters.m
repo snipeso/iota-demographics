@@ -42,3 +42,6 @@ Parameters.Channels.Sigma = [ 51 50 97 59 58 91 98 92 52 102 ];
 Parameters.Channels.Beta = [ 123 116 124 117 34 27 118 28 24 20 ];
 Parameters.Channels.Iota = [ 123 124 117 118 27 3 24 116 28 4 ];
 Parameters.Channels.Gamma = [ 123 27 124 3 117 4 24 28 2 116 ];
+
+Parameters.DullFactor = 0.7;
+Parameters.BrightFactor = 1.5;
