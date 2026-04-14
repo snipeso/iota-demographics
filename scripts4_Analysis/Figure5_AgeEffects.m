@@ -37,9 +37,6 @@ MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota
 MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
 AgeGroupLabels = {'< 20', '20-40', ' > 40'};
 
-Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
-Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
-Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -47,6 +44,9 @@ Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
 %% Figure 5
 clc
+Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
+Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
+Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
 Parameters.IotaThresholds = [-inf .1 .3 inf ];
 
@@ -63,9 +63,10 @@ ColorCategory = 'Lab';
 ColorCategory = 'Size';
 Colors = select_band_colors({'Iota'}, [1 4]);
 Colors = [Colors(4, :); select_band_colors({'Iota'})];
+MainFigureCLim = [25 30];
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
-plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakFrequency_Iota, PlotProps, Parameters.IotaThresholds)
+plot_scatterplot_band(MetadataUnique, 'R_PeakFrequency_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
 AxA1 = gca;
 colormap(AxA1, Colormap)
 
@@ -74,7 +75,7 @@ ylabel('Frequency (Hz)')
 xlabel('Age (y)')
 
 chART.sub_plot([], Grid, [1 2], [], true, '', PlotProps);
-plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakAmplitude_Iota, PlotProps, Parameters.IotaThresholds)
+plot_scatterplot_band(MetadataUnique, 'R_PeakAmplitude_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
 AxA2 = gca;
 colormap(AxA2, Colormap)
 
@@ -85,7 +86,7 @@ xlabel('Age (y)')
 
 
 chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
-plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota, PlotProps, Parameters.IotaThresholds)
+plot_scatterplot_band(MetadataUnique, 'R_PeakBandwidth_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
 AxA3 = gca;
 colormap(AxA3, Colormap)
 
@@ -193,8 +194,11 @@ xlabel('Frequency (Hz)')
 
 
 %% Suppl Figure 
+close all
 
-
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 20;
+% PlotProps.Axes.xPadding = 20;
 Measures = {'_PeakAmplitude_', '_PeakBandwidth_', '_PeakFrequency_'};
 YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
 Bands = Parameters.Bands;
@@ -209,13 +213,13 @@ for MeasureIdx = 1:numel(Measures)
         for StageIdx = 1:numel(Stages)
             chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
 
-            plot_scatterplot_band(MetadataUnique, MetadataUnique.([Stages{StageIdx}, Measures{MeasureIdx}, BandLabels{BandIdx}]), PlotProps, Parameters.IotaThresholds)
+            plot_scatterplot_band(MetadataUnique, [Stages{StageIdx}, Measures{MeasureIdx}, BandLabels{BandIdx}], PlotProps, Parameters.IotaThresholds, Bands.(BandLabels{BandIdx}))
 
 if StageIdx == 1
 title(BandLabels{BandIdx})
 end
 if BandIdx == 1
-    chART.plot.vertical_text(ScoringLabels{StageIdx}, .4, .5, PlotProps)
+    chART.plot.vertical_text(ScoringLabels{StageIdx}, .6, .5, PlotProps)
     if StageIdx == numel(Stages)
         xlabel('Age (y)')
         ylabel(YLabels{MeasureIdx})
@@ -223,7 +227,8 @@ if BandIdx == 1
 end
         end
     end
-    colormap(Colormap)
+
+    colormap(PlotProps.Color.Maps.Rainbow)
 
     chART.save_figure(['SupplFig_5-', num2str(MeasureIdx), '_AllBandsStages.tif'], ResultsFolder, PlotProps)
 
@@ -311,25 +316,44 @@ end
 
 
 
-function plot_scatterplot_band(Metadata, Y, PlotProps, AmplitudeEdges)
+function plot_scatterplot_band(Metadata, YColumn, PlotProps, AmplitudeEdges, CLim)
 if nargin < 4 || isempty(AmplitudeEdges)
     AmplitudeEdges = [-inf, inf];
 end
+if nargin < 5
+    CLim = [];
+end
 
-Amp = Metadata.R_PeakAmplitude_Iota;
+Y = Metadata.(YColumn);
+AmpColumn = replace_peak_measure(YColumn, 'PeakAmplitude');
+ColorColumn = replace_peak_measure(YColumn, 'PeakFrequency');
+
+Amp = Metadata.(AmpColumn);
 Classes = discretize(Amp, AmplitudeEdges);
 nBins = numel(AmplitudeEdges) - 1;
 SizeClass = ceil(3 * Classes / nBins);
 SizeClass(isnan(SizeClass)) = 1;
 MarkerSizes = [3 10 40];
 
-Colora = Metadata.R_PeakFrequency_Iota;
+Color = Metadata.(ColorColumn);
 scatter(Metadata.Age, Y, MarkerSizes(SizeClass), ...
     Color, 'filled', 'MarkerFaceAlpha',.6)
 chART.set_axis_properties(PlotProps)
-axis tight
 xlim([3 70])
-clim([25 30])
+ValidY = Y(isfinite(Y));
+if ~isempty(ValidY)
+    YMin = min(ValidY);
+    YMax = max(ValidY);
+    if YMin == YMax
+        YPadding = max(abs(YMin) * 0.05, eps);
+        ylim([YMin - YPadding, YMax + YPadding])
+    else
+        ylim([YMin, YMax])
+    end
+end
+if ~isempty(CLim)
+    clim(CLim)
+end
 
 hold on
 XLim = xlim;
@@ -379,4 +403,9 @@ for BinIdx = 1:nBins
     fprintf('Amplitude bin %d [%.3g, %.3g]: R = %.3f, p = %.3g, N = %d\n', ...
         BinIdx, AmplitudeEdges(BinIdx), AmplitudeEdges(BinIdx + 1), RGroup, PGroup, NGroup)
 end
+end
+
+
+function ColumnName = replace_peak_measure(ColumnName, NewMeasure)
+ColumnName = regexprep(ColumnName, '_Peak[^_]+_', ['_', NewMeasure, '_']);
 end
