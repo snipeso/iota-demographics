@@ -136,7 +136,7 @@ for AgeIdx = 1:nAges
         colormap(Axes, PlotProps.Color.Maps.Linear)
 
         chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
-        if AgeIdx ==1
+        if AgeIdx ==1 && nBands > 1
             title(BandLabel)
         end
 
@@ -186,6 +186,10 @@ chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Session2.mat');
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps)
 xlabel('Frequency (Hz)')
+
+
+%% quality check:
+
 
 
 
