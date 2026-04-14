@@ -323,8 +323,9 @@ SizeClass = ceil(3 * Classes / nBins);
 SizeClass(isnan(SizeClass)) = 1;
 MarkerSizes = [3 10 40];
 
+Colora = Metadata.R_PeakFrequency_Iota;
 scatter(Metadata.Age, Y, MarkerSizes(SizeClass), ...
-    Metadata.R_PeakFrequency_Iota, 'filled', 'MarkerFaceAlpha',.6)
+    Color, 'filled', 'MarkerFaceAlpha',.6)
 chART.set_axis_properties(PlotProps)
 axis tight
 xlim([3 70])
