@@ -37,6 +37,8 @@ MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota
 
 %% Figure 5
 
+Parameters.IotaThresholds = [-inf .1 .3 inf ];
+
 PlotProps = Parameters.PlotProps.Manuscript;
 
 Grid = [3 3];
@@ -55,14 +57,14 @@ Colors = select_band_colors({'Iota'}, [1 4]);
 Colors = [Colors(4, :); select_band_colors({'Iota'})];
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
-plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakFrequency_Iota, PlotProps)
+plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakFrequency_Iota, PlotProps, Parameters.IotaThresholds)
 
 title('Frequency')
 ylabel('Frequency (Hz)')
 xlabel('Age (y)')
 
 chART.sub_plot([], Grid, [1 2], [], true, '', PlotProps);
-plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakAmplitude_Iota, PlotProps)
+plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakAmplitude_Iota, PlotProps, Parameters.IotaThresholds)
 
 title('Amplitude')
 legend off
@@ -71,7 +73,7 @@ xlabel('Age (y)')
 
 
 chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
-plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota, PlotProps)
+plot_scatterplot_band(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota, PlotProps, Parameters.IotaThresholds)
 
 title('Bandwidth')
 legend off
@@ -79,13 +81,62 @@ ylabel('Frequency (Hz)')
 xlabel('Age (y)')
 colormap(Colormap)
 
-function plot_scatterplot_band(Metadata, Y, PlotProps)
+function plot_scatterplot_band(Metadata, Y, PlotProps, AmplitudeEdges)
 scatter(Metadata.Age, Y, mat2gray(Metadata.R_PeakAmplitude_Iota, [1 40]), ...
     Metadata.R_PeakFrequency_Iota, 'filled', 'MarkerFaceAlpha',.6)
 chART.set_axis_properties(PlotProps)
 axis tight
 xlim([3 70])
 clim([25 40])
+
+if nargin < 4 || isempty(AmplitudeEdges)
+    AmplitudeEdges = [-inf, inf];
+end
+
+hold on
+XLim = xlim;
+Amp = Metadata.R_PeakAmplitude_Iota;
+Classes = discretize(Amp, AmplitudeEdges);
+nBins = numel(AmplitudeEdges) - 1;
+LineWidths = linspace(0.5, 2, nBins);
+LineColor = [.15 .15 .15];
+
+for BinIdx = 1:nBins
+    Indexes = Classes == BinIdx;
+    XGroup = Metadata.Age(Indexes);
+    YGroup = Y(Indexes);
+    Nans = isnan(XGroup) | isnan(YGroup);
+    XGroup(Nans) = [];
+    YGroup(Nans) = [];
+
+    if numel(XGroup) < 3 || numel(unique(XGroup)) < 2 || numel(unique(YGroup)) < 2
+        continue
+    end
+
+    [RGroup, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
+
+    Fit = polyfit(XGroup, YGroup, 1);
+    XFit = XLim;
+    YFit = polyval(Fit, XFit);
+
+    if PGroup < .05
+        LineStyle = '-';
+    else
+        LineStyle = '--';
+    end
+
+    plot(XFit, YFit, 'Color', LineColor, 'LineWidth', LineWidths(BinIdx), 'LineStyle', LineStyle)
+
+    Rstr = num2str(RGroup, '%.2f');
+    Rstr = replace(Rstr, '0.', '.');
+    Rstr = replace(Rstr, '-0.', '-.');
+    text(XLim(2), YFit(end), ['R=', Rstr], ...
+        'FontName', PlotProps.Text.FontName, ...
+        'FontSize', PlotProps.Text.AxisSize, ...
+        'HorizontalAlignment', 'right', ...
+        'VerticalAlignment', 'middle', ...
+        'Color', LineColor)
+end
 end
 
 %%
