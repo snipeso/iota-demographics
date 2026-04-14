@@ -37,6 +37,11 @@ MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota
 MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
 AgeGroupLabels = {'< 20', '20-40', ' > 40'};
 
+Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
+Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
+Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
+
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
 
@@ -53,9 +58,6 @@ figure('Units', 'centimeters', 'Position', [0 0 24 20])
 
 
 %%% A) Correlations with age
-Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
-Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
-Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
 ColorCategory = 'Lab';
 ColorCategory = 'Size';
@@ -187,6 +189,50 @@ chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Session2.mat');
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps)
 xlabel('Frequency (Hz)')
+    chART.save_figure('Figure5_AgeEffects.tif', ResultsFolder, PlotProps)
+
+
+%% Suppl Figure 
+
+
+Measures = {'_PeakAmplitude_', '_PeakBandwidth_', '_PeakFrequency_'};
+YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
+Bands = Parameters.Bands;
+BandLabels = fieldnames(Bands);
+Stages = Parameters.Labels.ScoringLabels;
+
+Grid = [numel(Stages), numel(BandLabels)];
+
+for MeasureIdx = 1:numel(Measures)
+    figure('Units','centimeters','Position',[0 0 30 30])
+    for BandIdx = 1:numel(BandLabels)
+        for StageIdx = 1:numel(Stages)
+            chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
+
+            plot_scatterplot_band(MetadataUnique, MetadataUnique.([Stages{StageIdx}, Measures{MeasureIdx}, BandLabels{BandIdx}]), PlotProps, Parameters.IotaThresholds)
+
+if StageIdx == 1
+title(BandLabels{BandIdx})
+end
+if BandIdx == 1
+    chART.plot.vertical_text(ScoringLabels{StageIdx}, .4, .5, PlotProps)
+    if StageIdx == numel(Stages)
+        xlabel('Age (y)')
+        ylabel(YLabels{MeasureIdx})
+    end
+end
+        end
+    end
+    colormap(Colormap)
+
+    chART.save_figure(['SupplFig_5-', num2str(MeasureIdx), '_AllBandsStages.tif'], ResultsFolder, PlotProps)
+
+end
+
+
+
+
+
 
 
 %% quality check:
