@@ -48,8 +48,8 @@ figure('Units', 'centimeters', 'Position', [0 0 24 20])
 
 
 %%% A) Correlations with age
-Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.5);
-Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.5);
+Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
+Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
 ColorCategory = 'Lab';
@@ -82,70 +82,9 @@ ylabel('Frequency (Hz)')
 xlabel('Age (y)')
 colormap(Colormap)
 
-function plot_scatterplot_band(Metadata, Y, PlotProps, AmplitudeEdges)
-scatter(Metadata.Age, Y, mat2gray(Metadata.R_PeakAmplitude_Iota, [1 40]), ...
-    Metadata.R_PeakFrequency_Iota, 'filled', 'MarkerFaceAlpha',.6)
-chART.set_axis_properties(PlotProps)
-axis tight
-xlim([3 70])
-clim([25 40])
 
-if nargin < 4 || isempty(AmplitudeEdges)
-    AmplitudeEdges = [-inf, inf];
-end
+% NOTE TO SELF: do t-test in age-matched group for frequency
 
-hold on
-XLim = xlim;
-YLim = ylim;
-Amp = Metadata.R_PeakAmplitude_Iota;
-Classes = discretize(Amp, AmplitudeEdges);
-nBins = numel(AmplitudeEdges) - 1;
-LineWidths = linspace(0.5, 2, nBins);
-LineColor = [.15 .15 .15];
-XText = XLim(2) + 0.01 * range(XLim);
-
-for BinIdx = 1:nBins
-    Indexes = Classes == BinIdx;
-    XGroup = Metadata.Age(Indexes);
-    YGroup = Y(Indexes);
-    Nans = isnan(XGroup) | isnan(YGroup);
-    XGroup(Nans) = [];
-    YGroup(Nans) = [];
-
-    if numel(XGroup) < 3 || numel(unique(XGroup)) < 2 || numel(unique(YGroup)) < 2
-        continue
-    end
-
-    [RGroup, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
-    NGroup = numel(XGroup);
-
-    Fit = polyfit(XGroup, YGroup, 1);
-    XFit = XLim;
-    YFit = polyval(Fit, XFit);
-
-    if PGroup < .05
-        LineStyle = '-';
-    else
-        LineStyle = ':';
-    end
-
-    plot(XFit, YFit, 'Color', LineColor, 'LineWidth', LineWidths(BinIdx), 'LineStyle', LineStyle)
-
-    Rstr = num2str(RGroup, '%.2f');
-    Rstr = replace(Rstr, '0.', '.');
-    Rstr = replace(Rstr, '-0.', '-.');
-    YText = min(max(YFit(end), YLim(1)), YLim(2));
-    text(XText, YText, ['R=', Rstr], ...
-        'FontName', PlotProps.Text.FontName, ...
-        'FontSize', PlotProps.Text.AxisSize, ...
-        'HorizontalAlignment', 'left', ...
-        'VerticalAlignment', 'middle', ...
-        'Color', LineColor)
-
-    fprintf('Amplitude bin %d [%.3g, %.3g]: R = %.3f, p = %.3g, N = %d\n', ...
-        BinIdx, AmplitudeEdges(BinIdx), AmplitudeEdges(BinIdx + 1), RGroup, PGroup, NGroup)
-end
-end
 
 %%
 Grid = [3 2];
@@ -229,4 +168,76 @@ ylim(YLim)
 axis on
 
 title([num2str(round(Metadata.Age(RowIdx))), ' y.o.'])
+end
+
+
+
+
+function plot_scatterplot_band(Metadata, Y, PlotProps, AmplitudeEdges)
+if nargin < 4 || isempty(AmplitudeEdges)
+    AmplitudeEdges = [-inf, inf];
+end
+
+Amp = Metadata.R_PeakAmplitude_Iota;
+Classes = discretize(Amp, AmplitudeEdges);
+nBins = numel(AmplitudeEdges) - 1;
+SizeClass = ceil(3 * Classes / nBins);
+SizeClass(isnan(SizeClass)) = 1;
+MarkerSizes = [3 10 40];
+
+scatter(Metadata.Age, Y, MarkerSizes(SizeClass), ...
+    Metadata.R_PeakFrequency_Iota, 'filled', 'MarkerFaceAlpha',.6)
+chART.set_axis_properties(PlotProps)
+axis tight
+xlim([3 70])
+clim([25 30])
+
+hold on
+XLim = xlim;
+YLim = ylim;
+LineWidths = linspace(0.5, 2, nBins);
+LineColor = [.15 .15 .15];
+XText = XLim(2) + 0.01 * range(XLim);
+
+for BinIdx = 1:nBins
+    Indexes = Classes == BinIdx;
+    XGroup = Metadata.Age(Indexes);
+    YGroup = Y(Indexes);
+    Nans = isnan(XGroup) | isnan(YGroup);
+    XGroup(Nans) = [];
+    YGroup(Nans) = [];
+
+    if numel(XGroup) < 3 || numel(unique(XGroup)) < 2 || numel(unique(YGroup)) < 2
+        continue
+    end
+
+    [RGroup, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
+    NGroup = numel(XGroup);
+
+    Fit = polyfit(XGroup, YGroup, 1);
+    XFit = XLim;
+    YFit = polyval(Fit, XFit);
+
+    if PGroup < .05
+        LineStyle = '-';
+    else
+        LineStyle = '--';
+    end
+
+    plot(XFit, YFit, 'Color', LineColor, 'LineWidth', LineWidths(BinIdx), 'LineStyle', LineStyle)
+
+    Rstr = num2str(RGroup, '%.2f');
+    Rstr = replace(Rstr, '0.', '.');
+    Rstr = replace(Rstr, '-0.', '-.');
+    YText = min(max(YFit(end), YLim(1)), YLim(2));
+    text(XText, YText, ['R=', Rstr], ...
+        'FontName', PlotProps.Text.FontName, ...
+        'FontSize', PlotProps.Text.AxisSize, ...
+        'HorizontalAlignment', 'left', ...
+        'VerticalAlignment', 'middle', ...
+        'Color', LineColor)
+
+    fprintf('Amplitude bin %d [%.3g, %.3g]: R = %.3f, p = %.3g, N = %d\n', ...
+        BinIdx, AmplitudeEdges(BinIdx), AmplitudeEdges(BinIdx + 1), RGroup, PGroup, NGroup)
+end
 end
