@@ -108,7 +108,7 @@ CacheName = 'Topographies.mat';
 load(fullfile(CacheDir, CacheName),  'BandLabels', ...
     'ScoringLabels', 'Chanlocs', ...
     'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
-Topographies = CustomTopographies; 
+Topographies = CustomTopographies;
 
 BandIndexes = find(ismember(BandLabels, {'Iota'}));
 StageIdx = 5;
@@ -124,22 +124,25 @@ for AgeIdx = 1:nAges
         Rows = MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_' BandLabel])> Parameters.AmplitudeThreshold ...
             & MetadataUnique.AgeGroup == AgeIdx;
         Data = Data(Rows, :);
-        
+
         N = nnz(~isnan(Data(:, 1)));
 
         Data = squeeze(mean(Data, 1, 'omitnan'));
-        chART.sub_figure(MiniGrid, [AgeIdx, BandIdx], [], '', PlotProps, Space, false)
-                chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
-                colormap(gca, PlotProps.Color.Maps.Linear)
+        chART.sub_figure(MiniGrid, [AgeIdx, BandIdx], [], '', PlotProps, Space, false);
         
- chART.plot.topo_corner_text(['N=', num2str(N)])
- if AgeIdx ==1
-title(BandLabel)
- end
+        Axes= gca;
+        Axes.Position(1) =  Axes.Position(1) - .03;
+        chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
+        colormap(Axes, PlotProps.Color.Maps.Linear)
 
- if BandIdx == 1
-chART.plot.vertical_text(AgeGroupLabels{AgeIdx})
- end
+        chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
+        if AgeIdx ==1
+            title(BandLabel)
+        end
+
+        if BandIdx == 1
+            chART.plot.vertical_text(AgeGroupLabels{AgeIdx})
+        end
     end
 end
 
@@ -166,14 +169,14 @@ chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'ADHD', 'P003_ADHD_Session1.mat');
 plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps)
 ylabel('Periodic power (pp)')
-chART.plot.vertical_text('Narrow band', .45, .5, PlotProps)
+chART.plot.vertical_text('Narrowband', .3, .5, PlotProps)
 
 chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'ercp', 'ercp1062_ercp_Session1.mat');
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps)
 ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
-chART.plot.vertical_text('Broad band', .45, .5, PlotProps)
+chART.plot.vertical_text('Broadband', .3, .5, PlotProps)
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'EPISL', 'P188_EPISL_Session1.mat');
@@ -258,7 +261,7 @@ clim([25 30])
 hold on
 XLim = xlim;
 YLim = ylim;
-LineWidths = linspace(0.5, 2, nBins);
+LineWidths = linspace(0.5, 3, nBins);
 LineColor = [.15 .15 .15];
 XText = XLim(2) + 0.01 * range(XLim);
 
