@@ -11,7 +11,7 @@ CacheDir = Paths.Cache;
 PlotProps = Parameters.PlotProps.Manuscript;
 
 PlotType = 'Custom'; % 'Power', 'Periodic', 'Custom'
-% PlotType = 'Periodic'; % 'Power', 'Periodic', 'Custom'
+PlotType = 'Periodic'; % 'Power', 'Periodic', 'Custom'
 REMIotaThreshold = .2;
 
 

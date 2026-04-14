@@ -24,6 +24,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
+Metadata.Indexes = transpose([1:size(Metadata, 1)]);
 
 MetadataUnique = unique_metadata(Metadata, 'Participant');
 MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
@@ -31,6 +32,9 @@ MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota))
 % MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
 MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf Parameters.AmplitudeThreshold inf]));
 
+
+MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
+AgeGroupLabels = {'< 20', '20-40', ' > 40'}
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
@@ -86,18 +90,61 @@ colormap(Colormap)
 % NOTE TO SELF: do t-test in age-matched group for frequency
 
 
-%%
-Grid = [3 2];
 
 %%% B) Topographies
+Grid = [3 3];
+
+nAges = numel(AgeGroupLabels);
+PlotProps.Colorbar.Location = 'eastoutside';
+
 Space = chART.sub_plot([], Grid, [3 1], [2 1], true, 'B', PlotProps);
+
+CacheName = 'Topographies.mat';
+load(fullfile(CacheDir, CacheName),  'BandLabels', ...
+    'ScoringLabels', 'Chanlocs', ...
+    'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
+Topographies = CustomTopographies; 
+
+BandIndexes = find(ismember(BandLabels, {'Iota'}));
+StageIdx = 5;
+nBands = numel(BandIndexes);
+MiniGrid = [nAges, nBands];
+
+
+for AgeIdx = 1:nAges
+    for BandIdx = 1:nBands
+        Band = BandIndexes(BandIdx);
+        BandLabel = BandLabels{Band};
+        Data = squeeze(Topographies(MetadataUnique.Indexes, :, StageIdx, Band));
+        Rows = MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_' BandLabel])> Parameters.AmplitudeThreshold ...
+            & MetadataUnique.AgeGroup == AgeIdx;
+        Data = Data(Rows, :);
+        
+        N = nnz(~isnan(Data(:, 1)));
+
+        Data = squeeze(mean(Data, 1, 'omitnan'));
+        chART.sub_figure(MiniGrid, [AgeIdx, BandIdx], [], '', PlotProps, Space, false)
+                chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
+        
+ chART.plot.topo_corner_text(['N=', num2str(N)])
+ if AgeIdx ==1
+title(BandLabel)
+ end
+
+ if BandIdx == 1
+chART.plot.vertical_text(AgeGroupLabels{AgeIdx})
+ end
+    end
+end
+
+
 
 
 %%% C) example spectra
 
 PlotProps.Axes.xPadding = 5;
 PlotProps.Axes.yPadding = 5;
-Space = chART.sub_plot([], Grid, [3 2], [2 1], true, 'C', PlotProps);
+Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'C', PlotProps);
 
 MiniGrid = [2 2];
 
@@ -126,6 +173,12 @@ chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Session2.mat');
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps)
 xlabel('Frequency (Hz)')
+
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% functions
 
 function plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps)
 
@@ -166,7 +219,7 @@ xticks([10 20 30 40])
 box off
 ylim(YLim)
 axis on
-
+xlim(Parameters.FOOOF.FrequencyRange)
 title([num2str(round(Metadata.Age(RowIdx))), ' y.o.'])
 end
 

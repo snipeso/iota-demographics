@@ -293,6 +293,12 @@ end
 
 
 %%
+figure('Units','centimeters','Position',[0 0 10 10])
+scatter(MetadataUnique.R_PeakAmplitude_Beta, MetadataUnique.R_PeakAmplitude_Iota, 20, MetadataUnique.R_PeakFrequency_Iota, 'filled')
+colorbar
+clim([25 30])
+ 
+%%
 
 MU = MetadataUnique_OG(MetadataUnique_OG.R_PeakAmplitude_Iota>.2 & MetadataUnique_OG.Age < 20, :);
 [MetadataPatients, MetadataControls] = match_participants(MU, strcmp(MU.Sex, 'm'), false);          
