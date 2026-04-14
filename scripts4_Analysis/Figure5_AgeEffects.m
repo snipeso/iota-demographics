@@ -370,7 +370,7 @@ for BinIdx = 1:nBins
     XGroup(Nans) = [];
     YGroup(Nans) = [];
 
-    if numel(XGroup) < 3 || numel(unique(XGroup)) < 2 || numel(unique(YGroup)) < 2
+    if numel(XGroup) < 30 || numel(unique(XGroup)) < 2 || numel(unique(YGroup)) < 2
         continue
     end
 
