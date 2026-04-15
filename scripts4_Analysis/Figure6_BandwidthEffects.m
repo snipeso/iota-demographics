@@ -78,12 +78,14 @@ IotaIdx = find(strcmp(TransitionBandLabels, 'Iota'), 1);
 BetaIdx = find(strcmp(TransitionBandLabels, 'Beta'), 1);
 
 
-SmoothEpochs = 20;
+SmoothEpochs = 5;
 SmootherTransitionsIntoREM = movmean(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
 SmootherTransitionsOutofREM = movmean(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
 
-SigmoidsIntoREM = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTimeMinutes, .3);
-SigmoidsOutofREM = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTimeMinutes, .3);
+
+RMSEThreshold = 1;
+SigmoidsIntoREM = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTimeMinutes, RMSEThreshold);
+SigmoidsOutofREM = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTimeMinutes, RMSEThreshold);
 
 %% Figure 6: cycle effects split by bandwidth
 

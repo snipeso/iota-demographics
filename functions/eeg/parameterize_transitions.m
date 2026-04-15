@@ -1,14 +1,20 @@
-function Sigmoids = parameterize_transitions(Matrix, Time, RMSEThreshold)
+function Sigmoids = parameterize_transitions(Matrix, MatrixRaw, Time, RMSEThreshold)
 arguments
     Matrix
+    MatrixRaw
     Time
-    RMSEThreshold = [];
+    RMSEThreshold = inf;
 end
 
 % output is [Min, Max, Onset, Speed, RMSE]
 
 Dims = size(Matrix);
 ZeroPnt = dsearchn(Time(:), 0);
+Npad = numel(Time);
+dt = Time(2) - Time(1);
+
+Time_pad = [Time(1)-dt*(Npad:-1:1)'; Time(:); Time(end)+dt*(1:Npad)'];
+
 
 % TODO: warning that Time has to be in small numbers
 % TODO reshape matrix if its a Participant x Time instead of Participant x
@@ -20,6 +26,7 @@ ReasonableUpperLimits = max(Matrix(:))*2;
 for Dim1 = 1:Dims(1)
     for Dim2 = 1:Dims(2)
         Data = squeeze(Matrix(Dim1, Dim2, :));
+        RawData =squeeze(MatrixRaw(Dim1, Dim2, :));
 
         Pre = mean(Data(1:ZeroPnt), 'omitnan');
         Post =mean(Data(ZeroPnt:end), 'omitnan');
@@ -36,20 +43,29 @@ for Dim1 = 1:Dims(1)
         Data(1:StartIdx) = StartValue;
         Data(ZeroPnt+EndIdx-1:end) = EndValue;
 
+        % pad data
+        Data_pad = [repmat(StartValue,Npad,1);
+            Data(:);
+            repmat(EndValue,Npad,1)];
+
 
         if all(isnan(Data))
             continue
         end
         try
-            [Sigmoid,Stat]= oscip.external.sigm_fit(Time, Data);
+            [Sigmoid,Stat]= oscip.external.sigm_fit(Time_pad, Data_pad);
 
-            Model = Stat.ypred;
+            Model = Stat.ypred(Npad+1 : Npad+numel(Data));
             if numel(unique(Model)) == 1
                 warning('gave a flat model')
                 continue
             end
-            residuals = Data(:) - Model(:);
-            RMSE = sqrt(mean(residuals.^2, 'omitnan'));
+            residuals = RawData(StartIdx:ZeroPnt+EndIdx-1) - Model(StartIdx:ZeroPnt+EndIdx-1);
+           
+            RMSE = sqrt(mean(residuals(:).^2, 'omitnan'));
+            if RMSE > RMSEThreshold
+                continue
+            end
         catch
             warning(['couldnt fit sigmoid'])
             continue
@@ -57,9 +73,7 @@ for Dim1 = 1:Dims(1)
 
         if all(Sigmoid([1,2]) > ReasonableLowerLimits & Sigmoid([1,2]) < ReasonableUpperLimits) &...
                 Sigmoid(3)>Time(1) & Sigmoid(3)<Time(end)
-            if ~isempty(RMSEThreshold) && RMSE < RMSEThreshold
-                Sigmoids(Dim1, Dim2, :) = [Sigmoid, RMSE];
-            end
+            Sigmoids(Dim1, Dim2, :) = [Sigmoid, RMSE];
         end
     end
 end

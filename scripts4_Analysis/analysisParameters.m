@@ -31,8 +31,8 @@ Parameters.IotaBinLabels = {'< 0.01', '0.01-0.1', '0.1-0.3', '0.3-0.8', '> 0.8'}
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
 Parameters.SplitBandwidthValue = 6;
-Parameters.AmplitudeThreshold = 0.3;
-% Parameters.AmplitudeThreshold = 0.2;
+% Parameters.AmplitudeThreshold = 0.3;
+Parameters.AmplitudeThreshold = 0.2;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
 

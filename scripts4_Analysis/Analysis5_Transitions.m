@@ -58,7 +58,7 @@ for RecordingIdx = 1:nRecordings
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
     if ~exist(Filepath, 'file'); continue; end
 
-    load(Filepath, 'PeriodicPower', 'FrequenciesPeriodic', 'Artefacts', 'Scoring', 'Chanlocs')
+    load(Filepath, 'PeriodicPower', 'FrequenciesPeriodic', 'Artefacts', 'Scoring', 'Chanlocs', 'Time')
     if isempty(PeriodicPower); continue; end
 
     EpochLength = Parameters.EpochLengths.(Dataset);
@@ -72,6 +72,13 @@ for RecordingIdx = 1:nRecordings
     AverageBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, ...
         Chanlocs, CustomBands(REMStageIdx), Channels);
     AverageBandPower = repelem(AverageBandPower, 1, UpsampleFactor);
+
+    % z-score each band
+    Mean = mean(AverageBandPower, 2, 'omitnan');
+    STD = std(AverageBandPower, 0, 2, 'omitnan');
+    AverageBandPower = (AverageBandPower-Mean)./STD;
+
+
     Scoring = repelem(Scoring(:)', UpsampleFactor);
 
     isREM = Scoring == REMStageIdx;
@@ -94,15 +101,8 @@ for RecordingIdx = 1:nRecordings
         Start = Starts(BoutIdx);
         End = Ends(BoutIdx);
 
-        BandStart = max(Start-nFlankWindowEpochs, 1);
-        BandEnd = min(End+nFlankWindowEpochs, numel(isREM));
-        BoutBandPower = AverageBandPower(:, BandStart:BandEnd );
-        BoutMean = mean(BoutBandPower, 2, 'omitnan');
-        BoutSTD = std(BoutBandPower, 0, 2, 'omitnan');
-
         if Start > nFlankWindowEpochs
             IntoTransition = AverageBandPower(:, Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
-            IntoTransition = (IntoTransition - BoutMean) ./ BoutSTD;
             TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
             IntoTransition(TooManyNans, :) = nan;
 
@@ -114,7 +114,6 @@ for RecordingIdx = 1:nRecordings
 
         if End <= numel(isREM)-nFlankWindowEpochs
             OutofTransition = AverageBandPower(:, End-nFlankWindowEpochs+1:End+nFlankWindowEpochs);
-            OutofTransition = (OutofTransition - BoutMean) ./ BoutSTD;
             TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
             OutofTransition(TooManyNans, :) = nan;
 
