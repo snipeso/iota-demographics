@@ -73,6 +73,7 @@ BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% stable transitions, all bands
 
+%%
 figure('Units', 'centimeters', 'Position', [0 0 18 8])
 Grid = [1, 2];
 YLim = [-1.3 1.6];
@@ -119,7 +120,7 @@ xlabel('Time (min)')
 chART.save_figure('StableTransitions_AllBands.svg', ResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% stage composition for stable transitions
+%% stage composition for stable transitions
 
 figure('Units', 'centimeters', 'Position', [0 0 18 8])
 Grid = [1, 2];
@@ -139,7 +140,7 @@ title('REM offset')
 chART.save_figure('StableTransitions_Stages.svg', ResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% out-of-rem stage composition by subsequent not-REM amount
+%% out-of-rem stage composition by subsequent not-REM amount
 
 PlotProps.Axes.xPadding = 3;
 PlotProps.Axes.yPadding = 3;
@@ -283,7 +284,7 @@ end
 chART.save_figure('StableTransitions_IotaBandwidth_ControlAge.svg', ResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% out-of-rem transitions by subsequent REM amount
+%% out-of-rem transitions by subsequent REM amount
 
 GroupLabels = {'Narrow-band', 'Broad-band'};
 PostREMColors = chART.color_picker([1, numel(PostREMCategoryLabels) + 1], '', 'blue');
