@@ -30,7 +30,9 @@ TargetEpochLength = 10; % seconds
 
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes')
 
-nRecordings = size(Metadata, 1);
+Metadata.Indexes = transpose(1:size(Metadata, 1));
+MetadataUnique = unique_metadata(Metadata);
+nParticipants = size(MetadataUnique, 1);
 nBands = numel(BandLabels);
 nStages = numel(ScoringLabels);
 nTime = 2*FlankWindow*60/TargetEpochLength;
@@ -41,11 +43,11 @@ MinBoutEpochs = ceil(MinBoutMinutes*60/TargetEpochLength);
 nFlankWindowEpochs = ceil(FlankWindow*60/TargetEpochLength);
 UnstableWindowEpochs = ceil(UnstableWindowMinutes*60/TargetEpochLength);
 
-Metadata.Exists = false(nRecordings, 1);
+Metadata.Exists = false(nParticipants, 1);
 
-TransitionsIntoREM = nan(nRecordings, nBands, nTime);
+TransitionsIntoREM = nan(nParticipants, nBands, nTime);
 TransitionsOutofREM = TransitionsIntoREM;
-StagesIntoREM = nan(nRecordings, nFlankWindowEpochs, nStages);
+StagesIntoREM = nan(nParticipants, nFlankWindowEpochs, nStages);
 StagesOutofREM = StagesIntoREM;
 
 OutofREMTransitionsByBout = nan(0, nBands, nTime);
@@ -54,8 +56,14 @@ OutofREMStagesByBout = nan(0, nFlankWindowEpochs, nStages);
 OutofREMTransitionMetadata = table();
 Chanlocs = [];
 
-for RecordingIdx = 1:nRecordings
-    [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
+
+for ParticipantIdx = 1:nParticipants
+    
+    RecordingIndexes = Metadata.Index(strcmp(Metadata.Participant, MetadataUnique.Participant{ParticipantIdx}));
+
+    for RecordingIdx = RecordingIndexes'
+
+    [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RowIdx);
     if ~exist(Filepath, 'file'); continue; end
 
     load(Filepath, 'PeriodicPower', 'FrequenciesPeriodic', 'Artefacts', 'Scoring', 'Chanlocs', 'Time')
@@ -67,7 +75,7 @@ for RecordingIdx = 1:nRecordings
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
-    CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
+    CustomBands = oscip.utils.bandtable2struct(Metadata(ParticipantIdx, :), Bands, ScoringLabels, []);
 
     AverageBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, ...
         Chanlocs, CustomBands(REMStageIdx), Channels);
@@ -131,21 +139,22 @@ for RecordingIdx = 1:nRecordings
             OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(OutofTransition, 1, nBands, nTime));
             OutofREMStagesByBout = cat(1, OutofREMStagesByBout, reshape(OutofStageMatrix, 1, nFlankWindowEpochs, nStages));
 
-            Row = Metadata(RecordingIdx, :);
+            Row = Metadata(ParticipantIdx, :);
             Row.BoutIdx = BoutIdx;
             Row.PostWindowREMPercent = 100*mean(PostWindowScores);
             OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, Row);
         end
     end
+    end
 
-    TransitionsIntoREM(RecordingIdx, :, :) = mean(IntoTransitions, 1, 'omitnan');
-    TransitionsOutofREM(RecordingIdx, :, :) = mean(OutofTransitions, 1, 'omitnan');
-    StagesIntoREM(RecordingIdx, :, :) = stage_matrix_from_point(Scoring, ScoringIndexes, KeptStarts, nFlankWindowEpochs, 'before')./numel(KeptStarts);
-    StagesOutofREM(RecordingIdx, :, :)= stage_matrix_from_point(Scoring, ScoringIndexes, KeptEnds, nFlankWindowEpochs, 'after')./numel(KeptEnds);
+    TransitionsIntoREM(ParticipantIdx, :, :) = mean(IntoTransitions, 1, 'omitnan');
+    TransitionsOutofREM(ParticipantIdx, :, :) = mean(OutofTransitions, 1, 'omitnan');
+    StagesIntoREM(ParticipantIdx, :, :) = stage_matrix_from_point(Scoring, ScoringIndexes, KeptStarts, nFlankWindowEpochs, 'before')./numel(KeptStarts);
+    StagesOutofREM(ParticipantIdx, :, :)= stage_matrix_from_point(Scoring, ScoringIndexes, KeptEnds, nFlankWindowEpochs, 'after')./numel(KeptEnds);
 
-    Metadata.Exists(RecordingIdx) = true;
+    Metadata.Exists(ParticipantIdx) = true;
 
-    disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
+    disp(['Finished ', num2str(ParticipantIdx), '/', num2str(nParticipants)])
 end
 
 save(fullfile(CacheDir, CacheName), 'TransitionsIntoREM', 'TransitionsOutofREM', ...
