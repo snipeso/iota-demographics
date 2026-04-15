@@ -23,7 +23,6 @@ CacheName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheName), 'CycleData', 'Metadata')
 
 CycleData(CycleData.R_PeakFrequency_Iota<27, :) = [];
-
 CycleData(CycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = []; % based on corr between sessions
 
 % check bandwidths
