@@ -33,7 +33,7 @@ Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 
 
-%% 
+%% Figure 2
 
 close all
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -215,3 +215,25 @@ disp([BandName, ' ', StageName, ' proportion in range across all participants: '
 
 
 chART.save_figure('Figure2_TheSolution.svg', ResultsFolder, PlotProps)
+
+
+%% Suppl Figure 2-1
+
+
+Grid = [1 1]; 
+
+figure('Units','centimeters','Position',[0 0 10 10])
+chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
+hold on
+
+histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, {'Providence'})), 3:2:70, 'EdgeColor','none', 'FaceColor', [0.6 .6 .6])
+histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, 'KISPI') & strcmp(MetadataUnique_OG.Group, 'HC')), 3:2:70, 'EdgeColor','none', 'FaceColor', [0.4 .4 .4])
+histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, 'NIN') & strcmp(MetadataUnique_OG.Group, 'HC')), 3:2:70, 'EdgeColor','none', 'FaceColor', [.2 .2 .2])
+histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, 'KISPI') & strcmp(MetadataUnique_OG.Group, 'ADHD')), 3:2:70, 'EdgeColor','none', 'FaceColor', chART.color_picker(1, '', 'red'), 'FaceAlpha',1)
+histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, 'NIN') & strcmp(MetadataUnique_OG.Group, 'insomnia')), 3:2:70, 'EdgeColor','none', 'FaceColor', chART.color_picker(1, '', 'yellow'), 'FaceAlpha',0.6)
+chART.set_axis_properties(PlotProps)
+legend({'Providence healthy', 'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'insomnia'})
+set(legend, 'itemtokensize', [10 10])
+
+xlabel('Age (y)')
+chART.save_figure('SupplFig2-1_TheData.svg', ResultsFolder, PlotProps)
