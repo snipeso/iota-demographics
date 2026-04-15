@@ -35,7 +35,7 @@ MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota
 
 
 MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
-AgeGroupLabels = {'< 20', '20-40', ' > 40'};
+AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
 
 
 
@@ -106,7 +106,12 @@ Grid = [3 3];
 nAges = numel(AgeGroupLabels);
 PlotProps.Colorbar.Location = 'eastoutside';
 
-Space = chART.sub_plot([], Grid, [3 1], [2 1], true, 'B', PlotProps);
+
+Space = chART.sub_plot([], Grid, [3 1], [2 1], true, 'B', PlotProps); axis off;
+PlotProps.Axes.xPadding = 10;
+PlotProps.Axes.yPadding = 10;
+PlotProps.Figure.Padding = 5;
+Space = chART.sub_plot([], Grid, [3 1], [2 1], true, '', PlotProps); axis off;
 
 CacheName = 'Topographies.mat';
 load(fullfile(CacheDir, CacheName),  'BandLabels', ...
@@ -133,7 +138,7 @@ for AgeIdx = 1:nAges
 
         Data = squeeze(mean(Data, 1, 'omitnan'));
         chART.sub_figure(MiniGrid, [AgeIdx, BandIdx], [], '', PlotProps, Space, false);
-        
+
         Axes= gca;
         Axes.Position(1) =  Axes.Position(1) - .03;
         chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
@@ -158,10 +163,11 @@ colormap(AxA3, Colormap)
 
 
 %%% C) example spectra
+PlotProps = Parameters.PlotProps.Manuscript;
 
+Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'C', PlotProps);
 PlotProps.Axes.xPadding = 5;
 PlotProps.Axes.yPadding = 5;
-Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'C', PlotProps);
 
 MiniGrid = [2 2];
 
@@ -190,7 +196,7 @@ chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Session2.mat');
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps)
 xlabel('Frequency (Hz)')
-    chART.save_figure('Figure5_AgeEffects.tif', ResultsFolder, PlotProps)
+chART.save_figure('Figure5_AgeEffects.tif', ResultsFolder, PlotProps)
 
 
 %% Suppl Figure 1-3
@@ -215,16 +221,16 @@ for MeasureIdx = 1:numel(Measures)
 
             plot_scatterplot_band(MetadataUnique, [Stages{StageIdx}, Measures{MeasureIdx}, BandLabels{BandIdx}], PlotProps, Parameters.IotaThresholds, Bands.(BandLabels{BandIdx}))
 
-if StageIdx == 1
-title(BandLabels{BandIdx})
-end
-if BandIdx == 1
-    chART.plot.vertical_text(ScoringLabels{StageIdx}, .6, .5, PlotProps)
-    if StageIdx == numel(Stages)
-        xlabel('Age (y)')
-        ylabel(YLabels{MeasureIdx})
-    end
-end
+            if StageIdx == 1
+                title(BandLabels{BandIdx})
+            end
+            if BandIdx == 1
+                chART.plot.vertical_text(ScoringLabels{StageIdx}, .6, .5, PlotProps)
+                if StageIdx == numel(Stages)
+                    xlabel('Age (y)')
+                    ylabel(YLabels{MeasureIdx})
+                end
+            end
         end
     end
 
@@ -275,7 +281,7 @@ for StageIdx = 1:numel(ScoringLabels)
     end
 
     plot_topography_grid(AverageTopographies, Chanlocs, BandLabels, AgeGroupLabels, 'row', 'Linear', TopographyPlotProps, NTopographies);
-    chART.save_figure(['SupplFig_', num2str(StageIdx + 3), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], ResultsFolder, TopographyPlotProps)
+    chART.save_figure(['SupplFig_5-', num2str(StageIdx + 3), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], ResultsFolder, TopographyPlotProps)
 end
 
 
