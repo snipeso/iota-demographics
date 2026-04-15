@@ -1,27 +1,32 @@
-function plot_scatterplot_band(Metadata, YColumn, PlotProps, AmplitudeEdges, CLim)
-if nargin < 4 || isempty(AmplitudeEdges)
-    AmplitudeEdges = [-inf, inf];
-end
-if nargin < 5
-    CLim = [];
+function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim)
+arguments
+    Metadata table
+    XColumn (1, :) char
+    YColumn (1, :) char
+    SizeColumn (1, :) char
+    ColorColumn (1, :) char
+    PlotProps struct
+    SizeEdges (1, :) double = [-inf, inf]
+    CLim (1, :) double = []
 end
 
+X = Metadata.(XColumn);
 Y = Metadata.(YColumn);
-AmpColumn = replace_peak_measure(YColumn, 'PeakAmplitude');
-ColorColumn = replace_peak_measure(YColumn, 'PeakFrequency');
-
-Amp = Metadata.(AmpColumn);
-Classes = discretize(Amp, AmplitudeEdges);
-nBins = numel(AmplitudeEdges) - 1;
-SizeClass = ceil(3 * Classes / nBins);
-SizeClass(isnan(SizeClass)) = 1;
-MarkerSizes = [3 10 40];
-
+SizeData = Metadata.(SizeColumn);
 Color = Metadata.(ColorColumn);
-scatter(Metadata.Age, Y, MarkerSizes(SizeClass), ...
-    Color, 'filled', 'MarkerFaceAlpha',.6)
+
+Classes = discretize(SizeData, SizeEdges);
+nBins = numel(SizeEdges) - 1;
+MarkerSizes = [3 10 40];
+nMarkerSizes = numel(MarkerSizes);
+
+SizeClass = ceil(nMarkerSizes * Classes / nBins);
+SizeClass = min(max(SizeClass, 1), nMarkerSizes);
+SizeClass(isnan(SizeClass)) = 1;
+
+scatter(X, Y, MarkerSizes(SizeClass), Color, 'filled', 'MarkerFaceAlpha', .6)
 chART.set_axis_properties(PlotProps)
-xlim([3 70])
+
 ValidY = Y(isfinite(Y));
 if ~isempty(ValidY)
     YMin = min(ValidY);
@@ -33,6 +38,7 @@ if ~isempty(ValidY)
         ylim([YMin, YMax])
     end
 end
+
 if ~isempty(CLim)
     clim(CLim)
 end
@@ -46,8 +52,9 @@ XText = XLim(2) + 0.01 * range(XLim);
 
 for BinIdx = 1:nBins
     Indexes = Classes == BinIdx;
-    XGroup = Metadata.Age(Indexes);
+    XGroup = X(Indexes);
     YGroup = Y(Indexes);
+
     Nans = isnan(XGroup) | isnan(YGroup);
     XGroup(Nans) = [];
     YGroup(Nans) = [];
@@ -82,13 +89,7 @@ for BinIdx = 1:nBins
         'VerticalAlignment', 'middle', ...
         'Color', LineColor)
 
-    fprintf('Amplitude bin %d [%.3g, %.3g]: R = %.3f, p = %.3g, N = %d\n', ...
-        BinIdx, AmplitudeEdges(BinIdx), AmplitudeEdges(BinIdx + 1), RGroup, PGroup, NGroup)
+    fprintf('Size bin %d [%.3g, %.3g]: R = %.3f, p = %.3g, N = %d\n', ...
+        BinIdx, SizeEdges(BinIdx), SizeEdges(BinIdx + 1), RGroup, PGroup, NGroup)
 end
 end
-
-
-function ColumnName = replace_peak_measure(ColumnName, NewMeasure)
-ColumnName = regexprep(ColumnName, '_Peak[^_]+_', ['_', NewMeasure, '_']);
-end
-

@@ -26,7 +26,7 @@ Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Powe
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %%% analysis parameters
-Parameters.IotaThresholds = [-inf .01, .1 .3 .8 inf];
+Parameters.IotaThresholds = [-inf .1 .3 inf ];
 Parameters.IotaBinLabels = {'< 0.01', '0.01-0.1', '0.1-0.3', '0.3-0.8', '> 0.8'};
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;

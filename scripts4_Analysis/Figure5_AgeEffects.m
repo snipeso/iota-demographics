@@ -48,7 +48,7 @@ Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
 Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
-Parameters.IotaThresholds = [-inf .1 .3 inf ];
+
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 20;
@@ -66,7 +66,10 @@ Colors = [Colors(4, :); select_band_colors({'Iota'})];
 MainFigureCLim = [25 30];
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
-plot_scatterplot_band(MetadataUnique, 'R_PeakFrequency_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
+plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakFrequency_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, ...
+    Parameters.IotaThresholds, MainFigureCLim)
+xlim([3 70])
 AxA1 = gca;
 colormap(AxA1, Colormap)
 
@@ -75,7 +78,10 @@ ylabel('Frequency (Hz)')
 xlabel('Age (y)')
 
 chART.sub_plot([], Grid, [1 2], [], true, '', PlotProps);
-plot_scatterplot_band(MetadataUnique, 'R_PeakAmplitude_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
+plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, ...
+    Parameters.IotaThresholds, MainFigureCLim)
+xlim([3 70])
 AxA2 = gca;
 colormap(AxA2, Colormap)
 
@@ -86,7 +92,10 @@ xlabel('Age (y)')
 
 
 chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
-plot_scatterplot_band(MetadataUnique, 'R_PeakBandwidth_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
+plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakBandwidth_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, ...
+    Parameters.IotaThresholds, MainFigureCLim)
+xlim([3 70])
 AxA3 = gca;
 colormap(AxA3, Colormap)
 
@@ -219,13 +228,18 @@ for MeasureIdx = 1:numel(Measures)
         for StageIdx = 1:numel(Stages)
             chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
 
-            plot_scatterplot_band(MetadataUnique, [Stages{StageIdx}, Measures{MeasureIdx}, BandLabels{BandIdx}], PlotProps, Parameters.IotaThresholds, Bands.(BandLabels{BandIdx}))
+            plot_scatterplot_band(MetadataUnique, 'Age', ...
+                [Stages{StageIdx}, Measures{MeasureIdx}, BandLabels{BandIdx}], ...
+                [Stages{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}], ...
+                [Stages{StageIdx}, '_PeakFrequency_', BandLabels{BandIdx}], ...
+                PlotProps, Parameters.IotaThresholds, Bands.(BandLabels{BandIdx}))
+            xlim([3 70])
 
             if StageIdx == 1
                 title(BandLabels{BandIdx})
             end
             if BandIdx == 1
-                chART.plot.vertical_text(ScoringLabels{StageIdx}, .6, .5, PlotProps)
+                chART.plot.vertical_text(ScoringLabels{StageIdx}, .35, .5, PlotProps)
                 if StageIdx == numel(Stages)
                     xlabel('Age (y)')
                     ylabel(YLabels{MeasureIdx})

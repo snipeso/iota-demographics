@@ -22,6 +22,7 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 CacheName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheName), 'CycleData', 'Metadata')
 
+AllCycleData = CycleData;
 
 % CycleData(CycleData.R_PeakFrequency_Iota<27, :) = [];
 CycleData(CycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = []; % based on corr between sessions
@@ -37,58 +38,26 @@ CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
 
 
 PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Axes.xPadding = 5;
+PlotProps.Axes.xPadding = 15;
 PlotProps.Axes.yPadding = 5;
 PlotProps.Figure.Padding = 20;
 Type = 'CustomPower_';
-Variables = {'CycleIdx', 'REMDur', 'meanREMDur'};
+Variables = {'CycleIdx', 'REMDur', 'nREMbouts'};
+XLabels = {'Cycle (#)', 'Duration (min)', 'REM bouts (#)'}
 
 Grid = [numel(BandLabels), numel(Variables)];
 
-figure('Units','centimeters','Position',[0 0 20 30])
+figure('Units','centimeters','Position',[0 0 20 25])
 for BandIdx = 1:numel(BandLabels)
     for VariableIdx = 1:numel(Variables)
 
-        X = CycleData.(Variables{VariableIdx});
-        Y = CycleData.([Type, BandLabels{BandIdx}]);
-
         chART.sub_plot([], Grid, [BandIdx, VariableIdx], [], true, '', PlotProps);
-plot_scatterplot_band(CycleData, [Type, BandLabels{BandIdx}], PlotProps, Parameters.IotaThresholds, [3 70])
+        plot_scatterplot_band(AllCycleData, Variables{VariableIdx}, [Type, BandLabels{BandIdx}], ...
+            ['R_PeakAmplitude_', BandLabels{BandIdx}], 'Age', PlotProps, Parameters.IotaThresholds, [10 60])
 
-        scatter(X, Y, mat2gray(CycleData.R_PeakAmplitude_Iota, [.01 40]), CycleData.Age, 'filled', 'MarkerFaceAlpha',.2)
-        hold on
-        chART.set_axis_properties(PlotProps)
-
-        Valid = ~isnan(X) & ~isnan(Y);
-        X = X(Valid);
-        Y = Y(Valid);
-
-
-        if numel(X) > 2 && numel(unique(X)) > 1
-            Fit = polyfit(X, Y, 1);
-            XFit = linspace(min(X), max(X), 100);
-            YFit = polyval(Fit, XFit);
-            plot(XFit, YFit, 'Color', [.5 .5 .5], 'LineWidth', 2)
-
-            [R, p] = corr(X, Y, 'Rows', 'complete', 'Type', 'Pearson');
-
-            if p < .05
-                RString = num2str(R, '%.2f');
-                RString = replace(RString, '0.', '.');
-                PString = replace(num2str(p, '%.3f'), '0.', '.');
-
-                text(.03, .97, ['r=', RString, '; p=', PString], ...
-                    'Units', 'normalized', ...
-                    'HorizontalAlignment', 'left', ...
-                    'VerticalAlignment', 'top', ...
-                    'FontName', PlotProps.Text.FontName, ...
-                    'FontSize', PlotProps.Text.AxisSize, ...
-                    'Color', [.3 .3 .3])
-            end
-        end
+      
         axis tight
         colormap(PlotProps.Color.Maps.Rainbow)
-        clim([10 60])
         % xlabel(Variables{VariableIdx})
         if VariableIdx ==1
             chART.plot.vertical_text(BandLabels{BandIdx}, .2, .5, PlotProps)
@@ -96,9 +65,12 @@ plot_scatterplot_band(CycleData, [Type, BandLabels{BandIdx}], PlotProps, Paramet
 
         if BandIdx == 1
             title(Variables{VariableIdx})
+        elseif BandIdx ==numel(BandLabels)
+            xlabel(XLabels{VariableIdx})
         end
     end
 end
+chART.save_figure('SupplFig6_AllBandCycleEffects.tif', ResultsFolder, PlotProps)
 
 
 
