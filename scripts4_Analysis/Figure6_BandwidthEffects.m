@@ -83,6 +83,7 @@ SmootherTransitionsIntoREM = movmean(TransitionsIntoREM, SmoothEpochs, 3, 'omitn
 SmootherTransitionsOutofREM = movmean(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
 
 SigmoidsIntoREM = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTimeMinutes, .3);
+SigmoidsOutofREM = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTimeMinutes, .3);
 
 %% Figure 6: cycle effects split by bandwidth
 
@@ -138,6 +139,7 @@ for VariableIdx = 1:numel(Variables)
     end
 end
 
+Grid = [3 4];
 
 %%% C: transitions
 chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
@@ -176,36 +178,17 @@ legend off
 
 %%% D: parametrizing transition
 
-
+Colors = [BetaColor; DullColor; Color];
 
 chART.sub_plot([], Grid, [3, 3], [], true, 'D', PlotProps);
-
-YLims = [-5 4];
-PlotMedian = [];
-PlotMean = [];
-PlotLegend = 0;
-BetaOnsets = squeeze(SigmoidsIntoREM(:, 1, 3));
-BroadbandOnsets = squeeze(SigmoidsIntoREM(TransitionMetadata.Bandwidth, 2, 3));
-NarrowbandOnsets = squeeze(SigmoidsIntoREM(~TransitionMetadata.Bandwidth, 2, 3));
-chART.external.violin(BetaOnsets, 'x', [1 0], 'facecolor', BetaColor, 'edgecolor', 'none', 'mc', [], 'medc', BetaColor, 'plotlegend', false);
-chART.external.violin(BroadbandOnsets, 'x', [2 0], 'facecolor', DullColor, 'edgecolor', 'none', 'mc', [], 'medc', DullColor,  'plotlegend', false);
-chART.external.violin(NarrowbandOnsets, 'x', [3 0], 'facecolor', Color, 'edgecolor', 'none', 'mc', [], 'medc',Color,  'plotlegend', false);
-xlim([.5 3.5])
-chART.set_axis_properties(PlotProps)
-box off
-
-StatsBetavBroad = paired_ttest(BetaOnsets(TransitionMetadata.Bandwidth), BroadbandOnsets, Parameters.Stats);
-StatsBetavNarrow = paired_ttest(BetaOnsets(~TransitionMetadata.Bandwidth), NarrowbandOnsets, Parameters.Stats);
-StatsBroadvNarrow = unpaired_ttest(BroadbandOnsets, NarrowbandOnsets, Parameters.Stats);
-set(gca,'Units','centimeters')
-
-p_values = [StatsBetavBroad.p; StatsBroadvNarrow.p; StatsBetavNarrow.p];
-X = [1 2; 2 3; 1 3];
-xticks([1:3])
-xticklabels({'Beta', 'Iota BB', 'Iota NB'})
+plot_violins(SigmoidsIntoREM, TransitionMetadata, Colors, PlotProps, Parameters)
 ylabel('Onset (min)')
 
-plot_stars(p_values, X, PlotProps, YLims)
+chART.sub_plot([], Grid, [3, 4], [], true, '', PlotProps);
+plot_violins(SigmoidsOutofREM, TransitionMetadata, Colors, PlotProps, Parameters)
+ylabel('Outset (min)')
+
+
 
 chART.save_figure('Figure6_BandwidthEffects.tif', ResultsFolder, PlotProps)
 
@@ -300,3 +283,33 @@ ylim([-1.1 .5])
 xlabel('Time (min)')
 title('Out of REM')
 legend off
+
+
+
+function plot_violins(Sigmoids, Metadata, Colors, PlotProps, Parameters)
+
+
+YLims = [-5 4];
+BetaOnsets = squeeze(Sigmoids(:, 1, 3));
+BroadbandOnsets = squeeze(Sigmoids(Metadata.Bandwidth, 2, 3));
+NarrowbandOnsets = squeeze(Sigmoids(~Metadata.Bandwidth, 2, 3));
+chART.external.violin(BetaOnsets, 'x', [1 0], 'facecolor', Colors(1, :), 'edgecolor', 'none', 'mc', [], 'medc', Colors(1, :), 'plotlegend', false);
+chART.external.violin(BroadbandOnsets, 'x', [2 0], 'facecolor', Colors(2, :), 'edgecolor', 'none', 'mc', [], 'medc', Colors(2, :),  'plotlegend', false);
+chART.external.violin(NarrowbandOnsets, 'x', [3 0], 'facecolor', Colors(3, :), 'edgecolor', 'none', 'mc', [], 'medc',Colors(3, :),  'plotlegend', false);
+xlim([.5 3.5])
+chART.set_axis_properties(PlotProps)
+box off
+
+StatsBetavBroad = paired_ttest(BetaOnsets(Metadata.Bandwidth), BroadbandOnsets, Parameters.Stats);
+StatsBetavNarrow = paired_ttest(BetaOnsets(~Metadata.Bandwidth), NarrowbandOnsets, Parameters.Stats);
+StatsBroadvNarrow = unpaired_ttest(BroadbandOnsets, NarrowbandOnsets, Parameters.Stats);
+set(gca,'Units','centimeters')
+
+p_values = [StatsBetavBroad.p; StatsBroadvNarrow.p; StatsBetavNarrow.p];
+X = [1 2; 2 3; 1 3];
+xticks([1:3])
+xticklabels({'Beta', 'Iota BB', 'Iota NB'})
+
+plot_stars(p_values, X, PlotProps, YLims)
+
+end
