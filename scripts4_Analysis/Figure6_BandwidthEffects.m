@@ -52,11 +52,30 @@ CycleDataMatched = CycleData(ismember(CycleData.Participant, [MetadataBB.Partici
 
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'TransitionsIntoREM', 'TransitionsOutofREM', ...
-    'StagesIntoREM', 'StagesOutofREM', ...
-    'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
-    'OutofREMStagesByBout', ...
-    'TransitionTime', 'Metadata', 'BandLabels', ...
-    'ScoringLabels', 'ScoringIndexes', 'TargetEpochLength')
+    'TransitionTime', 'Metadata', 'BandLabels')
+
+TransitionTimeMinutes = TransitionTime / 60;
+TransitionMetadata = Metadata;
+TransitionMetadata.Bandwidth = TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
+
+TransitionBandLabels = BandLabels;
+KeepBands = ~ismember(TransitionBandLabels, {'Delta', 'Gamma'});
+TransitionsIntoREM = TransitionsIntoREM(:, KeepBands, :);
+TransitionsOutofREM = TransitionsOutofREM(:, KeepBands, :);
+TransitionBandLabels = TransitionBandLabels(KeepBands);
+
+for BandIdx = 1:numel(TransitionBandLabels)
+    LowAmp = TransitionMetadata.(['R_PeakAmplitude_', TransitionBandLabels{BandIdx}]) < AmplitudeThreshold;
+    TransitionsIntoREM(LowAmp, BandIdx, :) = nan;
+    TransitionsOutofREM(LowAmp, BandIdx, :) = nan;
+end
+
+[TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, TransitionMetadata, 'Participant');
+[TransitionsOutofREM, TransitionMetadata, ~] = average_by_metadata(TransitionsOutofREM, TransitionMetadata, 'Participant');
+TransitionsIntoREM = movmean(TransitionsIntoREM, 10, 3, 'omitnan');
+TransitionsOutofREM = movmean(TransitionsOutofREM, 10, 3, 'omitnan');
+IotaIdx = find(strcmp(TransitionBandLabels, 'Iota'), 1);
+BetaIdx = find(strcmp(TransitionBandLabels, 'Beta'), 1);
 
 %% Figure 6: cycle effects split by bandwidth
 
@@ -70,6 +89,7 @@ Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
 
 Colors = [DullColor; Color];
 Type = 'CustomPower_Iota';
+BetaColor = select_band_colors({'Beta'});
 
 figure('Units', 'centimeters', 'Position', [0 0 24 20])
 
@@ -77,7 +97,7 @@ for VariableIdx = 1:numel(Variables)
     if VariableIdx == 1
         Letter ='A';
     else
-        Letter = '';
+        Letter   = '';
     end
     chART.sub_plot([], Grid, [1, VariableIdx], [], true, Letter, PlotProps);
     plot_scattercloud(CycleData, Variables{VariableIdx}, Type, PlotProps, 'Bandwidth', false, Colors)
@@ -110,10 +130,44 @@ end
 
 
 %%% C: transitions
-    chART.sub_plot([], Grid, [2, VariableIdx], [], true, Letter, PlotProps);
+chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
+hold on
+Data = reshape(TransitionsIntoREM(:, BetaIdx, :), size(TransitionsIntoREM, 1), []);
+Data = Data(any(~isnan(Data), 2), :);
+plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+Data = reshape(TransitionsIntoREM(~TransitionMetadata.Bandwidth, IotaIdx, :), nnz(~TransitionMetadata.Bandwidth), []);
+Data = Data(any(~isnan(Data), 2), :);
+plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+Data = reshape(TransitionsIntoREM(TransitionMetadata.Bandwidth, IotaIdx, :), nnz(TransitionMetadata.Bandwidth), []);
+Data = Data(any(~isnan(Data), 2), :);
+plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+chART.set_axis_properties(PlotProps)
+xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
+ylim([-1.1 .5])
+ylabel('z-scored periodic power')
+xlabel('Time (min)')
+title('Into REM')
+legend
+set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
 
 
-
+chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
+hold on
+Data = reshape(TransitionsOutofREM(:, BetaIdx, :), size(TransitionsOutofREM, 1), []);
+Data = Data(any(~isnan(Data), 2), :);
+plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+Data = reshape(TransitionsOutofREM(~TransitionMetadata.Bandwidth, IotaIdx, :), nnz(~TransitionMetadata.Bandwidth), []);
+Data = Data(any(~isnan(Data), 2), :);
+plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+Data = reshape(TransitionsOutofREM(TransitionMetadata.Bandwidth, IotaIdx, :), nnz(TransitionMetadata.Bandwidth), []);
+Data = Data(any(~isnan(Data), 2), :);
+plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+chART.set_axis_properties(PlotProps)
+xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
+ylim([-1.1 .5])
+xlabel('Time (min)')
+title('Out of REM')
+legend off
 
 %% Suppl figure all bands and cycles
 

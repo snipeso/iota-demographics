@@ -166,7 +166,7 @@ end
 chART.save_figure('TransitionsOutofREM_Stages_ByNotREM.svg', ResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% stable iota transitions by bandwidth
+%% stable iota transitions by bandwidth
 
 figure('Units', 'centimeters', 'Position', [0 0 18 8])
 Grid = [1, 2];
@@ -220,7 +220,7 @@ end
 chART.save_figure('StableTransitions_IotaBandwidth.svg', ResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% stable iota transitions by bandwidth, age matched
+%% stable iota transitions by bandwidth, age matched
 
 MetadataUnique = unique_metadata(Metadata);
 [MetadataBB, MetadataNB] = match_participants( ...
