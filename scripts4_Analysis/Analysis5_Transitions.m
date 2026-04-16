@@ -76,7 +76,6 @@ for ParticipantIdx = 1:nParticipants
         EpochLength = Parameters.EpochLengths.(Dataset);
         UpsampleFactor = EpochLength/TargetEpochLength;
 
-
         PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
         CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
@@ -89,9 +88,10 @@ for ParticipantIdx = 1:nParticipants
         STD = std(AverageBandPower, 0, 2, 'omitnan');
         AverageBandPower = (AverageBandPower-Mean)./STD;
 
-        % 
+        % upsample
         AverageBandPower = repelem(AverageBandPower, 1, UpsampleFactor);
         Scoring = repelem(Scoring(:)', UpsampleFactor);
+        TotEpochs = numel(Scoring);
 
         % Find all stable REM bouts in this session.
         isREM = Scoring == REMStageIdx;
@@ -111,31 +111,37 @@ for ParticipantIdx = 1:nParticipants
             End = Ends(BoutIdx);
 
         if Start > nFlankWindowEpochs
+
+            % select transition
             IntoTransition = AverageBandPower(:, Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
+            
+            % remove bands for which there are too many nans (This could
+            % differ by band because of different channel selection)
             TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
             IntoTransition(TooManyNans, :) = nan;
 
+            % add to participant matrices
             if ~any(isREM(Start-nFlankWindowEpochs:Start-1))
                 ParticipantIntoTransitions = cat(1, ParticipantIntoTransitions, reshape(IntoTransition, 1, nBands, nTime));
+
+                % keep track of stages
                 IntoStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, Start, nFlankWindowEpochs, 'before');
                 ParticipantIntoStages = cat(1, ParticipantIntoStages, reshape(IntoStageMatrix, 1, nFlankWindowEpochs, nStages));
             end
         end
 
-        if End <= numel(isREM)-nFlankWindowEpochs
+        if End <= TotEpochs-nFlankWindowEpochs
             OutofTransition = AverageBandPower(:, End-nFlankWindowEpochs+1:End+nFlankWindowEpochs);
             TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
             OutofTransition(TooManyNans, :) = nan;
 
-            if ~any(isREM(End+1:End+nFlankWindowEpochs))
+            if ~any(isREM(End+1:End+nFlankWindowEpochs)) % dont save to main transitions if there's any REM that follows
                 ParticipantOutofTransitions = cat(1, ParticipantOutofTransitions, reshape(OutofTransition, 1, nBands, nTime));
                 OutofStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
                 ParticipantOutofStages = cat(1, ParticipantOutofStages, reshape(OutofStageMatrix, 1, nFlankWindowEpochs, nStages));
-            else
-                continue
             end
-
-            if End <= numel(isREM)-UnstableWindowEpochs
+% TODO: figure out how to make this clearer, and correct
+            if End <= TotEpochs-UnstableWindowEpochs
                 PostWindowScores = isREM(End+1:End+UnstableWindowEpochs);
             else
                 continue
