@@ -42,6 +42,7 @@ end
 if ~isempty(CLim)
     clim(CLim)
 end
+axis tight
 
 hold on
 XLim = xlim;

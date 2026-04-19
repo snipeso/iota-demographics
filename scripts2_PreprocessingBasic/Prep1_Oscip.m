@@ -5,10 +5,10 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Lab = 'NIN';
-% Lab = 'KISPI';
-Lab = 'Providence';
-Refresh = false;
+% Lab = 'NIN';
+Lab = 'KISPI';
+% Lab = 'Providence';
+Refresh = true;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
 
@@ -24,6 +24,9 @@ MinEpochs = MinTime*60/EpochLength;
 MinGapTime = Parameters.MinGap;
 MinGapEpochs = MinGapTime*60/EpochLength;
 
+% Paths.UncleanEEG = fullfile(Paths.Preprocessed, 'ICASources');
+% Paths.Processed  = fullfile(Paths.Core, 'Processed', 'ICASources');
+Datasets = {'SleepLearning'};
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
@@ -31,11 +34,12 @@ for DatasetIdx = 1:numel(Datasets)
     Dataset = Datasets{DatasetIdx};
 
     SourceArtefacts = fullfile(Paths.Artefacts, Dataset);
-    SourceEEG = fullfile(Paths.UncleanEEG, Dataset);
+    SourceEEG = fullfile(Paths.UncleanEEG, Dataset);4
     Destination = check_folder(fullfile(Paths.Processed, Dataset));
 
     Files = oscip.list_filenames(SourceArtefacts, '.mat');
-
+    Files(~contains(Files, { '249'})) = []; % TEMP
+Files(~contains(Files, {'Session1'})) = []; % TEMP
     for FileIdx = 1:numel(Files)
 
         %%% load in EEG

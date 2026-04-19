@@ -44,7 +44,7 @@ for DatasetIdx = 1:numel(Datasets)
     EpochLength = Parameters.EpochLengths.(Dataset);
 
     MinEpochs = MinTime*60/EpochLength;
-MinGapEpochs = MinGapTime*60/EpochLength;
+    MinGapEpochs = MinGapTime*60/EpochLength;
 
 
     Files = oscip.list_filenames(SourceEEG);
@@ -68,9 +68,14 @@ MinGapEpochs = MinGapTime*60/EpochLength;
         EEG.filename = '';
         EEG.filepath = ''; % not sure why this is suddenly a problem but oh well
 
+        if  size(EEG.data, 2)/EEG.srate/EpochLength < numel(Scoring)-2*EpochLength
+            warning(['Scoring and EEG dont match for ', File])
+            continue
+        end
+
         load(fullfile(SourceArtefacts, File), 'Artefacts', 'ArtefactLabels', 'Chanlocs')
 
-                Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
+        Artefacts = remove_bad_epochs_and_channels(Artefacts, Chanlocs, ...
             MaxChannelsToInterpolate, MinEpochs, MinGapEpochs); % this is what differentiates artefacts from actual artefacts
 
 
@@ -88,22 +93,22 @@ MinGapEpochs = MinGapTime*60/EpochLength;
 
 
         [EEG, ~, InterpolatedArtefacts] = sprep.interpolate_artefacts(EEG, Artefacts, EpochLength, MaxChannelsToInterpolate);
-        
+
         Artefacts = remove_interpolated_from_artefacts(InterpolatedArtefacts, Artefacts, EEG.chanlocs, EdgeChannels);
 
         [EEG, Artefacts, InterpolatedArtefacts] = average_reference( ...
             EEG, Artefacts, InterpolatedArtefacts, Channels);
 
-        
+%%
         [EEG, EpochsNoICA] = sprep.eeg.clean_whole_night_ica(EEG, Scoring, EpochLength, ...
             Artefacts, ICAMinutes, ICAArtefactTypes, MaxBadMuscleChannels, MinTimeSleepCycles);
-        
-        EEG.data = single(EEG.data);
 
+        EEG.data = single(EEG.data);
+ 
         EEG = eeg_checkset(EEG);
 
         save(DestinationPath, 'EEG', 'EpochLength', 'Scoring', 'ScoringIndexes', ...
-            'ScoringLabels', 'Time', 'Artefacts', ...
+            'ScoringLabels', 'Time', 'Artefacts', ... 
             'InterpolatedArtefacts', 'ArtefactLabels', ...
             'EpochsNoICA', '-v7.3')
 

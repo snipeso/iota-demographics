@@ -201,7 +201,7 @@ chART.save_figure('Figure6_BandwidthEffects.tif', ResultsFolder, PlotProps)
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 15;
-PlotProps.Axes.yPadding = 5;
+PlotProps.Axes.yPadding = 0;
 PlotProps.Figure.Padding = 20;
 Type = 'CustomPower_';
 

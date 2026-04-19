@@ -80,7 +80,7 @@ Space = chART.sub_plot([], Grid, [4 5], [], true, '', PlotProps);
 plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 
 
-chART.save_figure('Figure1_TheProblem.svg', ResultsFolder, PlotProps)
+chART.save_figure('Figure1_TheProblem.tif', ResultsFolder, PlotProps)
 
 
 
@@ -135,7 +135,7 @@ Space = chART.sub_plot( [], Grid, [5 3], [], true, '', PlotProps);
 plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
 legend off
 
-chART.save_figure('SupplFig3-1_NREMiota.svg', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig3-1_NREMiota.tif', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

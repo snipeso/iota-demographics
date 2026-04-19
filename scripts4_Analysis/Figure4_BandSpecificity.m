@@ -371,7 +371,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
     end
 end
 
-chART.save_figure('TransitionsOutofREM_ByBandwidthAndREM.svg', ResultsFolder, PlotProps)
+chART.save_figure('SupplFigure 4-1TransitionsOutofREM_ByBandwidthAndREM.svg', ResultsFolder, PlotProps)
 
 
 function plot_scatter(X, Y, C, PlotProps)

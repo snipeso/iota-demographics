@@ -61,8 +61,7 @@ for FileIdx = 1:nParticipants
     % find peak frequencies
     [REMEEG, REMExponents, REMOffsets, FrequenciesPeriodic, REMPeriodicPower, REMEpochPower] = ...
         compute_specparam(REMEEG, FrequencyRange, MeanSmoothSpanIota);
-    Iota = find_custom_b
-and(REMPeriodicPower, FrequenciesPeriodic, IotaDefault, Bandwidth);
+    Iota = find_custom_band(REMPeriodicPower, FrequenciesPeriodic, IotaDefault, Bandwidth);
 
     [NREMEEG, NREMExponents, NREMOffsets, FrequenciesPeriodic, NREMPeriodicPower, NREMEpochPower, Frequencies] = ...
         compute_specparam(NREMEEG, FrequencyRange, MeanSmoothSpanSigma);

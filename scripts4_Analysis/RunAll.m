@@ -1,4 +1,4 @@
-Analysis1_DetectAllStagePeaks
+% Analysis1_DetectAllStagePeaks
 Analysis2_DetectStagePeaksByBand
 Analysis3_PowerByCycles
 Analysis4_Topographies

@@ -34,15 +34,18 @@ MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota))
 MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf Parameters.AmplitudeThreshold inf]));
 
 
-MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
-AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
-
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
 
 %% Figure 5
+
+
+MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
+AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
+
+
 clc
 Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
 Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
@@ -52,6 +55,7 @@ Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 20;
+PlotProps.Figure.Padding = 20;
 Grid = [3 3];
 
 figure('Units', 'centimeters', 'Position', [0 0 24 20])
@@ -159,7 +163,7 @@ for AgeIdx = 1:nAges
         end
 
         if BandIdx == 1
-            chART.plot.vertical_text(AgeGroupLabels{AgeIdx})
+            chART.plot.vertical_text(AgeGroupLabels{AgeIdx}, .2, .5, PlotProps)
         end
     end
 end
@@ -250,7 +254,7 @@ for MeasureIdx = 1:numel(Measures)
 
     colormap(PlotProps.Color.Maps.Rainbow)
 
-    chART.save_figure(['SupplFig_5-', num2str(MeasureIdx), '_AllBandsStages.tif'], ResultsFolder, PlotProps)
+    chART.save_figure(['SupplFig_5-', num2str(MeasureIdx), '_', Measures{MeasureIdx}, '_AllBandsStages.tif'], ResultsFolder, PlotProps)
 
 end
 

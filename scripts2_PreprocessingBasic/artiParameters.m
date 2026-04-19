@@ -32,7 +32,7 @@ Parameters.EpochLength = Parameters.EpochLengths.(Dataset);
 %%% locations
 Parameters.Datasets = Parameters.Datasets.(Lab);
 Parameters.Filenames = Parameters.Filenames.(Lab);
-
+Parameters.Paths.Core = Core;
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
 Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam', 'MAT');

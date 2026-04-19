@@ -213,7 +213,7 @@ for ScoringIdx = 1:nStages-1
 end
 
 
-chART.save_figure('Figure3_Stages.svg', ResultsFolder, PlotProps)
+chART.save_figure('Figure3_Stages.tif', ResultsFolder, PlotProps)
 
 
 %% check on meanch vs maxch
@@ -230,7 +230,7 @@ MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 
 %% Suppl Figure 5
 
-
+Grid = [1 2];
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 30;
 
@@ -295,7 +295,7 @@ xlabel('Max channel peak (Hz)')
 axis square
 
 
-chART.save_figure('SupplFig_3-2_meanvmax.svg', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig_3-2_meanvmax.tif', ResultsFolder, PlotProps)
 
 % NOTE TO SELF: most of the high amplitude missing peaks are either at 25
 % Hz, so they just flipped to beta, or they're consumed by the equally
