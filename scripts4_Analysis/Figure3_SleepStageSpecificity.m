@@ -22,7 +22,8 @@ nStages = numel(ScoringIndexes);
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Scatter.Alpha = .1;
-PlotProps.Axes.xPadding = 5;
+PlotProps.Axes.xPadding = 10;
+PlotProps.Axes.yPadding = 20;
 Grid = [4, nStages+1];
 
 XLim = [2 45];
@@ -32,7 +33,7 @@ SLims = [.001 max(AllPeriodicPeaksWithHarmonics.Amplitude)];
 SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude) max(AllPeriodicPeaksWithHarmonics.Amplitude)];
 
 
-figure('Units','centimeters', 'Position', [0 0 30 25])
+figure('Units','centimeters', 'Position', [0 0 30 26])
 for ScoringIdx = 1:numel(ScoringIndexes)
 
     % PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
@@ -213,10 +214,8 @@ for ScoringIdx = 1:nStages-1
 end
 
 
-chART.save_figure('Figure3_Stages.tif', ResultsFolder, PlotProps)
 
-
-%% check on meanch vs maxch
+%%% check on meanch vs maxch
 
 
 % load in analyses on preprocessed data
@@ -228,15 +227,9 @@ Metadata = fix_nin_sessions(Metadata);
 MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 
 
-%% Suppl Figure 5
 
-Grid = [1 2];
-PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Axes.xPadding = 30;
-
-figure('Units','centimeters', 'Position', [0 0 15 7])
-
-    chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
+%%% E/F: average vs max peak
+Axes = chART.sub_plot([], Grid, [4, nStages+1], [], true, 'F', PlotProps);
 
 hold on
 
@@ -279,23 +272,23 @@ xlim([XBins(1) XBins(end)])
 ylabel('Mean amplitude')
 xlabel('Max amplitude')
 set(gca, 'ycolor', YColor)
-title('Peak amplitude')
 
-axis square
-    chART.sub_plot([], Grid, [1, 2], [], true, 'B', PlotProps);
+Axes.Units = 'centimeters';
+Axes.Position(3) = Axes.Position(3)-0.5;
+Axes.Position(1) = Axes.Position(1)-0.2;
+
+    chART.sub_plot([], Grid, [4, nStages], [], true, 'E', PlotProps);
     hold on
     plot(Bands.Iota, Bands.Iota, 'LineWidth',1, 'Color', 'k')
 
 scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, ...
     mat2gray(MetadataUnique_OG.R_PeakAmplitude_Iota, [1 50]), 'filled', 'MarkerFaceAlpha',.4, 'MarkerFaceColor',YColor)
 chART.set_axis_properties(PlotProps)
-title('Peak frequency')
 ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
-axis square
 
 
-chART.save_figure('SupplFig_3-2_meanvmax.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig_3-1_harmonics.tif', ResultsFolder, PlotProps)
 
 % NOTE TO SELF: most of the high amplitude missing peaks are either at 25
 % Hz, so they just flipped to beta, or they're consumed by the equally

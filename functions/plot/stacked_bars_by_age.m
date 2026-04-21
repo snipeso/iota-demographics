@@ -80,7 +80,7 @@ end
 
 RoundedAgeBins = round(AgeBins(:));
 XLabels = compose('%g–%g', RoundedAgeBins(1:end-1), RoundedAgeBins(2:end));
-chART.plot.stacked_bars(100*propCounts, XLabels, [], ClassLabels, PlotProps, Colors)
+chART.plot.stacked_bars(100*propCounts, XLabels, [], ClassLabels, PlotProps, Colors);
 xtickangle(90)
 xlabel('Age (y)')
 ylim([0 100])
