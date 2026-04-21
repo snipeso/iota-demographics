@@ -24,13 +24,13 @@ ScoringLabels = Parameters.Labels.ScoringLabels;
 MinPeakProminance = Parameters.MinPeakProminance;
 MinPeakDistance = Parameters.MinPeakDistance;
 
-% SourcePower =  fullfile(Paths.Processed, 'Specparam');
-% CacheDir = Paths.Cache;
-% CacheName = 'AllStagePeaksByBand.mat';
-
-SourcePower =  fullfile(Paths.Processed, 'ICASources');
+SourcePower =  fullfile(Paths.Processed, 'Specparam');
 CacheDir = Paths.Cache;
-CacheName = 'AllStagePeaksByBand_ICA.mat';
+CacheName = 'AllStagePeaksByBand.mat';
+
+% SourcePower =  fullfile(Paths.Processed, 'ICASources');
+% CacheDir = Paths.Cache;
+% CacheName = 'AllStagePeaksByBand_ICA.mat';
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -39,14 +39,12 @@ CacheName = 'AllStagePeaksByBand_ICA.mat';
 % prepare metadata and blanks
 Metadata = load_metadata(Paths.Metadata, Datasets);
 
- Metadata(~contains(Metadata.Participant, {'119', '135', '146'}), :) = []; % TEMP
-
 nRecordings = size(Metadata, 1);
 % TODO exponents and offsets
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
 Metadata.Exists = false(nRecordings, 1);
 
-for RecordingIdx = 1:nRecordings
+for RecordingIdx = 15:nRecordings
 
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
     if ~exist(Filepath, 'file');  continue;   end
@@ -62,10 +60,10 @@ for RecordingIdx = 1:nRecordings
     EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
 
     % % remove edge channels
-    % KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
-    % EpochPowerCore = EpochPower(KeepChannels, :, :);
-    % Chanlocs = Chanlocs(KeepChannels);
-    EpochPowerCore = EpochPower;
+    KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
+    EpochPowerCore = EpochPower(KeepChannels, :, :);
+    Chanlocs = Chanlocs(KeepChannels);
+    % EpochPowerCore = EpochPower;
 
     % save epoch power per band
     PowerBands = squeeze(oscip.average.power_band_by_stage(mean(log(EpochPower), 1, 'omitnan'), ...
@@ -92,7 +90,7 @@ for RecordingIdx = 1:nRecordings
         BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
 
 
-    % plot the peak for posterity
+    % plot th e peak for posterity
     figure('Units','centimeters','Position',[0 0 20 6])
     chART.sub_plot([], [1 4], [1 1], [], 'true', '', Parameters.PlotProps.Manuscript);
     oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
@@ -104,17 +102,17 @@ for RecordingIdx = 1:nRecordings
     File = replace(Filename, '_', ' ');
     title([File{1}, ' REM iota peak (', num2str(round(Amp, 2)), '+-',  num2str(round(BW, 1)), ' miV)'])
 
-        chART.sub_plot([], [1 4], [1 2], [], 'true', '', Parameters.PlotProps.Manuscript);
-chART.plot.eeglab_topoplot(squeeze(PeriodicStagePower(:, 5, dsearchn(FrequenciesPeriodic', Peak))), Chanlocs, [], [], [], 'Linear', Parameters.PlotProps.Manuscript);
+    chART.sub_plot([], [1 4], [1 2], [], 'true', '', Parameters.PlotProps.Manuscript);
+    chART.plot.eeglab_topoplot(squeeze(PeriodicStagePower(:, 5, dsearchn(FrequenciesPeriodic', Peak))), Chanlocs, [], [], [], 'Linear', Parameters.PlotProps.Manuscript);
 
     chART.sub_plot([], [1 4], [1 3], [], 'true', '', Parameters.PlotProps.Manuscript);
     oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==-3, strcmp(BandLabels, 'Iota'))
     title('N3')
 
-     chART.sub_plot([], [1 4], [1 4], [], 'true', '', Parameters.PlotProps.Manuscript);
-         Peak = Metadata.N3_PeakFrequency_Iota(RecordingIdx);
+    chART.sub_plot([], [1 4], [1 4], [], 'true', '', Parameters.PlotProps.Manuscript);
+    Peak = Metadata.N3_PeakFrequency_Iota(RecordingIdx);
 
-chART.plot.eeglab_topoplot(squeeze(PeriodicStagePower(:, 1, dsearchn(FrequenciesPeriodic', Peak))), Chanlocs, [], [], [], 'Linear', Parameters.PlotProps.Manuscript);
+    chART.plot.eeglab_topoplot(squeeze(PeriodicStagePower(:, 1, dsearchn(FrequenciesPeriodic', Peak))), Chanlocs, [], [], [], 'Linear', Parameters.PlotProps.Manuscript);
 
 
     chART.save_figure([Filename{1}, '_REMpeak.png'], fullfile(SourcePower, Dataset), Parameters.PlotProps.Manuscript)

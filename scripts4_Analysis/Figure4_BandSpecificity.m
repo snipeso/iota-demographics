@@ -4,7 +4,7 @@ close all
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
+%%% Parameters 
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -216,7 +216,8 @@ for BandIdx = 1:nSummaryBands
     PeriodicPower = zscore(MetadataByBand{:, append(ExampleScoringLabels, ['_PeriodicPower_', Band])}, 0, 2);
 
     PeriodicPeak = MetadataByBand{:, append(ExampleScoringLabels, ['_PeakAmplitude_', Band])};
-    PeriodicPeak(isnan(PeriodicPeak)) = 0;
+    PeriodicPeak(PeriodicPeak < Parameters.AmplitudeThreshold) = nan;
+
     PeriodicPeak = zscore(PeriodicPeak, 0, 2);
 
     if BandIdx == 1

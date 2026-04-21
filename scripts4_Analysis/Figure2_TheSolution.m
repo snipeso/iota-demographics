@@ -23,7 +23,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 
 
-Metadata(isnan(Metadata.N3_Power_Delta)|isinf(Metadata.N3_Power_Delta), :) = []; % TEMP until rerun, then replace with isEmpty
+Metadata(isnan(Metadata.N3_Power_Theta)|isinf(Metadata.N3_Power_Theta), :) = []; % TEMP until rerun, then replace with isEmpty
 
 Metadata = fix_nin_sessions(Metadata);
 
@@ -102,7 +102,7 @@ chART.sub_plot([], Grid, [1, 2], [], true, 'B', PlotProps);
 hold on
 for BandIdx = 1:numel(PlotBands)
     Amplitudes1 = MetadataUnique_OG.(PlotBands{BandIdx});
-    Amplitudes1(isnan(Amplitudes1)) = 0; % set to 0 if no iota peak was found
+    % Amplitudes1(isnan(Amplitudes1)) = 0; % set to 0 if no iota peak was found
     histogram(Amplitudes1, -.1:.1:2.2, 'FaceColor',Colors(BandIdx, :), 'EdgeColor','none')
 end
 
@@ -116,11 +116,12 @@ set(legend, 'itemtokensize', [10 10])
 
 chART.sub_plot([], Grid, [1, 3], [], true, 'C', PlotProps);
 
-%%% B) iota ICC
+%%% C) iota ICC
 
 PlotProps.Scatter.Size = 3;
 PlotProps.Line.Width = 1;
 hold on
+plot([.3 .3], [.45 1], ':', 'Color',[.5 .5 .5], 'LineWidth',0.5)
 plot_icc_by_amplitude(Metadata1, Metadata2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps)
 plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps)
 ylim([.45 1])
@@ -128,10 +129,13 @@ xticks(0:.2:1.4)
 legend({'N2 sigma', 'R iota'}, 'Location','southeast')
 set(legend, 'itemtokensize', [10 10])
 
-%%% C) compare two sessions
+%%% D) compare two sessions
 
-Parameters.IotaThresholds = [-inf .1 .3 .8 inf];
-Parameters.IotaBinLabels = {'< 0.1', '0.1-0.3', '0.3-0.8', '> 0.8'};
+% Parameters.IotaThresholds = [-inf .1 .3 .8 inf];
+% Parameters.IotaBinLabels = {'< 0.1', '0.1-0.3', '0.3-0.8', '> 0.8'};
+
+Parameters.IotaThresholds = [-inf .1 .2 .3 inf];
+Parameters.IotaBinLabels = {'< 0.1', '0.1-0.2', '0.2-0.3', '> 0.3'};
 
 StageName = 'R';
 BandName = 'Iota';
@@ -154,7 +158,6 @@ OutofRange = InRange;
 
 chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
 hold on
-
 plot(Lims, Lims-BandRange, ':', 'Color',[.5 .5 .5], 'HandleVisibility', 'off')
 plot(Lims, Lims+BandRange, ':', 'Color',[.5 .5 .5], 'HandleVisibility', 'off')
 
@@ -176,7 +179,7 @@ legend(append(Parameters.IotaBinLabels, ' pp'))
 set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
 
 
-%%% D) plot proportion of recordings iwith differnt amplitudes
+%%% E) plot proportion of recordings iwith differnt amplitudes
 chART.sub_plot([], Grid, [1, 5], [], true, 'E', PlotProps);
 
 bar(Parameters.IotaBinLabels, [InRange, OutofRange], 'stacked')
@@ -184,6 +187,7 @@ box off
 chART.plot.stacked_bars([InRange, OutofRange], Parameters.IotaBinLabels, [], {'Same peak', 'Different'}, PlotProps, chART.color_picker([1 2], '', 'pink'))
 ylabel('# participants')
 set(gca, 'XTickLabelRotation', 30)
+set(legend, 'location', 'northwest')
 
 Total = InRange + OutofRange;
 PercentInRange = 100 * InRange ./ Total;

@@ -28,11 +28,10 @@ Metadata.Indexes = transpose([1:size(Metadata, 1)]);
 Metadata.Bandwidth = categorical(discretize(Metadata.R_PeakBandwidth_Iota, [0 Parameters.SplitBandwidthValue, 40]));
 
 MetadataUnique = unique_metadata(Metadata, 'Participant');
-MetadataUnique.R_PeakAmplitude_Iota(isnan( MetadataUnique.R_PeakAmplitude_Iota)) = 0;
 % MetadataUnique(MetadataUnique.R_PeakFrequency_Iota < 26, :) = []; % just quality check, dont use in final figure
 % MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
+Nans = isnan(MetadataUnique.R_PeakAmplitude_Iota);
 MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf Parameters.AmplitudeThreshold inf]));
-
 
 
 

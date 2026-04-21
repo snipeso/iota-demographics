@@ -49,7 +49,7 @@ for DatasetIdx = 1:numel(Datasets)
 
     Files = oscip.list_filenames(SourceEEG);
 
-    for FileIdx = 2:numel(Files)
+    for FileIdx = 1:numel(Files)
         File = Files{FileIdx};
         DestinationPath = fullfile(Destination, File);
 
@@ -86,7 +86,7 @@ for DatasetIdx = 1:numel(Datasets)
         end
 
         EEG = sprep.eeg.line_filter(EEG, LineNoise, false);
-
+ 
         EEG = sprep.eeg.add_cz(EEG);
         EEG = sprep.eeg.reref(EEG, []);
         EEG = pop_select(EEG, 'nochannel', size(EEG.data, 1)); % remove and then add CZ for rereferencing
@@ -99,7 +99,6 @@ for DatasetIdx = 1:numel(Datasets)
         [EEG, Artefacts, InterpolatedArtefacts] = average_reference( ...
             EEG, Artefacts, InterpolatedArtefacts, Channels);
 
-%%
         [EEG, EpochsNoICA] = sprep.eeg.clean_whole_night_ica(EEG, Scoring, EpochLength, ...
             Artefacts, ICAMinutes, ICAArtefactTypes, MaxBadMuscleChannels, MinTimeSleepCycles);
 
