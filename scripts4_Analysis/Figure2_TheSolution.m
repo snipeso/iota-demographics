@@ -136,6 +136,7 @@ set(legend, 'itemtokensize', [10 10])
 
 Parameters.IotaThresholds = [-inf .1 .3 inf];
 Parameters.IotaBinLabels = {'< 0.1', '0.1-0.3', '> 0.3'};
+AmplitudeColors = Parameters.AmplitudeColors;
 
 StageName = 'R';
 BandName = 'Iota';
@@ -150,7 +151,6 @@ valid = isfinite(Frequencies1) & isfinite(Frequencies2);
 
 IotaEdges = Parameters.IotaThresholds;
 nIotaBins = numel(IotaEdges)-1;
-Colors = chART.color_picker([1 nIotaBins], '', 'pink');
 
 Lims = Parameters.Bands.(BandName);
 InRange = nan(nIotaBins, 1);
@@ -165,7 +165,7 @@ for BinIdx = 1:nIotaBins
     Subset = Amplitudes >= IotaEdges(BinIdx) & Amplitudes < IotaEdges(BinIdx+1);
     scatter(Metadata1.([StageName, '_PeakFrequency_', BandName])(Subset), Metadata2.([StageName, '_PeakFrequency_', BandName])(Subset), 10, ...
         'MarkerEdgeColor', 'none', ...
-        'MarkerFaceColor', Colors(nIotaBins-BinIdx+1, :))
+        'MarkerFaceColor', AmplitudeColors(BinIdx, :))
 
     InRange(BinIdx) = nnz(Subset & valid & isMatch);
     OutofRange(BinIdx) = nnz(Subset & valid & ~isMatch);
@@ -249,7 +249,7 @@ disp([BandName, ' ', StageName, ' proportion in range across all participants: '
 
 MetadataUnique = MetadataUnique_OG;
 SizeLabels = [{'No peak'}, IotaBinLabels];
-SizeColors = [[.5 .5 .5]; flip(chART.color_picker([1 nIotaBins], '', 'pink'))];
+SizeColors = [[.5 .5 .5]; AmplitudeColors];
 SizeIndex = discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds);
 Size = repmat(SizeLabels(1), size(SizeIndex));
 for BinIdx = 1:nIotaBins

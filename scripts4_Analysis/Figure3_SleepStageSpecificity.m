@@ -188,7 +188,7 @@ for ScoringIdx = 1:nStages
     MU.IotaClass(isHarmonic) = categorical(HarmonicClass);
 
     % IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', StageColorNames{ScoringIdx}));
-    IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', 'pink'));
+    IotaColors = [[.5 .5 .5]; Parameters.AmplitudeColors];
     BarColors = [HarmonicColors; IotaColors];
     BarColors(2, :) = [.95 .95 .95];
     if isempty(LegendColors)
