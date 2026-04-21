@@ -257,7 +257,9 @@ for BinIdx = 1:nIotaBins
 end
 MetadataUnique.Size = categorical(Size, SizeLabels);
 
-chART.sub_plot([], Grid, [1, 6], [], true, 'F', PlotProps);
+chART.sub_plot([], Grid, [1, 6], [], true, 'F', PlotProps);axis off
+chART.sub_plot([], Grid, [1, 6], [], false, '', PlotProps);
+
 plot_category_pie(MetadataUnique.Size, SizeLabels, SizeColors, PlotProps)
 axis tight
 chART.save_figure('Figure2_TheSolution.svg', ResultsFolder, PlotProps)

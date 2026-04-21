@@ -66,7 +66,7 @@ for ParticipantIdx = 1:nParticipants
     ParticipantOutofStages = nan(0, nFlankWindowEpochs, nStages);
 
     for RecordingIdx = RecordingIndexes'
-    % Load one session and compute session-specific band power.
+        % Load one session and compute session-specific band power.
         [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
         if ~exist(Filepath, 'file'); continue; end
 
@@ -110,50 +110,52 @@ for ParticipantIdx = 1:nParticipants
             Start = Starts(BoutIdx);
             End = Ends(BoutIdx);
 
-        if Start > nFlankWindowEpochs
+            if Start > nFlankWindowEpochs
 
-            % select transition
-            IntoTransition = AverageBandPower(:, Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
-            
-            % remove bands for which there are too many nans (This could
-            % differ by band because of different channel selection)
-            TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
-            IntoTransition(TooManyNans, :) = nan;
+                % select transition
+                IntoTransition = AverageBandPower(:, Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
 
-            % add to participant matrices
-            if ~any(isREM(Start-nFlankWindowEpochs:Start-1))
-                ParticipantIntoTransitions = cat(1, ParticipantIntoTransitions, reshape(IntoTransition, 1, nBands, nTime));
+                % remove bands for which there are too many nans (This could
+                % differ by band because of different channel selection)
+                TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
+                IntoTransition(TooManyNans, :) = nan;
 
-                % keep track of stages
-                IntoStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, Start, nFlankWindowEpochs, 'before');
-                ParticipantIntoStages = cat(1, ParticipantIntoStages, reshape(IntoStageMatrix, 1, nFlankWindowEpochs, nStages));
+                % add to participant matrices
+                if ~any(isREM(Start-nFlankWindowEpochs:Start-1))
+                    ParticipantIntoTransitions = cat(1, ParticipantIntoTransitions, reshape(IntoTransition, 1, nBands, nTime));
+
+                    % keep track of stages
+                    IntoStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, Start, nFlankWindowEpochs, 'before');
+                    ParticipantIntoStages = cat(1, ParticipantIntoStages, reshape(IntoStageMatrix, 1, nFlankWindowEpochs, nStages));
+                end
             end
-        end
 
-        if End <= TotEpochs-nFlankWindowEpochs
-            OutofTransition = AverageBandPower(:, End-nFlankWindowEpochs+1:End+nFlankWindowEpochs);
-            TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
-            OutofTransition(TooManyNans, :) = nan;
+            if End <= TotEpochs-nFlankWindowEpochs
+                OutofTransition = AverageBandPower(:, End-nFlankWindowEpochs+1:End+nFlankWindowEpochs);
+                TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
+                OutofTransition(TooManyNans, :) = nan;
 
-            if ~any(isREM(End+1:End+nFlankWindowEpochs)) % dont save to main transitions if there's any REM that follows
-                ParticipantOutofTransitions = cat(1, ParticipantOutofTransitions, reshape(OutofTransition, 1, nBands, nTime));
-                OutofStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
-                ParticipantOutofStages = cat(1, ParticipantOutofStages, reshape(OutofStageMatrix, 1, nFlankWindowEpochs, nStages));
+                if ~any(isREM(End+1:End+nFlankWindowEpochs)) % dont save to main transitions if there's any REM that follows
+                    ParticipantOutofTransitions = cat(1, ParticipantOutofTransitions, reshape(OutofTransition, 1, nBands, nTime));
+                    OutofStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
+                    ParticipantOutofStages = cat(1, ParticipantOutofStages, reshape(OutofStageMatrix, 1, nFlankWindowEpochs, nStages));
+
+                    OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(OutofTransition, 1, nBands, nTime));
+                    OutofREMStagesByBout = cat(1, OutofREMStagesByBout, reshape(OutofStageMatrix, 1, nFlankWindowEpochs, nStages));
+
+                end
+                % TODO: figure out how to make this clearer, and correct
+                if End <= TotEpochs-UnstableWindowEpochs
+                    PostWindowScores = isREM(End+1:End+UnstableWindowEpochs);
+                else
+                    continue
+                end
+
+                Row = Metadata(RecordingIdx, :);
+                Row.BoutIdx = BoutIdx;
+                Row.PostWindowREMPercent = 100*mean(PostWindowScores);
+                OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, Row);
             end
-% TODO: figure out how to make this clearer, and correct
-            if End <= TotEpochs-UnstableWindowEpochs
-                PostWindowScores = isREM(End+1:End+UnstableWindowEpochs);
-            else
-                continue
-            end
-            OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, reshape(OutofTransition, 1, nBands, nTime));
-            OutofREMStagesByBout = cat(1, OutofREMStagesByBout, reshape(OutofStageMatrix, 1, nFlankWindowEpochs, nStages));
-
-            Row = Metadata(RecordingIdx, :);
-            Row.BoutIdx = BoutIdx;
-            Row.PostWindowREMPercent = 100*mean(PostWindowScores);
-            OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, Row);
-        end
         end
     end
 

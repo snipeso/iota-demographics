@@ -7,6 +7,8 @@ arguments
 end
 
 Axes = gca;
+OriginalUnits = Axes.Units;
+Axes.Units = 'normalized';
 OriginalPosition = Axes.Position;
 OriginalOuterPosition = Axes.OuterPosition;
 OriginalActivePositionProperty = Axes.ActivePositionProperty;
@@ -25,9 +27,11 @@ if Total == 0
     TextHandles = gobjects(0);
     Percentages = zeros(size(Counts));
     axis off
+    Axes.Units = 'normalized';
     Axes.Position = OriginalPosition;
     Axes.OuterPosition = OriginalOuterPosition;
     Axes.ActivePositionProperty = OriginalActivePositionProperty;
+    Axes.Units = OriginalUnits;
     return
 end
 
@@ -48,7 +52,7 @@ for TextIdx = 1:numel(DefaultTextHandles)
         delete(DefaultTextHandles(TextIdx))
     end
 end
-
+chART.set_axis_properties(PlotProps)
 for SliceIdx = 1:numel(PatchHandles)
     [XText, YText] = get_slice_text_position(PatchHandles(SliceIdx), 0.64);
     TextHandles(SliceIdx) = text(XText, YText, sprintf('%s\n%s', Labels{SliceIdx}, format_percent(Percentages(SliceIdx))), ...
@@ -62,10 +66,13 @@ end
 
 axis tight
 axis off
+drawnow
+Axes.Units = 'normalized';
 Axes.ActivePositionProperty = 'position';
 Axes.Position = OriginalPosition;
 Axes.OuterPosition = OriginalOuterPosition;
 Axes.ActivePositionProperty = OriginalActivePositionProperty;
+Axes.Units = OriginalUnits;
 end
 
 
@@ -85,13 +92,7 @@ end
 
 
 function Label = format_percent(Value)
-if Value < 1 && Value > 0
-    Label = '<1%';
-elseif abs(Value - round(Value)) < 1e-6
-    Label = sprintf('%.0f%%', Value);
-else
-    Label = sprintf('%.1f%%', Value);
-end
+Label = sprintf('%.0f%%', round(Value));
 end
 
 
@@ -120,3 +121,4 @@ Radius = RadiusScale * max(hypot(XArc, YArc));
 XText = Radius * cos(MidAngle);
 YText = Radius * sin(MidAngle);
 end
+
