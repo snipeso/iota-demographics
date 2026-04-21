@@ -144,7 +144,7 @@ BandRange = 1; % Hz
 
 Frequencies1 = Metadata1.([StageName, '_PeakFrequency_', BandName]);
 Frequencies2 = Metadata2.([StageName, '_PeakFrequency_', BandName]);
-Amplitudes = mean([Metadata1.([StageName, '_PeakAmplitude_', BandName]),  Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2);
+Amplitudes = mean([Metadata1.([StageName, '_PeakAmplitude_', BandName]),  Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2, 'omitnan');
 isMatch = abs(Frequencies2 - Frequencies1) <= BandRange*2;
 valid = isfinite(Frequencies1) & isfinite(Frequencies2);
 
@@ -188,9 +188,11 @@ ylabel('# participants')
 set(gca, 'XTickLabelRotation', 30)
 
 % plot also nans
-BothNan = nnz(isnan(Frequencies1)&isnan(Frequencies2));
-OneNan = nnz(isnan(Frequencies2)|isnan(Frequencies1))-BothNan;
-Bars = chART.plot.stacked_bars([BothNan, OneNan], 0, [], {}, PlotProps, chART.color_picker([1 2], '', 'gray'));
+BothNan = isnan(Frequencies1)&isnan(Frequencies2);
+OneNan = xor(isnan(Frequencies2), isnan(Frequencies1));
+BothNanTot = nnz(BothNan);
+OneNanTot = nnz(OneNan);
+Bars = chART.plot.stacked_bars([BothNanTot, OneNanTot], 0, [], {}, PlotProps, chART.color_picker([1 2], '', 'gray'));
 Bars(1).HandleVisibility = 'off';
 Bars(2).HandleVisibility = 'off';
 xticks([0:numel(Parameters.IotaBinLabels)])
@@ -199,8 +201,8 @@ xticklabels([,'No peak', Parameters.IotaBinLabels])
 %%% text of percent per bin
 Total = InRange + OutofRange;
 PercentInRange = 100 * InRange ./ Total;
-NanTotal = BothNan + OneNan;
-PercentBothNan = 100 * BothNan / NanTotal;
+NanTotal = BothNanTot + OneNanTot;
+PercentBothNan = 100 * BothNanTot / NanTotal;
 
 TextX = [0, 1:nIotaBins];
 TextPercent = [PercentBothNan; PercentInRange];
@@ -221,6 +223,10 @@ for BinIdx = 1:numel(TextX)
 end
 xlabel('Peak amplitude (pp)')
 
+clc
+%%% mean amplitude of recordings with NaN in one session
+Stats = unpaired_ttest(Amplitudes(OneNan), Amplitudes(~OneNan), Parameters.Stats);
+disp([])
 
 
 %%% overall proportion across all participants
@@ -230,7 +236,7 @@ OverallCounts = [nnz(valid & isMatch), nnz(valid & ~isMatch)];
 
 
 
-clc
+
 disp([BandName, ' ', StageName, ' proportion in range across all participants: ', ...
     num2str(out.obsProp, '%.2f'), '; chance = ', num2str(out.chanceLevel, '%.2f'), ...
     ' [', num2str(out.ci95(1), '%.2f'), '-', num2str(out.ci95(2), '%.2f'), ']', ...
