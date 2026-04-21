@@ -121,7 +121,7 @@ chART.sub_plot([], Grid, [1, 3], [], true, 'C', PlotProps);
 PlotProps.Scatter.Size = 3;
 PlotProps.Line.Width = 1;
 hold on
-plot([.3 .3], [.45 1], ':', 'Color',[.5 .5 .5], 'LineWidth',0.5)
+plot([.3 .3], [.45 1], ':', 'Color',[.5 .5 .5], 'LineWidth',0.5, 'HandleVisibility','off')
 plot_icc_by_amplitude(Metadata1, Metadata2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps)
 plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps)
 ylim([.45 1])
@@ -184,7 +184,7 @@ chART.sub_plot([], Grid, [1, 5], [], true, 'E', PlotProps);
 
 hold on
 chART.plot.stacked_bars([InRange, OutofRange], 1:numel(InRange), [], {'Same peak', 'Different'}, PlotProps, chART.color_picker([1 2], '', 'pink'));
-ylabel('% participants')
+ylabel('# participants')
 set(gca, 'XTickLabelRotation', 30)
 
 % plot also nans
@@ -199,12 +199,19 @@ xticklabels([,'No peak', Parameters.IotaBinLabels])
 %%% text of percent per bin
 Total = InRange + OutofRange;
 PercentInRange = 100 * InRange ./ Total;
-for BinIdx = 1:nIotaBins
-    if Total(BinIdx) == 0
+NanTotal = BothNan + OneNan;
+PercentBothNan = 100 * BothNan / NanTotal;
+
+TextX = [0, 1:nIotaBins];
+TextPercent = [PercentBothNan; PercentInRange];
+TextTotal = [NanTotal; Total];
+
+for BinIdx = 1:numel(TextX)
+    if TextTotal(BinIdx) == 0
         continue
     end
 
-    text(BinIdx, 6, [num2str(round(PercentInRange(BinIdx))), '%'], ...
+    text(TextX(BinIdx), 6, [num2str(round(TextPercent(BinIdx))), '%'], ...
         'Color', 'w', ...
         'FontName', PlotProps.Text.FontName, ...
         'FontSize', PlotProps.Text.LegendSize, ...
