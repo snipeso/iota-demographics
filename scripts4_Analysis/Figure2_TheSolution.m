@@ -134,13 +134,13 @@ set(legend, 'itemtokensize', [10 10])
 % Parameters.IotaThresholds = [-inf .1 .3 .8 inf];
 % Parameters.IotaBinLabels = {'< 0.1', '0.1-0.3', '0.3-0.8', '> 0.8'};
 
-Parameters.IotaThresholds = [-inf .1 .2 .3 inf];
-Parameters.IotaBinLabels = {'< 0.1', '0.1-0.2', '0.2-0.3', '> 0.3'};
+Parameters.IotaThresholds = [-inf .1 .3 inf];
+Parameters.IotaBinLabels = {'< 0.1', '0.1-0.3', '> 0.3'};
 
 StageName = 'R';
 BandName = 'Iota';
 % proportion that have a peak within 2 Hz
-BandRange = 1.5; % Hz
+BandRange = 1; % Hz
 
 Frequencies1 = Metadata1.([StageName, '_PeakFrequency_', BandName]);
 Frequencies2 = Metadata2.([StageName, '_PeakFrequency_', BandName]);
@@ -182,13 +182,21 @@ set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
 %%% E) plot proportion of recordings iwith differnt amplitudes
 chART.sub_plot([], Grid, [1, 5], [], true, 'E', PlotProps);
 
-bar(Parameters.IotaBinLabels, [InRange, OutofRange], 'stacked')
-box off
-chART.plot.stacked_bars([InRange, OutofRange], Parameters.IotaBinLabels, [], {'Same peak', 'Different'}, PlotProps, chART.color_picker([1 2], '', 'pink'))
-ylabel('# participants')
+hold on
+chART.plot.stacked_bars([InRange, OutofRange], 1:numel(InRange), [], {'Same peak', 'Different'}, PlotProps, chART.color_picker([1 2], '', 'pink'));
+ylabel('% participants')
 set(gca, 'XTickLabelRotation', 30)
-set(legend, 'location', 'northwest')
 
+% plot also nans
+BothNan = nnz(isnan(Frequencies1)&isnan(Frequencies2));
+OneNan = nnz(isnan(Frequencies2)|isnan(Frequencies1))-BothNan;
+Bars = chART.plot.stacked_bars([BothNan, OneNan], 0, [], {}, PlotProps, chART.color_picker([1 2], '', 'gray'));
+Bars(1).HandleVisibility = 'off';
+Bars(2).HandleVisibility = 'off';
+xticks([0:numel(Parameters.IotaBinLabels)])
+xticklabels([,'No peak', Parameters.IotaBinLabels])
+
+%%% text of percent per bin
 Total = InRange + OutofRange;
 PercentInRange = 100 * InRange ./ Total;
 for BinIdx = 1:nIotaBins
@@ -207,9 +215,13 @@ end
 xlabel('Peak amplitude (pp)')
 
 
+
 %%% overall proportion across all participants
 out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange*2);
 OverallCounts = [nnz(valid & isMatch), nnz(valid & ~isMatch)];
+
+
+
 
 clc
 disp([BandName, ' ', StageName, ' proportion in range across all participants: ', ...
