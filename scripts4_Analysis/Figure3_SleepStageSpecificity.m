@@ -20,6 +20,50 @@ MatchHarmonics = fix_nin_sessions(MatchHarmonics);
 UniqueMatched = unique_metadata(MatchHarmonics);
 nStages = numel(ScoringIndexes);
 
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 1;
+PlotProps.Scatter.Alpha = .1;
+Grid = [1, nStages+1];
+
+XLim = [2 45];
+CLims = [6 60];
+YLims = [0 25];
+SLims = [.001 max(AllPeriodicPeaksWithHarmonics.Amplitude)];
+SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude) max(AllPeriodicPeaksWithHarmonics.Amplitude)];
+
+
+
+figure('Units','centimeters', 'Position', [0 0 30 8])
+for ScoringIdx = 1:numel(ScoringIndexes)
+
+    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage==ScoringIndexes(ScoringIdx) &...
+        AllPeriodicPeaks.Session==1, ...
+        :), 'Age', 'descend'); % sort by age so that the rarer adults are on top
+
+    PP = PP(ismember(PP.Session, 1), :);
+    PlotProps.Scatter.Alpha = .3;
+
+    chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
+    plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
+
+    title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
+    if ScoringIdx>1
+        ylabel('')
+    end
+end
+
+PlotProps.Colorbar.Location = 'west';
+chART.sub_plot([], Grid, [1, nStages+1], [], true, '', PlotProps);
+axis off
+chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
+chART.set_axis_properties(PlotProps)
+
+
+chART.save_figure('Figure3_harmonics.tif', ResultsFolder, PlotProps)
+
+%% Suppl figure
+
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Scatter.Alpha = .1;
 PlotProps.Axes.xPadding = 10;
@@ -105,7 +149,7 @@ end
 %%% C: plot distribution of peak amplitudes
 
 
-Parameters.IotaThresholds = [-inf, -1, 0.1, 0.3 inf]; 
+Parameters.IotaThresholds = [-inf, -1, 0.1, 0.3 inf];
 Parameters.IotaBinLabels = {'no peak',  '< 0.1 pp', '0.1-0.3 pp', '>0.3 pp' };
 
 Band = 'Iota';
@@ -144,7 +188,7 @@ for ScoringIdx = 1:nStages
     MU.IotaClass(isHarmonic) = categorical(HarmonicClass);
 
     % IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', StageColorNames{ScoringIdx}));
-     IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', 'pink'));
+    IotaColors = flip(chART.color_picker([1, numel(Parameters.IotaBinLabels)], '', 'pink'));
     BarColors = [HarmonicColors; IotaColors];
     BarColors(2, :) = [.95 .95 .95];
     if isempty(LegendColors)
@@ -186,7 +230,7 @@ for ScoringIdx = 1:nStages-1
     S = mat2gray(MU.([ScoringLabels{ScoringIdx}, '_Amplitude_Iota']), [1 30]);
     chART.sub_plot([], Grid, [4, ScoringIdx], [], true, Letter, PlotProps);
 
-       hold on
+    hold on
     plot(Bands.Iota, Bands.Iota, 'Color', TrendColor, 'LineWidth', 1)
     scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
     chART.set_axis_properties(PlotProps)
@@ -277,9 +321,9 @@ Axes.Units = 'centimeters';
 Axes.Position(3) = Axes.Position(3)-0.5;
 Axes.Position(1) = Axes.Position(1)-0.2;
 
-    chART.sub_plot([], Grid, [4, nStages], [], true, 'E', PlotProps);
-    hold on
-    plot(Bands.Iota, Bands.Iota, 'LineWidth',1, 'Color', 'k')
+chART.sub_plot([], Grid, [4, nStages], [], true, 'E', PlotProps);
+hold on
+plot(Bands.Iota, Bands.Iota, 'LineWidth',1, 'Color', 'k')
 
 scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, ...
     mat2gray(MetadataUnique_OG.R_PeakAmplitude_Iota, [1 50]), 'filled', 'MarkerFaceAlpha',.4, 'MarkerFaceColor',YColor)
