@@ -38,7 +38,7 @@ MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 close all
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
-Grid = [1 6];
+Grid = [2 5];
 
 
 
@@ -57,7 +57,7 @@ MeanPower = squeeze(StagePower(IotaPeak(end), :, :));
 
 %%% A) peak properties
 close all
-figure('Units','centimeters','Position',[0 0 36 8])
+figure('Units','centimeters','Position',[0 0 32 14])
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 hold on
@@ -257,11 +257,24 @@ for BinIdx = 1:nIotaBins
 end
 MetadataUnique.Size = categorical(Size, SizeLabels);
 
-chART.sub_plot([], Grid, [1, 6], [], true, 'F', PlotProps);axis off
-chART.sub_plot([], Grid, [1, 6], [], false, '', PlotProps);
+chART.sub_plot([], Grid, [2, 1], [], true, 'F', PlotProps);axis off
+chART.sub_plot([], Grid, [2, 1], [], false, '', PlotProps);
 
 plot_category_pie(MetadataUnique.Size, SizeLabels, SizeColors, PlotProps)
 axis tight
+
+
+%%% G: examples of each category
+chART.sub_plot([], Grid, [2, 2], [], false, '', PlotProps);
+Filepath = fullfile(Paths.Processed, 'Specparam', 'BMSAdults', 'P172_BMSAdults_Session2.mat');
+plot_all_REM_power(Filepath, Metadata, [.5 .5 .5], Parameters, PlotProps)
+ylabel('Periodic power (pp)')
+xlabel('Frequency (Hz)')
+chART.plot.vertical_text('No peak', .3, .5, PlotProps)
+
+
+
+
 chART.save_figure('Figure2_TheSolution.svg', ResultsFolder, PlotProps)
 
 
