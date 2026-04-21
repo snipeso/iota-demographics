@@ -269,7 +269,7 @@ axis tight
 YLim = [-.1 .8];
 
 % NaN
-chART.sub_plot([], Grid, [2, 2], [], true, 'G', PlotProps);
+chART.sub_plot([], Grid, [2, 2], [], true, 'G', PlotProps); axis off;
 chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'SleepLearning', 'P130_SleepLearning_Session2.mat');
 plot_all_REM_power(Filepath, Metadata, [.5 .5 .5], Parameters, PlotProps)
