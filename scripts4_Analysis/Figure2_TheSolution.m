@@ -38,7 +38,7 @@ MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 close all
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
-Grid = [1 5];
+Grid = [1 6];
 
 
 
@@ -57,7 +57,7 @@ MeanPower = squeeze(StagePower(IotaPeak(end), :, :));
 
 %%% A) peak properties
 close all
-figure('Units','centimeters','Position',[0 0 30 8])
+figure('Units','centimeters','Position',[0 0 36 8])
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 hold on
@@ -175,7 +175,8 @@ ylim(Lims)
 chART.set_axis_properties(PlotProps)
 xlabel('Session 1 iota frequency (Hz)')
 ylabel('Session 2 iota frequency (Hz)')
-legend(append(Parameters.IotaBinLabels, ' pp'))
+IotaBinLabels = append(Parameters.IotaBinLabels, ' pp');
+legend(IotaBinLabels)
 set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
 
 
@@ -239,15 +240,26 @@ out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange*2);
 OverallCounts = [nnz(valid & isMatch), nnz(valid & ~isMatch)];
 
 
-
-
-
 disp([BandName, ' ', StageName, ' proportion in range across all participants: ', ...
     num2str(out.obsProp, '%.2f'), '; chance = ', num2str(out.chanceLevel, '%.2f'), ...
     ' [', num2str(out.ci95(1), '%.2f'), '-', num2str(out.ci95(2), '%.2f'), ']', ...
     ' (p=', num2str(out.p_ge, '%.3f'), '; n=', num2str(out.n), ')' ])
 
+%%% F: proportion of overall participants by category
 
+MetadataUnique = MetadataUnique_OG;
+SizeLabels = [{'No peak'}, IotaBinLabels];
+SizeColors = [[.5 .5 .5]; flip(chART.color_picker([1 nIotaBins], '', 'pink'))];
+SizeIndex = discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds);
+Size = repmat(SizeLabels(1), size(SizeIndex));
+for BinIdx = 1:nIotaBins
+    Size(SizeIndex == BinIdx) = SizeLabels(BinIdx + 1);
+end
+MetadataUnique.Size = categorical(Size, SizeLabels);
+
+chART.sub_plot([], Grid, [1, 6], [], true, 'F', PlotProps);
+plot_category_pie(MetadataUnique.Size, SizeLabels, SizeColors, PlotProps)
+axis tight
 chART.save_figure('Figure2_TheSolution.svg', ResultsFolder, PlotProps)
 
 
