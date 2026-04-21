@@ -38,6 +38,7 @@ MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
 close all
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
+PlotProps.Axes.yPadding = 20;
 Grid = [2 5];
 
 
@@ -222,7 +223,7 @@ for BinIdx = 1:numel(TextX)
         'HorizontalAlignment', 'center', ...
         'VerticalAlignment', 'middle')
 end
-xlabel('Peak amplitude (pp)')
+ylim([0 130])
 
 clc
 %%% mean amplitude of recordings with NaN in one session
@@ -265,14 +266,45 @@ axis tight
 
 
 %%% G: examples of each category
-chART.sub_plot([], Grid, [2, 2], [], false, '', PlotProps);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'BMSAdults', 'P172_BMSAdults_Session2.mat');
+YLim = [-.1 .8];
+
+% NaN
+chART.sub_plot([], Grid, [2, 2], [], true, 'G', PlotProps);
+chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
+Filepath = fullfile(Paths.Processed, 'Specparam', 'SleepLearning', 'P130_SleepLearning_Session2.mat');
 plot_all_REM_power(Filepath, Metadata, [.5 .5 .5], Parameters, PlotProps)
 ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
-chART.plot.vertical_text('No peak', .3, .5, PlotProps)
+ylim(YLim)
+title(SizeLabels{1})
 
 
+% Microscopic
+chART.sub_plot([], Grid, [2, 3], [], true, '', PlotProps);
+Filepath = fullfile(Paths.Processed, 'Specparam', 'SleepLearning', 'P118_SleepLearning_Session2.mat');
+plot_all_REM_power(Filepath, Metadata, AmplitudeColors(1, :), Parameters, PlotProps)
+xlabel('Frequency (Hz)')
+ylim(YLim)
+title(SizeLabels{2})
+
+
+% Small
+chART.sub_plot([], Grid, [2, 4], [], true, '', PlotProps);
+Filepath = fullfile(Paths.Processed, 'Specparam', 'EPISL', 'P204_EPISL_Session1.mat');
+plot_all_REM_power(Filepath, Metadata,  AmplitudeColors(2, :), Parameters, PlotProps)
+xlabel('Frequency (Hz)')
+ylim(YLim)
+title(SizeLabels{3})
+
+
+
+% normal
+chART.sub_plot([], Grid, [2, 5], [], true, '', PlotProps);
+Filepath = fullfile(Paths.Processed, 'Specparam', 'BMS', 'P070_BMS_Session2.mat');
+plot_all_REM_power(Filepath, Metadata,  AmplitudeColors(3, :), Parameters, PlotProps)
+xlabel('Frequency (Hz)')
+ylim(YLim)
+title(SizeLabels{4})
 
 
 chART.save_figure('Figure2_TheSolution.svg', ResultsFolder, PlotProps)
