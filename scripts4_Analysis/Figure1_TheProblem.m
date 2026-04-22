@@ -158,6 +158,9 @@ ColorsREM = chART.color_picker([1, 2], '', 'yellow');
 ColorsNREM = chART.color_picker([1, 2], '', 'blue');
 
 hold on
+% CLAUDETODO: plot a light pink patch (from parameters); pass Bands.Iota into this
+% function, and use those as x limits for the patch, pass in y limits which are set in
+% the main part of this script. 
 plot(Frequencies, squeeze(Spectra1(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(1, :))
 plot(Frequencies, squeeze(Spectra2(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(2, :))
 plot(Frequencies, squeeze(Spectra1(5, :)), 'LineWidth', 2, 'Color', ColorsREM(1, :))
@@ -169,6 +172,7 @@ ylabel('Periodic power (pp)')
 legend({'N2 S1', 'N2 S2', 'REM S1', 'REM S2'})
 set(legend, 'itemtokensize', [10 10])
 ylim([-.05 1])
+
 end
 
 
@@ -214,6 +218,9 @@ chART.set_axis_properties(PlotProps)
 colormap(flip(PlotProps.Color.Maps.Monochrome))
 xlabel('Time (h)')
 box off
+
+% CLAUDETODO: plot a light pink transparent patch between Bands.Iota (ylim) and the
+% whole time over the time-frequency plot
 
 %%% stage-average spectra (returned for overlay plots)
 StagePower = oscip.average.stages(PeriodicPower, Scoring, ScoringIndexes, 10);
