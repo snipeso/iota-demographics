@@ -57,8 +57,7 @@ chART.sub_plot([], Grid, [1, nStages+1], [], true, '', PlotProps);
 axis off
 chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
 chART.set_axis_properties(PlotProps)
-
-chART.save_figure('Figure3_harmonics.tif', ResultsFolder, PlotProps)
+chART.save_figure('Figure1_AllStagesPeaks.png', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -254,7 +253,7 @@ chART.set_axis_properties(PlotProps)
 ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
 
-chART.save_figure('SupplFig_3-1_harmonics.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig_1-2_harmonics.tif', ResultsFolder, PlotProps)
 
 % NOTE: most high-amplitude missing peaks are at 25 Hz (flipping into beta)
 % or are consumed by an equally large broadband beta peak in the average.

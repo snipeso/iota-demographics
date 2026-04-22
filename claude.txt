@@ -35,3 +35,7 @@ How I want code written:
 - when asking permission to do things related to bash, provide an explanation of what it is; I dont understand bash script.
 
 - make sure all variables are actually used. Make sure variables created in the analysis script end up being saved, or used by variables that end up being saved
+
+
+TODO:
+- eventually, hard code the scoring indexes to be flipped, so that all analyses and figures plot REM to the left and NREM3 to the right

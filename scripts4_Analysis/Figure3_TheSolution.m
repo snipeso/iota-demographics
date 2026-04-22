@@ -258,6 +258,8 @@ title(SizeLabels{4})
 
 chART.save_figure('Figure2_TheSolution.svg', ResultsFolder, PlotProps)
 
+%% CLAUDETODO: give me the likelihood of peaks being the same frequency for the subset < .1, with bootstrapping. There's a function somewhere to do this. Look around.
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 2-1: dataset demographics

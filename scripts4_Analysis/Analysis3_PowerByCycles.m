@@ -1,4 +1,4 @@
-% Tracks periodic band power across sleep cycles. Uses sprep cycle detection
+% Tracks periodic band power across sleep cycles. Uses cycle detection
 % on the scoring, then averages band power within the REM portion of each
 % cycle. Band power is computed at each recording's individual peak frequency
 % (from Analysis2). Produces a table where each row is a REM bout with:
@@ -20,11 +20,12 @@ Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
+PlotProps = Parameters.PlotProps.Manuscript;
 
 MinPeakProminance = Parameters.MinPeakProminance;
 MinPeakDistance = Parameters.MinPeakDistance;
 
-DrawPlots = false;
+DrawPlots = true;
 
 %%% cache
 SourcePower = Paths.SourcePower;
@@ -42,7 +43,7 @@ Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = [];
 
 nRecordings = size(Metadata, 1);
 
-Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'meanREMDur', 'prcntREM', 'nREMbouts'});
+Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'meanREMDur', 'prcntREM', 'nREMbouts', 'stageChangeRate'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower'});
 
 CycleData = table();
@@ -102,29 +103,7 @@ for RecordingIdx = 1:nRecordings
         BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
     end
 
-    %%% optional timecourse plot
-    if DrawPlots
-        % %suggested function: plot_band_timecourse(Time, Scoring, BandPowerByEpoch, BandLabels, PlotBands, PlotColors, Filepath, Dataset, Parameters)
-        Time(Time == 0) = nan; % zeros are a data quality issue, not true midnight
-        figure('Units','centimeters', 'Position',[0 0 20 10])
-        hold on
-        plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
-        for PlotIdx = 1:numel(PlotBands)
-            BandIdx = strcmp(BandLabels, PlotBands{PlotIdx});
-            if ~any(BandIdx)
-                continue
-            end
-            plot(Time, smoothdata(BandPowerByEpoch(BandIdx, :), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
-                'Color', PlotColors(PlotIdx, :))
-        end
-        Core = extractBetween(Filepath, [Dataset, '\'], '.mat');
-        Filename = ['Bandcourses_', Core{1}, '.png'];
-        Path = extractBefore(Filepath, Core{1});
-        legend(PlotBands, 'Location','northwest')
-        xlabel('Time (h)')
-        axis tight
-        chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
-    end
+  
 
     %%% loop through cycles and average band power within each REM bout
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
@@ -151,13 +130,47 @@ for RecordingIdx = 1:nRecordings
         [REMStarts, REMEnds] = sprep.utils.data2windows(Scores);
         Row.meanREMDur = mean(REMEnds-REMStarts)*EpochLength/60;
         Row.nREMbouts = numel(REMStarts);
+        Row.stageChangeRate =  Row.nREMbouts/Row.REMDur;
 
         for BandIdx = 1:nBands
             Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan');
         end
         CycleData = cat(1, CycleData, Row);
     end
-    close all
+      %%% optional timecourse plot
+    if DrawPlots
+        close all
+
+        % %suggested function: plot_band_timecourse(Time, Scoring, BandPowerByEpoch, BandLabels, PlotBands, PlotColors, Filepath, Dataset, Parameters)
+        Time(Time == 0) = nan; % zeros are a data quality issue, not true midnight
+        figure('Units','centimeters', 'Position',[0 0 18 12])
+        chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps)
+        hold on
+        plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
+        for PlotIdx = 1:numel(PlotBands)
+            BandIdx = strcmp(BandLabels, PlotBands{PlotIdx});
+            if ~any(BandIdx)
+                continue
+            end
+            plot(Time, smoothdata(BandPowerByEpoch(BandIdx, :), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
+                'Color', PlotColors(PlotIdx, :))
+        end
+        Core = extractBetween(Filepath, [Dataset, '\'], '.mat');
+        Filename = ['Bandcourses_', Core{1}, '.png'];
+        Path = extractBefore(Filepath, Core{1});
+        legend(PlotBands, 'Location','northwest')
+        xlabel('Time (h)')
+        axis tight
+        Ax1= gca;
+
+        chART.sub_plot([], [2 1], [2 1], [], true, '', PlotProps)
+        sprep.plot.sleep_cycles(Scoring, Time, CycleStarts, CycleEnds, ScoringIndexes, ScoringLabels)
+        xlim([0, max(Time)])
+        Ax2= gca;
+        linkaxes([Ax1, Ax2], 'x')
+        chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
+    end
+
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 

@@ -19,7 +19,7 @@ Core = 'D:\Data\NIN_Processed';
 % Core = 'D:\Data\KISPISleep';
 % Core = 'G:\data_nin\';
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
-Parameters.Paths.Results = fullfile(Core, 'Results');
+Parameters.Paths.Results = fullfile('D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB');
 Parameters.Paths.SourcePower = fullfile(Core, 'Processed', 'Specparam');
 
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata', 'AllMetadata.csv');
