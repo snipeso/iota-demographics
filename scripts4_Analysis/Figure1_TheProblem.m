@@ -20,18 +20,18 @@ Channels = Parameters.Channels;
 ScoringLabels = Parameters.Labels.ScoringLabels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
-PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Axes.yPadding = 5;
-PlotProps.Axes.xPadding = 7;
-
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 1
 
-figure('Units','centimeters','Position',[0 0 28 20])
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.yPadding = 5;
+PlotProps.Axes.xPadding = 7;
 Grid = [4 5];
+
+figure('Units','centimeters','Position',[0 0 28 20])
 
 %%% A-B) clear iota (2 sessions) + spectra overlay
 Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
@@ -90,8 +90,10 @@ chART.save_figure('Figure1_TheProblem.tif', ResultsFolder, PlotProps)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 3-1: NREM iota look-alikes
 
+PlotProps = Parameters.PlotProps.Manuscript;
 Grid = [5 3];
 YLim = [-.1 1.5];
+
 figure('Units','centimeters','Position',[0 0 20 25])
 
 %%% A) sigma harmonic

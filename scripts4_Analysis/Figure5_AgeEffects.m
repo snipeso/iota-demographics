@@ -1,10 +1,12 @@
-%
-
+% Figure 5: age effects on iota frequency, amplitude, and bandwidth.
+% Topographies by age group. Example spectra (narrowband vs broadband).
+% Suppl Fig 1-3: peak properties by age for all bands and stages.
+% Suppl Fig 4-8: topographies for all bands and stages by age group.
+% Inputs: AllStagePeaksByBand.mat, Topographies.mat
 
 clear
 clc
 close all
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -14,156 +16,118 @@ Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 Bands = Parameters.Bands;
 Channels = Parameters.Channels;
+ScoringLabels = Parameters.Labels.ScoringLabels;
+ScoringIndexes = Parameters.Labels.ScoringIndexes;
+
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
-% load in analyses on preprocessed data
-CacheName = 'AllStagePeaksByBand.mat';
-load(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Load and prepare data
+
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
-Metadata.Indexes = transpose([1:size(Metadata, 1)]);
-Metadata.Bandwidth = categorical(discretize(Metadata.R_PeakBandwidth_Iota, [0 Parameters.SplitBandwidthValue, 40]));
+Metadata.Indexes = transpose(1:size(Metadata, 1));
+Metadata.Bandwidth = categorical(discretize(Metadata.R_PeakBandwidth_Iota, [0 SplitBandwidthValue, 40]));
 
 MetadataUnique = unique_metadata(Metadata, 'Participant');
-% MetadataUnique(MetadataUnique.R_PeakFrequency_Iota < 26, :) = []; % just quality check, dont use in final figure
-% MetadataUnique.IotaClass = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, Parameters.IotaThresholds));
-Nans = isnan(MetadataUnique.R_PeakAmplitude_Iota);
-MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf Parameters.AmplitudeThreshold inf]));
+MetadataUnique.Size = categorical(discretize(MetadataUnique.R_PeakAmplitude_Iota, [-inf AmplitudeThreshold inf]));
+MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
 
+load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
+    'ScoringLabels', 'Chanlocs', 'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Load data
-
 %% Figure 5
-
-
-MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
-AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
-
-
-clc
-Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
-Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
-Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
-
-
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 20;
 PlotProps.Figure.Padding = 20;
 Grid = [3 3];
+AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
+MainFigureCLim = [25 30];
+
+%%% age-frequency colormap: beta-yellow to iota-pink gradient
+Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
+Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
+Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
 figure('Units', 'centimeters', 'Position', [0 0 24 20])
 
-
-%%% A) Correlations with age
-
-ColorCategory = 'Lab';
-ColorCategory = 'Size';
-Colors = select_band_colors({'Iota'}, [1 4]);
-Colors = [Colors(4, :); select_band_colors({'Iota'})];
-MainFigureCLim = [25 30];
-
+%%% A) peak properties vs age
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakFrequency_Iota', ...
-    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, ...
-    Parameters.IotaThresholds, MainFigureCLim)
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
 xlim([3 70])
 AxA1 = gca;
 colormap(AxA1, Colormap)
-
 title('Frequency')
 ylabel('Frequency (Hz)')
 xlabel('Age (y)')
 
 chART.sub_plot([], Grid, [1 2], [], true, '', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', ...
-    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, ...
-    Parameters.IotaThresholds, MainFigureCLim)
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
 xlim([3 70])
 AxA2 = gca;
 colormap(AxA2, Colormap)
-
 title('Amplitude')
 legend off
 ylabel('Periodic power (pp)')
 xlabel('Age (y)')
 
-
 chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakBandwidth_Iota', ...
-    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, ...
-    Parameters.IotaThresholds, MainFigureCLim)
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, Parameters.IotaThresholds, MainFigureCLim)
 xlim([3 70])
 AxA3 = gca;
 colormap(AxA3, Colormap)
-
 title('Bandwidth')
 legend off
 ylabel('Frequency (Hz)')
 xlabel('Age (y)')
 
-
-% NOTE TO SELF: do t-test in age-matched group for frequency
-
+% NOTE: consider age-matched t-test for frequency differences
 
 
-%%% B) Topographies
-Grid = [3 3];
-
+%%% B) topographies by age group (REM iota, custom bands)
+Topographies = CustomTopographies;
+BandIndexes = find(ismember(BandLabels, {'Iota'}));
+StageIdx = 5;
+nBands = numel(BandIndexes);
 nAges = numel(AgeGroupLabels);
+MiniGrid = [nAges, nBands];
+
 PlotProps.Colorbar.Location = 'eastoutside';
-
-
 Space = chART.sub_plot([], Grid, [3 1], [2 1], true, 'B', PlotProps); axis off;
 PlotProps.Axes.xPadding = 10;
 PlotProps.Axes.yPadding = 10;
 PlotProps.Figure.Padding = 5;
 Space = chART.sub_plot([], Grid, [3 1], [2 1], true, '', PlotProps); axis off;
 
-CacheName = 'Topographies.mat';
-load(fullfile(CacheDir, CacheName),  'BandLabels', ...
-    'ScoringLabels', 'Chanlocs', ...
-    'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
-Topographies = CustomTopographies;
-
-BandIndexes = find(ismember(BandLabels, {'Iota'}));
-StageIdx = 5;
-nBands = numel(BandIndexes);
-MiniGrid = [nAges, nBands];
-
-
 for AgeIdx = 1:nAges
     for BandIdx = 1:nBands
         Band = BandIndexes(BandIdx);
         BandLabel = BandLabels{Band};
         Data = squeeze(Topographies(MetadataUnique.Indexes, :, StageIdx, Band));
-        Rows = MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_' BandLabel])> Parameters.AmplitudeThreshold ...
+        Rows = MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabel]) > AmplitudeThreshold ...
             & MetadataUnique.AgeGroup == AgeIdx;
-        Data = Data(Rows, :);
+        Data = squeeze(mean(Data(Rows, :), 1, 'omitnan'));
+        N = nnz(~isnan(Data));
 
-        N = nnz(~isnan(Data(:, 1)));
-
-        Data = squeeze(mean(Data, 1, 'omitnan'));
         chART.sub_figure(MiniGrid, [AgeIdx, BandIdx], [], '', PlotProps, Space, false);
-
-        Axes= gca;
-        Axes.Position(1) =  Axes.Position(1) - .03;
+        Axes = gca;
+        Axes.Position(1) = Axes.Position(1) - .03;
         chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
         colormap(Axes, PlotProps.Color.Maps.Linear)
-
         chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
-        if AgeIdx ==1 && nBands > 1
-            title(BandLabel)
-        end
-
-        if BandIdx == 1
-            chART.plot.vertical_text(AgeGroupLabels{AgeIdx}, .2, .5, PlotProps)
-        end
+        if AgeIdx == 1 && nBands > 1; title(BandLabel); end
+        if BandIdx == 1; chART.plot.vertical_text(AgeGroupLabels{AgeIdx}, .2, .5, PlotProps); end
     end
 end
 
@@ -172,20 +136,17 @@ colormap(AxA2, Colormap)
 colormap(AxA3, Colormap)
 
 
-
-
-%%% C) example spectra
+%%% C) example spectra: narrowband vs broadband, young vs adult
 PlotProps = Parameters.PlotProps.Manuscript;
-
-Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'C', PlotProps);
 PlotProps.Axes.xPadding = 5;
 PlotProps.Axes.yPadding = 5;
-
-MiniGrid = [2 2];
 
 Color = select_band_colors({'Iota'});
 DullColor = chART.utils.dull_colors(Color, Parameters.DullFactor);
 Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
+
+Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'C', PlotProps);
+MiniGrid = [2 2];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'ADHD', 'P003_ADHD_Session1.mat');
@@ -208,71 +169,57 @@ chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Session2.mat');
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps)
 xlabel('Frequency (Hz)')
+
 chART.save_figure('Figure5_AgeEffects.tif', ResultsFolder, PlotProps)
 
 
-%% Suppl Figure 1-3
-close all
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Suppl Figure 1-3: peak properties by age, all bands and stages
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
-% PlotProps.Axes.xPadding = 20;
+BandLabels_local = fieldnames(Bands);
 Measures = {'_PeakAmplitude_', '_PeakBandwidth_', '_PeakFrequency_'};
 YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
-Bands = Parameters.Bands;
-BandLabels = fieldnames(Bands);
-Stages = Parameters.Labels.ScoringLabels;
-
-Grid = [numel(Stages), numel(BandLabels)];
+Grid = [numel(ScoringLabels), numel(BandLabels_local)];
 
 for MeasureIdx = 1:numel(Measures)
     figure('Units','centimeters','Position',[0 0 30 30])
-    for BandIdx = 1:numel(BandLabels)
-        for StageIdx = 1:numel(Stages)
+    for BandIdx = 1:numel(BandLabels_local)
+        for StageIdx = 1:numel(ScoringLabels)
             chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
-
             plot_scatterplot_band(MetadataUnique, 'Age', ...
-                [Stages{StageIdx}, Measures{MeasureIdx}, BandLabels{BandIdx}], ...
-                [Stages{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}], ...
-                [Stages{StageIdx}, '_PeakFrequency_', BandLabels{BandIdx}], ...
-                PlotProps, Parameters.IotaThresholds, Bands.(BandLabels{BandIdx}))
+                [ScoringLabels{StageIdx}, Measures{MeasureIdx}, BandLabels_local{BandIdx}], ...
+                [ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels_local{BandIdx}], ...
+                [ScoringLabels{StageIdx}, '_PeakFrequency_', BandLabels_local{BandIdx}], ...
+                PlotProps, Parameters.IotaThresholds, Bands.(BandLabels_local{BandIdx}))
             xlim([3 70])
-
-            if StageIdx == 1
-                title(BandLabels{BandIdx})
-            end
+            if StageIdx == 1; title(BandLabels_local{BandIdx}); end
             if BandIdx == 1
                 chART.plot.vertical_text(ScoringLabels{StageIdx}, .35, .5, PlotProps)
-                if StageIdx == numel(Stages)
+                if StageIdx == numel(ScoringLabels)
                     xlabel('Age (y)')
                     ylabel(YLabels{MeasureIdx})
                 end
             end
         end
     end
-
     colormap(PlotProps.Color.Maps.Rainbow)
-
     chART.save_figure(['SupplFig_5-', num2str(MeasureIdx), '_', Measures{MeasureIdx}, '_AllBandsStages.tif'], ResultsFolder, PlotProps)
-
 end
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Suppl Figure 4-8: topographies by age group, all bands and stages
 
-
-%% Suppl Figure 4-8
-
-
-% topographies of all bands and all stages
-TopographyPlotProps = Parameters.PlotProps.Manuscript;
-TopographyPlotProps.Axes.xPadding = 5;
-TopographyPlotProps.Axes.yPadding = 5;
-TopographyPlotProps.Figure.Padding = 20;
-TopographyPlotProps.Colorbar.Location = 'north';
-SupplementTopographies = CustomTopographies;
-
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 5;
+PlotProps.Axes.yPadding = 5;
+PlotProps.Figure.Padding = 20;
+PlotProps.Colorbar.Location = 'north';
 AgeGroupNames = {'Kids', 'YoungAdult', 'OlderAdult'};
 AgeGroupLabels = {'<20', '20-40', '>40'};
+
 MetadataUnique.AgeGroupName = repmat({'YoungAdult'}, size(MetadataUnique, 1), 1);
 MetadataUnique.AgeGroupName(MetadataUnique.Age < 20) = {'Kids'};
 MetadataUnique.AgeGroupName(MetadataUnique.Age > 40) = {'OlderAdult'};
@@ -283,40 +230,38 @@ for StageIdx = 1:numel(ScoringLabels)
 
     for BandIdx = 1:numel(BandLabels)
         for AgeIdx = 1:numel(AgeGroupNames)
-            RecordingIndexes = MetadataUnique.Indexes(...
-                MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]) > Parameters.AmplitudeThreshold & ...
+            RecordingIndexes = MetadataUnique.Indexes( ...
+                MetadataUnique.([ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels{BandIdx}]) > AmplitudeThreshold & ...
                 strcmp(MetadataUnique.AgeGroupName, AgeGroupNames{AgeIdx}));
 
-            Data = squeeze(SupplementTopographies(RecordingIndexes, :, StageIdx, BandIdx));
-            if isempty(Data) || all(isnan(Data(:)))
-                continue
-            end
+            Data = squeeze(CustomTopographies(RecordingIndexes, :, StageIdx, BandIdx));
+            if isempty(Data) || all(isnan(Data(:))); continue; end
 
             AverageTopographies(:, BandIdx, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
             NTopographies(BandIdx, AgeIdx) = nnz(RecordingIndexes);
         end
     end
 
-    plot_topography_grid(AverageTopographies, Chanlocs, BandLabels, AgeGroupLabels, 'row', 'Linear', TopographyPlotProps, NTopographies);
-    chART.save_figure(['SupplFig_5-', num2str(StageIdx + 3), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], ResultsFolder, TopographyPlotProps)
+    plot_topography_grid(AverageTopographies, Chanlocs, BandLabels, AgeGroupLabels, 'row', 'Linear', PlotProps, NTopographies);
+    chART.save_figure(['SupplFig_5-', num2str(StageIdx+3), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], ResultsFolder, PlotProps)
 end
 
 
-%% quality check:
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Quality check: narrowband vs broadband topographies
 
-figure('Units', 'centimeters', 'Position', [0 0 10 20])
+PlotProps = Parameters.PlotProps.Manuscript;
 BandwidthGroupLabels = {'Narrowband', 'Broadband'};
 BandIdx = strcmp(BandLabels, 'Iota');
 StageIdx = 5;
 
+figure('Units', 'centimeters', 'Position', [0 0 10 20])
 for GroupIdx = 1:2
     Rows = MetadataUnique.R_PeakAmplitude_Iota > .2 & ...
         MetadataUnique.Bandwidth == categorical(GroupIdx) & strcmp(MetadataUnique.Lab, 'KISPI');
-    Data = squeeze(Topographies(MetadataUnique.Indexes, :, StageIdx, BandIdx));
-    Data = Data(Rows, :);
-
-    N = nnz(~isnan(Data(:, 1)));
-    Data = squeeze(mean(Data, 1, 'omitnan'));
+    Data = squeeze(CustomTopographies(MetadataUnique.Indexes, :, StageIdx, BandIdx));
+    Data = squeeze(mean(Data(Rows, :), 1, 'omitnan'));
+    N = nnz(~isnan(Data));
 
     subplot(2, 1, GroupIdx)
     chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
@@ -324,12 +269,4 @@ for GroupIdx = 1:2
     chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
     title(BandwidthGroupLabels{GroupIdx})
 end
-
-% outcome: the funny frontal dots are due to the net
-
-
-
-
-
-
-
+% Note: the frontal edge artifacts are due to net geometry, not a real signal.
