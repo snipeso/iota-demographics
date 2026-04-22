@@ -20,6 +20,8 @@ Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
+
+PlotColors = select_band_colors(BandLabels);
 PlotProps = Parameters.PlotProps.Manuscript;
 
 MinPeakProminance = Parameters.MinPeakProminance;
@@ -37,9 +39,9 @@ CacheCycleName = 'CyclePeriodicActivity.mat';
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Setup
 
-load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs')
+load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands')
 
-Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = [];
+Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = []; % not going to use, and it just adds clutter
 
 nRecordings = size(Metadata, 1);
 
@@ -47,14 +49,6 @@ Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'CycleStart', 
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower'});
 
 CycleData = table();
-
-%%% colors for optional timecourse plot
-PlotBands = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
-PlotColors = [chART.color_picker(1, '', 'green');
-    chART.color_picker(1, '', 'blue');
-    chART.color_picker(1, '', 'purple');
-    chART.color_picker(1, '', 'yellow');
-    chART.color_picker(1, '', 'red')];
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -65,24 +59,21 @@ for RecordingIdx = 1:nRecordings
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
     if ~exist(Filepath, 'file');  continue;   end
 
-    load(Filepath, 'EpochPower', 'Frequencies', 'PeriodicPower', 'FrequenciesPeriodic', ...
+    % load and clean data
+    load(Filepath, 'PeriodicPower', 'FrequenciesPeriodic', ...
         'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Time') % TODO: rerun everything with simplified artefact detection
 
-    if isempty(EpochPower);  continue;   end
+    if isempty(PeriodicPower);  continue;   end
 
-    EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
-    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
 
     EpochLength = Parameters.EpochLengths.(Dataset);
     MinEpochs = ceil(Parameters.MinStageMinutes/EpochLength);
 
-    %%% REM-specific periodic power using whole-night aperiodic fit
-    [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
-        EpochPower, Frequencies, Scoring, 1, MinEpochs, ...
-        Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
 
     %%% per-epoch band power at individual peak frequency
+    % CLAUDETODO: make this section a little function at the bottom of this
+    % script average_custom_band_channels()
     isREM = Scoring == 1;
     nEpochsTotal = size(PeriodicPower, 2);
     BandPowerByEpoch = nan(nBands, nEpochsTotal);
@@ -99,7 +90,7 @@ for RecordingIdx = 1:nRecordings
 
         RangeIndexes = sort(dsearchn(FrequenciesPeriodic', Range(:)));
         Power = squeeze(mean(PeriodicPower(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
-        BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
+        BandChannels = labels2indexes(Top10ChannelsREMBands(RecordingIdx, BandIdx, :), Chanlocs);
         BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
     end
 
@@ -147,8 +138,8 @@ for RecordingIdx = 1:nRecordings
         chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps)
         hold on
         plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
-        for PlotIdx = 1:numel(PlotBands)
-            BandIdx = strcmp(BandLabels, PlotBands{PlotIdx});
+        for PlotIdx = 1:numel(BandLabels)
+            BandIdx = strcmp(BandLabels, BandLabels{PlotIdx});
             if ~any(BandIdx)
                 continue
             end
@@ -158,7 +149,7 @@ for RecordingIdx = 1:nRecordings
         Core = extractBetween(Filepath, [Dataset, '\'], '.mat');
         Filename = ['Bandcourses_', Core{1}, '.png'];
         Path = extractBefore(Filepath, Core{1});
-        legend(PlotBands, 'Location','northwest')
+        legend(BandLabels, 'Location','northwest')
         xlabel('Time (h)')
         axis tight
         Ax1= gca;

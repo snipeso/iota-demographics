@@ -49,6 +49,8 @@ Metadata = oscip.utils.setup_blank_columns(Metadata, [], ScoringLabels, {'Expone
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
 Metadata.Exists = false(nRecordings, 1);
 
+Top10ChannelsREMBands = nan(nRecordings, nBands, 10);
+
 for RecordingIdx = 1:nRecordings
 
     %%% load in data
@@ -94,6 +96,13 @@ for RecordingIdx = 1:nRecordings
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
         BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
 
+    %%% max channels per band
+    % CLAUDETODO: make this loop a function at bottom of script
+    for BandIdx = 1:numel(BandLabels)
+    [~, Top10Indexes] = maxk(PeriodicStagePower(:, BandIdx, dsearchn(FrequenciesPeriodic', PeaksByStageByBand(5, BandIdx, 1))), 10); % selects the top 10
+    Top10ChannelsREMBands(RecordingIdx, BandIdx, :) = indexes2labels(Top10Indexes, Chanlocs); % CLAUDETODO, create this function (save to functions/eeg), based on labels2indexes(), so that it converts indices into the 128 channel indexes saved in Chanlocs.labels (with special handling of labels like 'FP1', mirroring labels2indexes)
+end
+
     %%% quality check plot
     if toPlot
 
@@ -111,7 +120,7 @@ for RecordingIdx = 1:nRecordings
 end
 
 
-save(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs')
+save(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

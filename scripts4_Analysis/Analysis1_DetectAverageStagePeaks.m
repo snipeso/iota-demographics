@@ -28,7 +28,7 @@ HarmonicsRange = Parameters.HarmonicsRange;
 %%% cache
 SourcePower = Paths.SourcePower;
 CacheDir = Paths.Cache;
-CacheName = 'AllStagePeaks.mat';
+CacheName = 'AllStagePeaks.mat'; % CLAUDETODO change here and wherever calld to AverageStagePeaks.mat
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
