@@ -1,8 +1,9 @@
-% get Topographies whcih are Recording x Channel x Stage x Band, for power,
-% periodic power, and custom power bands. Custom bands based on Metadata
-% (see Analysis2/3) for each stage/band. Save chanlocs. Be sure to remove
-% artefacts first (again, see other scripts in this folder)
-
+% Computes per-channel average power topographies for all recordings,
+% stages, and bands: total power (log), periodic power, and custom-band
+% periodic power (using each recording's individual peak frequency from
+% Analysis2). Output array is Recording x Channel x Stage x Band.
+% Inputs:  Specparam mat files; AllStagePeaksByBand.mat (for custom bands)
+% Outputs: Topographies.mat (PowerTopographies, PeriodicTopographies, CustomTopographies, + metadata)
 
 clear
 clc
@@ -20,29 +21,32 @@ BandLabels = fieldnames(Bands);
 ScoringLabels = Parameters.Labels.ScoringLabels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
-SourcePower = fullfile(Paths.Processed, 'Specparam');
-
+%%% cache
+SourcePower = Paths.SourcePower;
 CacheDir = Paths.Cache;
 CacheWholeNightName = 'AllStagePeaksByBand.mat';
 CacheName = 'Topographies.mat';
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Run
+%%% Setup
 
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata')
 
 Metadata = fix_nin_sessions(Metadata);
+Metadata.Index = transpose(1:size(Metadata, 1));
 
 nRecordings = size(Metadata, 1);
 nStages = numel(ScoringIndexes);
 nBands = numel(BandLabels);
 
-Metadata.Index = transpose(1:nRecordings);
-
 PowerTopographies = nan(nRecordings, numel(Channels.EEG), nStages, nBands);
 PeriodicTopographies = PowerTopographies;
 CustomTopographies = PowerTopographies;
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Run
 
 for RecordingIdx = 1:nRecordings
 
@@ -54,33 +58,29 @@ for RecordingIdx = 1:nRecordings
 
     if isempty(EpochPower) || isempty(PeriodicPower); continue; end
 
-    % clean up data
+    %%% clean up data
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
     EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
 
-    % select only channels to plot
     KeepChannels = labels2indexes(Channels.EEG, Chanlocs);
     EpochPower = EpochPower(KeepChannels, :, :);
     PeriodicPower = PeriodicPower(KeepChannels, :, :);
     Chanlocs = Chanlocs(KeepChannels);
 
-
     EpochLength = Parameters.EpochLengths.(Dataset);
     MinEpochs = ceil(Parameters.MinStageMinutes/EpochLength);
 
-    %%% get averages
+    %%% average topographies
     PowerTopographies(RecordingIdx, :, :, :) = ...
         oscip.average.power_band_by_stage(log10(EpochPower), Scoring, ScoringIndexes, ...
         Frequencies, Bands, MinEpochs);
-
 
     PeriodicTopographies(RecordingIdx, :, :, :) = ...
         oscip.average.power_band_by_stage(PeriodicPower, Scoring, ScoringIndexes, ...
         FrequenciesPeriodic, Bands, MinEpochs);
 
     CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
-
     CustomTopographies(RecordingIdx, :, :, :) = ...
         oscip.average.power_band_by_custom_stage(PeriodicPower, Scoring, ScoringIndexes, ...
         FrequenciesPeriodic, CustomBands, MinEpochs);
@@ -92,5 +92,3 @@ end
 save(fullfile(CacheDir, CacheName), 'Metadata', 'Bands', 'BandLabels', ...
     'ScoringLabels', 'ScoringIndexes', 'Chanlocs', ...
     'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
-
-

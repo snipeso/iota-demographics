@@ -1,20 +1,10 @@
-% This analysis captures the dynamics of iota across the night, using
-% cycles to divide the night. Data is averaged within each cycle.
-% looks at:
-% - how iota changes across the night
-% - how iota amplitude correlates with bout duration
-% - how iota (anti) correlates with REM fragmentation
-% - create a table of bouts, each assigned a cycle (later analyses can
-% scrunch the data by cycle)
-
-% data is a table, each row is a REM bout with criteria:
-% - cycle number
-% - REM amount
-% - mean uninterrupted REM duration
-% - number of REM fragments
-% - peak amplitude, frequency, bandidth
-% - periodic iota power (based on whole-session average)
-
+% Tracks periodic band power across sleep cycles. Uses sprep cycle detection
+% on the scoring, then averages band power within the REM portion of each
+% cycle. Band power is computed at each recording's individual peak frequency
+% (from Analysis2). Produces a table where each row is a REM bout with:
+% cycle index, REM amount, fragmentation metrics, and per-band periodic power.
+% Inputs:  Specparam mat files; AllStagePeaksByBand.mat (for individual peak frequencies)
+% Outputs: CyclePeriodicActivity.mat (CycleData, Metadata)
 
 clear
 clc
@@ -30,20 +20,21 @@ Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
-DrawPlots = false;
 
 MinPeakProminance = Parameters.MinPeakProminance;
 MinPeakDistance = Parameters.MinPeakDistance;
 
-SourcePower =  fullfile(Paths.Processed, 'Specparam');
+DrawPlots = false;
 
+%%% cache
+SourcePower = Paths.SourcePower;
 CacheDir = Paths.Cache;
 CacheWholeNightName = 'AllStagePeaksByBand.mat';
-
 CacheCycleName = 'CyclePeriodicActivity.mat';
 
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Run
+%%% Setup
 
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs')
 
@@ -52,11 +43,11 @@ Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = [];
 nRecordings = size(Metadata, 1);
 
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'meanREMDur', 'prcntREM', 'nREMbouts'});
-% Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower', 'Peak'}); % TODO
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower'});
 
 CycleData = table();
 
+%%% colors for optional timecourse plot
 PlotBands = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
 PlotColors = [chART.color_picker(1, '', 'green');
     chART.color_picker(1, '', 'blue');
@@ -64,40 +55,38 @@ PlotColors = [chART.color_picker(1, '', 'green');
     chART.color_picker(1, '', 'yellow');
     chART.color_picker(1, '', 'red')];
 
-for RecordingIdx = 1:nRecordings
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Run
+
+for RecordingIdx = 1:nRecordings
 
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
     if ~exist(Filepath, 'file');  continue;   end
 
     load(Filepath, 'EpochPower', 'Frequencies', 'PeriodicPower', 'FrequenciesPeriodic', ...
-        'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Time') % TODO: rerun everything with simplified artefact detection -.- (includes both sprep and oscip)
+        'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Time') % TODO: rerun everything with simplified artefact detection
 
     if isempty(EpochPower);  continue;   end
 
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
-    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower); % ? Wasn't smoothed yet.
+    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
 
     EpochLength = Parameters.EpochLengths.(Dataset);
-    MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
+    MinEpochs = ceil(Parameters.MinStageMinutes/EpochLength);
 
-
-    % compute periodic power for all channels but only REM
+    %%% REM-specific periodic power using whole-night aperiodic fit
     [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
         EpochPower, Frequencies, Scoring, 1, MinEpochs, ...
         Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
 
-    % detect sleep cycles using sprep in scoring
-    [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
-
-    isREM = Scoring==1;
+    %%% per-epoch band power at individual peak frequency
+    isREM = Scoring == 1;
     nEpochsTotal = size(PeriodicPower, 2);
     BandPowerByEpoch = nan(nBands, nEpochsTotal);
 
     for BandIdx = 1:nBands
-
-        % narrow down to the individual peak frequency for each band
         Frequency = Metadata.(['R_PeakFrequency_', BandLabels{BandIdx}])(RecordingIdx);
         Bandwidth = Metadata.(['R_PeakBandwidth_', BandLabels{BandIdx}])(RecordingIdx);
 
@@ -107,20 +96,20 @@ for RecordingIdx = 1:nRecordings
             Range = Frequency + [-Bandwidth, Bandwidth];
         end
 
-        RangeIndexes = dsearchn(FrequenciesPeriodic', Range(:));
-        RangeIndexes = sort(RangeIndexes);
-
+        RangeIndexes = sort(dsearchn(FrequenciesPeriodic', Range(:)));
         Power = squeeze(mean(PeriodicPower(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
         BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
         BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
     end
 
+    %%% optional timecourse plot
     if DrawPlots
-        Time(Time==0) = nan; % WEEEIRD bug put 0s in my time, must have messed up somewhere
+        % %suggested function: plot_band_timecourse(Time, Scoring, BandPowerByEpoch, BandLabels, PlotBands, PlotColors, Filepath, Dataset, Parameters)
+        Time(Time == 0) = nan; % zeros are a data quality issue, not true midnight
         figure('Units','centimeters', 'Position',[0 0 20 10])
         hold on
         plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
-        for PlotIdx = 1:numel(BandLabels)-2 % minus 2 is a stupd hack to fix later
+        for PlotIdx = 1:numel(PlotBands)
             BandIdx = strcmp(BandLabels, PlotBands{PlotIdx});
             if ~any(BandIdx)
                 continue
@@ -135,10 +124,11 @@ for RecordingIdx = 1:nRecordings
         xlabel('Time (h)')
         axis tight
         chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
-
     end
 
-    % loop through cycles
+    %%% loop through cycles and average band power within each REM bout
+    [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
+
     for CycleIdx = 1:numel(CycleStarts)
         Start = CycleStarts(CycleIdx);
         End = CycleEnds(CycleIdx);
@@ -150,7 +140,6 @@ for RecordingIdx = 1:nRecordings
             continue
         end
 
-        % basic cycle information
         Row = Metadata(RecordingIdx, :);
         Row.CycleStart = Time(Start);
         Row.CycleIdx = CycleIdx;
@@ -160,19 +149,16 @@ for RecordingIdx = 1:nRecordings
         Row.prcntREM = nnz(Scores)/numel(Scores);
 
         [REMStarts, REMEnds] = sprep.utils.data2windows(Scores);
-        Row.meanREMDur = mean(REMEnds-REMStarts)*EpochLength/60; % an index of fragmentation
+        Row.meanREMDur = mean(REMEnds-REMStarts)*EpochLength/60;
         Row.nREMbouts = numel(REMStarts);
 
         for BandIdx = 1:nBands
-            BandPower = BandPowerByEpoch(BandIdx, :);
-
-            % TODO: get custom peak for each cycle, to see if frequency changes
-            Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPower(Start:End), 'omitnan');
+            Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan');
         end
-        CycleData = cat(1, CycleData, Row); % Append the row to the CyclePower table
+        CycleData = cat(1, CycleData, Row);
     end
     close all
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
-save(fullfile(CacheDir, CacheCycleName), 'CycleData',  'Metadata')
+save(fullfile(CacheDir, CacheCycleName), 'CycleData', 'Metadata')

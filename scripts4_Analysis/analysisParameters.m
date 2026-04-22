@@ -20,6 +20,7 @@ Core = 'D:\Data\NIN_Processed';
 % Core = 'G:\data_nin\';
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
 Parameters.Paths.Results = fullfile(Core, 'Results');
+Parameters.Paths.SourcePower = fullfile(Core, 'Processed', 'Specparam');
 
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata', 'AllMetadata.csv');
 Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Power'));
@@ -32,6 +33,7 @@ Parameters.IotaBinLabels = {'< 0.01', '0.01-0.1', '0.1-0.3', '0.3-0.8', '> 0.8'}
 Parameters.AmplitudeColors = flip(chART.color_picker([1, 3], '', 'pink'));
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
+Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic
 Parameters.SplitBandwidthValue = 6;
 % Parameters.AmplitudeThreshold = 0.3;
 Parameters.AmplitudeThreshold = 0.2;

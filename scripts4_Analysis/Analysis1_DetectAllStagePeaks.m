@@ -1,10 +1,10 @@
-% This script gets the stage spectra of each individual, smooths the signal
-% a bit, and then finds all the peaks possible. It's to look at the
-% distribution of spectra without assuming traditional boundaries of
-% frequency bands. Can be a bit messy for analyses though, so it's more for
-% a sanity check.
-
-
+% Computes stage-average periodic power per recording (averaged across core
+% channels), then detects all spectral peaks. Run twice: once filtering out
+% harmonics, once keeping them. Also extracts the dominant iota peak and the
+% dominant lower-frequency peak per stage, to support harmonic matching
+% downstream.
+% Inputs:  Specparam mat files (EpochPower, Frequencies, Artefacts, Scoring, Chanlocs)
+% Outputs: AllStagePeaks.mat (AllPeriodicPeaks, AllPeriodicPeaksWithHarmonics, MatchHarmonics)
 
 clear
 clc
@@ -17,31 +17,30 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets;
 Channels = Parameters.Channels;
-ScoringLabels = Parameters.Labels.ScoringLabels;
 Bands = Parameters.Bands;
+ScoringLabels = Parameters.Labels.ScoringLabels;
+ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
 MinPeakProminance = Parameters.MinPeakProminance;
 MinPeakDistance = Parameters.MinPeakDistance;
-HarmonicsRange = 1;
+HarmonicsRange = Parameters.HarmonicsRange;
 
-SourcePower =  fullfile(Paths.Processed, 'Specparam');
-
+%%% cache
+SourcePower = Paths.SourcePower;
 CacheDir = Paths.Cache;
 CacheName = 'AllStagePeaks.mat';
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-% prepare metadata and blanks
 Metadata = load_metadata(Paths.Metadata, Datasets);
-
 nRecordings = size(Metadata, 1);
 
 AllPeriodicPeaks = table();
 AllPeriodicPeaksWithHarmonics = table();
 
 MatchHarmonics = Metadata;
-
 MatchHarmonics = oscip.utils.setup_blank_columns(MatchHarmonics, {'Lower', 'Iota'}, ScoringLabels, {'Frequency', 'Amplitude'});
 
 for RecordingIdx = 1:nRecordings
@@ -49,7 +48,7 @@ for RecordingIdx = 1:nRecordings
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
     if ~exist(Filepath, 'file');  continue;   end
 
-    load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels') % TODO: rerun everything with simplified artefact detection -.- (includes both sprep and oscip)
+    load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels') % TODO: rerun everything with simplified artefact detection
 
     if isempty(EpochPower);  continue;   end
 
@@ -59,7 +58,6 @@ for RecordingIdx = 1:nRecordings
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
     EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
 
-    % remove edge channels
     KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
     EpochPowerCore = mean(EpochPower(KeepChannels, :, :), 1, 'omitnan');
 
@@ -69,55 +67,54 @@ for RecordingIdx = 1:nRecordings
 
     PeriodicStagePower = squeeze(PeriodicStagePower);
 
+    %%% detect peaks (harmonic-filtered and unfiltered)
     AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, Metadata(RecordingIdx, :), ...
         MinPeakProminance, MinPeakDistance, HarmonicsRange);
-
     AllPeriodicPeaks = cat(1, AllPeriodicPeaks, AllPeaks);
 
     AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, Metadata(RecordingIdx, :), ...
         MinPeakProminance, MinPeakDistance, []);
-
     AllPeriodicPeaksWithHarmonics = cat(1, AllPeriodicPeaksWithHarmonics, AllPeaks);
 
-    % match harmonics
+    %%% extract dominant iota and lower-frequency peaks per stage for harmonic matching
     for StageIdx = 1:numel(ScoringLabels)
 
         Peaks = AllPeaks(AllPeaks.Index == StageIdx, :);
 
-        % get iota peak
+        % dominant iota peak
         ColumnNames = append([ScoringLabels{StageIdx}, '_'], {'Frequency', 'Amplitude'}, '_Iota');
-
-        IotaPeak = sortrows(Peaks(Peaks.Frequency>= Bands.Iota(1) & Peaks.Frequency<=Bands.Iota(2), :), 'Amplitude', 'descend');
+        IotaPeak = sortrows(Peaks(Peaks.Frequency >= Bands.Iota(1) & Peaks.Frequency <= Bands.Iota(2), :), 'Amplitude', 'descend');
         if isempty(IotaPeak)
             continue
         end
         MatchHarmonics(RecordingIdx, ColumnNames) = IotaPeak(1, {'Frequency', 'Amplitude'});
 
-
-        % get largest low-frequency peak
+        % dominant lower-frequency peak (possible harmonic fundamental)
         ColumnNames = append([ScoringLabels{StageIdx}, '_'], {'Frequency', 'Amplitude'}, '_Lower');
-
-        LowerPeak = sortrows(Peaks(Peaks.Frequency>=Bands.Iota(1)/3 & Peaks.Frequency<=Bands.Iota(2)/2, :), 'Amplitude', 'descend');
-
+        LowerPeak = sortrows(Peaks(Peaks.Frequency >= Bands.Iota(1)/3 & Peaks.Frequency <= Bands.Iota(2)/2, :), 'Amplitude', 'descend');
         if ~isempty(LowerPeak)
             MatchHarmonics(RecordingIdx, ColumnNames) = LowerPeak(1, {'Frequency', 'Amplitude'});
         else
             MatchHarmonics(RecordingIdx, ColumnNames) = {0, 0};
         end
-
     end
 
     disp(['Finished ', Filepath])
 end
 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Label stages numerically
+
+% %suggested function: AllPeriodicPeaks = label_peak_stages(AllPeriodicPeaks, ScoringLabels, ScoringIndexes)
 AllPeriodicPeaks.Stage = nan(size(AllPeriodicPeaks, 1), 1);
 for ScoringIdx = 1:numel(ScoringLabels)
-    AllPeriodicPeaks.Stage(AllPeriodicPeaks.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
+    AllPeriodicPeaks.Stage(AllPeriodicPeaks.Index == ScoringIdx) = ScoringIndexes(ScoringIdx);
 end
 
 AllPeriodicPeaksWithHarmonics.Stage = nan(size(AllPeriodicPeaksWithHarmonics, 1), 1);
 for ScoringIdx = 1:numel(ScoringLabels)
-    AllPeriodicPeaksWithHarmonics.Stage(AllPeriodicPeaksWithHarmonics.Index==ScoringIdx) = ScoringIndexes(ScoringIdx);
+    AllPeriodicPeaksWithHarmonics.Stage(AllPeriodicPeaksWithHarmonics.Index == ScoringIdx) = ScoringIndexes(ScoringIdx);
 end
 
 save(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'ScoringLabels', 'ScoringIndexes', 'MatchHarmonics', 'AllPeriodicPeaksWithHarmonics')
