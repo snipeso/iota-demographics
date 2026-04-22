@@ -48,7 +48,7 @@ for RecordingIdx = 1:nRecordings
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
     if ~exist(Filepath, 'file');  continue;   end
 
-    load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels') % TODO: rerun everything with simplified artefact detection
+    load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels')
 
     if isempty(EpochPower);  continue;   end
 
@@ -56,18 +56,21 @@ for RecordingIdx = 1:nRecordings
     MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
 
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
-    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
+    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower); % this handles the dips below 0 that can happen with smoothing and are incompatible with log space
 
     KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
     EpochPowerCore = mean(EpochPower(KeepChannels, :, :), 1, 'omitnan');
 
+    %%% process data
+
+    % periodic power
     [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
         EpochPowerCore, Frequencies, Scoring, ScoringIndexes, MinEpochs, ...
         Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
 
     PeriodicStagePower = squeeze(PeriodicStagePower);
 
-    %%% detect peaks (harmonic-filtered and unfiltered)
+    % peaks
     AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, Metadata(RecordingIdx, :), ...
         MinPeakProminance, MinPeakDistance, HarmonicsRange);
     AllPeriodicPeaks = cat(1, AllPeriodicPeaks, AllPeaks);
@@ -76,7 +79,10 @@ for RecordingIdx = 1:nRecordings
         MinPeakProminance, MinPeakDistance, []);
     AllPeriodicPeaksWithHarmonics = cat(1, AllPeriodicPeaksWithHarmonics, AllPeaks);
 
+
     %%% extract dominant iota and lower-frequency peaks per stage for harmonic matching
+    % CLAUDETODO: turn into a little function at bottom of script 
+    %   MatchHarmonics(RecordingIdx, ColumnNames) = identify_harmonics()
     for StageIdx = 1:numel(ScoringLabels)
 
         Peaks = AllPeaks(AllPeaks.Index == StageIdx, :);
@@ -104,9 +110,9 @@ end
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Label stages numerically
+%%% Label stages based on original indices
 
-% %suggested function: AllPeriodicPeaks = label_peak_stages(AllPeriodicPeaks, ScoringLabels, ScoringIndexes)
+% TODOCLUADE suggested function at bttom of script: AllPeriodicPeaks = label_peak_stages(AllPeriodicPeaks, ScoringLabels, ScoringIndexes)
 AllPeriodicPeaks.Stage = nan(size(AllPeriodicPeaks, 1), 1);
 for ScoringIdx = 1:numel(ScoringLabels)
     AllPeriodicPeaks.Stage(AllPeriodicPeaks.Index == ScoringIdx) = ScoringIndexes(ScoringIdx);
@@ -118,3 +124,7 @@ for ScoringIdx = 1:numel(ScoringLabels)
 end
 
 save(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'ScoringLabels', 'ScoringIndexes', 'MatchHarmonics', 'AllPeriodicPeaksWithHarmonics')
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% functions
