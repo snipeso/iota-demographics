@@ -6,7 +6,7 @@ Rules for commenting:
 - figures should be separated into blocks (using %%) so that they can be run separately Plotting does not require comments except those that I write.
 - In a text file with the same name of each main script (the ones directly called in RunAll.m), write a research-paper description of what that analysis does. Keep these texts up to date whenever you change code in that script, and if there's an unexpected mismatch (e.g. beyond what I asked you to change), let me know. 
 - create and update a README inside each "scripts..." folder that isn't too long that explains how everything works.
-
+- the main readme should include all the dependnecies in terms of toolboxes and other repositories.
 
 
 How I want code written:

@@ -1,104 +1,60 @@
 # iota-demographics
 
-This project aims to describe iota as best as possible. These are the main research questions:
-- What does it look like
-    - individual differences in frequency
-    - burst morphology (average duration, spread across channels, not harmonic)
-    - consistency across measurements
+This project aims to characterize iota oscillations as comprehensively as possible across a range of datasets, populations, and conditions.
 
-- Who has it
-    - proportion by age
-    - sex differences
-    - controls vs insomnia vs adhd
-    - genetic component (twins)
-- When does it occur
-    - relationship to stages, transitions, microarousals
-    - repeated measures
-    - wake tasks
-    - homeostasis or so across sleep?
+## Research questions
 
-- Where does it come from (source localization)
-- How does it relate to other oscillations
-    - more or less likely to co-occur on interindividual level? Frequency correlates?
-    - timing; correlation in time
-- detectability
-    - hyper preprocessing vs no processing
-    - high density vs 10-20 vs F3-F4
-    - in REM, 1 min, 5 min, 1 bout, whole night
+**What does it look like?**
+- Individual differences in frequency
+- Burst morphology (average duration, spread across channels, not harmonic)
+- Consistency across measurements
 
+**Who has it?**
+- Proportion by age
+- Sex differences
+- Controls vs insomnia vs ADHD
+- Genetic component (twins)
 
-## The code
+**When does it occur?**
+- Relationship to sleep stages, transitions, and microarousals
+- Repeated measures
+- Wake tasks
+- Homeostasis across sleep
 
-### Scripts 1: loading the data
-These are all the scripts that make data from different location have the same final format: a single mat file, with variables:
-- EEG (eeglab structure) with data at 200 Hz, 50 Hz low-pass filter
-- Scoring a number array with codes: REM: 1, wake: 0, N1: -1, N2: -2, N3: -3
+**Where does it come from?**
+- Source localization
 
-#### Prep 1: Children's hospital data
+**How does it relate to other oscillations?**
+- Co-occurrence at the interindividual level; frequency correlates
+- Timing correlations
 
-These scripts were used to create a copy of sleep EEG data from the Children's Hospital of Zurich. The data is filtered at 50 Hz so that it can be downsampled to 200 Hz so it doesn't weigh too much.
+**How detectable is it?**
+- Heavy preprocessing vs none
+- High-density vs 10-20 vs F3-F4
+- In REM, 1 min, 5 min, 1 bout, whole night
 
+## Pipeline
 
+| Folder | Purpose |
+|--------|---------|
+| `scripts1_LoadingData` | Load raw EEG from each dataset into a common format |
+| `scripts2_PreprocessingBasic` | Artefact detection and basic signal preprocessing |
+| `scripts3_PreprocessingICA` | ICA-based component removal |
+| `scripts4_Analysis` | Main analyses and figures |
+| `scripts_Twins` | Twin-specific analyses |
 
-### dependencies
-https://github.com/bids-standard/bids-matlab
-https://github.com/coxroy/sleeptrip.git + `st_defaults`
+See the README in each folder for details.
 
-curve fitting toolbox
-signal processing toolbox
+## Dependencies
 
-
-
-## TODO
-
-### preprocessing paper
-
-- create preprocessing pipeline
-    - should work for both sleep and wake!
-- create function for selecting peak
-    - find peaks, check not a harmonic, assign confidence score?
-- create function for processing sleep onset
-- check matlab fooof!
-- when removing ICA components; plot them and save plot for human inspection
-
-To try: identify eyes with wake; remove from all; look at stage-specific spectral power of removed components#
-
-
-TODO: to interpolate from 256 to 128 (when the time comes at the end of preprocessing!):
-```
-EEGshort.chanlocs = normalize_chanlocs_struct(EEGshort.chanlocs, [126 31], [69 202], [202, 81]);
-tic;EEG2 = pop_interp(EEGshort, Chanlocs128Norm);toc;
-EEG2 = pop_select(EEG2, 'channel', find(~contains({EEG2.chanlocs.labels}, 'E')));
-
-```
-TODO:
-
-- create preprocessing pipeline
-- create function for selecting peak
-- create function for processing sleep onset
-- check matlab fooof!
-
-### main
-
-- (with elena):
-    - SS: average power by stage topos (average topos + individual peak frequency topos)
-    - EK: source
-    - SS & EK: figure out kids mris and channel localization
-- apply iota detection to twins, send to AM
-- apply iota detection to diferent preprocessing different n channels
-- megatable of iota (freqency, amp, bandwidth, x stage) in sleep
-    - get proportions by age, sex, patients
-    - consistency across measurements
-- megatable of iota for wake tasks
-    - compare to sleep in kispi data
-- polish scripts for transitions; look at amsterdam microarousals
-- iota across REM bouts
-- cycle-by-cycle
-- topographies by frequency range (25-30, 30-35, 35-40, 40-45)
-
+- [sleeptrip](https://github.com/coxroy/sleeptrip) — call `st_defaults` before running anything
+- [bids-matlab](https://github.com/bids-standard/bids-matlab)
+- oscip, sprep, chART — sibling repos in `../`
+- MATLAB toolboxes: Signal Processing, Curve Fitting
 
 ## Datasets
-KISPI
+
+**KISPI**
 - SleepLearning (Dataset2008)
 - Providence (Dataset2009)
 - ADHD (Dataset2010)
@@ -110,15 +66,43 @@ KISPI
 - Rebound (Dataset2019b)
 - EPISL (Dataset2020)
 
-Amsterdam
-- insomnia + controls
+**Amsterdam** — insomnia + controls
 
-Bern
-- twins
+**Bern** — twins
 
+## TODO
 
-## Paper
-Authors:
+### Preprocessing pipeline
+- Create preprocessing pipeline (should work for both sleep and wake)
+- Create function for selecting peak (find peaks, check not harmonic, assign confidence score)
+- Create function for processing sleep onset
+- Check MATLAB FOOOF
+- When removing ICA components: plot and save for human inspection
+
+**Channel interpolation (256 → 128, when needed):**
+```matlab
+EEGshort.chanlocs = normalize_chanlocs_struct(EEGshort.chanlocs, [126 31], [69 202], [202, 81]);
+EEG2 = pop_interp(EEGshort, Chanlocs128Norm);
+EEG2 = pop_select(EEG2, 'channel', find(~contains({EEG2.chanlocs.labels}, 'E')));
+```
+
+### Main analyses
+- (with Elena): average power by stage topos; individual peak frequency topos
+- (with Elena): source localization
+- (with Elena + EK): figure out kids MRIs and channel localization
+- Apply iota detection to twins → send to AM
+- Apply iota detection across different preprocessing / channel counts
+- Megatable of iota (frequency, amplitude, bandwidth, by stage) in sleep
+  - Proportions by age, sex, patient group
+  - Consistency across measurements
+- Megatable of iota for wake tasks; compare to sleep in KISPI data
+- Polish scripts for transitions; look at Amsterdam microarousals
+- Iota across REM bouts
+- Cycle-by-cycle analysis
+- Topographies by frequency range (25–30, 30–35, 35–40, 40–45 Hz)
+
+## Authors
+
 - Elena Krugliakova
 - Anjela Markovic
 - Valeria Jaramillo
@@ -134,6 +118,6 @@ Authors:
 - Fiona Pugin?
 - Ines Wilhelm?
 
-
 ## Maybe
-- look at cleveland dataset with US line noise, to see how far up the gamma range iota goes?
+
+- Cleveland dataset (US line noise) — to see how far into the gamma range iota extends
