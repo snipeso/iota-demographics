@@ -34,4 +34,4 @@ How I want code written:
 - focus on the code inside "functions" and any folder that starts with "scripts" inside the main iota-demographics folder; these are the main code.
 - when asking permission to do things related to bash, provide an explanation of what it is; I dont understand bash script.
 
-- make sure all variables are actually used.
+- make sure all variables are actually used. Make sure variables created in the analysis script end up being saved, or used by variables that end up being saved

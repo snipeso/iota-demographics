@@ -42,6 +42,7 @@ AllPeriodicPeaksWithHarmonics = table();
 
 MatchHarmonics = Metadata;
 MatchHarmonics = oscip.utils.setup_blank_columns(MatchHarmonics, {'Lower', 'Iota'}, ScoringLabels, {'Frequency', 'Amplitude'});
+MatchHarmonics.Exists = false(nRecordings, 1);
 
 for RecordingIdx = 1:nRecordings
 
@@ -83,6 +84,7 @@ for RecordingIdx = 1:nRecordings
     % extract dominant iota and lower-frequency peaks per stage for harmonic matching
     MatchHarmonics(RecordingIdx, :) = identify_harmonics(AllPeaks, ScoringLabels, Bands, MatchHarmonics(RecordingIdx, :));
 
+    MatchHarmonics.Exists(RecordingIdx) = true;
     disp(['Finished ', Filepath])
 end
 

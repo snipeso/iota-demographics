@@ -1,7 +1,8 @@
 {
   "permissions": {
     "allow": [
-      "Bash(find /mnt/c/Users/Sophia/Code/iota-demographics/scripts* -name \"README*\")"
+      "Bash(find /mnt/c/Users/Sophia/Code/iota-demographics/scripts* -name \"README*\")",
+      "Bash(xargs cat *)"
     ]
   }
 }
