@@ -87,7 +87,7 @@ chART.save_figure('Figure1_TheProblem.tif', ResultsFolder, PlotProps)
 %% Suppl Figure 3-1 N3 iota
 
 Grid = [5 3];
-
+YLim = [-.1 1.5];
 figure('Units','centimeters','Position',[0 0 20 25])
 
 % Harmonic
@@ -97,7 +97,7 @@ Filepath = fullfile(Paths.Processed, "Specparam", 'BMS', 'P049_BMS_Session2.mat'
 
 Space = chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
 plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
-
+ylim(YLim)
 
 % Environment
 Space = chART.sub_plot([], Grid, [2 1], [1 2], true, 'B', PlotProps);
@@ -107,6 +107,8 @@ Filepath = fullfile(Paths.Processed, "Specparam", 'BMSAdults', 'P174_BMSAdults_S
 Space = chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
 plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
 legend off
+ylim(YLim)
+
 
 % Genuine N3 iota
 Space = chART.sub_plot([], Grid, [3 1], [1 2], true, 'C', PlotProps);
@@ -116,6 +118,7 @@ Filepath = fullfile(Paths.Processed, "Specparam", 'ercp', 'ercp1130_ercp_Session
 Space = chART.sub_plot([], Grid, [3 3], [], true, '', PlotProps);
 plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
 legend off
+ylim(YLim)
 
 % Genuine N3 iota type 2
 Space = chART.sub_plot([], Grid, [4 1], [1 2], true, 'D', PlotProps);
@@ -125,6 +128,7 @@ Filepath = fullfile(Paths.Processed, "Specparam", 'wrap', 'wrap0012_wrap_Session
 Space = chART.sub_plot([], Grid, [4 3], [], true, '', PlotProps);
 plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
 legend off
+ylim(YLim)
 
 % Genuine N3 iota type 2
 Space = chART.sub_plot([], Grid, [5 1], [1 2], true, 'E', PlotProps);
@@ -134,6 +138,7 @@ Filepath = fullfile(Paths.Processed, "Specparam", 'SleepLearning', 'P137_SleepLe
 Space = chART.sub_plot( [], Grid, [5 3], [], true, '', PlotProps);
 plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes,  PlotProps)
 legend off
+ylim(YLim)
 
 chART.save_figure('SupplFig3-1_NREMiota.tif', ResultsFolder, PlotProps)
 
