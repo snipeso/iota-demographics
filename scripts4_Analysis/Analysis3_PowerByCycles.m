@@ -72,27 +72,8 @@ for RecordingIdx = 1:nRecordings
 
 
     %%% per-epoch band power at individual peak frequency
-    % CLAUDETODO: make this section a little function at the bottom of this
-    % script average_custom_band_channels()
     isREM = Scoring == 1;
-    nEpochsTotal = size(PeriodicPower, 2);
-    BandPowerByEpoch = nan(nBands, nEpochsTotal);
-
-    for BandIdx = 1:nBands
-        Frequency = Metadata.(['R_PeakFrequency_', BandLabels{BandIdx}])(RecordingIdx);
-        Bandwidth = Metadata.(['R_PeakBandwidth_', BandLabels{BandIdx}])(RecordingIdx);
-
-        if isnan(Frequency)
-            continue
-        else
-            Range = Frequency + [-Bandwidth, Bandwidth];
-        end
-
-        RangeIndexes = sort(dsearchn(FrequenciesPeriodic', Range(:)));
-        Power = squeeze(mean(PeriodicPower(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
-        BandChannels = labels2indexes(Top10ChannelsREMBands(RecordingIdx, BandIdx, :), Chanlocs);
-        BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
-    end
+    BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, BandLabels, Top10ChannelsREMBands, Chanlocs);
 
 
 
@@ -133,41 +114,72 @@ for RecordingIdx = 1:nRecordings
     %%% optional timecourse plot
     if DrawPlots
         close all
-
-        % %CLAUDETODO function: plot_band_timecourses(Time, Scoring, BandPowerByEpoch, BandLabels, PlotColors, PloProps)
-        Time(Time == 0) = nan; % zeros are a data quality issue, not true midnight
-        figure('Units','centimeters', 'Position',[0 0 18 12])
-        chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps)
-        hold on
-        plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
-        for PlotIdx = 1:numel(BandLabels)
-            BandIdx = strcmp(BandLabels, BandLabels{PlotIdx});
-            if ~any(BandIdx)
-                continue
-            end
-            plot(Time, smoothdata(BandPowerByEpoch(BandIdx, :), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
-                'Color', PlotColors(PlotIdx, :))
-        end
-        Core = extractBetween(Filepath, [Dataset, '\'], '.mat');
+        plot_band_timecourses(Time, Scoring, BandPowerByEpoch, BandLabels, PlotColors, PlotProps, ...
+            CycleStarts, CycleEnds, ScoringIndexes, ScoringLabels)
         Filename = ['Bandcourses_', Core{1}, '.png'];
         Path = extractBefore(Filepath, Core{1});
-        legend(BandLabels, 'Location','northwest')
-        xlabel('Time (h)')
-        axis tight
-        Ax1= gca;
-
-        chART.sub_plot([], [2 1], [2 1], [], true, '', PlotProps)
-        sprep.plot.sleep_cycles(Scoring, Time, CycleStarts, CycleEnds, ScoringIndexes, ScoringLabels)
-        xlim([0, max(Time)])
-        Ax2= gca;
-        linkaxes([Ax1, Ax2], 'x')
-        % CLAUDETODO end plotting function here. Make sure all the required
-        % variables are called
-
-        chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
+        chART.save_figure(Filename, Path, PlotProps)
     end
 
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
 save(fullfile(CacheDir, CacheCycleName), 'CycleData', 'Metadata')
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% functions
+
+function BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, BandLabels, Top10ChannelsREMBands, Chanlocs)
+% For each band, averages periodic power across the top 10 REM channels
+% within the individual peak frequency range.
+
+nBands = numel(BandLabels);
+nEpochs = size(PeriodicPower, 2);
+BandPowerByEpoch = nan(nBands, nEpochs);
+
+for BandIdx = 1:nBands
+    Frequency = Metadata.(['R_PeakFrequency_', BandLabels{BandIdx}])(RecordingIdx);
+    Bandwidth = Metadata.(['R_PeakBandwidth_', BandLabels{BandIdx}])(RecordingIdx);
+
+    if isnan(Frequency)
+        continue
+    end
+
+    Range = Frequency + [-Bandwidth, Bandwidth];
+    RangeIndexes = sort(dsearchn(FrequenciesPeriodic', Range(:)));
+    Power = squeeze(mean(PeriodicPower(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
+    BandChannels = labels2indexes(Top10ChannelsREMBands(RecordingIdx, BandIdx, :), Chanlocs);
+    BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
+end
+end
+
+
+function plot_band_timecourses(Time, Scoring, BandPowerByEpoch, BandLabels, PlotColors, PlotProps, CycleStarts, CycleEnds, ScoringIndexes, ScoringLabels)
+% Plots smoothed per-band power timecourses with a sleep-cycle hypnogram
+% underneath, then saves the figure.
+
+Time(Time == 0) = nan; % zeros are a data quality issue, not true midnight
+
+figure('Units','centimeters', 'Position',[0 0 18 12])
+
+chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps)
+hold on
+plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
+for PlotIdx = 1:numel(BandLabels)
+    BandIdx = strcmp(BandLabels, BandLabels{PlotIdx});
+    if ~any(BandIdx); continue; end
+    plot(Time, smoothdata(BandPowerByEpoch(BandIdx, :), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
+        'Color', PlotColors(PlotIdx, :))
+end
+legend(BandLabels, 'Location','northwest')
+xlabel('Time (h)')
+axis tight
+Ax1 = gca;
+
+chART.sub_plot([], [2 1], [2 1], [], true, '', PlotProps)
+sprep.plot.sleep_cycles(Scoring, Time, CycleStarts, CycleEnds, ScoringIndexes, ScoringLabels)
+xlim([0, max(Time)])
+Ax2 = gca;
+linkaxes([Ax1, Ax2], 'x')
+end
