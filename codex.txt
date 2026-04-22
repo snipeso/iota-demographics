@@ -1,3 +1,6 @@
+
+
+
 general rules:
 
 - you can look at the repositories eeg-oscillations, chart, and sleep-prep to see what functions are available there
@@ -5,8 +8,8 @@ general rules:
 write concise code with clear variable names
 
 
-DO NOT invent functions, either saved in a separate script or within a script, without asking permission first. I prefer to avoid using in-script functions. The exception is when I ask you to copy code I have already written from a different repository. IN this case, copy that function into the functions/ folder, as-is, and use in the script I ask for.
+DO NOT invent functions, either saved in a separate script or within a script, without asking permission first. I prefer to avoid using in-script functions. 
 
 
+If you do create functions or manipulate them, don't use varargin/out, I want definitive inputs and outputs. If they get too long, rely on structures to pass multiple variables. always use the "arguments" structure to keep track of optional / default inputs.
 
-If you do create fucntions or manipulate them, don't use varargin/out, I want definitive inputs and outputs. If they get too long, rely on structures to pass multiple variables.
