@@ -1,0 +1,29 @@
+
+Rules for commenting:
+- at the start of each script is a brief explanation of what the code does, what it needs to have already run (what data it loads in), and what it produces
+- comments should be concise, and only used if what code is doing is not intuitive (e.g. if a function is called "load_data", no need to make a comment explaining that data is being loaded)
+- divide sections for legibility. 
+- figures should be separated into blocks (using %%) so that they can be run separately Plotting does not require comments except those that I write.
+- In a text file with the same name of each main script (the ones directly called in RunAll.m), write a research-paper description of what that analysis does. Keep these texts up to date whenever you change code in that script, and if there's an unexpected mismatch (e.g. beyond what I asked you to change), let me know. 
+- create and update a README inside each "scripts..." folder that isn't too long that explains how everything works.
+
+
+
+How I want code written:
+- the main functions inside scripts4_Analysis are meant to be run in the order of RunAll. Scripts that aren't in here, or called by these scripts, don't really matter (within the ecosystem of scripts4).
+- human-legible variable names and functions
+- use upper case first word as much as possible, so its easy to differentiate my variables from protectd words
+- for function names, use lower case and underscores
+- look at the repositories chART, eeg-oscillations (oscip), sleep-preprocessing (sprep) saved in the same Code folder as this repo. Use their functions as much as possible.
+- save all functions inside the functions folder
+- avoid in-script functions as much as possible. 
+- use the same variable names in different scripts / functions when its the same data being used.
+- if the same parameters keep getting called, in the exact same way across different scripts, they should go inside the "parameters" function in each folder. If the same parameters are used across scripts in different folders, they should go in the function commonParameters.
+- be as concise as possible
+- use functions when there's > 15 lines of code, where variables are created but only used within those functions. Otherwise, don't create functions for itty bitty chunks of code. Only use a dedicated script for a function if its called by other scripts.
+- the name of the function should be a description of what it does, as if it were the comment used to describe the block of code
+- avoid lengthy code with lots of data size / type quality checks. If you spot some existing ones, check with me to ask if they're necessary and I'll say if they should be removed or not
+- stick to the overall style of the existing code
+- the code inside 'OLD' does NOT matter. its just there to find any legacy functions or scripts in case something else breaks
+- focus on the code inside "functions" and any folder that starts with "scripts" inside the main iota-demographics folder; these are the main code.
+- when asking permission to do things related to bash, provide an explanation of what it is; I dont understand bash script.
