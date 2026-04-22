@@ -31,6 +31,7 @@ Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Powe
 Parameters.IotaThresholds = [-inf .1 .3 inf ];
 Parameters.IotaBinLabels = {'< 0.01', '0.01-0.1', '0.1-0.3', '0.3-0.8', '> 0.8'};
 Parameters.AmplitudeColors = flip(chART.color_picker([1, 3], '', 'pink'));
+Parameters.Colors.IotaPatch = chART.color_picker(1, '', 'pink');
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
 Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic
@@ -40,7 +41,6 @@ Parameters.AmplitudeThreshold = 0.2;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
 
-Parameters.Channels.Delta = [ 7 106 13 31 30 80 112 6 29 105 ]; % CLAUDETODO: this is legacy stuff, make sure its not used anywhere else in the code. Instead, custom band channels calcualted in Analysis2 should be used as in Analysis3 
 Parameters.Channels.Theta = [ 75 76 71 83 7 106 84 72 77 70 ];
 Parameters.Channels.Alpha = [ 84 71 76 91 66 90 77 72 75 59 ];
 Parameters.Channels.Sigma = [ 51 50 97 59 58 91 98 92 52 102 ];

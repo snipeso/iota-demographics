@@ -97,11 +97,7 @@ for RecordingIdx = 1:nRecordings
         BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
 
     %%% max channels per band
-    % CLAUDETODO: make this loop a function at bottom of script
-    for BandIdx = 1:numel(BandLabels)
-    [~, Top10Indexes] = maxk(PeriodicStagePower(:, BandIdx, dsearchn(FrequenciesPeriodic', PeaksByStageByBand(5, BandIdx, 1))), 10); % selects the top 10
-    Top10ChannelsREMBands(RecordingIdx, BandIdx, :) = indexes2labels(Top10Indexes, Chanlocs); % CLAUDETODO, create this function (save to functions/eeg), based on labels2indexes(), so that it converts indices into the 128 channel indexes saved in Chanlocs.labels (with special handling of labels like 'FP1', mirroring labels2indexes)
-end
+    Top10ChannelsREMBands(RecordingIdx, :, :) = top_channels_per_band(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, BandLabels, Chanlocs);
 
     %%% quality check plot
     if toPlot
@@ -125,6 +121,19 @@ save(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringLabels', 'ScoringIndexes
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
+
+function Top10Channels = top_channels_per_band(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, BandLabels, Chanlocs)
+% For each band, finds the 10 channels with highest periodic power at the
+% REM peak frequency and returns their numeric channel labels.
+
+nBands = numel(BandLabels);
+Top10Channels = nan(nBands, 10);
+for BandIdx = 1:nBands
+    [~, Top10Indexes] = maxk(PeriodicStagePower(:, BandIdx, dsearchn(FrequenciesPeriodic', PeaksByStageByBand(5, BandIdx, 1))), 10);
+    Top10Channels(BandIdx, :) = indexes2labels(Top10Indexes, Chanlocs);
+end
+end
+
 
 function [EpochPower, Exponents, Offsets, Chanlocs] = remove_recording_artefacts(EpochPower, Exponents, Offsets, Artefacts, CoreChannels, Chanlocs)
 

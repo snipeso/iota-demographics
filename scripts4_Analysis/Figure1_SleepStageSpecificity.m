@@ -2,7 +2,7 @@
 % (main figure: harmonics excluded; suppl: harmonics included).
 % Suppl includes harmonic correlation plots, proportion of iota by age/stage,
 % and cross-stage frequency correlations.
-% Inputs: AllStagePeaks.mat, AllStagePeaksByBand.mat
+% Inputs: AverageStagePeaks.mat, AllStagePeaksByBand.mat
 
 clear
 clc
@@ -22,7 +22,7 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
 
-load(fullfile(CacheDir, 'AllStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
 MatchHarmonics = fix_nin_sessions(MatchHarmonics);
 UniqueMatched = unique_metadata(MatchHarmonics);

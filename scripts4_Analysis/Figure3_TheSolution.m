@@ -64,7 +64,8 @@ PeakColor = chART.color_picker(1, '', 'pink');
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 hold on
-% CLAUDETODO: plot a lgiht pink patch between Bands.Iota (xlim) 
+patch([Parameters.Bands.Iota(1) Parameters.Bands.Iota(2) Parameters.Bands.Iota(2) Parameters.Bands.Iota(1)], [0 0 1 1], ...
+    Parameters.Colors.IotaPatch, 'FaceAlpha', 0.2, 'EdgeColor', 'none', 'HandleVisibility', 'off')
 plot(FrequenciesPeriodic, squeeze(StagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
 plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
 plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
@@ -258,7 +259,14 @@ title(SizeLabels{4})
 
 chART.save_figure('Figure2_TheSolution.svg', ResultsFolder, PlotProps)
 
-%% CLAUDETODO: give me the likelihood of peaks being the same frequency for the subset < .1, with bootstrapping. There's a function somewhere to do this. Look around.
+%% likelihood of frequency match for low-amplitude subset
+
+SubsetLow = Amplitudes < IotaThresholds(2);
+out_low = bootstrap_within_diff(Frequencies1(SubsetLow), Frequencies2(SubsetLow), BandRange*2);
+disp([BandName, ' ', StageName, ' subset < ', num2str(IotaThresholds(2)), ' pp proportion in range: ', ...
+    num2str(out_low.obsProp, '%.2f'), '; chance = ', num2str(out_low.chanceLevel, '%.2f'), ...
+    ' [', num2str(out_low.ci95(1), '%.2f'), '-', num2str(out_low.ci95(2), '%.2f'), ']', ...
+    ' (p=', num2str(out_low.p_ge, '%.3f'), '; n=', num2str(out_low.n), ')'])
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -4,7 +4,7 @@
 % dominant lower-frequency peak per stage, to support harmonic matching
 % downstream.
 % Inputs:  Specparam mat files (EpochPower, Frequencies, Artefacts, Scoring, Chanlocs)
-% Outputs: AllStagePeaks.mat (AllPeriodicPeaks, AllPeriodicPeaksWithHarmonics, MatchHarmonics)
+% Outputs: AverageStagePeaks.mat (AllPeriodicPeaks, AllPeriodicPeaksWithHarmonics, MatchHarmonics)
 
 clear
 clc
@@ -28,7 +28,7 @@ HarmonicsRange = Parameters.HarmonicsRange;
 %%% cache
 SourcePower = Paths.SourcePower;
 CacheDir = Paths.Cache;
-CacheName = 'AllStagePeaks.mat'; % CLAUDETODO change here and wherever calld to AverageStagePeaks.mat
+CacheName = 'AverageStagePeaks.mat';
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
