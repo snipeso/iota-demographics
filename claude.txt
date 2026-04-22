@@ -1,3 +1,15 @@
+ ok. we start with the code in Scripts4_analysis. for each script, clean up the code, reordering when variables are
+  set into little blocks that make sense (add header) at the top of the code (unless called midway to change something
+  relative to how it was previously used). Add headers to organize the code better, generally obay the guidelines
+  inside claude.txt. dont change what anything does, just make the code tidier. If you see code that could be made
+  more efficient or written more synthesized, in commented code,provide the better alternative, and I'll review it
+  later. if a block of code is self-contained and would be better as a function, make the suggestion again as comments
+  ("%suggested function: Output = assemble_onset_data(Input)", and I'll review it later. the goal here is to make it
+  easier for me to read what everything does, so I can make sure its all appropriate. If variables are set in the same
+  way, you can move them into analysisParameters. If analysisParameters already has that variable, use it. Throughout
+  the code, don't direclty call the content inside Parameters (e.g. Parameters.Labels), but rather set that up as a
+  script variable at the start of the script (Labels = Parameters.Labels). suggestions are also welcome.
+
 
 Rules for commenting:
 - at the start of each script is a brief explanation of what the code does, what it needs to have already run (what data it loads in), and what it produces

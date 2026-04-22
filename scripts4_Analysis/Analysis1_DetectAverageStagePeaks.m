@@ -35,6 +35,7 @@ CacheName = 'AllStagePeaks.mat';
 %%% Run
 
 Metadata = load_metadata(Paths.Metadata, Datasets);
+Metadata.RecordingIndex = transpose(1:nRecordings); % for ease of indexing
 nRecordings = size(Metadata, 1);
 
 AllPeriodicPeaks = table();
@@ -80,30 +81,8 @@ for RecordingIdx = 1:nRecordings
     AllPeriodicPeaksWithHarmonics = cat(1, AllPeriodicPeaksWithHarmonics, AllPeaks);
 
 
-    %%% extract dominant iota and lower-frequency peaks per stage for harmonic matching
-    % CLAUDETODO: turn into a little function at bottom of script 
-    %   MatchHarmonics(RecordingIdx, ColumnNames) = identify_harmonics()
-    for StageIdx = 1:numel(ScoringLabels)
-
-        Peaks = AllPeaks(AllPeaks.Index == StageIdx, :);
-
-        % dominant iota peak
-        ColumnNames = append([ScoringLabels{StageIdx}, '_'], {'Frequency', 'Amplitude'}, '_Iota');
-        IotaPeak = sortrows(Peaks(Peaks.Frequency >= Bands.Iota(1) & Peaks.Frequency <= Bands.Iota(2), :), 'Amplitude', 'descend');
-        if isempty(IotaPeak)
-            continue
-        end
-        MatchHarmonics(RecordingIdx, ColumnNames) = IotaPeak(1, {'Frequency', 'Amplitude'});
-
-        % dominant lower-frequency peak (possible harmonic fundamental)
-        ColumnNames = append([ScoringLabels{StageIdx}, '_'], {'Frequency', 'Amplitude'}, '_Lower');
-        LowerPeak = sortrows(Peaks(Peaks.Frequency >= Bands.Iota(1)/3 & Peaks.Frequency <= Bands.Iota(2)/2, :), 'Amplitude', 'descend');
-        if ~isempty(LowerPeak)
-            MatchHarmonics(RecordingIdx, ColumnNames) = LowerPeak(1, {'Frequency', 'Amplitude'});
-        else
-            MatchHarmonics(RecordingIdx, ColumnNames) = {0, 0};
-        end
-    end
+    % extract dominant iota and lower-frequency peaks per stage for harmonic matching
+    MatchHarmonics(RecordingIdx, :) = identify_harmonics(AllPeaks, ScoringLabels, Bands, MatchHarmonics(RecordingIdx, :));
 
     disp(['Finished ', Filepath])
 end
@@ -112,19 +91,45 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Label stages based on original indices
 
-% TODOCLUADE suggested function at bttom of script: AllPeriodicPeaks = label_peak_stages(AllPeriodicPeaks, ScoringLabels, ScoringIndexes)
-AllPeriodicPeaks.Stage = nan(size(AllPeriodicPeaks, 1), 1);
-for ScoringIdx = 1:numel(ScoringLabels)
-    AllPeriodicPeaks.Stage(AllPeriodicPeaks.Index == ScoringIdx) = ScoringIndexes(ScoringIdx);
-end
-
-AllPeriodicPeaksWithHarmonics.Stage = nan(size(AllPeriodicPeaksWithHarmonics, 1), 1);
-for ScoringIdx = 1:numel(ScoringLabels)
-    AllPeriodicPeaksWithHarmonics.Stage(AllPeriodicPeaksWithHarmonics.Index == ScoringIdx) = ScoringIndexes(ScoringIdx);
-end
+AllPeriodicPeaks = relabel_peak_stages(AllPeriodicPeaks, ScoringLabels, ScoringIndexes);
+AllPeriodicPeaksWithHarmonics = relabel_peak_stages(AllPeriodicPeaksWithHarmonics, ScoringLabels, ScoringIndexes);
 
 save(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'ScoringLabels', 'ScoringIndexes', 'MatchHarmonics', 'AllPeriodicPeaksWithHarmonics')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
+
+function Row = identify_harmonics(AllPeaks, ScoringLabels, Bands, Row)
+% For each stage, finds the dominant iota peak and dominant lower-frequency
+% peak (potential harmonic fundamental) and fills the corresponding columns.
+
+for StageIdx = 1:numel(ScoringLabels)
+    Peaks = AllPeaks(AllPeaks.Index == StageIdx, :);
+
+    IotaColumns = append([ScoringLabels{StageIdx}, '_'], {'Frequency', 'Amplitude'}, '_Iota');
+    IotaPeak = sortrows(Peaks(Peaks.Frequency >= Bands.Iota(1) & Peaks.Frequency <= Bands.Iota(2), :), 'Amplitude', 'descend');
+    if isempty(IotaPeak)
+        continue
+    end
+    Row(1, IotaColumns) = IotaPeak(1, {'Frequency', 'Amplitude'});
+
+    LowerColumns = append([ScoringLabels{StageIdx}, '_'], {'Frequency', 'Amplitude'}, '_Lower');
+    LowerPeak = sortrows(Peaks(Peaks.Frequency >= Bands.Iota(1)/3 & Peaks.Frequency <= Bands.Iota(2)/2, :), 'Amplitude', 'descend');
+    if ~isempty(LowerPeak)
+        Row(1, LowerColumns) = LowerPeak(1, {'Frequency', 'Amplitude'});
+    else
+        Row(1, LowerColumns) = {0, 0};
+    end
+end
+end
+
+
+function PeakTable = relabel_peak_stages(PeakTable, ScoringLabels, ScoringIndexes)
+% Converts the integer Index column to the numeric scoring code used in Scoring arrays.
+
+PeakTable.Stage = nan(size(PeakTable, 1), 1);
+for ScoringIdx = 1:numel(ScoringLabels)
+    PeakTable.Stage(PeakTable.Index == ScoringIdx) = ScoringIndexes(ScoringIdx);
+end
+end
