@@ -35,7 +35,6 @@ CacheName = 'AllStagePeaks.mat';
 %%% Run
 
 Metadata = load_metadata(Paths.Metadata, Datasets);
-Metadata.RecordingIndex = transpose(1:nRecordings); % for ease of indexing
 nRecordings = size(Metadata, 1);
 
 AllPeriodicPeaks = table();

@@ -1,14 +1,5 @@
- ok. we start with the code in Scripts4_analysis. for each script, clean up the code, reordering when variables are
-  set into little blocks that make sense (add header) at the top of the code (unless called midway to change something
-  relative to how it was previously used). Add headers to organize the code better, generally obay the guidelines
-  inside claude.txt. dont change what anything does, just make the code tidier. If you see code that could be made
-  more efficient or written more synthesized, in commented code,provide the better alternative, and I'll review it
-  later. if a block of code is self-contained and would be better as a function, make the suggestion again as comments
-  ("%suggested function: Output = assemble_onset_data(Input)", and I'll review it later. the goal here is to make it
-  easier for me to read what everything does, so I can make sure its all appropriate. If variables are set in the same
-  way, you can move them into analysisParameters. If analysisParameters already has that variable, use it. Throughout
-  the code, don't direclty call the content inside Parameters (e.g. Parameters.Labels), but rather set that up as a
-  script variable at the start of the script (Labels = Parameters.Labels). suggestions are also welcome.
+before executing anything:
+- check with git if anything changed
 
 
 Rules for commenting:
@@ -19,16 +10,19 @@ Rules for commenting:
 - In a text file with the same name of each main script (the ones directly called in RunAll.m), write a research-paper description of what that analysis does. Keep these texts up to date whenever you change code in that script, and if there's an unexpected mismatch (e.g. beyond what I asked you to change), let me know. 
 - create and update a README inside each "scripts..." folder that isn't too long that explains how everything works.
 - the main readme should include all the dependnecies in terms of toolboxes and other repositories.
+- %%% with 2 blank lines before is for higher order headers, and % with one blank line is lower order headers
+% comments inside functions should have one blank after if its the first comment of the whole function, or follow the above rules for internal comments
 
 
 How I want code written:
+- when I suggest code names. Use those names unless I am deliberately vague
 - the main functions inside scripts4_Analysis are meant to be run in the order of RunAll. Scripts that aren't in here, or called by these scripts, don't really matter (within the ecosystem of scripts4).
 - human-legible variable names and functions
 - use upper case first word as much as possible, so its easy to differentiate my variables from protectd words
 - for function names, use lower case and underscores
 - look at the repositories chART, eeg-oscillations (oscip), sleep-preprocessing (sprep) saved in the same Code folder as this repo. Use their functions as much as possible.
 - save all functions inside the functions folder
-- avoid in-script functions as much as possible. 
+- avoid in-script functions as much as possible, unless explicitly directed to by the comments or my commands.
 - use the same variable names in different scripts / functions when its the same data being used.
 - if the same parameters keep getting called, in the exact same way across different scripts, they should go inside the "parameters" function in each folder. If the same parameters are used across scripts in different folders, they should go in the function commonParameters.
 - be as concise as possible
@@ -39,3 +33,5 @@ How I want code written:
 - the code inside 'OLD' does NOT matter. its just there to find any legacy functions or scripts in case something else breaks
 - focus on the code inside "functions" and any folder that starts with "scripts" inside the main iota-demographics folder; these are the main code.
 - when asking permission to do things related to bash, provide an explanation of what it is; I dont understand bash script.
+
+- make sure all variables are actually used.

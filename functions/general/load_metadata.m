@@ -18,3 +18,4 @@ for LabIdx = 1:numel(Labs)
     Metadata.Lab(Indexes) = repmat(Labs(LabIdx), nnz(Indexes), 1); % might not be necessary to write this way, but its safe
 end
 
+Metadata.RecordingIndex = transpose(1:size(Metadata,1)); % for ease of indexing
