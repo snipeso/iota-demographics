@@ -83,7 +83,7 @@ for RecordingIdx = 1:nRecordings
         Bandwidth = Metadata.(['R_PeakBandwidth_', BandLabels{BandIdx}])(RecordingIdx);
 
         if isnan(Frequency)
-            Range = Bands.(BandLabels{BandIdx});
+            continue
         else
             Range = Frequency + [-Bandwidth, Bandwidth];
         end
@@ -94,7 +94,7 @@ for RecordingIdx = 1:nRecordings
         BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
     end
 
-  
+
 
     %%% loop through cycles and average band power within each REM bout
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
@@ -102,11 +102,11 @@ for RecordingIdx = 1:nRecordings
     for CycleIdx = 1:numel(CycleStarts)
         Start = CycleStarts(CycleIdx);
         End = CycleEnds(CycleIdx);
-        Scores = isREM;
-        Scores(1:Start-1) = false;
-        Scores(End+1:end) = false;
+        REMCycleScores = isREM;
+        REMCycleScores(1:Start-1) = false; % ignore all epochs before cycle
+        REMCycleScores(End+1:end) = false; % ignore those after
 
-        if ~any(Scores)
+        if ~any(REMCycleScores)
             continue
         end
 
@@ -115,10 +115,10 @@ for RecordingIdx = 1:nRecordings
         Row.CycleIdx = CycleIdx;
         nEpochs = (End-Start)+1;
         Row.CycleDur = nEpochs*EpochLength/60;
-        Row.REMDur = nnz(Scores)*EpochLength/60;
-        Row.prcntREM = nnz(Scores)/numel(Scores);
+        Row.REMDur = nnz(REMCycleScores)*EpochLength/60;
+        Row.prcntREM = nnz(REMCycleScores)/numel(REMCycleScores);
 
-        [REMStarts, REMEnds] = sprep.utils.data2windows(Scores);
+        [REMStarts, REMEnds] = sprep.utils.data2windows(REMCycleScores);
         Row.meanREMDur = mean(REMEnds-REMStarts)*EpochLength/60;
         Row.nREMbouts = numel(REMStarts);
         Row.stageChangeRate =  Row.nREMbouts/Row.REMDur;
@@ -126,13 +126,15 @@ for RecordingIdx = 1:nRecordings
         for BandIdx = 1:nBands
             Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan');
         end
+
         CycleData = cat(1, CycleData, Row);
     end
-      %%% optional timecourse plot
+
+    %%% optional timecourse plot
     if DrawPlots
         close all
 
-        % %suggested function: plot_band_timecourse(Time, Scoring, BandPowerByEpoch, BandLabels, PlotBands, PlotColors, Filepath, Dataset, Parameters)
+        % %CLAUDETODO function: plot_band_timecourses(Time, Scoring, BandPowerByEpoch, BandLabels, PlotColors, PloProps)
         Time(Time == 0) = nan; % zeros are a data quality issue, not true midnight
         figure('Units','centimeters', 'Position',[0 0 18 12])
         chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps)
@@ -159,6 +161,9 @@ for RecordingIdx = 1:nRecordings
         xlim([0, max(Time)])
         Ax2= gca;
         linkaxes([Ax1, Ax2], 'x')
+        % CLAUDETODO end plotting function here. Make sure all the required
+        % variables are called
+
         chART.save_figure(Filename, Path, Parameters.PlotProps.Manuscript)
     end
 
