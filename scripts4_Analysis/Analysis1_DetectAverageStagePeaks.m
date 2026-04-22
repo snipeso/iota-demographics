@@ -1,5 +1,5 @@
 % Computes stage-average periodic power per recording (averaged across core
-% channels), then detects all spectral peaks. Run twice: once filtering out
+% channels), then detects all spectral peaks. Runs twice: once filtering out
 % harmonics, once keeping them. Also extracts the dominant iota peak and the
 % dominant lower-frequency peak per stage, to support harmonic matching
 % downstream.
