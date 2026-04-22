@@ -36,7 +36,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 % SourcePower = fullfile(Paths.Processed, 'ICASources');
 % CacheName = 'AllStagePeaksByBand_ICA.mat';
 
-toPlot = true;
+toPlot = false;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

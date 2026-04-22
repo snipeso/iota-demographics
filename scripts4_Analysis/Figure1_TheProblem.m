@@ -38,16 +38,16 @@ Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P188_EPISL_Session1.mat');
 Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, 'Session 1');
 
-Space = chART.sub_plot([], Grid, [1 3], [1 2], true, 'B', PlotProps);
+Space = chART.sub_plot([], Grid, [1 3], [1 2], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P188_EPISL_Session2.mat');
 [Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, 'Session 2');
 
-Space = chART.sub_plot([], Grid, [1 5], [], true, 'C', PlotProps);
+Space = chART.sub_plot([], Grid, [1 5], [], true, '', PlotProps);
 plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 legend off
 
 %%% weak iota
-Space = chART.sub_plot([], Grid, [2 1], [1 2], true, '', PlotProps);
+Space = chART.sub_plot([], Grid, [2 1], [1 2], true, 'B', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P204_EPISL_Session1.mat');
 Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota);
 
@@ -60,7 +60,7 @@ plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 legend off
 
 %%% broadband iota
-Space = chART.sub_plot([], Grid, [3 1], [1 2], true, '', PlotProps);
+Space = chART.sub_plot([], Grid, [3 1], [1 2], true, 'C', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'ssmd', 'ssmd0122_ssmd_Session1.mat');
 Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota);
 
@@ -73,7 +73,7 @@ plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps)
 legend off
 
 %%% no iota
-Space = chART.sub_plot([], Grid, [4 1], [1 2], true, '', PlotProps);
+Space = chART.sub_plot([], Grid, [4 1], [1 2], true, 'D', PlotProps);
 Filepath = fullfile(Paths.Processed, "Specparam", 'Rebound', 'P242_Rebound_Session1.mat');
 Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota);
 

@@ -64,6 +64,7 @@ PeakColor = chART.color_picker(1, '', 'pink');
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 hold on
+% CLAUDETODO: plot a lgiht pink patch between Bands.Iota (xlim) 
 plot(FrequenciesPeriodic, squeeze(StagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
 plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
 plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
