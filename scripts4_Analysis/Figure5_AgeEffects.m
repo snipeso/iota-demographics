@@ -16,8 +16,6 @@ Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 Bands = Parameters.Bands;
 Channels = Parameters.Channels;
-ScoringLabels = Parameters.Labels.ScoringLabels;
-ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
@@ -150,24 +148,24 @@ MiniGrid = [2 2];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'ADHD', 'P003_ADHD_Session1.mat');
-plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps)
+plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps);
 ylabel('Periodic power (pp)')
 chART.plot.vertical_text('Narrowband', .3, .5, PlotProps)
 
 chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'ercp', 'ercp1062_ercp_Session1.mat');
-plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps)
+plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps);
 ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
 chART.plot.vertical_text('Broadband', .3, .5, PlotProps)
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'EPISL', 'P188_EPISL_Session1.mat');
-plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps)
+plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps);
 
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, true);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Session2.mat');
-plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps)
+plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps);
 xlabel('Frequency (Hz)')
 
 chART.save_figure('Figure5_AgeEffects.tif', ResultsFolder, PlotProps)

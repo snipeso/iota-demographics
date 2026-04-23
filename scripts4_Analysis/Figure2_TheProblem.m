@@ -48,19 +48,16 @@ for FileIdx = 1:numel(Filename)
     [Filepath, SessionTitle] = extract_filepath(Filename{FileIdx}{1}, Paths);   if FileIdx ~= 1; SessionTitle = '';end;
     Space = chART.sub_plot([], Grid, [FileIdx 1], [1 2], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
     Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, SessionTitle);
-
     [Filepath, SessionTitle] = extract_filepath(Filename{FileIdx}{2}, Paths);   if FileIdx ~= 1; SessionTitle = '';end;
 
     Space = chART.sub_plot([], Grid, [FileIdx 3], [1 2], true, '', PlotProps);
     [Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, SessionTitle);
-    Ax = gca;
 
     Space = chART.sub_plot([], Grid, [FileIdx 5], [], true, '', PlotProps);
     plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
     if FileIdx < numel(Filename)
         legend off
     end
-    colormap(Ax, flip(PlotProps.Color.Maps.Monochrome))
 end
 
 chART.save_figure('Figure1_TheProblem.tif', ResultsFolder, PlotProps)
@@ -97,7 +94,7 @@ Titles = {
 StageIndexes = [2 2 2 2 1 1];
 
 SupplChannels = {1:128; [95   101   100]; Channels.coreEEG;  1:128; 1:128;  [21 25]};
-CleanArtefacts = [true, false true, true, true, false];
+CleanArtefacts = [false, false true, true, true, false];
 Grid = [numel(Filenames) 5];
 figure('Units','centimeters','Position',[0 0 23 28])
 
@@ -202,7 +199,7 @@ end
 chART.sub_figure(Grid, [5 1], [4, 1], '', PlotProps, Space, false)
 oscip.plot.spectral_hypnogram(Power, FrequenciesPeriodic, Time, [-.2 1], [])
 chART.set_axis_properties(PlotProps)
-colormap(gca, flip(PlotProps.Color.Maps.Monochrome))
+colormap(flip(PlotProps.Color.Maps.Monochrome))
 xlabel('Time (h)')
 box off
 hold on

@@ -48,9 +48,10 @@ nIotaBins = numel(IotaThresholds) - 1;
 figure('Units','centimeters','Position',[0 0 32 14])
 
 %%% A) peak property illustration on an example spectrum
-load(fullfile(Paths.Processed, "Specparam/", 'Synhom', 'P278_Synhom_Session2.mat'), ...
+load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P049_BMS_Session1.mat'), ...
     'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs')
 PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
+PeriodicPower = PeriodicPower(labels2indexes(Parameters.Channels.coreEEG, Chanlocs), :, :);
 StagePower = oscip.utils.average_stages(PeriodicPower, Scoring, ScoringIndexes, 10);
 
 PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(StagePower, FrequenciesPeriodic, Parameters.Bands);
@@ -65,7 +66,7 @@ PeakColor = chART.color_picker(1, '', 'pink');
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 hold on
 patch([Parameters.Bands.Iota(1) Parameters.Bands.Iota(2) Parameters.Bands.Iota(2) Parameters.Bands.Iota(1)], [0 0 1 1], ...
-    Parameters.Colors.IotaPatch, 'FaceAlpha', 0.2, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+    Parameters.Colors.IotaPatch, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
 plot(FrequenciesPeriodic, squeeze(StagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
 plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
 plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
@@ -74,14 +75,14 @@ scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled')
 text(IotaPeak(1), IotaPeak(2)+.07, 'Peak frequency', ...
     'Color', PeakColor, 'FontName', PlotProps.Text.FontName, ...
     'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'center')
-text(IotaPeak(1)-2, IotaPeak(2)*3/4, 'Amplitude', ...
+text(IotaPeak(1)+2, IotaPeak(2)*3/4, 'Amplitude', ...
     'Color', AmplitudeColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'right')
-text(IotaPeak(1)-IotaPeak(3)/2-1, IotaPeak(2)/2, 'Bandwidth', ...
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
+text(IotaPeak(1)+IotaPeak(3)/2+1, IotaPeak(2)/2, 'Bandwidth', ...
     'Color', BandwidthColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'right')
-xlim([10 35])
-ylim([0 1])
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
+xlim([2 45])
+ylim([0 .8])
 xlabel('Frequency (Hz)')
 ylabel('Periodic power (pp)')
 box off
@@ -189,22 +190,9 @@ for BinIdx = 1:numel(TextX)
         'FontSize', PlotProps.Text.LegendSize, 'FontWeight', 'bold', ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle')
 end
-ylim([0 130])
+ylim([0 150])
 
-%%% stats
-Stats = unpaired_ttest(Amplitudes(OneNan), Amplitudes(valid), Parameters.Stats);
-disp(['Amplitude difference for one-NaN vs no-NaN sessions: p = ', num2str(Stats.p, '%.3g'), ...
-    ', Cohen''s d = ', num2str(Stats.cohenD, '%.2f'), ...
-    ', one-NaN mean +/- SD = ', num2str(Stats.mean1, '%.2f'), ' +/- ', num2str(Stats.std1, '%.2f'), ...
-    ' (N = ', num2str(OneNanTot, '%.0f'), '), no-NaN mean +/- SD = ', ...
-    num2str(Stats.mean2, '%.2f'), ' +/- ', num2str(Stats.std2, '%.2f'), ...
-    ' (N = ', num2str(nnz(valid), '%.0f'), ')'])
 
-out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange*2);
-disp([BandName, ' ', StageName, ' proportion in range across all participants: ', ...
-    num2str(out.obsProp, '%.2f'), '; chance = ', num2str(out.chanceLevel, '%.2f'), ...
-    ' [', num2str(out.ci95(1), '%.2f'), '-', num2str(out.ci95(2), '%.2f'), ']', ...
-    ' (p=', num2str(out.p_ge, '%.3f'), '; n=', num2str(out.n), ')'])
 
 
 %%% F) pie chart of participants by amplitude category
@@ -257,9 +245,27 @@ xlabel('Frequency (Hz)')
 ylim(YLim)
 title(SizeLabels{4})
 
-chART.save_figure('Figure2_TheSolution.svg', ResultsFolder, PlotProps)
+chART.save_figure('Figure2_TheSolution.tif', ResultsFolder, PlotProps)
 
 %% likelihood of frequency match for low-amplitude subset
+
+clc
+
+%%% stats
+Stats = unpaired_ttest(Amplitudes(OneNan), Amplitudes(valid), Parameters.Stats);
+disp(['Amplitude difference for one-NaN vs no-NaN sessions: p = ', num2str(Stats.p, '%.3g'), ...
+    ', Cohen''s d = ', num2str(Stats.cohenD, '%.2f'), ...
+    ', one-NaN mean +/- SD = ', num2str(Stats.mean1, '%.2f'), ' +/- ', num2str(Stats.std1, '%.2f'), ...
+    ' (N = ', num2str(OneNanTot, '%.0f'), '), no-NaN mean +/- SD = ', ...
+    num2str(Stats.mean2, '%.2f'), ' +/- ', num2str(Stats.std2, '%.2f'), ...
+    ' (N = ', num2str(nnz(valid), '%.0f'), ')'])
+
+out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange*2);
+disp([BandName, ' ', StageName, ' proportion in range across all participants: ', ...
+    num2str(out.obsProp, '%.2f'), '; chance = ', num2str(out.chanceLevel, '%.2f'), ...
+    ' [', num2str(out.ci95(1), '%.2f'), '-', num2str(out.ci95(2), '%.2f'), ']', ...
+    ' (p=', num2str(out.p_ge, '%.3f'), '; n=', num2str(out.n), ')'])
+
 
 SubsetLow = Amplitudes < IotaThresholds(2);
 out_low = bootstrap_within_diff(Frequencies1(SubsetLow), Frequencies2(SubsetLow), BandRange*2);
@@ -287,4 +293,4 @@ chART.set_axis_properties(PlotProps)
 legend({'Providence healthy', 'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'insomnia'})
 set(legend, 'itemtokensize', [10 10])
 xlabel('Age (y)')
-chART.save_figure('SupplFig2-1_TheData.svg', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig2-1_TheData.tif', ResultsFolder, PlotProps)

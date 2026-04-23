@@ -96,8 +96,8 @@ nTransitionBands = numel(TransitionBandLabels);
 
 for BandIdx = 1:nTransitionBands
     BandName = TransitionBandLabels{BandIdx};
-    MetadataRM = TransitionMetadata.Indexes(TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold);
-    OutofREMAmplitudeRM = OutofREMTransitionMetadata.Indexes(OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold);
+    MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     TransitionsIntoREM(MetadataRM, BandIdx, :) = nan;
     TransitionsOutofREM(MetadataRM, BandIdx, :) = nan;
     OutofREMTransitionsByBout(OutofREMAmplitudeRM, BandIdx, :) = nan;
@@ -129,12 +129,12 @@ CycleData(CycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = [];
 PlotProps = Parameters.PlotProps.Manuscript;
 Grid = [3 3];
 TransitionTimeMinutes = TransitionTime / 60;
-TransitionYLim = [-1.2 1];
+
 CustomBandColors = select_band_colors(CustomBandLabels);
 TransitionBandColors = select_band_colors(TransitionBandLabels);
 ExampleYLim = [-.07 1];
 
-figure('Units', 'centimeters', 'Position', [0 0 24 20])
+figure('Units', 'centimeters', 'Position', [0 0 25 22])
 
 %%% A) example spectra with custom band patches
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
@@ -201,18 +201,19 @@ for BandIdx = 1:nSummaryBands
     chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotProps);
     chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak), ExampleScoringLabels, SummaryLegend, 'IQ', PlotProps, SummaryColors(:, :, BandIdx))
     title(Band)
-    ylim([-2 2])
-    if BandIdx ~= 1
+    ylim([-3 2])
+    if BandIdx ~= nSummaryBands
         legend off
     else
         ylabel('z-scores')
-        set(legend, 'itemtokensize', [10 10], 'location', 'south')
+        set(legend, 'itemtokensize', [10 10], 'location', 'southeast')
     end
 end
 
 
 %%% D) transitions around REM onset and offset
 Grid = [3 3];
+TransitionYLim = [-0.5 .6];
 
 chART.sub_plot([], Grid, [3 1], [], true, 'D', PlotProps);
 hold on
@@ -232,7 +233,7 @@ ylabel('z-scored power')
 xlabel('Time (min)')
 plot([0 0], TransitionYLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 title('REM onset')
-legend('Location', 'southeast')
+legend('Location', 'northwest')
 set(legend, 'ItemTokenSize', [10 10])
 
 chART.sub_plot([], Grid, [3 2], [], true, '', PlotProps);
@@ -317,7 +318,9 @@ for BandIdx = 1:numel(TransitionBandLabels)
     end
 end
 
-chART.save_figure('SupplFigure 4-1TransitionsOutofREM_ByBandwidthAndREM.svg', ResultsFolder, PlotProps)
+%%% SOMETHING IS WRONG
+
+chART.save_figure('SupplFigure 4-1TransitionsOutofREM_ByBandwidthAndREM.tif', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
