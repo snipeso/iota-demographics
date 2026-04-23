@@ -92,7 +92,7 @@ figure('Units','centimeters','Position',[0 0 20 25])
 
 for FileIdx = 1:numel(Filename)
 
-     Filepath = extract_filepath(Filename{FileIdx}, Paths);
+    Filepath = extract_filepath(Filename{FileIdx}, Paths);
 
     Space = chART.sub_plot([], Grid, [FileIdx 1], [1 2], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
     [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, PatchColor, Titles{FileIdx});
