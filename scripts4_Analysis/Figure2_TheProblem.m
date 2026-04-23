@@ -53,13 +53,14 @@ for FileIdx = 1:numel(Filename)
 
     Space = chART.sub_plot([], Grid, [FileIdx 3], [1 2], true, '', PlotProps);
     [Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, SessionTitle);
-
+    Ax = gca;
 
     Space = chART.sub_plot([], Grid, [FileIdx 5], [], true, '', PlotProps);
     plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
     if FileIdx < numel(Filename)
         legend off
     end
+    colormap(Ax, flip(PlotProps.Color.Maps.Monochrome))
 end
 
 chART.save_figure('Figure1_TheProblem.tif', ResultsFolder, PlotProps)
@@ -68,41 +69,62 @@ chART.save_figure('Figure1_TheProblem.tif', ResultsFolder, PlotProps)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 3-1: NREM iota look-alikes
 
-PlotProps = Parameters.PlotProps.Manuscript;
-Grid = [5 3];
-YLim = [-.1 1.5];
+CacheDir = Paths.Cache;
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 
-Filename = {
-    'P049_BMS_Session2.mat';
-    'P174_BMSAdults_Session2.mat';
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 5;
+
+YLim = [-.2 1.2];
+
+Filenames = {
+        'P174_BMSAdults_Session2.mat';
+            'P137_SleepLearning_Session2.mat';
+    'P049_BMS_Session2.mat'; 
     'ercp1130_ercp_Session1.mat';
     'wrap0012_wrap_Session1.mat';
-    'P137_SleepLearning_Session2.mat';
+    'P249_SleepLearning_Session1.mat'
     };
 Titles = {
+        '"Iota" as environmental noise, all channels';
+            '"Iota" as environmental noise, few channels';
     'NREM "iota" as sigma harmonic';
-    '"Iota" as environmental noise';
     'N2 iota';
-    'N3 iota';
-    'High frequency flare due to poor aperiodic fit';
+    '?';
+    '?'
     };
-SupplChannels = {Channels.coreEEG; 1:128; 1:128; 1:128; 1:128};
+StageIndexes = [2 2 2 2 1 1];
 
-figure('Units','centimeters','Position',[0 0 20 25])
+SupplChannels = {1:128; [95   101   100]; Channels.coreEEG;  1:128; 1:128;  [21 25]};
+CleanArtefacts = [true, false true, true, true, false];
+Grid = [numel(Filenames) 5];
+figure('Units','centimeters','Position',[0 0 23 28])
 
-for FileIdx = 1:numel(Filename)
+for FileIdx = 1:numel(Filenames)
 
-    Filepath = extract_filepath(Filename{FileIdx}, Paths);
+    Filepath = extract_filepath(Filenames{FileIdx}, Paths);
 
-    Space = chART.sub_plot([], Grid, [FileIdx 1], [1 2], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
-    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, PatchColor, Titles{FileIdx});
+    % spectrogram
+    Space = chART.sub_plot([], Grid, [FileIdx 1], [1 3], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
+    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, [], Titles{FileIdx});
+    Ax = gca;
 
-    Space = chART.sub_plot([], Grid, [FileIdx 3], [], true, '', PlotProps);
-    plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
+    % channel spectra
+    Space = chART.sub_plot([], Grid, [FileIdx 4], [], true, '', PlotProps);
+    [Topography, Chanlocs] = plot_all_REM_power(Filepath, Metadata, oscip.plot.get_stage_colors(ScoringIndexes(StageIndexes(FileIdx))), Parameters, PlotProps, StageIndexes(FileIdx), CleanArtefacts(FileIdx));
+    ylabel('Periodic power (pp)')
+    xlabel('Frequency (Hz)')
     if FileIdx > 1
         legend off
     end
     ylim(YLim)
+    title('')
+
+    % topography
+    Space = chART.sub_plot([], Grid, [FileIdx 5], [], false, '', PlotProps);
+    chART.plot.eeglab_topoplot(Topography, Chanlocs, [], [], [], 'Linear', PlotProps);
+    % colormap(Ax, flip(PlotProps.Color.Maps.Monochrome))
 end
 
 chART.save_figure('SupplFig3-1_NREMiota.tif', ResultsFolder, PlotProps)
@@ -118,9 +140,13 @@ ColorsREM = chART.color_picker([1, 2], '', 'yellow');
 ColorsNREM = chART.color_picker([1, 2], '', 'blue');
 
 hold on
-patch([IotaRange(1) IotaRange(2) IotaRange(2) IotaRange(1)], ...
-    [YLim(1) YLim(1) YLim(2) YLim(2)], ...
-    PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+
+if ~isempty(PatchColor)
+    patch([IotaRange(1) IotaRange(2) IotaRange(2) IotaRange(1)], ...
+        [YLim(1) YLim(1) YLim(2) YLim(2)], ...
+        PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+end
+
 plot(Frequencies, squeeze(Spectra1(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(1, :))
 plot(Frequencies, squeeze(Spectra2(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(2, :))
 plot(Frequencies, squeeze(Spectra1(5, :)), 'LineWidth', 2, 'Color', ColorsREM(1, :))
@@ -176,14 +202,17 @@ end
 chART.sub_figure(Grid, [5 1], [4, 1], '', PlotProps, Space, false)
 oscip.plot.spectral_hypnogram(Power, FrequenciesPeriodic, Time, [-.2 1], [])
 chART.set_axis_properties(PlotProps)
-colormap(flip(PlotProps.Color.Maps.Monochrome))
+colormap(gca, flip(PlotProps.Color.Maps.Monochrome))
 xlabel('Time (h)')
 box off
 hold on
 XLim = xlim;
+
+if ~isempty(PatchColor)
 patch([XLim(1) XLim(2) XLim(2) XLim(1)], ...
     [IotaRange(1) IotaRange(1) IotaRange(2) IotaRange(2)], ...
     PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+end
 
 %%% stage-average spectra (returned for overlay plots)
 StagePower = oscip.average.stages(PeriodicPower, Scoring, ScoringIndexes, 10);

@@ -230,7 +230,7 @@ YLim = [-.1 .8];
 chART.sub_plot([], Grid, [2, 2], [], true, 'G', PlotProps); axis off;
 chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'SleepLearning', 'P130_SleepLearning_Session2.mat');
-plot_all_REM_power(Filepath, Metadata, [.5 .5 .5], Parameters, PlotProps)
+plot_all_REM_power(Filepath, Metadata, [.5 .5 .5], Parameters, PlotProps);
 ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
 ylim(YLim)
@@ -238,21 +238,21 @@ title(SizeLabels{1})
 
 chART.sub_plot([], Grid, [2, 3], [], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'SleepLearning', 'P118_SleepLearning_Session2.mat');
-plot_all_REM_power(Filepath, Metadata, AmplitudeColors(1, :), Parameters, PlotProps)
+plot_all_REM_power(Filepath, Metadata, AmplitudeColors(1, :), Parameters, PlotProps);
 xlabel('Frequency (Hz)')
 ylim(YLim)
 title(SizeLabels{2})
 
 chART.sub_plot([], Grid, [2, 4], [], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'EPISL', 'P204_EPISL_Session1.mat');
-plot_all_REM_power(Filepath, Metadata, AmplitudeColors(2, :), Parameters, PlotProps)
+plot_all_REM_power(Filepath, Metadata, AmplitudeColors(2, :), Parameters, PlotProps);
 xlabel('Frequency (Hz)')
 ylim(YLim)
 title(SizeLabels{3})
 
 chART.sub_plot([], Grid, [2, 5], [], true, '', PlotProps);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'BMS', 'P070_BMS_Session2.mat');
-plot_all_REM_power(Filepath, Metadata, AmplitudeColors(3, :), Parameters, PlotProps)
+plot_all_REM_power(Filepath, Metadata, AmplitudeColors(3, :), Parameters, PlotProps);
 xlabel('Frequency (Hz)')
 ylim(YLim)
 title(SizeLabels{4})

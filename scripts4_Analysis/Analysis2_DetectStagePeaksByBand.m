@@ -7,7 +7,7 @@
 
 clear
 clc
-close all
+% close all
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -51,7 +51,7 @@ Metadata.Exists = false(nRecordings, 1);
 
 Top10ChannelsREMBands = nan(nRecordings, nBands, 10);
 
-for RecordingIdx = 1:nRecordings
+for RecordingIdx = 15 %1:nRecordings
 
     %%% load in data
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
@@ -64,7 +64,7 @@ for RecordingIdx = 1:nRecordings
     %%% clean up data
     MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
 
-    [EpochPower, Exponents, Offsets, Chanlocs] = remove_recording_artefacts(EpochPower, Exponents, Offsets, Artefacts, Channels.coreEEG, Chanlocs);
+    % [EpochPower, Exponents, Offsets, Chanlocs] = remove_recording_artefacts(EpochPower, Exponents, Offsets, Artefacts, Channels.coreEEG, Chanlocs);
 
     %%% get averages and save to Metadata
 
