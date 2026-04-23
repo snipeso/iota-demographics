@@ -34,58 +34,33 @@ PlotProps.Axes.yPadding = 5;
 PlotProps.Axes.xPadding = 7;
 Grid = [4 5];
 
+Filename = {
+    {'P188_EPISL_Session1.mat', 'P188_EPISL_Session2.mat'};
+    {'P204_EPISL_Session1.mat', 'P204_EPISL_Session2.mat'};
+    {'ssmd0122_ssmd_Session1.mat', 'ssmd0122_ssmd_Session2.mat'};
+    {'P242_Rebound_Session1.mat', 'P242_Rebound_Session3.mat'};
+    };
+
 figure('Units','centimeters','Position',[0 0 28 20])
 
-%%% A-B) clear iota (2 sessions) + spectra overlay
-Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P188_EPISL_Session1.mat');
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, 'Session 1');
+for FileIdx = 1:numel(Filename)
 
-Space = chART.sub_plot([], Grid, [1 3], [1 2], true, '', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P188_EPISL_Session2.mat');
-[Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, 'Session 2');
+    [Filepath, SessionTitle] = extract_filepath(Filename{FileIdx}{1}, Paths);   if FileIdx ~= 1; SessionTitle = '';end;
+    Space = chART.sub_plot([], Grid, [FileIdx 1], [1 2], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
+    Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, SessionTitle);
 
-Space = chART.sub_plot([], Grid, [1 5], [], true, '', PlotProps);
-plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
-legend off
+    [Filepath, SessionTitle] = extract_filepath(Filename{FileIdx}{2}, Paths);   if FileIdx ~= 1; SessionTitle = '';end;
 
-%%% weak iota
-Space = chART.sub_plot([], Grid, [2 1], [1 2], true, 'B', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P204_EPISL_Session1.mat');
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor);
+    Space = chART.sub_plot([], Grid, [FileIdx 3], [1 2], true, '', PlotProps);
+    [Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, SessionTitle);
 
-Space = chART.sub_plot([], Grid, [2 3], [1 2], true, '', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'EPISL', 'P204_EPISL_Session2.mat');
-[Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor);
 
-Space = chART.sub_plot([], Grid, [2 5], [], true, '', PlotProps);
-plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
-legend off
-
-%%% broadband iota
-Space = chART.sub_plot([], Grid, [3 1], [1 2], true, 'C', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'ssmd', 'ssmd0122_ssmd_Session1.mat');
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor);
-
-Space = chART.sub_plot([], Grid, [3 3], [1 2], true, '', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'ssmd', 'ssmd0122_ssmd_Session2.mat');
-[Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor);
-
-Space = chART.sub_plot([], Grid, [3 5], [], true, '', PlotProps);
-plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
-legend off
-
-%%% no iota
-Space = chART.sub_plot([], Grid, [4 1], [1 2], true, 'D', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'Rebound', 'P242_Rebound_Session1.mat');
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor);
-
-Space = chART.sub_plot([], Grid, [4 3], [1 2], true, '', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'Rebound', 'P242_Rebound_Session3.mat');
-[Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor); % note: iota channels only
-
-Space = chART.sub_plot([], Grid, [4 5], [], true, '', PlotProps);
-plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
+    Space = chART.sub_plot([], Grid, [FileIdx 5], [], true, '', PlotProps);
+    plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
+    if FileIdx < numel(Filename)
+        legend off
+    end
+end
 
 chART.save_figure('Figure1_TheProblem.tif', ResultsFolder, PlotProps)
 
@@ -97,56 +72,38 @@ PlotProps = Parameters.PlotProps.Manuscript;
 Grid = [5 3];
 YLim = [-.1 1.5];
 
+Filename = {
+    'P049_BMS_Session2.mat';
+    'P174_BMSAdults_Session2.mat';
+    'ercp1130_ercp_Session1.mat';
+    'wrap0012_wrap_Session1.mat';
+    'P137_SleepLearning_Session2.mat';
+    };
+Titles = {
+    'NREM "iota" as sigma harmonic';
+    '"Iota" as environmental noise';
+    'N2 iota';
+    'N3 iota';
+    'High frequency flare due to poor aperiodic fit';
+    };
+SupplChannels = {Channels.coreEEG; 1:128; 1:128; 1:128; 1:128};
+
 figure('Units','centimeters','Position',[0 0 20 25])
 
-%%% A) sigma harmonic
-Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'BMS', 'P049_BMS_Session2.mat');
-[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, 'NREM "iota" as sigma harmonic');
+for FileIdx = 1:numel(Filename)
 
-Space = chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
-plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
-ylim(YLim)
+     Filepath = extract_filepath(Filename{FileIdx}, Paths);
 
-%%% B) environmental noise
-Space = chART.sub_plot([], Grid, [2 1], [1 2], true, 'B', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'BMSAdults', 'P174_BMSAdults_Session2.mat');
-[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, 1:128, Bands.Iota, PatchColor, '"Iota" as environmental noise');
+    Space = chART.sub_plot([], Grid, [FileIdx 1], [1 2], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
+    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, PatchColor, Titles{FileIdx});
 
-Space = chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
-plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
-legend off
-ylim(YLim)
-
-%%% C) genuine N2 iota
-Space = chART.sub_plot([], Grid, [3 1], [1 2], true, 'C', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'ercp', 'ercp1130_ercp_Session1.mat');
-[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, 1:128, Bands.Iota, PatchColor, 'N2 iota');
-
-Space = chART.sub_plot([], Grid, [3 3], [], true, '', PlotProps);
-plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
-legend off
-ylim(YLim)
-
-%%% D) genuine N3 iota
-Space = chART.sub_plot([], Grid, [4 1], [1 2], true, 'D', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'wrap', 'wrap0012_wrap_Session1.mat');
-[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, 1:128, Bands.Iota, PatchColor, 'N3 iota');
-
-Space = chART.sub_plot([], Grid, [4 3], [], true, '', PlotProps);
-plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
-legend off
-ylim(YLim)
-
-%%% E) poor aperiodic fit artefact
-Space = chART.sub_plot([], Grid, [5 1], [1 2], true, 'E', PlotProps);
-Filepath = fullfile(Paths.Processed, "Specparam", 'SleepLearning', 'P137_SleepLearning_Session2.mat');
-[Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, 1:128, Bands.Iota, PatchColor, 'High frequency flare due to poor aperiodic fit');
-
-Space = chART.sub_plot([], Grid, [5 3], [], true, '', PlotProps);
-plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
-legend off
-ylim(YLim)
+    Space = chART.sub_plot([], Grid, [FileIdx 3], [], true, '', PlotProps);
+    plot_spectra_sessions(Spectra1, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
+    if FileIdx > 1
+        legend off
+    end
+    ylim(YLim)
+end
 
 chART.save_figure('SupplFig3-1_NREMiota.tif', ResultsFolder, PlotProps)
 
@@ -163,7 +120,7 @@ ColorsNREM = chART.color_picker([1, 2], '', 'blue');
 hold on
 patch([IotaRange(1) IotaRange(2) IotaRange(2) IotaRange(1)], ...
     [YLim(1) YLim(1) YLim(2) YLim(2)], ...
-    PatchColor, 'FaceAlpha', 0.2, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+    PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
 plot(Frequencies, squeeze(Spectra1(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(1, :))
 plot(Frequencies, squeeze(Spectra2(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(2, :))
 plot(Frequencies, squeeze(Spectra1(5, :)), 'LineWidth', 2, 'Color', ColorsREM(1, :))
@@ -175,6 +132,7 @@ ylabel('Periodic power (pp)')
 legend({'N2 S1', 'N2 S2', 'REM S1', 'REM S2'})
 set(legend, 'itemtokensize', [10 10])
 ylim(YLim)
+xlim([3 45])
 
 end
 
@@ -225,9 +183,27 @@ hold on
 XLim = xlim;
 patch([XLim(1) XLim(2) XLim(2) XLim(1)], ...
     [IotaRange(1) IotaRange(1) IotaRange(2) IotaRange(2)], ...
-    PatchColor, 'FaceAlpha', 0.2, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+    PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
 
 %%% stage-average spectra (returned for overlay plots)
 StagePower = oscip.average.stages(PeriodicPower, Scoring, ScoringIndexes, 10);
 StagePower = squeeze(mean(StagePower(labels2indexes(Channels, Chanlocs), :, :), 1, 'omitnan'));
+end
+
+
+
+function [Filepath, SessionTitle] = extract_filepath(Filename, Paths)
+
+FileParts = strsplit(Filename, '_');
+Folder = FileParts{2};
+Filepath = fullfile(Paths.Processed, "Specparam", Folder, Filename);
+
+Session = extractBefore(FileParts{3}, '.mat');
+
+if strcmp(Session, 'Session1')
+    SessionTitle = 'Session 1';
+else
+    SessionTitle = 'Session 2';
+end
+
 end
