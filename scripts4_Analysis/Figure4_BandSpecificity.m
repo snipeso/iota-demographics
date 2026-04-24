@@ -32,7 +32,7 @@ SmoothEpochs = 10;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'Top10ChannelsREMBands')
 MetadataByBand = Metadata;
 
 load(fullfile(CacheDir, 'Transitions.mat'), ...
@@ -42,41 +42,7 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
 TransitionMetadata = Metadata;
 TransitionBandLabels = BandLabels;
 
-load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllAllCycleData')
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Process example spectrum (used in panels A and B)
-
-ExampleFile = 'P083_BMSSL_Session1.mat';
-ExampleParts = split(extractBefore(ExampleFile, '.mat'), '_');
-ExampleFilepath = fullfile(Paths.Processed, "Specparam", ExampleParts{2}, ExampleFile);
-
-load(ExampleFilepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', ...
-    'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time', 'ScoringLabels')
-ExamplePeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
-ExampleTime = Time;
-ExampleScoring = Scoring;
-ExampleScoringIndexes = ScoringIndexes;
-ExampleScoringLabels = ScoringLabels;
-ExampleFrequencies = FrequenciesPeriodic;
-ExampleChanlocs = Chanlocs;
-
-RowIdx = strcmp(MetadataByBand.Participant, ExampleParts{1}) & ...
-    MetadataByBand.Session == str2double(extractAfter(ExampleParts{3}, 'Session'));
-
-CustomBands_AllStages = oscip.utils.bandtable2struct(MetadataByBand(RowIdx, :), Bands, ExampleScoringLabels, []);
-CustomBands = struct();
-CustomBands.Theta = CustomBands_AllStages(5).Theta;
-CustomBands.Sigma = CustomBands_AllStages(2).Sigma;
-CustomBands.Beta  = CustomBands_AllStages(5).Beta;
-CustomBands.Iota  = CustomBands_AllStages(5).Iota;
-CustomBandLabels = fieldnames(CustomBands);
-
-ExampleStagePower = oscip.average.stages(ExamplePeriodicPower, ExampleScoring, ExampleScoringIndexes, 10);
-ExampleStagePower = squeeze(mean( ...
-    ExampleStagePower(labels2indexes(Channels.coreEEG, ExampleChanlocs), :, :), 1, 'omitnan'));
-ExampleBandPower = band_timecourses(ExamplePeriodicPower, ExampleFrequencies, ExampleChanlocs, CustomBands, Channels);
+load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -130,13 +96,48 @@ PlotProps = Parameters.PlotProps.Manuscript;
 Grid = [3 3];
 TransitionTimeMinutes = TransitionTime / 60;
 
-CustomBandColors = select_band_colors(CustomBandLabels);
 TransitionBandColors = select_band_colors(TransitionBandLabels);
-ExampleYLim = [-.07 1];
 
 figure('Units', 'centimeters', 'Position', [0 0 25 22])
 
-%%% A) example spectra with custom band patches
+%%% A) example spectra with custom band patches, B) band power timecourses
+
+ExampleFile = 'P083_BMSSL_Session1.mat';
+ExampleParts = split(extractBefore(ExampleFile, '.mat'), '_');
+ExampleFilepath = fullfile(Paths.Processed, "Specparam", ExampleParts{2}, ExampleFile);
+
+load(ExampleFilepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', ...
+    'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time', 'ScoringLabels')
+ExamplePeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
+
+RowIdx = strcmp(MetadataByBand.Participant, ExampleParts{1}) & ...
+    MetadataByBand.Session == str2double(extractAfter(ExampleParts{3}, 'Session'));
+
+CustomBands_AllStages = oscip.utils.bandtable2struct(MetadataByBand(RowIdx, :), Bands, ScoringLabels, []);
+CustomBands = struct();
+CustomBands.Theta = CustomBands_AllStages(5).Theta;
+CustomBands.Sigma = CustomBands_AllStages(2).Sigma;
+CustomBands.Beta  = CustomBands_AllStages(5).Beta;
+CustomBands.Iota  = CustomBands_AllStages(5).Iota;
+CustomBandLabels = fieldnames(CustomBands);
+CustomBandColors = select_band_colors(CustomBandLabels);
+
+ExampleStagePower = oscip.average.stages(ExamplePeriodicPower, Scoring, ScoringIndexes, 10);
+ExampleStagePower = squeeze(mean( ...
+    ExampleStagePower(labels2indexes(Channels.coreEEG, Chanlocs), :, :), 1, 'omitnan'));
+
+Top10Example = squeeze(Top10ChannelsREMBands(RowIdx, :, :));
+ExampleChannels = struct();
+for BandIdx = 1:numel(CustomBandLabels)
+    BandRow = find(strcmp(BandLabels, CustomBandLabels{BandIdx}));
+    Labels = Top10Example(BandRow, :);
+    Labels(isnan(Labels)) = [];
+    ExampleChannels.(CustomBandLabels{BandIdx}) = Labels;
+end
+ExampleBandPower = band_timecourses(ExamplePeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, ExampleChannels);
+
+ExampleYLim = [-.07 1];
+
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 hold on
 for BandIdx = 1:numel(CustomBandLabels)
@@ -145,7 +146,7 @@ for BandIdx = 1:numel(CustomBandLabels)
         [ExampleYLim(1), ExampleYLim(1), ExampleYLim(2), ExampleYLim(2)], ...
         CustomBandColors(BandIdx, :), 'EdgeColor', 'none', 'FaceAlpha', .1, 'HandleVisibility', 'off');
 end
-plot_spectra_sessions(ExampleStagePower, ExampleFrequencies, ExampleScoringLabels, ExampleScoringIndexes, PlotProps)
+plot_spectra_sessions(ExampleStagePower, FrequenciesPeriodic, ScoringLabels, ScoringIndexes, PlotProps)
 ylim(ExampleYLim)
 xlim(Parameters.FOOOF.FrequencyRange)
 
@@ -156,10 +157,10 @@ chART.sub_plot([], Grid, [1 2], [1 2], true, 'B', PlotProps);
 yyaxis right
 hold on
 ScoringColor = [.7 .7 .7];
-plot(ExampleTime, ExampleScoring, 'Color', ScoringColor)
+plot(Time, Scoring, 'Color', ScoringColor)
 chART.set_axis_properties(PlotProps)
-yticks(ExampleScoringIndexes)
-yticklabels(ExampleScoringLabels)
+yticks(ScoringIndexes)
+yticklabels(ScoringLabels)
 set(gca, 'ycolor', ScoringColor)
 ylim([-3.1 1.1])
 
@@ -169,7 +170,7 @@ set(gca, 'YColor', 'k')
 for BandIdx = 1:numel(CustomBandLabels)
     Band = smoothdata(ExampleBandPower(BandIdx, :), 'movmedian', 30, 'omitnan');
     Band = smoothdata(Band, 'loess', 50, 'omitnan');
-    plot(ExampleTime, Band, '-', 'LineWidth', 2, 'Color', CustomBandColors(BandIdx, :));
+    plot(Time, Band, '-', 'LineWidth', 2, 'Color', CustomBandColors(BandIdx, :));
 end
 legend(CustomBandLabels)
 set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
@@ -190,16 +191,15 @@ PlotProps.Axes.xPadding = 5;
 for BandIdx = 1:nSummaryBands
     Band = SummaryBandLabels{BandIdx};
 
-    Power = zscore(MetadataByBand{:, append(ExampleScoringLabels, ['_Power_', Band])}, 0, 2);
-    PeriodicPower = zscore(MetadataByBand{:, append(ExampleScoringLabels, ['_PeriodicPower_', Band])}, 0, 2);
-    PeriodicPeak = MetadataByBand{:, append(ExampleScoringLabels, ['_PeakAmplitude_', Band])};
-    PeriodicPeak(PeriodicPeak < Parameters.AmplitudeThreshold) = nan;
+    Power = zscore(MetadataByBand{:, append(ScoringLabels, ['_Power_', Band])}, 0, 2);
+    PeriodicPower = zscore(MetadataByBand{:, append(ScoringLabels, ['_PeriodicPower_', Band])}, 0, 2);
+    PeriodicPeak = MetadataByBand{:, append(ScoringLabels, ['_PeakAmplitude_', Band])};
     PeriodicPeak = zscore(PeriodicPeak, 0, 2);
 
     Letter = ''; if BandIdx == 1; Letter = 'C'; end
 
     chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotProps);
-    chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak), ExampleScoringLabels, SummaryLegend, 'IQ', PlotProps, SummaryColors(:, :, BandIdx))
+    chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotProps, SummaryColors(:, :, BandIdx))
     title(Band)
     ylim([-3 2])
     if BandIdx ~= nSummaryBands
