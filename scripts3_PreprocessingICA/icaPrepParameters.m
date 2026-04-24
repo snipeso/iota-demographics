@@ -12,7 +12,7 @@ Parameters = commonParameters();
 
 switch Lab
     case 'KISPI'
-        Core = 'D:\Data\KISPISleep';
+        Core = 'Z:\Data\KISPISleep';
     case 'Bern'
         Core = '';
     case 'NIN'

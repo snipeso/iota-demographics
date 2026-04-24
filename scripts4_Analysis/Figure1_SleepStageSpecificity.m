@@ -22,7 +22,8 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
 
-load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+% load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+load(fullfile(CacheDir, 'AllStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
 MatchHarmonics = fix_nin_sessions(MatchHarmonics);
 UniqueMatched = unique_metadata(MatchHarmonics);
@@ -57,7 +58,7 @@ chART.sub_plot([], Grid, [1, nStages+1], [], true, '', PlotProps);
 axis off
 chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
 chART.set_axis_properties(PlotProps)
-chART.save_figure('Figure1_AllStagesPeaks.png', ResultsFolder, PlotProps)
+chART.save_figure('Figure1_AllStagesPeaks.pdf ', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

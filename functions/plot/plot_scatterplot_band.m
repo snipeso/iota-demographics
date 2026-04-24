@@ -1,4 +1,4 @@
-function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim)
+function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim, FitDegree)
 arguments
     Metadata table
     XColumn (1, :) char
@@ -8,6 +8,7 @@ arguments
     PlotProps struct
     SizeEdges (1, :) double = [-inf, inf]
     CLim (1, :) double = []
+    FitDegree (1, 1) double = 1
 end
 
 X = Metadata.(XColumn);
@@ -64,11 +65,28 @@ for BinIdx = 1:nBins
         continue
     end
 
-    [RGroup, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
     NGroup = numel(XGroup);
+    Fit = polyfit(XGroup, YGroup, FitDegree);
 
-    Fit = polyfit(XGroup, YGroup, 1);
-    XFit = XLim;
+    if FitDegree == 1
+        [RValue, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
+        XFit = XLim;
+        RLabel = 'R';
+    else
+        YFitGroup = polyval(Fit, XGroup);
+        SS_res = sum((YGroup - YFitGroup).^2);
+        SS_tot = sum((YGroup - mean(YGroup)).^2);
+        RValue = 1 - SS_res / SS_tot;
+        if SS_tot > 0 && NGroup > FitDegree + 1
+            F = ((SS_tot - SS_res) / FitDegree) / (SS_res / (NGroup - FitDegree - 1));
+            PGroup = 1 - fcdf(F, FitDegree, NGroup - FitDegree - 1);
+        else
+            PGroup = 1;
+        end
+        XFit = linspace(XLim(1), XLim(2), 100);
+        RLabel = 'R^2';
+    end
+
     YFit = polyval(Fit, XFit);
 
     if PGroup < .05
@@ -79,18 +97,18 @@ for BinIdx = 1:nBins
 
     plot(XFit, YFit, 'Color', LineColor, 'LineWidth', LineWidths(BinIdx), 'LineStyle', LineStyle)
 
-    Rstr = num2str(RGroup, '%.2f');
+    Rstr = num2str(RValue, '%.2f');
     Rstr = replace(Rstr, '0.', '.');
     Rstr = replace(Rstr, '-0.', '-.');
     YText = min(max(YFit(end), YLim(1)), YLim(2));
-    text(XText, YText, ['R=', Rstr], ...
+    text(XText, YText, [RLabel, '=', Rstr], ...
         'FontName', PlotProps.Text.FontName, ...
         'FontSize', PlotProps.Text.AxisSize, ...
         'HorizontalAlignment', 'left', ...
         'VerticalAlignment', 'middle', ...
         'Color', LineColor)
 
-    fprintf('Size bin %d [%.3g, %.3g]: R = %.3f, p = %.3g, N = %d\n', ...
-        BinIdx, SizeEdges(BinIdx), SizeEdges(BinIdx + 1), RGroup, PGroup, NGroup)
+    fprintf('Size bin %d [%.3g, %.3g]: %s = %.3f, p = %.3g, N = %d\n', ...
+        BinIdx, SizeEdges(BinIdx), SizeEdges(BinIdx + 1), RLabel, RValue, PGroup, NGroup)
 end
 end

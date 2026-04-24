@@ -116,8 +116,10 @@ for RecordingIdx = 1:nRecordings
         close all
         plot_band_timecourses(Time, Scoring, BandPowerByEpoch, BandLabels, PlotColors, PlotProps, ...
             CycleStarts, CycleEnds, ScoringIndexes, ScoringLabels)
-        Filename = ['Bandcourses_', Core{1}, '.png'];
-        Path = extractBefore(Filepath, Core{1});
+        Parts = split(Filepath, '\');
+        Core = extractBefore(Parts{end}, '.mat');
+        Filename = ['Bandcourses_', Core, '.png'];
+        Path = extractBefore(Filepath, Core);
         chART.save_figure(Filename, Path, PlotProps)
     end
 
@@ -149,7 +151,9 @@ for BandIdx = 1:nBands
     Range = Frequency + [-Bandwidth, Bandwidth];
     RangeIndexes = sort(dsearchn(FrequenciesPeriodic', Range(:)));
     Power = squeeze(mean(PeriodicPower(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
-    BandChannels = labels2indexes(Top10ChannelsREMBands(RecordingIdx, BandIdx, :), Chanlocs);
+    Labels = squeeze(Top10ChannelsREMBands(RecordingIdx, BandIdx, :));
+    Labels(isnan(Labels)) = [];
+    BandChannels = labels2indexes(Labels, Chanlocs);
     BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
 end
 end
@@ -163,9 +167,8 @@ Time(Time == 0) = nan; % zeros are a data quality issue, not true midnight
 
 figure('Units','centimeters', 'Position',[0 0 18 12])
 
-chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps)
+chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps);
 hold on
-plot(Time, mat2gray(Scoring), 'Color',[.7 .7 .7], 'HandleVisibility','off')
 for PlotIdx = 1:numel(BandLabels)
     BandIdx = strcmp(BandLabels, BandLabels{PlotIdx});
     if ~any(BandIdx); continue; end
@@ -177,7 +180,7 @@ xlabel('Time (h)')
 axis tight
 Ax1 = gca;
 
-chART.sub_plot([], [2 1], [2 1], [], true, '', PlotProps)
+chART.sub_plot([], [2 1], [2 1], [], true, '', PlotProps);
 sprep.plot.sleep_cycles(Scoring, Time, CycleStarts, CycleEnds, ScoringIndexes, ScoringLabels)
 xlim([0, max(Time)])
 Ax2 = gca;

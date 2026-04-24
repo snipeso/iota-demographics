@@ -25,8 +25,9 @@ SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
-Variables = {'CycleIdx', 'REMDur', 'nREMbouts'};
-XLabels = {'Cycle (#)', 'Duration (min)', 'REM bouts (#)'};
+Variables = {'CycleIdx', 'REMDur', 'stageChangeRate'};
+VariableNames = {'Cycle', 'REM duration', 'REM bouts'};
+XLabels = {'Cycle (#)', 'Duration (min)', 'bouts / min'};
 
 SmoothEpochs = 10;
 RMSEThreshold = 1;
@@ -71,6 +72,9 @@ TransitionsOutofREM = TransitionsOutofREM(:, KeepBands, :);
 TransitionBandLabels = TransitionBandLabels(KeepBands);
 
 for BandIdx = 1:numel(TransitionBandLabels)
+    TransitionsIntoREM(all(TransitionsIntoREM(:, BandIdx, :)==0, 3), BandIdx, :) = nan;
+     TransitionsOutofREM(all(TransitionsOutofREM(:, BandIdx, :)==0, 3), BandIdx, :) = nan;
+
     LowAmp = TransitionMetadata.(['R_PeakAmplitude_', TransitionBandLabels{BandIdx}]) < AmplitudeThreshold;
     TransitionsIntoREM(LowAmp, BandIdx, :) = nan;
     TransitionsOutofREM(LowAmp, BandIdx, :) = nan;
@@ -98,7 +102,6 @@ SigmoidsOutofREM = parameterize_transitions(SmootherTransitionsOutofREM(:, [Beta
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 30;
 PlotProps.Axes.xPadding = 5;
-PlotProps.Axes.yPadding = 5;
 Grid = [3 3];
 Type = 'CustomPower_Iota';
 
@@ -115,14 +118,16 @@ for VariableIdx = 1:numel(Variables)
     Letter = ''; if VariableIdx == 1; Letter = 'A'; end
     chART.sub_plot([], Grid, [1, VariableIdx], [], true, Letter, PlotProps);
     plot_scattercloud(CycleData, Variables{VariableIdx}, Type, PlotProps, 'Bandwidth', false, Colors)
+    axis tight
     legend off
-    title(Variables{VariableIdx})
+    title(VariableNames{VariableIdx})
     if VariableIdx == 1
         ylabel('Periodic power (pp)')
         chART.plot.vertical_text('All nights', .28, .5, PlotProps)
+        legend({'Broadband', 'Narrowband'})
     end
+        xlabel(XLabels{VariableIdx})
 end
-legend({'Broadband', 'Narrowband'})
 
 %%% B) age-matched subset
 for VariableIdx = 1:numel(Variables)
@@ -134,14 +139,16 @@ for VariableIdx = 1:numel(Variables)
         ylabel('Periodic power (pp)')
         chART.plot.vertical_text('Age matched', .28, .5, PlotProps)
     end
+    xlabel(XLabels{VariableIdx})
 end
 
 %%% C) transitions into and out of REM by bandwidth
 Grid = [3 4];
-TransitionYLim = [-1.1 .5];
+TransitionYLim = [-0.2 1];
 
 chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
 hold on
+plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
 plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(:, BetaIdx, :)), 1, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
 plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(~TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
 plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
@@ -151,11 +158,11 @@ ylim(TransitionYLim)
 ylabel('z-scored periodic power')
 xlabel('Time (min)')
 title('Into REM')
-legend
-set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
+legend off
 
 chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
 hold on
+plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
 plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(:, BetaIdx, :)), 1, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
 plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(~TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
 plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
@@ -164,7 +171,7 @@ xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 ylim(TransitionYLim)
 xlabel('Time (min)')
 title('Out of REM')
-legend off
+set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
 
 %%% D) sigmoid onset times
 Colors = [BetaColor; DullColor; Color];
@@ -172,10 +179,13 @@ Colors = [BetaColor; DullColor; Color];
 chART.sub_plot([], Grid, [3, 3], [], true, 'D', PlotProps);
 plot_violins(SigmoidsIntoREM, TransitionMetadata, Colors, PlotProps, Parameters)
 ylabel('Onset (min)')
+title('Into REM')
+
 
 chART.sub_plot([], Grid, [3, 4], [], true, '', PlotProps);
 plot_violins(SigmoidsOutofREM, TransitionMetadata, Colors, PlotProps, Parameters)
 ylabel('Outset (min)')
+title('Out of REM')
 
 chART.save_figure('Figure6_BandwidthEffects.tif', ResultsFolder, PlotProps)
 

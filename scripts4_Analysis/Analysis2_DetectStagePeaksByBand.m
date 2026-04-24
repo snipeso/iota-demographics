@@ -126,10 +126,11 @@ function Top10Channels = top_channels_per_band(PeriodicStagePower, FrequenciesPe
 % For each band, finds the 10 channels with highest periodic power at the
 % REM peak frequency and returns their numeric channel labels.
 
+REMIdx = 5;
 nBands = numel(BandLabels);
 Top10Channels = nan(nBands, 10);
 for BandIdx = 1:nBands
-    [~, Top10Indexes] = maxk(PeriodicStagePower(:, BandIdx, dsearchn(FrequenciesPeriodic', PeaksByStageByBand(5, BandIdx, 1))), 10);
+    [~, Top10Indexes] = maxk(PeriodicStagePower(:, REMIdx, dsearchn(FrequenciesPeriodic', PeaksByStageByBand(REMIdx, BandIdx, 1))), 10);
     Top10Channels(BandIdx, :) = indexes2labels(Top10Indexes, Chanlocs);
 end
 end
