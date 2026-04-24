@@ -81,6 +81,11 @@ for RecordingIdx = 1:nRecordings
         EpochPower, Frequencies, Scoring, ScoringIndexes, MinEpochs, ...
         Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
 
+    if  all(isnan(PeriodicStagePower(:, 5, :)), 'all')
+        warning('no REM spectra')
+        continue
+    end
+
     PeriodicPowerBands = squeeze(mean(oscip.average.power_bands(PeriodicStagePower, Bands, FrequenciesPeriodic), 1, 'omitnan'));
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
         BandLabels, ScoringLabels, PeriodicPowerBands, 'PeriodicPower');

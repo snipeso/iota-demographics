@@ -24,12 +24,7 @@ IotaBinLabels_pp = append(IotaBinLabels, ' pp');
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 
-Metadata = fix_nin_sessions(Metadata);
-Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
-
-[Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
-MetadataUnique_OG = unique_metadata(Metadata, 'Participant', false, true); % CLAUDETODO, make sure this selection is used throughout the code for selecting unique metadata, by creating a variable in parameters wich is PreferSession2 = true;
-
+[Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 2
@@ -46,52 +41,10 @@ nIotaBins = numel(IotaThresholds) - 1;
 figure('Units','centimeters','Position',[0 0 32 14])
 
 %%% A) peak property illustration on an example spectrum
-load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P040_BMS_Session1.mat'), ...
-    'EpochPower', 'Scoring', 'ScoringIndexes', 'Frequencies', 'Artefacts', 'Chanlocs')
-
-EpochPower = sprep.remove_artefacts(EpochPower, Artefacts); % CLAUDETODO: make sure this little bunch of code is the same as in Analysis2 Maybe wrap it in a function?
-EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
-KeepChannels = labels2indexes(Parameters.Channels.coreEEG, Chanlocs);
-EpochPower = EpochPower(KeepChannels, :, :);
-
- [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
-        EpochPower, Frequencies, Scoring, ScoringIndexes, 10, ...
-        Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
-PeriodicStagePower = PeriodicStagePower + .05; % little bump upward just for pretty plotting
-
-PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Parameters.Bands);
-BandLabels = fieldnames(Parameters.Bands);
-IotaPeak = squeeze(PeaksByStageByBand(5, strcmp(BandLabels, 'Iota'), :));
-MeanPower = squeeze(PeriodicStagePower(IotaPeak(end), :, :));
-
-AmplitudeColor = chART.color_picker(1, '', 'yellow');
-BandwidthColor = chART.color_picker(1, '', 'blue');
-PeakColor = chART.color_picker(1, '', 'pink');
+[PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(Paths, Parameters);
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
-hold on
-patch([Parameters.Bands.Iota(1) Parameters.Bands.Iota(2) Parameters.Bands.Iota(2) Parameters.Bands.Iota(1)], [0 0 1 1], ...
-    Parameters.Colors.IotaPatch, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
-plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
-plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
-plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
-plot([IotaPeak(1)-IotaPeak(3)/2, IotaPeak(1)+IotaPeak(3)/2], [IotaPeak(2) IotaPeak(2)]/2, 'Color', BandwidthColor, 'LineStyle', '-', 'LineWidth', 2)
-scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled')
-text(IotaPeak(1), IotaPeak(2)+.07, 'Peak frequency', ...
-    'Color', PeakColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
-text(IotaPeak(1)+2, IotaPeak(2)*3/4, 'Amplitude', ...
-    'Color', AmplitudeColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
-text(IotaPeak(1)+IotaPeak(3)/2+1, IotaPeak(2)/2, 'Bandwidth', ...
-    'Color', BandwidthColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
-xlim([2 45])
-ylim([0 .9])
-xlabel('Frequency (Hz)')
-ylabel('Periodic power (pp)')
-box off
-chART.set_axis_properties(PlotProps)
+plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower, Parameters, PlotProps);
 
 
 %%% B) amplitude histogram: alpha, sigma, iota
@@ -112,13 +65,14 @@ set(legend, 'itemtokensize', [10 10])
 
 
 %%% C) ICC by amplitude: sigma and iota
+AmplitudeEdges = 0:0.1:1.5;
 chART.sub_plot([], Grid, [1, 3], [], true, 'C', PlotProps);
 PlotProps.Scatter.Size = 3;
 PlotProps.Line.Width = 1;
 hold on
 plot([.3 .3], [.45 1], ':', 'Color', [.5 .5 .5], 'LineWidth', 0.5, 'HandleVisibility', 'off')
-plot_icc_by_amplitude(Metadata1, Metadata2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps)
-plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps)
+plot_icc_by_amplitude(Metadata1, Metadata2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps, AmplitudeEdges)
+plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps, AmplitudeEdges)
 ylim([.45 1])
 xticks(0:.2:1.4)
 legend({'N2 sigma', 'R iota'}, 'Location', 'southeast')
@@ -298,3 +252,123 @@ legend({'Providence healthy', 'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'in
 set(legend, 'itemtokensize', [10 10])
 xlabel('Age (y)')
 chART.save_figure('SupplFig2-1_TheData.tif', ResultsFolder, PlotProps)
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Local functions
+
+function [PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(Paths, Parameters)
+% Loads and preprocesses the example recording for panel A.
+% Preprocessing matches Analysis2's remove_recording_artefacts pipeline.
+
+load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P040_BMS_Session1.mat'), ...
+    'EpochPower', 'Scoring', 'ScoringIndexes', 'Frequencies', 'Artefacts', 'Chanlocs')
+
+EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
+EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
+KeepChannels = labels2indexes(Parameters.Channels.coreEEG, Chanlocs);
+EpochPower = EpochPower(KeepChannels, :, :);
+
+[PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power( ...
+    EpochPower, Frequencies, Scoring, ScoringIndexes, 10, ...
+    Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
+PeriodicStagePower = PeriodicStagePower + .05; % little bump upward just for pretty plotting
+
+PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Parameters.Bands);
+BandLabels = fieldnames(Parameters.Bands);
+IotaPeak = squeeze(PeaksByStageByBand(5, strcmp(BandLabels, 'Iota'), :));
+MeanPower = squeeze(PeriodicStagePower(IotaPeak(end), :, :));
+end
+
+
+function plot_icc_by_amplitude(Metadata1, Metadata2, BandName, StageName, Color, PlotProps, AmplitudeEdges)
+% Metadata1 and 2 are already row-matched tables.
+% AmplitudeEdges controls the x-axis binning; pass [] to compute from data.
+
+Amplitudes1 = Metadata1.([StageName, '_PeakAmplitude_', BandName]);
+Amplitudes2 = Metadata2.([StageName, '_PeakAmplitude_', BandName]);
+Amplitudes  = mean([Amplitudes1(:), Amplitudes2(:)], 2, 'omitnan');
+
+Frequencies1 = Metadata1.([StageName, '_PeakFrequency_', BandName])(:);
+Frequencies2 = Metadata2.([StageName, '_PeakFrequency_', BandName])(:);
+
+RM = isnan(Frequencies1) | isnan(Frequencies2) | isnan(Amplitudes);
+Frequencies1(RM) = [];
+Frequencies2(RM) = [];
+Amplitudes(RM)   = [];
+
+if numel(Frequencies1) < 2 || numel(unique(Amplitudes)) < 2
+    warning('plot_icc_by_amplitude:InsufficientData', ...
+        'Not enough valid observations to calculate ICC by amplitude.')
+    return
+end
+
+if isempty(AmplitudeEdges)
+    AmplitudeEdges = unique(quantile(Amplitudes, 0:0.05:1));
+end
+
+Classes = discretize(Amplitudes, AmplitudeEdges);
+nBins = numel(AmplitudeEdges) - 1;
+BinCenters = AmplitudeEdges(1:end-1) + diff(AmplitudeEdges)/2;
+
+AllICC = nan(7, nBins);
+N = zeros(1, nBins);
+Matrix = [Frequencies1, Frequencies2];
+
+for BinIdx = 1:nBins
+    Rows = Classes >= BinIdx;
+    N(BinIdx) = nnz(Rows);
+    if N(BinIdx) < 2; continue; end
+    [ICCValue, LowerCI, UpperCI, FValue, DF1, DF2, PValue] = ICC(Matrix(Rows, :), 'A-1', .05);
+    AllICC(:, BinIdx) = [ICCValue; LowerCI; UpperCI; FValue; DF1; DF2; PValue];
+end
+disp(N)
+
+ICCValues  = AllICC(1, :);
+LowerError = max(0, ICCValues - AllICC(2, :));
+UpperError = max(0, AllICC(3, :) - ICCValues);
+
+hold on
+errorbar(BinCenters, ICCValues, LowerError, UpperError, 'o', ...
+    'Color', Color, 'MarkerFaceColor', Color, 'MarkerEdgeColor', Color, ...
+    'LineWidth', PlotProps.Line.Width, 'MarkerSize', PlotProps.Scatter.Size, 'CapSize', 0)
+chART.set_axis_properties(PlotProps)
+xlabel('Peak amplitude (pp)')
+ylabel('Frequency ICC')
+xlim([AmplitudeEdges(1), AmplitudeEdges(end)])
+axis tight
+ylim([0 1])
+end
+
+
+function plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower, Parameters, PlotProps)
+% Draws panel A: all-channel REM spectra with annotated iota peak properties.
+
+AmplitudeColor = chART.color_picker(1, '', 'yellow');
+BandwidthColor = chART.color_picker(1, '', 'blue');
+PeakColor      = chART.color_picker(1, '', 'pink');
+
+hold on
+patch([Parameters.Bands.Iota(1) Parameters.Bands.Iota(2) Parameters.Bands.Iota(2) Parameters.Bands.Iota(1)], [0 0 1 1], ...
+    Parameters.Colors.IotaPatch, 'FaceAlpha', 0.05, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
+plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
+plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
+plot([IotaPeak(1)-IotaPeak(3)/2, IotaPeak(1)+IotaPeak(3)/2], [IotaPeak(2) IotaPeak(2)]/2, 'Color', BandwidthColor, 'LineStyle', '-', 'LineWidth', 2)
+scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled')
+text(IotaPeak(1), IotaPeak(2)+.07, 'Peak frequency', ...
+    'Color', PeakColor, 'FontName', PlotProps.Text.FontName, ...
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
+text(IotaPeak(1)+2, IotaPeak(2)*3/4, 'Amplitude', ...
+    'Color', AmplitudeColor, 'FontName', PlotProps.Text.FontName, ...
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
+text(IotaPeak(1)+IotaPeak(3)/2+1, IotaPeak(2)/2, 'Bandwidth', ...
+    'Color', BandwidthColor, 'FontName', PlotProps.Text.FontName, ...
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
+xlim([2 45])
+ylim([0 .9])
+xlabel('Frequency (Hz)')
+ylabel('Periodic power (pp)')
+box off
+chART.set_axis_properties(PlotProps)
+end
