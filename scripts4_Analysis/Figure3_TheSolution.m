@@ -13,9 +13,11 @@ close all
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-
+IotaThresholds = Parameters.IotaThresholds;
+IotaBinLabels = Parameters.IotaBinLabels;
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
+IotaBinLabels_pp = append(IotaBinLabels, ' pp');
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
@@ -26,7 +28,7 @@ Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 
 [Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
-MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
+MetadataUnique_OG = unique_metadata(Metadata, 'Participant', false, true); % CLAUDETODO, make sure this selection is used throughout the code for selecting unique metadata, by creating a variable in parameters wich is PreferSession2 = true;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -38,9 +40,6 @@ PlotProps.Axes.yPadding = 20;
 Grid = [2 5];
 
 %%% amplitude bins for panels D-E (fewer bins than default for clarity)
-IotaThresholds = [-inf .1 .3 inf];
-IotaBinLabels = {'< 0.1', '0.1-0.3', '> 0.3'};
-IotaBinLabels_pp = append(IotaBinLabels, ' pp');
 AmplitudeColors = Parameters.AmplitudeColors;
 nIotaBins = numel(IotaThresholds) - 1;
 
