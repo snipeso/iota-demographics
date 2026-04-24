@@ -4,7 +4,7 @@
 % (from Analysis2). Produces a table where each row is a REM bout with:
 % cycle index, REM amount, fragmentation metrics, and per-band periodic power.
 % Inputs:  Specparam mat files; AllStagePeaksByBand.mat (for individual peak frequencies)
-% Outputs: CyclePeriodicActivity.mat (CycleData, Metadata)
+% Outputs: CyclePeriodicActivity.mat (AllCycleData, Metadata)
 
 clear
 clc
@@ -41,14 +41,19 @@ CacheCycleName = 'CyclePeriodicActivity.mat';
 
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands')
 
-Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = []; % not going to use, and it just adds clutter
+Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = [];
 
 nRecordings = size(Metadata, 1);
 
-Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, {'MaxNightCycles', 'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'meanREMDur', 'prcntREM', 'nREMbouts', 'stageChangeRate'}); % CLAUDETODO: throughout the code, make the names more consistent; capitalize first letter here and everwhere used
+Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
+    {'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'MeanREMDur', 'PrcntREM', 'NREMBouts', 'REMFragmentationIndex'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower'});
+Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
+    {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
+     'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO', ...
+     'NumCycles', 'MeanCycleDur', 'MeanREMBoutDur'});
 
-CycleData = table();
+AllCycleData = table();
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -56,7 +61,7 @@ CycleData = table();
 
 for RecordingIdx = 1:nRecordings
 
-        %%% load and clean data
+    %%% load and clean data
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
     EpochLength = Parameters.EpochLengths.(Dataset);
 
@@ -69,62 +74,43 @@ for RecordingIdx = 1:nRecordings
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
-
     %%% per-epoch band power at individual peak frequency and channels
     isREM = Scoring == 1;
-    BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, BandLabels, Top10ChannelsREMBands, Chanlocs);
-% CLAUDETODO: in the above function, instead of passing Metadata and
-% RecordingIdx, Pass MetadataRow (selecting it outside), as well as
-% selecting the squeesed row of Top10Channels...
+    BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, ...
+        Metadata(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
 
-    %%% loop through cycles and average band power within each REM bout
+    %%% sleep cycle detection
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
-
-        % CLAUDETODO: stuff all the work of this for loop into a function
-        % Cycles = called assemple_cycle_data(CycleStarts, CycleEnds, Metadata, EpochLength)
-        % and then after that function is called, concatenate Cycles to
-        % CycleData (which should be renamed to AllCycleData here and throughout the repo)
-    for CycleIdx = 1:numel(CycleStarts)
-        Start = CycleStarts(CycleIdx);
-        End = CycleEnds(CycleIdx);
-        REMCycleScores = isREM;
-        REMCycleScores(1:Start-1) = false; % ignore all epochs before cycle
-        REMCycleScores(End+1:end) = false; % ignore those after
-
-        if ~any(REMCycleScores)
-            continue
-        end
-
-        Row = Metadata(RecordingIdx, :);
-        Row.MaxNightCycles = numel(CycleStarts);
-        Row.CycleStart = Time(Start);
-        Row.CycleIdx = CycleIdx;
-        nEpochs = (End-Start)+1;
-        Row.CycleDur = nEpochs*EpochLength/60;
-        Row.REMDur = nnz(REMCycleScores)*EpochLength/60;
-        Row.prcntREM = nnz(REMCycleScores)/numel(REMCycleScores);
-
-        [REMStarts, REMEnds] = sprep.utils.data2windows(REMCycleScores);
-        Row.meanREMDur = mean(REMEnds-REMStarts)*EpochLength/60;
-        Row.nREMbouts = numel(REMStarts);
-        Row.stageChangeRate =  Row.nREMbouts/(Row.REMDur/60); % CLAUDETODO here and throughout the code change to REMFragmentationIndex
-
-        for BandIdx = 1:nBands
-            Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan');
-        end
-
-        CycleData = cat(1, CycleData, Row);
-    end
 
     %%% overall night metrics
     HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
-    % CLAUDETODO: look at the sprep repo to get an idea of how this works;
-    % get the information for each row, and add it to the Metadata table
+    Metadata.TST(RecordingIdx)            = HypnogramSummary.TST;
+    Metadata.SleepEfficiency(RecordingIdx) = HypnogramSummary.SleepEfficiency;
+    Metadata.TIB(RecordingIdx)            = HypnogramSummary.TIB;
+    Metadata.TimeN1(RecordingIdx)         = HypnogramSummary.timeN1;
+    Metadata.PercN1(RecordingIdx)         = HypnogramSummary.PercN1;
+    Metadata.TimeN2(RecordingIdx)         = HypnogramSummary.timeN2;
+    Metadata.PercN2(RecordingIdx)         = HypnogramSummary.PercN2;
+    Metadata.TimeN3(RecordingIdx)         = HypnogramSummary.timeN3;
+    Metadata.PercN3(RecordingIdx)         = HypnogramSummary.PercN3;
+    Metadata.TimeREM(RecordingIdx)        = HypnogramSummary.timeREM;
+    Metadata.PercREM(RecordingIdx)        = HypnogramSummary.PercREM;
+    Metadata.SOL(RecordingIdx)            = HypnogramSummary.SOL;
+    Metadata.REMLat(RecordingIdx)         = HypnogramSummary.REMLat;
+    Metadata.WASO(RecordingIdx)           = HypnogramSummary.WASO;
 
-    % CLAUDETODO: add to the metadata table summary information about the
-    % sleep cycles: the total number, average duration. THen, add the
-    % meanREMDur of all the REM episodes (pretty much the same way it was
-    % done for the REM in each cycle)
+    Metadata.NumCycles(RecordingIdx) = numel(CycleStarts);
+    if ~isempty(CycleStarts)
+        Metadata.MeanCycleDur(RecordingIdx) = mean((CycleEnds-CycleStarts+1)*EpochLength/60);
+    end
+    [REMStarts, REMEnds] = sprep.utils.data2windows(isREM);
+    if ~isempty(REMStarts)
+        Metadata.MeanREMBoutDur(RecordingIdx) = mean((REMEnds-REMStarts)*EpochLength/60);
+    end
+
+    %%% loop through cycles and average band power within each REM bout
+    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, BandLabels, EpochLength, Time, Metadata(RecordingIdx, :));
+    AllCycleData = cat(1, AllCycleData, Cycles);
 
     %%% optional timecourse plot
     if DrawPlots
@@ -141,13 +127,48 @@ for RecordingIdx = 1:nRecordings
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
-save(fullfile(CacheDir, CacheCycleName), 'CycleData', 'Metadata')
+save(fullfile(CacheDir, CacheCycleName), 'AllCycleData', 'Metadata')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
 
-function BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, Metadata, RecordingIdx, BandLabels, Top10ChannelsREMBands, Chanlocs)
+function Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, BandLabels, EpochLength, Time, MetadataRow)
+% Returns a table with one row per REM-containing cycle.
+
+Cycles = table();
+
+for CycleIdx = 1:numel(CycleStarts)
+    Start = CycleStarts(CycleIdx);
+    End = CycleEnds(CycleIdx);
+    REMCycleScores = isREM;
+    REMCycleScores(1:Start-1) = false;
+    REMCycleScores(End+1:end) = false;
+
+    if ~any(REMCycleScores); continue; end
+
+    Row = MetadataRow;
+    Row.CycleStart = Time(Start);
+    Row.CycleIdx = CycleIdx;
+    Row.CycleDur = (End-Start+1)*EpochLength/60;
+    Row.REMDur = nnz(REMCycleScores)*EpochLength/60;
+    Row.PrcntREM = nnz(REMCycleScores)/numel(REMCycleScores);
+
+    [REMStarts, REMEnds] = sprep.utils.data2windows(REMCycleScores);
+    Row.MeanREMDur = mean(REMEnds-REMStarts)*EpochLength/60;
+    Row.NREMBouts = numel(REMStarts);
+    Row.REMFragmentationIndex = Row.NREMBouts/(Row.REMDur/60);
+
+    for BandIdx = 1:numel(BandLabels)
+        Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan');
+    end
+
+    Cycles = cat(1, Cycles, Row);
+end
+end
+
+
+function BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, MetadataRow, Top10Channels, BandLabels, Chanlocs)
 % For each band, averages periodic power across the top 10 REM channels
 % within the individual peak frequency range.
 
@@ -156,8 +177,8 @@ nEpochs = size(PeriodicPower, 2);
 BandPowerByEpoch = nan(nBands, nEpochs);
 
 for BandIdx = 1:nBands
-    Frequency = Metadata.(['R_PeakFrequency_', BandLabels{BandIdx}])(RecordingIdx);
-    Bandwidth = Metadata.(['R_PeakBandwidth_', BandLabels{BandIdx}])(RecordingIdx)/2; % CLAUDETODO: make sure any time a range is defined by bandwidths, it divides it first in half! 
+    Frequency = MetadataRow.(['R_PeakFrequency_', BandLabels{BandIdx}]);
+    Bandwidth = MetadataRow.(['R_PeakBandwidth_', BandLabels{BandIdx}])/2;
 
     if isnan(Frequency)
         continue
@@ -166,7 +187,7 @@ for BandIdx = 1:nBands
     Range = Frequency + [-Bandwidth, Bandwidth];
     RangeIndexes = sort(dsearchn(FrequenciesPeriodic', Range(:)));
     Power = squeeze(mean(PeriodicPower(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
-    Labels = squeeze(Top10ChannelsREMBands(RecordingIdx, BandIdx, :));
+    Labels = Top10Channels(BandIdx, :);
     Labels(isnan(Labels)) = [];
     BandChannels = labels2indexes(Labels, Chanlocs);
     BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');

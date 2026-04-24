@@ -25,7 +25,7 @@ SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
-Variables = {'CycleIdx', 'REMDur', 'stageChangeRate'};
+Variables = {'CycleIdx', 'REMDur', 'REMFragmentationIndex'};
 VariableNames = {'Cycle', 'REM duration', 'REM bouts'};
 XLabels = {'Cycle (#)', 'Duration (min)', 'bouts / min'};
 
@@ -36,9 +36,9 @@ RMSEThreshold = 1;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare cycle data
 
-load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'CycleData', 'Metadata')
+load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata')
 
-AllCycleData = CycleData;
+CycleData = AllCycleData;
 
 BW = CycleData.R_PeakBandwidth_Iota > SplitBandwidthValue;
 CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
@@ -46,7 +46,7 @@ CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
 
 % jitter overlapping integer values for scatter visibility
 CycleData.CycleIdx(strcmp(CycleData.Bandwidth, 'Broad')) = CycleData.CycleIdx(strcmp(CycleData.Bandwidth, 'Broad')) + 0.1;
-CycleData.nREMbouts(strcmp(CycleData.Bandwidth, 'Broad')) = CycleData.nREMbouts(strcmp(CycleData.Bandwidth, 'Broad')) + 0.15;
+CycleData.NREMBouts(strcmp(CycleData.Bandwidth, 'Broad')) = CycleData.NREMBouts(strcmp(CycleData.Bandwidth, 'Broad')) + 0.15;
 
 %%% age-matched subset
 Metadata(Metadata.R_PeakAmplitude_Iota < .2 | isnan(Metadata.R_PeakAmplitude_Iota), :) = [];

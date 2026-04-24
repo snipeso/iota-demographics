@@ -42,7 +42,7 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
 TransitionMetadata = Metadata;
 TransitionBandLabels = BandLabels;
 
-load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'CycleData')
+load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllAllCycleData')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -120,7 +120,7 @@ OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindow
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process cycle data (used in panel E)
 
-CycleData(CycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = [];
+AllCycleData(AllCycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = [];
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -263,21 +263,21 @@ Space = chART.sub_plot([], Grid, [3 3], [], false, '', PlotProps);
 MiniGrid = [2 2];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, false)
-plot_scatter(CycleData.REMDur, CycleData.CustomPower_Theta, CustomBandColors(1, :), PlotProps)
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, CustomBandColors(1, :), PlotProps)
 title('Theta')
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, false)
-plot_scatter(CycleData.REMDur, CycleData.CustomPower_Sigma, CustomBandColors(2, :), PlotProps)
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma, CustomBandColors(2, :), PlotProps)
 title('Sigma')
 
 chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, false)
-plot_scatter(CycleData.REMDur, CycleData.CustomPower_Beta, CustomBandColors(3, :), PlotProps)
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, CustomBandColors(3, :), PlotProps)
 title('Beta')
 xlabel('REM duration (min)')
 ylabel('Periodic power (pp)')
 
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false)
-plot_scatter(CycleData.REMDur, CycleData.CustomPower_Iota, CustomBandColors(4, :), PlotProps)
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColors(4, :), PlotProps)
 title('Iota')
 
 chART.save_figure('Figure4_BandSpecificity.tif', ResultsFolder, PlotProps)

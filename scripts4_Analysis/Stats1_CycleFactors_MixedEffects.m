@@ -20,13 +20,13 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'CyclePower'));
 
 % load cycle-level output from Analysis3
 CacheName = 'CyclePeriodicActivity.mat';
-load(fullfile(CacheDir, CacheName), 'CycleData', 'Metadata')
+load(fullfile(CacheDir, CacheName), 'AllCycleData', 'Metadata')
 
-% CycleData(CycleData.R_PeakAmplitude_Iota < .2, :) = [];
-BW = CycleData.R_PeakBandwidth_Iota > 6;
-CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
-CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
-CycleData(CycleData.R_PeakFrequency_Iota<27, :) = [];
+% AllCycleData(AllCycleData.R_PeakAmplitude_Iota < .2, :) = [];
+BW = AllCycleData.R_PeakBandwidth_Iota > 6;
+AllCycleData.Bandwidth = repmat({'Narrow'}, size(AllCycleData, 1), 1);
+AllCycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
+AllCycleData(AllCycleData.R_PeakFrequency_Iota<27, :) = [];
 
 
 %% set up stats table
@@ -35,7 +35,7 @@ clc
 OutcomeVariable  ='CustomPower_Iota';
 RandomEffects = '+ (1|ParticipantUnique) + (1|ParticipantUnique:SessionUnique)';
 
-MetadataStat = CycleData;
+MetadataStat = AllCycleData;
 MetadataStat(isnan(MetadataStat.(OutcomeVariable)), :) = [];
 MetadataStat = make_categorical(MetadataStat, 'Bandwidth', {'Broad', 'Narrow'});
 [~, ~, MetadataStat.SessionUnique] = unique(MetadataStat.SessionUnique);
