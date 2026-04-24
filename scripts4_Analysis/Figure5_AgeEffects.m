@@ -20,7 +20,7 @@ Channels = Parameters.Channels;
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 IotaThresholds = [-inf .1 .3 .5 inf];
-IotaBinLabels = { 'No peak', '< 0.3 pp', '0.3-0.5 pp', '> 0.5 pp'};
+IotaBinLabels = { 'No peak', '< 0.1 pp', '0.1-0.3 pp', '0.3-0.5 pp', '> 0.5 pp'};
 SizeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaBinLabels)-1], '', 'pink'))];
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
@@ -63,11 +63,9 @@ figure('Units', 'centimeters', 'Position', [0 0 24 20])
 
 AgeBins = [0 12 20 30 55 70.1];
 
-AmpClass = nan(height(MetadataUnique), 1);
-AmpClass(isnan(MetadataUnique.R_PeakAmplitude_Iota)) = 1;
-HasPeak = ~isnan(MetadataUnique.R_PeakAmplitude_Iota);
-AmpClass(HasPeak) = discretize(MetadataUnique.R_PeakAmplitude_Iota(HasPeak), IotaThresholds) + 1;
-MetadataUnique.IotaClass = AmpClass;
+AmpClass = discretize(MetadataUnique.R_PeakAmplitude_Iota, IotaThresholds);
+AmpClass(isnan(AmpClass)) = 0; 
+MetadataUnique.IotaClass = AmpClass+1;
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 stacked_bars_by_age(MetadataUnique, 'IotaClass', IotaBinLabels, SizeColors, PlotProps, AgeBins)

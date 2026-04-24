@@ -39,3 +39,4 @@ How I want code written:
 
 TODO:
 - eventually, hard code the scoring indexes to be flipped, so that all analyses and figures plot REM to the left and NREM3 to the right
+- check plot_scatterplot_band for non-linear trends; the numbers are weird; r2 values are higher with less reliable data
