@@ -24,7 +24,7 @@ ScoringLabels = Parameters.Labels.ScoringLabels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
 MinPeakProminance = Parameters.MinPeakProminance;
-MinPeakDistance = Parameters.MinPeakDistance;eke
+MinPeakDistance = Parameters.MinPeakDistance;
 PlotProps = Parameters.PlotProps.Manuscript;
 
 %%% cache

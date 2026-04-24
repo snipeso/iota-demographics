@@ -33,13 +33,7 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
 PlotProps.Axes.yPadding = 20;
 
-ExampleFiles = { ...
-    'P130_SleepLearning_Session2.mat', ...  % No peak
-    'P118_SleepLearning_Session2.mat', ...  % low amplitude
-    'P204_EPISL_Session1.mat', ...          % mid amplitude
-    'P070_BMS_Session2.mat'};               % high amplitude
-nExampleFiles = numel(ExampleFiles);
-Grid = [2, max(5, nExampleFiles + 1)];
+Grid = [2, 5];
 
 %%% amplitude bins for panels D-E (fewer bins than default for clarity)
 AmplitudeColors = Parameters.AmplitudeColors;
@@ -104,7 +98,7 @@ plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2,
 %%% F) pie chart of participants by amplitude category
 MetadataUnique = MetadataUnique_OG;
 SizeLabels = [{'No peak'}, IotaBinLabels_pp];
-SizeColors = [[.5 .5 .5]; AmplitudeColors];
+SizeColors = [[.5 .5 .5]; AmplitudeColors(1, :); chART.color_picker(1, '', 'pink');AmplitudeColors(2, :)];
 SizeIndex = discretize(MetadataUnique.R_PeakAmplitude_Iota, IotaThresholds);
 Size = repmat(SizeLabels(1), size(SizeIndex));
 for BinIdx = 1:nIotaBins
@@ -113,13 +107,23 @@ end
 MetadataUnique.Size = categorical(Size, SizeLabels);
 
 chART.sub_plot([], Grid, [2, 1], [], true, 'F', PlotProps); axis off
-chART.sub_plot([], Grid, [2, 1], [], false, '', PlotProps);
+chART.sub_plot([], Grid, [2, 1], [], true, '', PlotProps);
 plot_category_pie(MetadataUnique.Size, SizeLabels, SizeColors, PlotProps)
 axis tight
 
 
 %%% G) example spectra for each amplitude category
-YLim = [-.1 .8];
+
+ExampleFiles = { ...
+  
+    'P247_Rebound_Session1.mat',...  % 'P130_SleepLearning_Session2.mat', ...  % No peak
+    'P118_SleepLearning_Session2.mat', ...  % low amplitude
+    'P002_ADHD_Session1.mat', ...          % mid amplitude
+    'P070_BMS_Session2.mat'};               % high amplitude
+
+Titles = {'No peak', '< 0.3 pp', '0.3 pp', '> 0.3 pp'};
+nExampleFiles = numel(ExampleFiles);
+YLim = [-.1 1.21];
 
 for FileIdx = 1:nExampleFiles
     Parts = strsplit(ExampleFiles{FileIdx}, '_');
@@ -133,7 +137,7 @@ for FileIdx = 1:nExampleFiles
     if FileIdx == 1; ylabel('Periodic power (pp)'); end
     xlabel('Frequency (Hz)')
     ylim(YLim)
-    title(SizeLabels{FileIdx})
+    title(Titles{FileIdx})
 end
 
 chART.save_figure('Figure2_TheSolution.tif', ResultsFolder, PlotProps)

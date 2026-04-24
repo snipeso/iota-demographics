@@ -19,6 +19,8 @@ Channels = Parameters.Channels;
 
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
+IotaThresholds = Parameters.IotaThresholds;
+IotaBinLabels = Parameters.IotaBinLabels;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
@@ -172,6 +174,27 @@ chART.save_figure('Figure5_AgeEffects.tif', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Peak prevalence by age
+
+PlotProps = Parameters.PlotProps.Manuscript;
+AgeBins = [0 12 20 30 55 70.1];
+nIotaBins = numel(IotaThresholds) - 1;
+
+SizeLabels = [{'No peak'}, IotaBinLabels(1:nIotaBins)];
+SizeColors = [[.5 .5 .5]; Parameters.AmplitudeColors];
+
+AmpClass = nan(height(MetadataUnique), 1);
+AmpClass(isnan(MetadataUnique.R_PeakAmplitude_Iota)) = 1;
+HasPeak = ~isnan(MetadataUnique.R_PeakAmplitude_Iota);
+AmpClass(HasPeak) = discretize(MetadataUnique.R_PeakAmplitude_Iota(HasPeak), IotaThresholds) + 1;
+MetadataUnique.IotaClass = AmpClass;
+
+figure('Units', 'centimeters', 'Position', [0 0 8 6])
+stacked_bars_by_age(MetadataUnique, 'IotaClass', SizeLabels, SizeColors, PlotProps, AgeBins)
+chART.save_figure('Figure5_PeakPrevalenceByAge.tif', ResultsFolder, PlotProps)
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 1-3: peak properties by age, all bands and stages
 
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -268,3 +291,51 @@ for GroupIdx = 1:2
     title(BandwidthGroupLabels{GroupIdx})
 end
 % Note: the frontal edge artifacts are due to net geometry, not a real signal.
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Suppl: peak prevalence by age, all bands and stages
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 5;
+PlotProps.Axes.yPadding = 5;
+PlotProps.Figure.Padding = 20;
+
+BandLabels_local = fieldnames(Bands);
+nBands_local = numel(BandLabels_local);
+nStages = numel(ScoringLabels);
+nIotaBins = numel(IotaThresholds) - 1;
+AgeBins_suppl = [0 12 20 30 55 70.1];
+SupplGrid = [nStages, nBands_local];
+
+BandColorNames = struct('Theta', 'olive', 'Alpha', 'brown', 'Sigma', 'teal', 'Beta', 'orange', 'Iota', 'pink');
+
+figure('Units', 'centimeters', 'Position', [0 0 6*nBands_local 5*nStages])
+
+for StageIdx = 1:nStages
+    for BandIdx = 1:nBands_local
+        BandName = BandLabels_local{BandIdx};
+        StageName = ScoringLabels{StageIdx};
+        AmplitudeCol = [StageName, '_PeakAmplitude_', BandName];
+
+        BandColors = flip(chART.color_picker([1, nIotaBins], '', BandColorNames.(BandName)));
+        SizeColors = [[.5 .5 .5]; BandColors];
+
+        AmpClass = nan(height(MetadataUnique), 1);
+        AmpClass(isnan(MetadataUnique.(AmplitudeCol))) = 1;
+        HasPeak = ~isnan(MetadataUnique.(AmplitudeCol));
+        AmpClass(HasPeak) = discretize(MetadataUnique.(AmplitudeCol)(HasPeak), IotaThresholds) + 1;
+        MetadataUnique.AmpClass = AmpClass;
+
+        chART.sub_plot([], SupplGrid, [StageIdx, BandIdx], [], true, '', PlotProps);
+        stacked_bars_by_age(MetadataUnique, 'AmpClass', [{'No peak'}, IotaBinLabels(1:nIotaBins)], SizeColors, PlotProps, AgeBins_suppl)
+        legend off
+
+        if StageIdx == 1; title(BandName); end
+        if BandIdx == 1; chART.plot.vertical_text(StageName, .35, .5, PlotProps); end
+        if StageIdx ~= nStages; xlabel(''); end
+        if BandIdx ~= 1; ylabel(''); end
+    end
+end
+
+chART.save_figure('SupplFig5_PeakPrevalenceAllBandsStages.tif', ResultsFolder, PlotProps)
