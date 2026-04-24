@@ -48,8 +48,6 @@ figure('Units','centimeters','Position',[0 0 32 14])
 %%% A) peak property illustration on an example spectrum
 load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P040_BMS_Session1.mat'), ...
     'EpochPower', 'Scoring', 'ScoringIndexes', 'Frequencies', 'Artefacts', 'Chanlocs')
-% load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P049_BMS_Session1.mat'), ...
-%     'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs')
 
 EpochPower = sprep.remove_artefacts(EpochPower, Artefacts); % CLAUDETODO: make sure this little bunch of code is the same as in Analysis2 Maybe wrap it in a function?
 EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
@@ -197,7 +195,6 @@ for BinIdx = 1:numel(TextX)
         'FontSize', PlotProps.Text.LegendSize, 'FontWeight', 'bold', ...
         'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle')
 end
-ylim([0 150])
 
 
 

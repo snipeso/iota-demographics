@@ -28,25 +28,17 @@ Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Powe
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %%% analysis parameters
-Parameters.IotaThresholds = [-inf .1 .3 inf ];
-Parameters.IotaBinLabels = { '<.1', '< 0.3', '> 0.3'};
+Parameters.IotaThresholds = [-inf .3 inf ];
+Parameters.IotaBinLabels = { '< 0.3', '> 0.3'};
 Parameters.AmplitudeColors = flip(chART.color_picker([1, 3], '', 'pink'));
 Parameters.Colors.IotaPatch = chART.color_picker(1, '', 'pink');
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
-Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic
+Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic CLAUDETODO: check if this is actually used
 Parameters.SplitBandwidthValue = 6;
-% Parameters.AmplitudeThreshold = 0.3;
-Parameters.AmplitudeThreshold = 0.2;
+Parameters.AmplitudeThreshold = 0.3;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
-
-Parameters.Channels.Theta = [ 75 76 71 83 7 106 84 72 77 70 ];
-Parameters.Channels.Alpha = [ 84 71 76 91 66 90 77 72 75 59 ];
-Parameters.Channels.Sigma = [ 51 50 97 59 58 91 98 92 52 102 ];
-Parameters.Channels.Beta = [ 123 116 124 117 34 27 118 28 24 20 ];
-Parameters.Channels.Iota = [ 123 124 117 118 27 3 24 116 28 4 ];
-Parameters.Channels.Gamma = [ 123 27 124 3 117 4 24 28 2 116 ];
 
 Parameters.DullFactor = 0.7;
 Parameters.BrightFactor = 1.5;

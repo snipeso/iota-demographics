@@ -101,13 +101,11 @@ for RecordingIdx = 1:nRecordings
 
     %%% quality check plot
     if toPlot
+        close all
+
         Filename = extractBetween(Filepath, [Dataset, '\'], '.mat');
         plot_iota_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, Metadata, RecordingIdx, Chanlocs, BandLabels, ScoringIndexes, PlotProps)
         chART.save_figure([Filename{1}, '_REMpeak.png'], fullfile(SourcePower, Dataset), PlotProps)
-    end
-
-    if mod(RecordingIdx, 50) == 0
-        close all
     end
 
     Metadata.Exists(RecordingIdx) = true;
