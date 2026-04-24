@@ -12,7 +12,7 @@ Rules for commenting:
 - the main readme should include all the dependnecies in terms of toolboxes and other repositories.
 - %%% with 2 blank lines before is for higher order headers, and % with one blank line is lower order headers
 % comments inside functions should have one blank after if its the first comment of the whole function, or follow the above rules for internal comments
-
+- don't remove comments that explain why a line does something. 
 
 How I want code written:
 - when I suggest code names. Use those names unless I am deliberately vague

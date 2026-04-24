@@ -76,16 +76,16 @@ PlotProps.Axes.xPadding = 5;
 YLim = [-.2 1.2];
 
 Filenames = {
-        'P174_BMSAdults_Session2.mat';
-            'P137_SleepLearning_Session2.mat';
-    'P049_BMS_Session2.mat'; 
+    'P174_BMSAdults_Session2.mat';
+    'P137_SleepLearning_Session2.mat';
+    'P049_BMS_Session2.mat';
     'ercp1130_ercp_Session1.mat';
     'wrap0012_wrap_Session1.mat';
     'P249_SleepLearning_Session1.mat'
     };
 Titles = {
-        '"Iota" as environmental noise, all channels';
-            '"Iota" as environmental noise, few channels';
+    '"Iota" as environmental noise, all channels';
+    '"Iota" as environmental noise, few channels';
     'NREM "iota" as sigma harmonic';
     'N2 iota';
     '?';
@@ -121,7 +121,6 @@ for FileIdx = 1:numel(Filenames)
     % topography
     Space = chART.sub_plot([], Grid, [FileIdx 5], [], false, '', PlotProps);
     chART.plot.eeglab_topoplot(Topography, Chanlocs, [], [], [], 'Linear', PlotProps);
-    % colormap(Ax, flip(PlotProps.Color.Maps.Monochrome))
 end
 
 chART.save_figure('SupplFig3-1_NREMiota.tif', ResultsFolder, PlotProps)
@@ -129,7 +128,6 @@ chART.save_figure('SupplFig3-1_NREMiota.tif', ResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
-% %suggested function: move to functions/plot_spectra_2sessions.m
 
 function plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, IotaRange, PatchColor, YLim)
 
@@ -158,9 +156,6 @@ ylim(YLim)
 xlim([3 45])
 
 end
-
-
-% %suggested function: move to functions/plot_timecourse.m
 
 function [StagePower, FrequenciesPeriodic] = plot_timecourse(Filepath, Space, PlotProps, Channels, IotaRange, PatchColor, Title)
 
@@ -206,9 +201,9 @@ hold on
 XLim = xlim;
 
 if ~isempty(PatchColor)
-patch([XLim(1) XLim(2) XLim(2) XLim(1)], ...
-    [IotaRange(1) IotaRange(1) IotaRange(2) IotaRange(2)], ...
-    PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+    patch([XLim(1) XLim(2) XLim(2) XLim(1)], ...
+        [IotaRange(1) IotaRange(1) IotaRange(2) IotaRange(2)], ...
+        PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
 end
 
 %%% stage-average spectra (returned for overlay plots)

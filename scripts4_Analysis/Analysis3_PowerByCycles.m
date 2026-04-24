@@ -41,13 +41,11 @@ CacheCycleName = 'CyclePeriodicActivity.mat';
 
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands')
 
-Metadata(:, contains(Metadata.Properties.VariableNames, '_Power_')) = [];
-
 nRecordings = size(Metadata, 1);
 
-Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
-    {'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'MeanREMDur', 'PrcntREM', 'NREMBouts', 'REMFragmentationIndex'});
-Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'CustomPower'});
+MetadataReference = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
+    {'NumCycles', 'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'MeanREMDur', 'PrcntREM', 'NREMBouts', 'REMFragmentationIndex'});
+MetadataReference = oscip.utils.setup_blank_columns(MetadataReference, BandLabels, {''}, {'CustomPower'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
     {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
      'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO', ...
@@ -62,7 +60,7 @@ AllCycleData = table();
 for RecordingIdx = 1:nRecordings
 
     %%% load and clean data
-    [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
+    [Filepath, Dataset] = filepath_from_metadata(SourcePower, MetadataReference, RecordingIdx);
     EpochLength = Parameters.EpochLengths.(Dataset);
 
     if ~exist(Filepath, 'file');  continue;   end
@@ -77,27 +75,18 @@ for RecordingIdx = 1:nRecordings
     %%% per-epoch band power at individual peak frequency and channels
     isREM = Scoring == 1;
     BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, ...
-        Metadata(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
+        MetadataReference(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
 
     %%% sleep cycle detection
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
 
     %%% overall night metrics
     HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
-    Metadata.TST(RecordingIdx)            = HypnogramSummary.TST;
-    Metadata.SleepEfficiency(RecordingIdx) = HypnogramSummary.SleepEfficiency;
-    Metadata.TIB(RecordingIdx)            = HypnogramSummary.TIB;
-    Metadata.TimeN1(RecordingIdx)         = HypnogramSummary.timeN1;
-    Metadata.PercN1(RecordingIdx)         = HypnogramSummary.PercN1;
-    Metadata.TimeN2(RecordingIdx)         = HypnogramSummary.timeN2;
-    Metadata.PercN2(RecordingIdx)         = HypnogramSummary.PercN2;
-    Metadata.TimeN3(RecordingIdx)         = HypnogramSummary.timeN3;
-    Metadata.PercN3(RecordingIdx)         = HypnogramSummary.PercN3;
-    Metadata.TimeREM(RecordingIdx)        = HypnogramSummary.timeREM;
-    Metadata.PercREM(RecordingIdx)        = HypnogramSummary.PercREM;
-    Metadata.SOL(RecordingIdx)            = HypnogramSummary.SOL;
-    Metadata.REMLat(RecordingIdx)         = HypnogramSummary.REMLat;
-    Metadata.WASO(RecordingIdx)           = HypnogramSummary.WASO;
+    Variables = fieldnames(HypnogramSummary);
+    for Variable = Variables'
+        Metadata.(Variable{1})(RecordingIdx) = HypnogramSummary.(Variable{1});
+    end
+
 
     Metadata.NumCycles(RecordingIdx) = numel(CycleStarts);
     if ~isempty(CycleStarts)
@@ -109,7 +98,7 @@ for RecordingIdx = 1:nRecordings
     end
 
     %%% loop through cycles and average band power within each REM bout
-    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, BandLabels, EpochLength, Time, Metadata(RecordingIdx, :));
+    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, BandLabels, EpochLength, Time, MetadataReference(RecordingIdx, :));
     AllCycleData = cat(1, AllCycleData, Cycles);
 
     %%% optional timecourse plot
@@ -148,6 +137,7 @@ for CycleIdx = 1:numel(CycleStarts)
     if ~any(REMCycleScores); continue; end
 
     Row = MetadataRow;
+    Row.NumCycles = numel(CycleStarts);
     Row.CycleStart = Time(Start);
     Row.CycleIdx = CycleIdx;
     Row.CycleDur = (End-Start+1)*EpochLength/60;
@@ -205,6 +195,7 @@ figure('Units','centimeters', 'Position',[0 0 18 12])
 
 chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps);
 hold on
+plot(Time, mat2gray(Scoring, [0 1]), 'Color',[.8 .8 .8], 'HandleVisibility','off')
 for PlotIdx = 1:numel(BandLabels)
     BandIdx = strcmp(BandLabels, BandLabels{PlotIdx});
     if ~any(BandIdx); continue; end

@@ -20,9 +20,8 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 
-Metadata(isnan(Metadata.N3_Power_Theta) | isinf(Metadata.N3_Power_Theta), :) = []; % TEMP: remove once data is rerun with updated artefact detection
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 
