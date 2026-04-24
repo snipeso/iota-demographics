@@ -32,7 +32,14 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
 PlotProps.Axes.yPadding = 20;
-Grid = [2 5];
+
+ExampleFiles = { ...
+    'P130_SleepLearning_Session2.mat', ...  % No peak
+    'P118_SleepLearning_Session2.mat', ...  % low amplitude
+    'P204_EPISL_Session1.mat', ...          % mid amplitude
+    'P070_BMS_Session2.mat'};               % high amplitude
+nExampleFiles = numel(ExampleFiles);
+Grid = [2, max(5, nExampleFiles + 1)];
 
 %%% amplitude bins for panels D-E (fewer bins than default for clarity)
 AmplitudeColors = Parameters.AmplitudeColors;
@@ -84,73 +91,15 @@ BandName = 'Iota';
 BandRange = 1; % Hz tolerance for calling it a "same peak"
 Lims = Parameters.Bands.(BandName);
 
-Frequencies1 = Metadata1.([StageName, '_PeakFrequency_', BandName]);
-Frequencies2 = Metadata2.([StageName, '_PeakFrequency_', BandName]);
-Amplitudes = mean([Metadata1.([StageName, '_PeakAmplitude_', BandName]), Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2, 'omitnan');
-isMatch = abs(Frequencies2 - Frequencies1) <= BandRange*2;
-valid = isfinite(Frequencies1) & isfinite(Frequencies2);
-
-InRange = nan(nIotaBins, 1);
-OutofRange = InRange;
+[Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequency_consistency_data( ...
+    Metadata1, Metadata2, StageName, BandName, BandRange, IotaThresholds);
 
 chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
-hold on
-plot(Lims, Lims-BandRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-plot(Lims, Lims+BandRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-
-for BinIdx = 1:nIotaBins
-    Subset = Amplitudes >= IotaThresholds(BinIdx) & Amplitudes < IotaThresholds(BinIdx+1);
-    scatter(Metadata1.([StageName, '_PeakFrequency_', BandName])(Subset), ...
-        Metadata2.([StageName, '_PeakFrequency_', BandName])(Subset), 10, ...
-        'MarkerEdgeColor', 'none', 'MarkerFaceColor', AmplitudeColors(BinIdx, :))
-    InRange(BinIdx) = nnz(Subset & valid & isMatch);
-    OutofRange(BinIdx) = nnz(Subset & valid & ~isMatch);
-end
-xlim(Lims)
-ylim(Lims)
-chART.set_axis_properties(PlotProps)
-xlabel('Session 1 iota frequency (Hz)')
-ylabel('Session 2 iota frequency (Hz)')
-legend(IotaBinLabels_pp)
-set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
-
+plot_frequency_consistency(Frequencies1, Frequencies2, Amplitudes, BandRange, IotaThresholds, AmplitudeColors, IotaBinLabels_pp, Lims, PlotProps);
 
 %%% E) count of participants with matching vs non-matching peaks per bin
 chART.sub_plot([], Grid, [1, 5], [], true, 'E', PlotProps);
-hold on
-chART.plot.stacked_bars([InRange, OutofRange], 1:numel(InRange), [], {'Same peak', 'Different'}, PlotProps, chART.color_picker([1 2], '', 'pink'));
-ylabel('# participants')
-set(gca, 'XTickLabelRotation', 30)
-
-BothNan = isnan(Frequencies1) & isnan(Frequencies2);
-OneNan = xor(isnan(Frequencies2), isnan(Frequencies1));
-BothNanTot = nnz(BothNan);
-OneNanTot = nnz(OneNan);
-Bars = chART.plot.stacked_bars([BothNanTot, OneNanTot], 0, [], {}, PlotProps, chART.color_picker([1 2], '', 'gray'));
-Bars(1).HandleVisibility = 'off';
-Bars(2).HandleVisibility = 'off';
-xticks(0:numel(IotaBinLabels))
-xticklabels([, 'No peak', IotaBinLabels])
-
-%%% percent-in-range text inside bars
-Total = InRange + OutofRange;
-PercentInRange = 100 * InRange ./ Total;
-NanTotal = BothNanTot + OneNanTot;
-PercentBothNan = 100 * BothNanTot / NanTotal;
-TextX = [0, 1:nIotaBins];
-TextPercent = [PercentBothNan; PercentInRange];
-TextTotal = [NanTotal; Total];
-
-for BinIdx = 1:numel(TextX)
-    if TextTotal(BinIdx) == 0; continue; end
-    text(TextX(BinIdx), 6, [num2str(round(TextPercent(BinIdx))), '%'], ...
-        'Color', 'w', 'FontName', PlotProps.Text.FontName, ...
-        'FontSize', PlotProps.Text.LegendSize, 'FontWeight', 'bold', ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle')
-end
-
-
-
+plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2, IotaBinLabels, PlotProps);
 
 %%% F) pie chart of participants by amplitude category
 MetadataUnique = MetadataUnique_OG;
@@ -172,35 +121,20 @@ axis tight
 %%% G) example spectra for each amplitude category
 YLim = [-.1 .8];
 
-chART.sub_plot([], Grid, [2, 2], [], true, 'G', PlotProps); axis off;
-chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'SleepLearning', 'P130_SleepLearning_Session2.mat');
-plot_all_REM_power(Filepath, Metadata, [.5 .5 .5], Parameters, PlotProps);
-ylabel('Periodic power (pp)')
-xlabel('Frequency (Hz)')
-ylim(YLim)
-title(SizeLabels{1})
+for FileIdx = 1:nExampleFiles
+    Parts = strsplit(ExampleFiles{FileIdx}, '_');
+    Filepath = fullfile(Paths.Processed, 'Specparam', Parts{2}, ExampleFiles{FileIdx});
 
-chART.sub_plot([], Grid, [2, 3], [], true, '', PlotProps);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'SleepLearning', 'P118_SleepLearning_Session2.mat');
-plot_all_REM_power(Filepath, Metadata, AmplitudeColors(1, :), Parameters, PlotProps);
-xlabel('Frequency (Hz)')
-ylim(YLim)
-title(SizeLabels{2})
-
-chART.sub_plot([], Grid, [2, 4], [], true, '', PlotProps);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'EPISL', 'P204_EPISL_Session1.mat');
-plot_all_REM_power(Filepath, Metadata, AmplitudeColors(2, :), Parameters, PlotProps);
-xlabel('Frequency (Hz)')
-ylim(YLim)
-title(SizeLabels{3})
-
-chART.sub_plot([], Grid, [2, 5], [], true, '', PlotProps);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'BMS', 'P070_BMS_Session2.mat');
-plot_all_REM_power(Filepath, Metadata, AmplitudeColors(3, :), Parameters, PlotProps);
-xlabel('Frequency (Hz)')
-ylim(YLim)
-title(SizeLabels{4})
+    if FileIdx == 1
+        chART.sub_plot([], Grid, [2, FileIdx + 1], [], true, 'G', PlotProps); axis off;
+    end
+    chART.sub_plot([], Grid, [2, FileIdx + 1], [], true, '', PlotProps);
+    plot_all_REM_power(Filepath, Metadata, SizeColors(FileIdx, :), Parameters, PlotProps);
+    if FileIdx == 1; ylabel('Periodic power (pp)'); end
+    xlabel('Frequency (Hz)')
+    ylim(YLim)
+    title(SizeLabels{FileIdx})
+end
 
 chART.save_figure('Figure2_TheSolution.tif', ResultsFolder, PlotProps)
 
@@ -277,6 +211,87 @@ PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, Fre
 BandLabels = fieldnames(Parameters.Bands);
 IotaPeak = squeeze(PeaksByStageByBand(5, strcmp(BandLabels, 'Iota'), :));
 MeanPower = squeeze(PeriodicStagePower(IotaPeak(end), :, :));
+end
+
+
+function [Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequency_consistency_data( ...
+    Metadata1, Metadata2, StageName, BandName, BandRange, IotaThresholds)
+% Extracts session-pair frequencies, mean amplitudes, and per-bin match counts.
+
+Frequencies1 = Metadata1.([StageName, '_PeakFrequency_', BandName]);
+Frequencies2 = Metadata2.([StageName, '_PeakFrequency_', BandName]);
+Amplitudes   = mean([Metadata1.([StageName, '_PeakAmplitude_', BandName]), ...
+                     Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2, 'omitnan');
+isMatch = abs(Frequencies2 - Frequencies1) <= BandRange*2;
+valid   = isfinite(Frequencies1) & isfinite(Frequencies2);
+
+nIotaBins  = numel(IotaThresholds) - 1;
+InRange    = nan(nIotaBins, 1);
+OutofRange = nan(nIotaBins, 1);
+for BinIdx = 1:nIotaBins
+    Subset = Amplitudes >= IotaThresholds(BinIdx) & Amplitudes < IotaThresholds(BinIdx+1);
+    InRange(BinIdx)    = nnz(Subset & valid & isMatch);
+    OutofRange(BinIdx) = nnz(Subset & valid & ~isMatch);
+end
+end
+
+
+function plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2, IotaBinLabels, PlotProps)
+% Stacked bars of same-peak vs different-peak counts per amplitude bin,
+% with a no-peak bar at position 0 and percent labels inside each bar.
+
+hold on
+chART.plot.stacked_bars([InRange, OutofRange], 1:numel(InRange), [], {'Same peak', 'Different'}, PlotProps, chART.color_picker([1 2], '', 'pink'));
+ylabel('# participants')
+set(gca, 'XTickLabelRotation', 30)
+
+BothNan   = isnan(Frequencies1) & isnan(Frequencies2);
+OneNan    = xor(isnan(Frequencies2), isnan(Frequencies1));
+BothNanTot = nnz(BothNan);
+OneNanTot  = nnz(OneNan);
+Bars = chART.plot.stacked_bars([BothNanTot, OneNanTot], 0, [], {}, PlotProps, chART.color_picker([1 2], '', 'gray'));
+Bars(1).HandleVisibility = 'off';
+Bars(2).HandleVisibility = 'off';
+xticks(0:numel(IotaBinLabels))
+xticklabels([, 'No peak', IotaBinLabels])
+
+Total          = InRange + OutofRange;
+PercentInRange = 100 * InRange ./ Total;
+NanTotal       = BothNanTot + OneNanTot;
+PercentBothNan = 100 * BothNanTot / NanTotal;
+TextX       = [0, 1:numel(InRange)];
+TextPercent = [PercentBothNan; PercentInRange];
+TextTotal   = [NanTotal; Total];
+
+for BinIdx = 1:numel(TextX)
+    if TextTotal(BinIdx) == 0; continue; end
+    text(TextX(BinIdx), 6, [num2str(round(TextPercent(BinIdx))), '%'], ...
+        'Color', 'w', 'FontName', PlotProps.Text.FontName, ...
+        'FontSize', PlotProps.Text.LegendSize, 'FontWeight', 'bold', ...
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle')
+end
+end
+
+
+function plot_frequency_consistency(Frequencies1, Frequencies2, Amplitudes, BandRange, IotaThresholds, AmplitudeColors, IotaBinLabels_pp, Lims, PlotProps)
+% Scatter of session 1 vs session 2 peak frequency, colored by amplitude bin.
+
+nIotaBins = numel(IotaThresholds) - 1;
+hold on
+plot(Lims, Lims-BandRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+plot(Lims, Lims+BandRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+for BinIdx = 1:nIotaBins
+    Subset = Amplitudes >= IotaThresholds(BinIdx) & Amplitudes < IotaThresholds(BinIdx+1);
+    scatter(Frequencies1(Subset), Frequencies2(Subset), 10, ...
+        'MarkerEdgeColor', 'none', 'MarkerFaceColor', AmplitudeColors(BinIdx, :))
+end
+xlim(Lims)
+ylim(Lims)
+chART.set_axis_properties(PlotProps)
+xlabel('Session 1 iota frequency (Hz)')
+ylabel('Session 2 iota frequency (Hz)')
+legend(IotaBinLabels_pp)
+set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
 end
 
 

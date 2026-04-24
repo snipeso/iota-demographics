@@ -24,7 +24,7 @@ ScoringLabels = Parameters.Labels.ScoringLabels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
 MinPeakProminance = Parameters.MinPeakProminance;
-MinPeakDistance = Parameters.MinPeakDistance;
+MinPeakDistance = Parameters.MinPeakDistance;eke
 PlotProps = Parameters.PlotProps.Manuscript;
 
 %%% cache
@@ -36,7 +36,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 % SourcePower = fullfile(Paths.Processed, 'ICASources');
 % CacheName = 'AllStagePeaksByBand_ICA.mat';
 
-toPlot = false;
+toPlot = true;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
