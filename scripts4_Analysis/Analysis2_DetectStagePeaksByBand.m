@@ -36,7 +36,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 % SourcePower = fullfile(Paths.Processed, 'ICASources');
 % CacheName = 'AllStagePeaksByBand_ICA.mat';
 
-toPlot = true;
+toPlot = false;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -51,13 +51,13 @@ Metadata.Exists = false(nRecordings, 1);
 
 Top10ChannelsREMBands = nan(nRecordings, nBands, 10);
 
-for RecordingIdx = 200:nRecordings
+for RecordingIdx = 1:nRecordings
 
     %%% load in data
     [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
     if ~exist(Filepath, 'file');  continue;   end
 
-    load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Exponents', 'Offsets') % TODO: rerun everything with simplified artefact detection
+    load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Exponents', 'Offsets')
 
     if isempty(EpochPower);  continue;   end
 
@@ -101,7 +101,6 @@ for RecordingIdx = 200:nRecordings
 
     %%% quality check plot
     if toPlot
-
         Filename = extractBetween(Filepath, [Dataset, '\'], '.mat');
         plot_iota_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, Metadata, RecordingIdx, Chanlocs, BandLabels, ScoringIndexes, PlotProps)
         chART.save_figure([Filename{1}, '_REMpeak.png'], fullfile(SourcePower, Dataset), PlotProps)
