@@ -150,7 +150,7 @@ for ScoringIdx = 1:nStages
         AmplitudesLower >= Amplitudes1;
     MU.IotaClass(isHarmonic) = categorical(1);
 
-    IotaColors = [[.5 .5 .5]; AmplitudeColors];
+    IotaColors = AmplitudeColors;
     BarColors = [HarmonicColors; IotaColors];
     BarColors(2, :) = [.95 .95 .95];
     if isempty(LegendColors); LegendColors = BarColors; end

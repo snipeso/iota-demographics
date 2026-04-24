@@ -13,8 +13,9 @@ close all
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-IotaThresholds = Parameters.IotaThresholds;
-IotaBinLabels = Parameters.IotaBinLabels;
+IotaThresholds =  [-inf .3 inf ];
+IotaBinLabels ={ '< 0.3', '> 0.3'};
+AmplitudeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaThresholds)-1], '', 'pink'))];
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
 IotaBinLabels_pp = append(IotaBinLabels, ' pp');
@@ -36,7 +37,6 @@ PlotProps.Axes.yPadding = 20;
 Grid = [2, 5];
 
 %%% amplitude bins for panels D-E (fewer bins than default for clarity)
-AmplitudeColors = Parameters.AmplitudeColors;
 nIotaBins = numel(IotaThresholds) - 1;
 
 figure('Units','centimeters','Position',[0 0 32 14])
@@ -89,7 +89,7 @@ Lims = Parameters.Bands.(BandName);
     Metadata1, Metadata2, StageName, BandName, BandRange, IotaThresholds);
 
 chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
-plot_frequency_consistency(Frequencies1, Frequencies2, Amplitudes, BandRange, IotaThresholds, AmplitudeColors, IotaBinLabels_pp, Lims, PlotProps);
+plot_frequency_consistency(Frequencies1, Frequencies2, Amplitudes, BandRange, IotaThresholds, AmplitudeColors(2:end, :), IotaBinLabels_pp, Lims, PlotProps);
 
 %%% E) count of participants with matching vs non-matching peaks per bin
 chART.sub_plot([], Grid, [1, 5], [], true, 'E', PlotProps);
@@ -98,7 +98,7 @@ plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2,
 %%% F) pie chart of participants by amplitude category
 MetadataUnique = MetadataUnique_OG;
 SizeLabels = [{'No peak'}, IotaBinLabels_pp];
-SizeColors = [[.5 .5 .5]; AmplitudeColors(1, :); chART.color_picker(1, '', 'pink');AmplitudeColors(2, :)];
+SizeColors = AmplitudeColors;  % [gray; bin1_pink; bin2_pink] — gray already in AmplitudeColors
 SizeIndex = discretize(MetadataUnique.R_PeakAmplitude_Iota, IotaThresholds);
 Size = repmat(SizeLabels(1), size(SizeIndex));
 for BinIdx = 1:nIotaBins
@@ -113,6 +113,7 @@ axis tight
 
 
 %%% G) example spectra for each amplitude category
+ExampleColors = [AmplitudeColors(1,:); AmplitudeColors(2,:); chART.color_picker(1,'','pink'); AmplitudeColors(3,:)];
 
 ExampleFiles = { ...
   
@@ -133,7 +134,7 @@ for FileIdx = 1:nExampleFiles
         chART.sub_plot([], Grid, [2, FileIdx + 1], [], true, 'G', PlotProps); axis off;
     end
     chART.sub_plot([], Grid, [2, FileIdx + 1], [], true, '', PlotProps);
-    plot_all_REM_power(Filepath, Metadata, SizeColors(FileIdx, :), Parameters, PlotProps);
+    plot_all_REM_power(Filepath, Metadata, ExampleColors(FileIdx, :), Parameters, PlotProps);
     if FileIdx == 1; ylabel('Periodic power (pp)'); end
     xlabel('Frequency (Hz)')
     ylim(YLim)
