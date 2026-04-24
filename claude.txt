@@ -32,10 +32,10 @@ How I want code written:
 - stick to the overall style of the existing code
 - the code inside 'OLD' does NOT matter. its just there to find any legacy functions or scripts in case something else breaks
 - focus on the code inside "functions" and any folder that starts with "scripts" inside the main iota-demographics folder; these are the main code.
-- when asking permission to do things related to bash, provide an explanation of what it is; I dont understand bash script.
+- when asking permission to do things related to bash, provide an explanation of what it is; I don't understand bash script.
 
 - make sure all variables are actually used. Make sure variables created in the analysis script end up being saved, or used by variables that end up being saved
-
+- when creating blanks, if multiple variables have the same dimensions write the first one, then Use Variable2 = Variable 1; to set up the later blanks. This makes it very clear which variables are supposed to look the same.
 
 TODO:
 - eventually, hard code the scoring indexes to be flipped, so that all analyses and figures plot REM to the left and NREM3 to the right
