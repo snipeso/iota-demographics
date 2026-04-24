@@ -26,7 +26,7 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 load(fullfile(CacheDir, 'AllStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
 MatchHarmonics = fix_nin_sessions(MatchHarmonics);
-UniqueMatched = unique_metadata(MatchHarmonics);
+UniqueMatched = unique_metadata(MatchHarmonics, 'Participant', false, true);
 nStages = numel(ScoringIndexes);
 
 

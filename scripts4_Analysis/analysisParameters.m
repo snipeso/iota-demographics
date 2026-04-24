@@ -28,8 +28,8 @@ Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Powe
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %%% analysis parameters
-Parameters.IotaThresholds = [-inf .3 inf ];
-Parameters.IotaBinLabels = {'< 0.3', '> 0.3'};
+Parameters.IotaThresholds = [-inf .1 .3 inf ];
+Parameters.IotaBinLabels = { '<.1', '< 0.3', '> 0.3'};
 Parameters.AmplitudeColors = flip(chART.color_picker([1, 3], '', 'pink'));
 Parameters.Colors.IotaPatch = chART.color_picker(1, '', 'pink');
 Parameters.MinPeakProminance = .02;

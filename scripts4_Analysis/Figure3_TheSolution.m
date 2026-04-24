@@ -46,16 +46,25 @@ nIotaBins = numel(IotaThresholds) - 1;
 figure('Units','centimeters','Position',[0 0 32 14])
 
 %%% A) peak property illustration on an example spectrum
-load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P049_BMS_Session1.mat'), ...
-    'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs')
-PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
-PeriodicPower = PeriodicPower(labels2indexes(Parameters.Channels.coreEEG, Chanlocs), :, :);
-StagePower = oscip.utils.average_stages(PeriodicPower, Scoring, ScoringIndexes, 10);
+load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P040_BMS_Session1.mat'), ...
+    'EpochPower', 'Scoring', 'ScoringIndexes', 'Frequencies', 'Artefacts', 'Chanlocs')
+% load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P049_BMS_Session1.mat'), ...
+%     'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs')
 
-PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(StagePower, FrequenciesPeriodic, Parameters.Bands);
+EpochPower = sprep.remove_artefacts(EpochPower, Artefacts); % CLAUDETODO: make sure this little bunch of code is the same as in Analysis2 Maybe wrap it in a function?
+EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
+KeepChannels = labels2indexes(Parameters.Channels.coreEEG, Chanlocs);
+EpochPower = EpochPower(KeepChannels, :, :);
+
+ [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
+        EpochPower, Frequencies, Scoring, ScoringIndexes, 10, ...
+        Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
+PeriodicStagePower = PeriodicStagePower + .05; % little bump upward just for pretty plotting
+
+PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Parameters.Bands);
 BandLabels = fieldnames(Parameters.Bands);
 IotaPeak = squeeze(PeaksByStageByBand(5, strcmp(BandLabels, 'Iota'), :));
-MeanPower = squeeze(StagePower(IotaPeak(end), :, :));
+MeanPower = squeeze(PeriodicStagePower(IotaPeak(end), :, :));
 
 AmplitudeColor = chART.color_picker(1, '', 'yellow');
 BandwidthColor = chART.color_picker(1, '', 'blue');
@@ -65,14 +74,14 @@ chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 hold on
 patch([Parameters.Bands.Iota(1) Parameters.Bands.Iota(2) Parameters.Bands.Iota(2) Parameters.Bands.Iota(1)], [0 0 1 1], ...
     Parameters.Colors.IotaPatch, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
-plot(FrequenciesPeriodic, squeeze(StagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
+plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
 plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
 plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
 plot([IotaPeak(1)-IotaPeak(3)/2, IotaPeak(1)+IotaPeak(3)/2], [IotaPeak(2) IotaPeak(2)]/2, 'Color', BandwidthColor, 'LineStyle', '-', 'LineWidth', 2)
 scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled')
 text(IotaPeak(1), IotaPeak(2)+.07, 'Peak frequency', ...
     'Color', PeakColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'center')
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
 text(IotaPeak(1)+2, IotaPeak(2)*3/4, 'Amplitude', ...
     'Color', AmplitudeColor, 'FontName', PlotProps.Text.FontName, ...
     'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
@@ -80,7 +89,7 @@ text(IotaPeak(1)+IotaPeak(3)/2+1, IotaPeak(2)/2, 'Bandwidth', ...
     'Color', BandwidthColor, 'FontName', PlotProps.Text.FontName, ...
     'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
 xlim([2 45])
-ylim([0 .8])
+ylim([0 .9])
 xlabel('Frequency (Hz)')
 ylabel('Periodic power (pp)')
 box off
