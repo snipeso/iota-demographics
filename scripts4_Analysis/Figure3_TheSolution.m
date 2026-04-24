@@ -65,14 +65,13 @@ set(legend, 'itemtokensize', [10 10])
 
 
 %%% C) ICC by amplitude: sigma and iota
-AmplitudeEdges = 0:0.1:1.5;
 chART.sub_plot([], Grid, [1, 3], [], true, 'C', PlotProps);
 PlotProps.Scatter.Size = 3;
 PlotProps.Line.Width = 1;
 hold on
 plot([.3 .3], [.45 1], ':', 'Color', [.5 .5 .5], 'LineWidth', 0.5, 'HandleVisibility', 'off')
-plot_icc_by_amplitude(Metadata1, Metadata2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps, AmplitudeEdges)
-plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps, AmplitudeEdges)
+plot_icc_by_amplitude(Metadata1, Metadata2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps, 0:0.1:1)
+plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps, 0:0.1:1)
 ylim([.45 1])
 xticks(0:.2:1.4)
 legend({'N2 sigma', 'R iota'}, 'Location', 'southeast')
@@ -281,7 +280,7 @@ MeanPower = squeeze(PeriodicStagePower(IotaPeak(end), :, :));
 end
 
 
-function plot_icc_by_amplitude(Metadata1, Metadata2, BandName, StageName, Color, PlotProps, AmplitudeEdges)
+function plot_icc_by_amplitude(Metadata1, Metadata2, BandName, StageName, Color, PlotProps, QuantileEdges)
 % Metadata1 and 2 are already row-matched tables.
 % AmplitudeEdges controls the x-axis binning; pass [] to compute from data.
 
@@ -303,9 +302,7 @@ if numel(Frequencies1) < 2 || numel(unique(Amplitudes)) < 2
     return
 end
 
-if isempty(AmplitudeEdges)
-    AmplitudeEdges = unique(quantile(Amplitudes, 0:0.05:1));
-end
+AmplitudeEdges = unique(quantile(Amplitudes, QuantileEdges));
 
 Classes = discretize(Amplitudes, AmplitudeEdges);
 nBins = numel(AmplitudeEdges) - 1;
@@ -318,11 +315,13 @@ Matrix = [Frequencies1, Frequencies2];
 for BinIdx = 1:nBins
     Rows = Classes >= BinIdx;
     N(BinIdx) = nnz(Rows);
-    if N(BinIdx) < 2; continue; end
+    if N(BinIdx) < 10; 
+        warning('not enough data for ICC')
+        continue
+    end
     [ICCValue, LowerCI, UpperCI, FValue, DF1, DF2, PValue] = ICC(Matrix(Rows, :), 'A-1', .05);
     AllICC(:, BinIdx) = [ICCValue; LowerCI; UpperCI; FValue; DF1; DF2; PValue];
 end
-disp(N)
 
 ICCValues  = AllICC(1, :);
 LowerError = max(0, ICCValues - AllICC(2, :));
