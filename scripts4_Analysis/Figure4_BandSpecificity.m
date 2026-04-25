@@ -38,8 +38,8 @@ MetadataByBand = Metadata;
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'TransitionsIntoREM', 'TransitionsOutofREM', ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
-    'TransitionTime', 'Metadata', 'BandLabels')
-TransitionMetadata = Metadata;
+    'TransitionTime', 'UniqueMetadata', 'BandLabels')
+TransitionMetadata = UniqueMetadata;
 TransitionBandLabels = BandLabels;
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
@@ -62,11 +62,14 @@ nTransitionBands = numel(TransitionBandLabels);
 
 for BandIdx = 1:nTransitionBands
     BandName = TransitionBandLabels{BandIdx};
-    MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    TransitionsIntoREM(MetadataRM, BandIdx, :) = nan;
-    TransitionsOutofREM(MetadataRM, BandIdx, :) = nan;
-    OutofREMTransitionsByBout(OutofREMAmplitudeRM, BandIdx, :) = nan;
+    % MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    % OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3); % TODO figure out why there are zeros
+    TransitionsIntoREM(RM, BandIdx, :) = nan;
+     RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
+    TransitionsOutofREM(RM, BandIdx, :) = nan;
+    RM = all(OutofREMTransitionsByBout(:, BandIdx, :)==0, 3);
+    OutofREMTransitionsByBout(RM, BandIdx, :) = nan;
 end
 
 [TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, TransitionMetadata, 'Participant');
@@ -213,7 +216,7 @@ end
 
 %%% D) transitions around REM onset and offset
 Grid = [3 3];
-TransitionYLim = [-0.5 .6];
+TransitionYLim = [-1 1];
 
 chART.sub_plot([], Grid, [3 1], [], true, 'D', PlotProps);
 hold on
@@ -233,7 +236,7 @@ ylabel('z-scored power')
 xlabel('Time (min)')
 plot([0 0], TransitionYLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 title('REM onset')
-legend('Location', 'northwest')
+legend('Location', 'southwest')
 set(legend, 'ItemTokenSize', [10 10])
 
 chART.sub_plot([], Grid, [3 2], [], true, '', PlotProps);
