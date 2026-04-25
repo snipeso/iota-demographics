@@ -25,7 +25,7 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 % load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 load(fullfile(CacheDir, 'AllStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
-MatchHarmonics = fix_nin_sessions(MatchHarmonics);
+% MatchHarmonics = fix_nin_sessions(MatchHarmonics);
 UniqueMatched = unique_metadata(MatchHarmonics, 'Participant', false, true);
 nStages = numel(ScoringIndexes);
 
@@ -210,10 +210,12 @@ end
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 Metadata = fix_nin_sessions(Metadata);
 MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
+UniqueMatched(contains(UniqueMatched.Participant, setdiff(UniqueMatched.Participant, MetadataUnique_OG.Participant)), :) = [];
+
 YColor = chART.color_picker(1, '', 'pink');
 XBins = 0:.2:1.6;
 BinCenters = XBins(1:end-1) + diff(XBins)/2;
-AmplitudeMax = MetadataUnique_OG.R_PeakAmplitude_Iota;
+AmplitudeMax = MetadataUnique_OG.R_PeakAmplitude_Iota; %TODOFIX
 AmplitudeMean = UniqueMatched.R_Amplitude_Iota;
 MissingInMatched = isnan(AmplitudeMean);
 InBoth = ~MissingInMatched;
@@ -254,7 +256,7 @@ chART.set_axis_properties(PlotProps)
 ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
 
-chART.save_figure('SupplFig_1-2_harmonics.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig_1-2_harmonics.svg', ResultsFolder, PlotProps)
 
 % NOTE: most high-amplitude missing peaks are at 25 Hz (flipping into beta)
 % or are consumed by an equally large broadband beta peak in the average.

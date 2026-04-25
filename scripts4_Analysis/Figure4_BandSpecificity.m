@@ -280,7 +280,7 @@ chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColors(4, :), PlotProps)
 title('Iota')
 
-chART.save_figure('Figure4_BandSpecificity.tif', ResultsFolder, PlotProps)
+chART.save_figure('Figure4_BandSpecificity.svg', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -7,7 +7,7 @@ clc
 close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% parameters
+%%% parameters 
  
 Lab = 'NIN';
 Lab = 'KISPI';
