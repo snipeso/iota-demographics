@@ -11,7 +11,7 @@ Parameters = commonParameters();
 Paths = struct();
 
 % Core = 'D:\Data\Twins\';
-Core = 'D:\Data\Twins';
+Core = 'Z:\Data\Twins';
 % Core = '/Users/sophia/Documents/Data/Twins/';
 Paths.core = Core;
 Paths.power = fullfile(Core, 'Raw', 'spectra');
@@ -56,5 +56,7 @@ Parameters.FOOOF.RangeOffsets = [-1 5];
 
 Parameters.ScoringLabels =  {'N3', 'N2', 'N1', 'W', 'R'};
 Parameters.ScoringIndexes = -3:1;
+
+Parameters.Channels.Remove = [20 56 22 52 29 34 44 49 59 60]; % edge/non-EEG channels for the twins cap
 
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});

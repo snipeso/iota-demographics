@@ -37,8 +37,8 @@ SizeVariable = 'R_PeakAmplitude_Iota';
 % Variable = 'W_PeriodicPower_Alpha';
 
 % clc
-% rMZ = corr(MZ1.(Variable), MZ2.(Variable), 'Rows', 'pairwise');   % identical twins
-% rDZ = corr(DZ1.(Variable), DZ2.(Variable),  'Rows', 'pairwise');   % fraternal twins
+rMZ = corr(MZ1.(Variable), MZ2.(Variable), 'Rows', 'pairwise');   % identical twins
+rDZ = corr(DZ1.(Variable), DZ2.(Variable),  'Rows', 'pairwise');   % fraternal twins
 % 
 % A = 2*(rMZ - rDZ)
 % C = 2*rDZ - rMZ;
