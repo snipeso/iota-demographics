@@ -19,7 +19,7 @@ Paths.scoring = fullfile(Core, 'Raw', 'stages');
 Paths.assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
 Paths.specparam = check_folder(fullfile(Core, 'Processed', 'Specparam'));
 Paths.Metadata = fullfile(Core, 'Metadata');
-Paths.results = check_folder(fullfile(Core, 'Results'));
+Paths.results = 'D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB';
 Parameters.Paths = Paths;
 
 Parameters.EpochLength = 30;

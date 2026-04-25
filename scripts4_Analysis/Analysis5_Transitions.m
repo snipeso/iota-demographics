@@ -37,19 +37,24 @@ CacheTransitions = 'Transitions.mat';
 
 %%% derived window sizes
 nTime = 2*FlankWindowMinutes*60/NewEpochLength;
-TransitionTime = (-FlankWindowMinutes*60 + NewEpochLength/2):NewEpochLength:(FlankWindowMinutes*60 - NewEpochLength/2); %CLAUDETODO: make transition time in minutes, so in the later scripts there's no need to calculate it 
+TransitionTime = ((-FlankWindowMinutes*60 + NewEpochLength/2):NewEpochLength:(FlankWindowMinutes*60 - NewEpochLength/2)) / 60; % minutes
 MinBoutEpochs = ceil(MinBoutMinutes*60/NewEpochLength);
 nFlankWindowEpochs = ceil(FlankWindowMinutes*60/NewEpochLength);
 UnstableWindowEpochs = ceil(UnstableWindowMinutes*60/NewEpochLength);
 
 %%% load in metadata
-load(fullfile(CacheDir, CacheMetadata), 'Metadata', 'ScoringLabels', 'ScoringIndexes')
+load(fullfile(CacheDir, CacheMetadata), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Top10ChannelsREMBands')
 
-[Metadata, UniqueMetadata] = adjust_metadata(Metadata);
+[Metadata, UniqueMetadata] = adjust_metadata(Metadata, false);
 
 nParticipants = size(UniqueMetadata, 1);
 nBands = numel(BandLabels);
 nStages = numel(ScoringLabels);
+
+CoreChannels = struct();
+for BandIdx = 1:nBands
+    CoreChannels.(BandLabels{BandIdx}) = Channels.coreEEG;
+end
 REMStageIdx = ScoringIndexes(strcmp(ScoringLabels, 'R'));
 
 UniqueMetadata.Exists = false(nParticipants, 1);
@@ -66,7 +71,10 @@ OutofREMTransitionsByBout = nan(0, nBands, nTime);
 OutofREMStagesByBout = nan(0, nFlankWindowEpochs, nStages);
 OutofREMTransitionMetadata = table();
 StandardBandOutofREMByBout = nan(0, nBands, nTime);
-% CLAUDETODO: do the by bout data collection also for transitions into REM
+IntoREMTransitionsByBout = nan(0, nBands, nTime);
+IntoREMStagesByBout = nan(0, nFlankWindowEpochs, nStages);
+IntoREMTransitionMetadata = table();
+StandardBandIntoREMByBout = nan(0, nBands, nTime);
 
 
 
@@ -99,10 +107,18 @@ for ParticipantIdx = 1:nParticipants
 
         %%% compute band power and z-score
         CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
-        CustomBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands(REMStageIdx), Channels); % CLAUDETODO: instead of using channels, use the Top10ChannelsREMBands like in Analysis3
+
+        Top10 = squeeze(Top10ChannelsREMBands(RecordingIdx, :, :));
+        CustomChannels = struct();
+        for BandIdx = 1:nBands
+            Labels = Top10(BandIdx, :);
+            Labels(isnan(Labels)) = [];
+            CustomChannels.(BandLabels{BandIdx}) = Labels;
+        end
+        CustomBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands(REMStageIdx), CustomChannels);
         CustomBandPower = zscore_power(CustomBandPower);
 
-        StandardBandPower = core_band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, Bands, Channels.coreEEG); % CLAUDETODO: switch to using the same band_timecourses function, but use Channels.coreEEG for all of them instead of custom channels
+        StandardBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, Bands, CoreChannels);
         StandardBandPower = zscore_power(StandardBandPower);
 
         %%% upsample to TargetEpochLength resolution
@@ -120,11 +136,11 @@ for ParticipantIdx = 1:nParticipants
         if isempty(Starts); continue; end
 
         %%% extract transitions for each band type
-        [IntoCustom, IntoStages, OutofCustom, OutofStages, OutofCustomByBout, OutofStagesByBout, BoutMeta] = ...
+        [IntoCustom, IntoStages, OutofCustom, OutofStages, OutofCustomByBout, OutofStagesByBout, OutofBoutMeta, IntoBoutCustom, IntoBoutCustomStages, IntoBoutMeta] = ...
             extract_rem_transitions(CustomBandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
             TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs, Metadata, RecordingIdx);
 
-        [IntoStandard, ~, OutofStandard, ~, OutofStandardByBout] = ...
+        [IntoStandard, ~, OutofStandard, ~, OutofStandardByBout, ~, ~, IntoBoutStandard] = ...
             extract_rem_transitions(StandardBandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
             TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs, Metadata, RecordingIdx);
 
@@ -138,8 +154,12 @@ for ParticipantIdx = 1:nParticipants
 
         OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, OutofCustomByBout);
         OutofREMStagesByBout = cat(1, OutofREMStagesByBout, OutofStagesByBout);
-        OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, BoutMeta);
+        OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, OutofBoutMeta);
         StandardBandOutofREMByBout = cat(1, StandardBandOutofREMByBout, OutofStandardByBout);
+        IntoREMTransitionsByBout = cat(1, IntoREMTransitionsByBout, IntoBoutCustom);
+        IntoREMStagesByBout = cat(1, IntoREMStagesByBout, IntoBoutCustomStages);
+        IntoREMTransitionMetadata = cat(1, IntoREMTransitionMetadata, IntoBoutMeta);
+        StandardBandIntoREMByBout = cat(1, StandardBandIntoREMByBout, IntoBoutStandard);
     end
 
     %%% average all bouts for this participant
@@ -169,6 +189,8 @@ save(fullfile(CacheDir, CacheTransitions), ...
     'StandardBandTransitionsIntoREM', 'StandardBandTransitionsOutofREM', ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
     'OutofREMStagesByBout', 'StandardBandOutofREMByBout', ...
+    'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
+    'IntoREMStagesByBout', 'StandardBandIntoREMByBout', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'UniqueMetadata', 'Chanlocs', ...
     'ScoringLabels', 'ScoringIndexes', 'NewEpochLength')
 
@@ -183,20 +205,9 @@ Power = (Power - Mean) ./ STD;
 end
 
 
-function AverageBandPower = core_band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, Bands, CoreChannels)
-% Like band_timecourses, but uses one channel set for all bands.
-BandLabels = fieldnames(Bands);
-nBands = numel(BandLabels);
-BandPower = oscip.average.power_bands(PeriodicPower, Bands, FrequenciesPeriodic);
-CoreIdxs = labels2indexes(CoreChannels, Chanlocs);
-AverageBandPower = nan(nBands, size(BandPower, 2));
-for BandIdx = 1:nBands
-    AverageBandPower(BandIdx, :) = mean(BandPower(CoreIdxs, :, BandIdx), 1, 'omitnan');
-end
-end
-
-
-function [IntoTransitions, IntoStages, OutofTransitions, OutofStages, OutofBoutTransitions, OutofBoutStages, BoutMetadata] = ...
+function [IntoTransitions, IntoStages, OutofTransitions, OutofStages, ...
+    OutofBoutTransitions, OutofBoutStages, OutofBoutMetadata, ...
+    IntoBoutTransitions, IntoBoutStages, IntoBoutMetadata] = ...
     extract_rem_transitions(AverageBandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
     TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs, Metadata, RecordingIdx)
 
@@ -204,13 +215,16 @@ nBands = size(AverageBandPower, 1);
 nTime = 2 * nFlankWindowEpochs;
 nStages = numel(ScoringIndexes);
 
-IntoTransitions     = nan(0, nBands, nTime);
-IntoStages          = nan(0, nFlankWindowEpochs, nStages);
-OutofTransitions    = nan(0, nBands, nTime);
-OutofStages         = nan(0, nFlankWindowEpochs, nStages);
+IntoTransitions      = nan(0, nBands, nTime);
+IntoStages           = nan(0, nFlankWindowEpochs, nStages);
+OutofTransitions     = nan(0, nBands, nTime);
+OutofStages          = nan(0, nFlankWindowEpochs, nStages);
 OutofBoutTransitions = nan(0, nBands, nTime);
-OutofBoutStages     = nan(0, nFlankWindowEpochs, nStages);
-BoutMetadata        = table();
+OutofBoutStages      = nan(0, nFlankWindowEpochs, nStages);
+OutofBoutMetadata    = table();
+IntoBoutTransitions  = nan(0, nBands, nTime);
+IntoBoutStages       = nan(0, nFlankWindowEpochs, nStages);
+IntoBoutMetadata     = table();
 
 for BoutIdx = 1:numel(Starts)
     Start = Starts(BoutIdx);
@@ -222,11 +236,24 @@ for BoutIdx = 1:numel(Starts)
         TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
         IntoTransition(TooManyNans, :) = nan;
 
+        %%% clean transitions (no prior REM): for participant-averaged analysis
         if ~any(isREM(Start-nFlankWindowEpochs:Start-1))
-            IntoTransitions = cat(1, IntoTransitions, reshape(IntoTransition, 1, nBands, nTime));
+            IntoTransitions = cat(1, IntoTransitions, permute(IntoTransition, [3, 1, 2]));
             IntoStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, Start, nFlankWindowEpochs, 'before');
-            IntoStages = cat(1, IntoStages, reshape(IntoStageMatrix, 1, nFlankWindowEpochs, nStages)); % CLAUDETODO: here and everywhere, instead of using reshape, use permute, like permute(IntoStageMatrix, [3, 1, 2]) or however it makes sense
-         end
+            IntoStages = cat(1, IntoStages, permute(IntoStageMatrix, [3, 1, 2]));
+        end
+
+        %%% all qualifying bouts: for by-bout split analysis — paired one-to-one with IntoBoutMetadata
+        if Start > UnstableWindowEpochs
+            PreWindowScores = isREM(Start-UnstableWindowEpochs:Start-1);
+            IntoBoutTransitions = cat(1, IntoBoutTransitions, permute(IntoTransition, [3, 1, 2]));
+            IntoBoutStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, Start, nFlankWindowEpochs, 'before');
+            IntoBoutStages = cat(1, IntoBoutStages, permute(IntoBoutStageMatrix, [3, 1, 2]));
+            Row = Metadata(RecordingIdx, :);
+            Row.BoutIdx = BoutIdx;
+            Row.PreWindowREMPercent = 100*mean(PreWindowScores);
+            IntoBoutMetadata = cat(1, IntoBoutMetadata, Row);
+        end
     end
 
     %%% out-of-REM transition
@@ -237,21 +264,21 @@ for BoutIdx = 1:numel(Starts)
 
         %%% clean transitions only (no REM return): for participant-averaged analysis
         if ~any(isREM(End+1:End+nFlankWindowEpochs))
-            OutofTransitions = cat(1, OutofTransitions, reshape(OutofTransition, 1, nBands, nTime));
+            OutofTransitions = cat(1, OutofTransitions, permute(OutofTransition, [3, 1, 2]));
             OutofStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
-            OutofStages = cat(1, OutofStages, reshape(OutofStageMatrix, 1, nFlankWindowEpochs, nStages));
+            OutofStages = cat(1, OutofStages, permute(OutofStageMatrix, [3, 1, 2]));
         end
 
-        %%% all qualifying bouts: for by-bout split analysis — paired one-to-one with BoutMetadata
+        %%% all qualifying bouts: for by-bout split analysis — paired one-to-one with OutofBoutMetadata
         if End <= TotEpochs - UnstableWindowEpochs
             PostWindowScores = isREM(End+1:End+UnstableWindowEpochs);
-            OutofBoutTransitions = cat(1, OutofBoutTransitions, reshape(OutofTransition, 1, nBands, nTime));
+            OutofBoutTransitions = cat(1, OutofBoutTransitions, permute(OutofTransition, [3, 1, 2]));
             OutofBoutStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
-            OutofBoutStages = cat(1, OutofBoutStages, reshape(OutofBoutStageMatrix, 1, nFlankWindowEpochs, nStages));
+            OutofBoutStages = cat(1, OutofBoutStages, permute(OutofBoutStageMatrix, [3, 1, 2]));
             Row = Metadata(RecordingIdx, :);
             Row.BoutIdx = BoutIdx;
             Row.PostWindowREMPercent = 100*mean(PostWindowScores);
-            BoutMetadata = cat(1, BoutMetadata, Row);
+            OutofBoutMetadata = cat(1, OutofBoutMetadata, Row);
         end
     end
 end

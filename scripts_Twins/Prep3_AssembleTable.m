@@ -30,6 +30,7 @@ Top10ChannelsREMBands2 = nan(nPairs, nBands, 10);
 SourceFiles = oscip.list_filenames(Source, '.mat');
 
 for PairIdx = 1:nPairs
+    
     Twin1 = Metadata.ID1{PairIdx};
     Twin2 = Metadata.ID2{PairIdx};
 
@@ -42,6 +43,11 @@ for PairIdx = 1:nPairs
     load(fullfile(Source, Twin1), 'Artefacts', 'Scoring', 'ScoringIndexes', ...
         'EpochPower', 'Frequencies', 'Chanlocs', 'Exponents', 'Offsets')
 
+    close all
+    figure('Units', 'centimeters', 'Position', [0 0 16 7])
+
+    chART.sub_plot([], [1 2], [1 1], [], 'true', '', Parameters.PlotProps.Manuscript);
+
     [TwinMetadata1, Top10ChannelsREMBands1(PairIdx, :, :)] = extract_band_peaks( ...
         TwinMetadata1, PairIdx, EpochPower, Frequencies, Parameters, ...
         Scoring, ScoringIndexes, ScoringLabels, Artefacts, Chanlocs, Exponents, Offsets);
@@ -50,13 +56,14 @@ for PairIdx = 1:nPairs
 
     Filename = Twin1;
     File = replace(Filename, '_', ' ');
-    title([File, ' REM iota peak (', num2str(round(Amp, 2)), '+-', num2str(round(BW, 1)), ' miV)'])
-    chART.save_figure([Filename, '_REMpeak.png'], Source, Parameters.PlotProps.Manuscript)
+    title(['Twin 1 REM peak (', num2str(round(Amp, 2)), '+-', num2str(round(BW, 1)), ' miV)'])
 
 
     % twin 2
     load(fullfile(Source, Twin2), 'Artefacts', 'Scoring', 'ScoringIndexes', ...
         'EpochPower', 'Frequencies', 'Chanlocs', 'Exponents', 'Offsets')
+
+    chART.sub_plot([], [1 2], [1 2], [], 'true', '', Parameters.PlotProps.Manuscript);
 
     [TwinMetadata2, Top10ChannelsREMBands2(PairIdx, :, :)] = extract_band_peaks( ...
         TwinMetadata2, PairIdx, EpochPower, Frequencies, Parameters, ...
@@ -66,7 +73,7 @@ for PairIdx = 1:nPairs
 
     Filename = Twin2;
     File = replace(Filename, '_', ' ');
-    title([File, ' REM iota peak (', num2str(round(Amp, 2)), '+-', num2str(round(BW, 1)), ' miV)'])
+    title([File, ' REM peak (', num2str(round(Amp, 2)), '+-', num2str(round(BW, 1)), ' miV)'])
     chART.save_figure([Filename, '_REMpeak.png'], Source, Parameters.PlotProps.Manuscript)
 
     disp(['Finished ', Twin1])
@@ -146,7 +153,6 @@ Metadata(PairIdx, :) = oscip.utils.fill_table_row(Metadata(PairIdx, :), BandLabe
 Top10Channels = top_channels_per_band(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, BandLabels, Chanlocs);
 
 %%% diagnostic plot
-figure('Units', 'centimeters', 'Position', [0 0 9 9])
 oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes == 1, strcmp(BandLabels, 'Iota'))
 end
 
