@@ -25,7 +25,7 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 % load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 load(fullfile(CacheDir, 'AllStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
-% MatchHarmonics = fix_nin_sessions(MatchHarmonics);
+MatchHarmonics = fix_nin_sessions(MatchHarmonics);
 UniqueMatched = unique_metadata(MatchHarmonics, 'Participant', false, true);
 nStages = numel(ScoringIndexes);
 
@@ -209,8 +209,11 @@ end
 %%% E/F) max-channel vs mean-channel peak comparison
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 Metadata = fix_nin_sessions(Metadata);
-MetadataUnique_OG = unique_metadata(Metadata, 'Participant');
-UniqueMatched(contains(UniqueMatched.Participant, setdiff(UniqueMatched.Participant, MetadataUnique_OG.Participant)), :) = [];
+MetadataUnique_OG = unique_metadata(Metadata, 'Participant', false, true);
+
+CommonParticipants = intersect(UniqueMatched.Participant, MetadataUnique_OG.Participant);
+UniqueMatched    = sortrows(UniqueMatched(ismember(UniqueMatched.Participant, CommonParticipants), :), 'Participant');
+MetadataUnique_OG = sortrows(MetadataUnique_OG(ismember(MetadataUnique_OG.Participant, CommonParticipants), :), 'Participant');
 
 YColor = chART.color_picker(1, '', 'pink');
 XBins = 0:.2:1.6;
