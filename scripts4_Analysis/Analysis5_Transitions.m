@@ -1,8 +1,8 @@
-% Gathers custom-band periodic power around transitions into and out of REM.
+% Gathers band power around transitions into and out of REM using standard bands.
 % Power is z-scored within each session before concatenating bouts. Bouts are
 % averaged per participant before saving in the main transition arrays. Also
 % saves all individual out-of-REM bouts with metadata (for split analyses).
-% Inputs:  Specparam mat files; AllStagePeaksByBand.mat (for custom bands)
+% Inputs:  Specparam mat files; AllStagePeaksByBand.mat
 % Outputs: Transitions.mat
 
 clear
@@ -43,7 +43,7 @@ nFlankWindowEpochs = ceil(FlankWindowMinutes*60/NewEpochLength);
 UnstableWindowEpochs = ceil(UnstableWindowMinutes*60/NewEpochLength);
 
 %%% load in metadata
-load(fullfile(CacheDir, CacheMetadata), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Top10ChannelsREMBands')
+load(fullfile(CacheDir, CacheMetadata), 'Metadata', 'ScoringLabels', 'ScoringIndexes')
 
 [Metadata, UniqueMetadata] = adjust_metadata(Metadata, false);
 
@@ -61,20 +61,15 @@ UniqueMetadata.Exists = false(nParticipants, 1);
 
 TransitionsIntoREM = nan(nParticipants, nBands, nTime);
 TransitionsOutofREM = nan(nParticipants, nBands, nTime);
-StagesIntoREM = nan(nParticipants, nFlankWindowEpochs, nStages); % keep track of which stages were before and after REM
+StagesIntoREM = nan(nParticipants, nFlankWindowEpochs, nStages);
 StagesOutofREM = nan(nParticipants, nFlankWindowEpochs, nStages);
-
-StandardBandTransitionsIntoREM = nan(nParticipants, nBands, nTime); % using conventional bands, just for when no peak was detected in REM, e.g. for sigma
-StandardBandTransitionsOutofREM = nan(nParticipants, nBands, nTime); % CLAUDETODO: only run for standardBand, and rename so its just TransitionsIntoREM and REMTransitionsByBout.
 
 OutofREMTransitionsByBout = nan(0, nBands, nTime);
 OutofREMStagesByBout = nan(0, nFlankWindowEpochs, nStages);
 OutofREMTransitionMetadata = table();
-StandardBandOutofREMByBout = nan(0, nBands, nTime);
 IntoREMTransitionsByBout = nan(0, nBands, nTime);
 IntoREMStagesByBout = nan(0, nFlankWindowEpochs, nStages);
 IntoREMTransitionMetadata = table();
-StandardBandIntoREMByBout = nan(0, nBands, nTime);
 
 
 
@@ -89,8 +84,6 @@ for ParticipantIdx = 1:nParticipants
     ParticipantOutofTransitions = nan(0, nBands, nTime);
     ParticipantIntoStages = nan(0, nFlankWindowEpochs, nStages);
     ParticipantOutofStages = nan(0, nFlankWindowEpochs, nStages);
-    ParticipantIntoStandardTransitions = nan(0, nBands, nTime);
-    ParticipantOutofStandardTransitions = nan(0, nBands, nTime);
 
     for RecordingIdx = RecordingIndexes'
 
@@ -106,24 +99,11 @@ for ParticipantIdx = 1:nParticipants
         PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
         %%% compute band power and z-score
-        CustomBands = oscip.utils.bandtable2struct(Metadata(RecordingIdx, :), Bands, ScoringLabels, []);
-
-        Top10 = squeeze(Top10ChannelsREMBands(RecordingIdx, :, :));
-        CustomChannels = struct();
-        for BandIdx = 1:nBands
-            Labels = Top10(BandIdx, :);
-            Labels(isnan(Labels)) = [];
-            CustomChannels.(BandLabels{BandIdx}) = Labels;
-        end
-        CustomBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands(REMStageIdx), CustomChannels);
-        CustomBandPower = zscore_power(CustomBandPower);
-
-        StandardBandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, Bands, CoreChannels);
-        StandardBandPower = zscore_power(StandardBandPower);
+        BandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, Bands, CoreChannels);
+        BandPower = zscore_power(BandPower);
 
         %%% upsample to TargetEpochLength resolution
-        CustomBandPower = repelem(CustomBandPower, 1, UpsampleFactor);
-        StandardBandPower = repelem(StandardBandPower, 1, UpsampleFactor);
+        BandPower = repelem(BandPower, 1, UpsampleFactor);
         Scoring = repelem(Scoring(:)', UpsampleFactor);
         TotEpochs = numel(Scoring);
 
@@ -135,31 +115,23 @@ for ParticipantIdx = 1:nParticipants
         Ends = Ends(Durations >= MinBoutEpochs);
         if isempty(Starts); continue; end
 
-        %%% extract transitions for each band type
-        [IntoCustom, IntoStages, OutofCustom, OutofStages, OutofCustomByBout, OutofStagesByBout, OutofBoutMeta, IntoBoutCustom, IntoBoutCustomStages, IntoBoutMeta] = ...
-            extract_rem_transitions(CustomBandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
-            TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs, Metadata, RecordingIdx);
-
-        [IntoStandard, ~, OutofStandard, ~, OutofStandardByBout, ~, ~, IntoBoutStandard] = ...
-            extract_rem_transitions(StandardBandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
+        %%% extract transitions
+        [IntoTransitions, IntoStages, OutofTransitions, OutofStages, OutofBoutTransitions, OutofBoutStages, OutofBoutMeta, IntoBoutTransitions, IntoBoutStages, IntoBoutMeta] = ...
+            extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
             TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs, Metadata, RecordingIdx);
 
         %%% accumulate within participant
-        ParticipantIntoTransitions = cat(1, ParticipantIntoTransitions, IntoCustom);
+        ParticipantIntoTransitions = cat(1, ParticipantIntoTransitions, IntoTransitions);
         ParticipantIntoStages = cat(1, ParticipantIntoStages, IntoStages);
-        ParticipantOutofTransitions = cat(1, ParticipantOutofTransitions, OutofCustom);
+        ParticipantOutofTransitions = cat(1, ParticipantOutofTransitions, OutofTransitions);
         ParticipantOutofStages = cat(1, ParticipantOutofStages, OutofStages);
-        ParticipantIntoStandardTransitions = cat(1, ParticipantIntoStandardTransitions, IntoStandard);
-        ParticipantOutofStandardTransitions = cat(1, ParticipantOutofStandardTransitions, OutofStandard);
 
-        OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, OutofCustomByBout);
-        OutofREMStagesByBout = cat(1, OutofREMStagesByBout, OutofStagesByBout);
+        OutofREMTransitionsByBout = cat(1, OutofREMTransitionsByBout, OutofBoutTransitions);
+        OutofREMStagesByBout = cat(1, OutofREMStagesByBout, OutofBoutStages);
         OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata, OutofBoutMeta);
-        StandardBandOutofREMByBout = cat(1, StandardBandOutofREMByBout, OutofStandardByBout);
-        IntoREMTransitionsByBout = cat(1, IntoREMTransitionsByBout, IntoBoutCustom);
-        IntoREMStagesByBout = cat(1, IntoREMStagesByBout, IntoBoutCustomStages);
+        IntoREMTransitionsByBout = cat(1, IntoREMTransitionsByBout, IntoBoutTransitions);
+        IntoREMStagesByBout = cat(1, IntoREMStagesByBout, IntoBoutStages);
         IntoREMTransitionMetadata = cat(1, IntoREMTransitionMetadata, IntoBoutMeta);
-        StandardBandIntoREMByBout = cat(1, StandardBandIntoREMByBout, IntoBoutStandard);
     end
 
     %%% average all bouts for this participant
@@ -171,13 +143,6 @@ for ParticipantIdx = 1:nParticipants
         TransitionsOutofREM(ParticipantIdx, :, :) = mean(ParticipantOutofTransitions, 1, 'omitnan');
         StagesOutofREM(ParticipantIdx, :, :) = mean(ParticipantOutofStages, 1, 'omitnan');
     end
-    if ~isempty(ParticipantIntoStandardTransitions)
-        StandardBandTransitionsIntoREM(ParticipantIdx, :, :) = mean(ParticipantIntoStandardTransitions, 1, 'omitnan');
-    end
-    if ~isempty(ParticipantOutofStandardTransitions)
-        StandardBandTransitionsOutofREM(ParticipantIdx, :, :) = mean(ParticipantOutofStandardTransitions, 1, 'omitnan');
-    end
-
     UniqueMetadata.Exists(ParticipantIdx) = ~isempty(ParticipantIntoTransitions) || ~isempty(ParticipantOutofTransitions);
 
     disp(['Finished ', num2str(ParticipantIdx), '/', num2str(nParticipants)])
@@ -186,11 +151,10 @@ end
 save(fullfile(CacheDir, CacheTransitions), ...
     'TransitionsIntoREM', 'TransitionsOutofREM', ...
     'StagesIntoREM', 'StagesOutofREM', ...
-    'StandardBandTransitionsIntoREM', 'StandardBandTransitionsOutofREM', ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
-    'OutofREMStagesByBout', 'StandardBandOutofREMByBout', ...
+    'OutofREMStagesByBout', ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
-    'IntoREMStagesByBout', 'StandardBandIntoREMByBout', ...
+    'IntoREMStagesByBout', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'UniqueMetadata', 'Chanlocs', ...
     'ScoringLabels', 'ScoringIndexes', 'NewEpochLength')
 
