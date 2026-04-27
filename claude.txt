@@ -37,6 +37,9 @@ How I want code written:
 - make sure all variables are actually used. Make sure variables created in the analysis script end up being saved, or used by variables that end up being saved
 - when creating blanks, if multiple variables have the same dimensions write the first one, then Use Variable2 = Variable 1; to set up the later blanks. This makes it very clear which variables are supposed to look the same.
 
+- don't place extra spaced between things for alignment, I don't like it. Just one space around equal signs etc.
+
 TODO:
 - eventually, hard code the scoring indexes to be flipped, so that all analyses and figures plot REM to the left and NREM3 to the right
-- check plot_scatterplot_band for non-linear trends; the numbers are weird; r2 values are higher with less reliable data
+- check plot_scatterplot_band if the non-linear trends is done correctly; the numbers are weird; r2 values are higher with less reliable data
+- instead of using the Channels structure for channels for the example plot in Figure 4, use the top 10channesREMbands, and the RowIdx already extracted to identify the first dimention.

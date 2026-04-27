@@ -99,9 +99,8 @@ for ParticipantIdx = 1:nParticipants
 
         PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
-        %%% compute band power and z-score
+        %%% compute band power
         BandPower = band_timecourses(PeriodicPower, FrequenciesPeriodic, Chanlocs, Bands, CoreChannels);
-        BandPower = zscore_power(BandPower);
 
         %%% upsample to TargetEpochLength resolution
         BandPower = repelem(BandPower, 1, UpsampleFactor);
@@ -177,13 +176,6 @@ save(fullfile(CacheDir, CacheTransitions), ...
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Local functions
 
-function Power = zscore_power(Power)
-Mean = mean(Power, 2, 'omitnan');
-STD = std(Power, 0, 2, 'omitnan');
-Power = (Power - Mean) ./ STD;
-end
-
-
 function [IntoTransitions, IntoStages, IntoPreWindowREMPercent, IntoBoutIndexes, ...
     OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofBoutIndexes] = ...
     extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
@@ -193,43 +185,75 @@ nBands  = size(BandPower, 1);
 nTime   = 2 * nFlankWindowEpochs;
 nStages = numel(ScoringIndexes);
 
-IntoTransitions           = nan(0, nBands, nTime);
-IntoStages                = nan(0, nFlankWindowEpochs, nStages);
-IntoPreWindowREMPercent   = zeros(0, 1);
-IntoBoutIndexes           = zeros(0, 1);
-OutofTransitions          = nan(0, nBands, nTime);
-OutofStages               = nan(0, nFlankWindowEpochs, nStages);
-OutofPostWindowREMPercent = zeros(0, 1);
-OutofBoutIndexes          = zeros(0, 1);
+%%% Pass 1: collect all valid windows
+IntoRawWindows   = nan(0, nBands, nTime);
+IntoValidStarts  = zeros(0, 1);
+IntoBoutIndexes  = zeros(0, 1);
+OutofRawWindows  = nan(0, nBands, nTime);
+OutofValidEnds   = zeros(0, 1);
+OutofBoutIndexes = zeros(0, 1);
 
 for BoutIdx = 1:numel(Starts)
     Start = Starts(BoutIdx);
     End   = Ends(BoutIdx);
 
     if Start > UnstableWindowEpochs
-        IntoTransition = BandPower(:, Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
-        TooManyNans = mean(isnan(IntoTransition), 2) > MaxNanFraction;
-        IntoTransition(TooManyNans, :) = nan;
+        W = BandPower(:, Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
+        TooManyNans = mean(isnan(W), 2) > MaxNanFraction;
+        W(TooManyNans, :) = nan;
         if ~all(TooManyNans)
-            IntoTransitions = cat(1, IntoTransitions, permute(IntoTransition, [3, 1, 2]));
-            IntoStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, Start, nFlankWindowEpochs, 'before');
-            IntoStages = cat(1, IntoStages, permute(IntoStageMatrix, [3, 1, 2]));
-            IntoPreWindowREMPercent(end+1, 1) = 100 * mean(isREM(Start-UnstableWindowEpochs:Start-1));
-            IntoBoutIndexes(end+1, 1)         = BoutIdx;
+            IntoRawWindows  = cat(1, IntoRawWindows,  permute(W, [3, 1, 2]));
+            IntoValidStarts(end+1, 1) = Start;
+            IntoBoutIndexes(end+1, 1) = BoutIdx;
         end
     end
 
     if End <= TotEpochs - UnstableWindowEpochs
-        OutofTransition = BandPower(:, End-nFlankWindowEpochs+1:End+nFlankWindowEpochs);
-        TooManyNans = mean(isnan(OutofTransition), 2) > MaxNanFraction;
-        OutofTransition(TooManyNans, :) = nan;
+        W = BandPower(:, End-nFlankWindowEpochs+1:End+nFlankWindowEpochs);
+        TooManyNans = mean(isnan(W), 2) > MaxNanFraction;
+        W(TooManyNans, :) = nan;
         if ~all(TooManyNans)
-            OutofTransitions = cat(1, OutofTransitions, permute(OutofTransition, [3, 1, 2]));
-            OutofStageMatrix = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
-            OutofStages = cat(1, OutofStages, permute(OutofStageMatrix, [3, 1, 2]));
-            OutofPostWindowREMPercent(end+1, 1) = 100 * mean(isREM(End+1:End+UnstableWindowEpochs));
-            OutofBoutIndexes(end+1, 1)          = BoutIdx;
+            OutofRawWindows  = cat(1, OutofRawWindows,  permute(W, [3, 1, 2]));
+            OutofValidEnds(end+1, 1)   = End;
+            OutofBoutIndexes(end+1, 1) = BoutIdx;
         end
     end
+end
+
+%%% Z-score using pooled mean/std across all bouts for this recording
+IntoTransitions  = zscore_bouts(IntoRawWindows);
+OutofTransitions = zscore_bouts(OutofRawWindows);
+
+%%% Pass 2: collect stages and REM percentages
+nIntoBouts  = size(IntoTransitions,  1);
+nOutofBouts = size(OutofTransitions, 1);
+
+IntoStages                = nan(nIntoBouts,  nFlankWindowEpochs, nStages);
+IntoPreWindowREMPercent   = zeros(nIntoBouts,  1);
+OutofStages               = nan(nOutofBouts, nFlankWindowEpochs, nStages);
+OutofPostWindowREMPercent = zeros(nOutofBouts, 1);
+
+for i = 1:nIntoBouts
+    Start = IntoValidStarts(i);
+    IntoStages(i, :, :)       = stage_matrix_from_point(Scoring, ScoringIndexes, Start, nFlankWindowEpochs, 'before');
+    IntoPreWindowREMPercent(i) = 100 * mean(isREM(Start-UnstableWindowEpochs:Start-1));
+end
+
+for i = 1:nOutofBouts
+    End = OutofValidEnds(i);
+    OutofStages(i, :, :)        = stage_matrix_from_point(Scoring, ScoringIndexes, End, nFlankWindowEpochs, 'after');
+    OutofPostWindowREMPercent(i) = 100 * mean(isREM(End+1:End+UnstableWindowEpochs));
+end
+end
+
+
+function Windows = zscore_bouts(Windows)
+% Z-score each band using pooled mean/std across all bouts and timepoints
+if isempty(Windows); return; end
+for BandIdx = 1:size(Windows, 2)
+    BandData = Windows(:, BandIdx, :);
+    M = mean(BandData(:), 'omitnan');
+    S = std(BandData(:), 0, 'omitnan');
+    Windows(:, BandIdx, :) = (Windows(:, BandIdx, :) - M) ./ S;
 end
 end
