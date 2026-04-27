@@ -24,7 +24,7 @@ SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
-SmoothEpochs = 10;
+SmoothEpochs = 5;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -83,10 +83,6 @@ end
 [TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, TransitionMetadata, 'Participant');
 [TransitionsOutofREM, TransitionMetadata, ~] = average_by_metadata(TransitionsOutofREM, TransitionMetadata, 'Participant');
 
-TransitionsIntoREM = movmean(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
-TransitionsOutofREM = movmean(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
-OutofREMTransitionsByBout = movmean(OutofREMTransitionsByBout, SmoothEpochs, 3, 'omitnan');
-IntoREMTransitionsByBout  = movmean(IntoREMTransitionsByBout,  SmoothEpochs, 3, 'omitnan');
 
 %%% categorize pre/post-REM windows for Suppl
 OutofREMTransitionMetadata.PostREMCategory = ones(size(OutofREMTransitionMetadata, 1), 1);
@@ -239,7 +235,7 @@ for BandIdx = 1:nTransitionBands
     if isvector(Data); Data = reshape(Data, 1, []); end
     Data = Data(any(~isnan(Data), 2), :);
     if ~isempty(Data)
-        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), ...
+        plot(TransitionTimeMinutes, movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan'), ...
             'Color', TransitionBandColors(BandIdx, :), 'LineWidth', 2, 'DisplayName', TransitionBandLabels{BandIdx})
     end
 end
@@ -260,7 +256,7 @@ for BandIdx = 1:nTransitionBands
     if isvector(Data); Data = reshape(Data, 1, []); end
     Data = Data(any(~isnan(Data), 2), :);
     if ~isempty(Data)
-        plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), ...
+        plot(TransitionTimeMinutes, movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan'), ...
             'Color', TransitionBandColors(BandIdx, :), 'LineWidth', 2, 'DisplayName', TransitionBandLabels{BandIdx})
     end
 end
@@ -323,7 +319,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
             if isvector(Data); Data = reshape(Data, 1, []); end
             Data = Data(any(~isnan(Data), 2), :);
             if ~isempty(Data)
-                plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), ...
+                plot(TransitionTimeMinutes, movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan'), ...
                     'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
             end
         end
@@ -344,7 +340,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
             if isvector(Data); Data = reshape(Data, 1, []); end
             Data = Data(any(~isnan(Data), 2), :);
             if ~isempty(Data)
-                plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), ...
+                plot(TransitionTimeMinutes, movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan'), ...
                     'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
             end
         end
