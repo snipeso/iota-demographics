@@ -18,8 +18,6 @@ Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 Bands = Parameters.Bands;
 Channels = Parameters.Channels;
-ScoringLabels = Parameters.Labels.ScoringLabels;
-ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
@@ -38,9 +36,15 @@ MetadataByBand = Metadata;
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'TransitionsIntoREM', 'TransitionsOutofREM', ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
-    'TransitionTime', 'UniqueMetadata', 'BandLabels')
+    'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
+    'TransitionTime', 'UniqueMetadata', 'BandLabels', ...
+    'StandardBandTransitionsIntoREM', 'StandardBandTransitionsOutofREM', 'StandardBandOutofREMByBout' , 'StandardBandIntoREMByBout')
 TransitionMetadata = UniqueMetadata;
 TransitionBandLabels = BandLabels;
+OutofREMTransitionsByBout = StandardBandOutofREMByBout;
+IntoREMTransitionsByBout = StandardBandIntoREMByBout;
+TransitionsIntoREM = StandardBandTransitionsIntoREM;
+TransitionsOutofREM = StandardBandTransitionsOutofREM;
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 
@@ -62,13 +66,16 @@ nTransitionBands = numel(TransitionBandLabels);
 
 for BandIdx = 1:nTransitionBands
     BandName = TransitionBandLabels{BandIdx};
-    % MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    % OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3); % TODO figure out why there are zeros
+    RM = RM | MetadataRM;
     TransitionsIntoREM(RM, BandIdx, :) = nan;
      RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
+      RM = RM | MetadataRM;
     TransitionsOutofREM(RM, BandIdx, :) = nan;
     RM = all(OutofREMTransitionsByBout(:, BandIdx, :)==0, 3);
+     RM = RM | OutofREMAmplitudeRM;
     OutofREMTransitionsByBout(RM, BandIdx, :) = nan;
 end
 
@@ -89,7 +96,7 @@ OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindow
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process cycle data (used in panel E)
 
-AllCycleData(AllCycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = [];
+AllCycleData(AllCycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = []; % CLAUDE TODO: instead of this, set to NaN the AllCycleData.CustomPower_Iota values, and do for all bands
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

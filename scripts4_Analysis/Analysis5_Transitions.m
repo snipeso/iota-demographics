@@ -65,7 +65,7 @@ StagesIntoREM = nan(nParticipants, nFlankWindowEpochs, nStages); % keep track of
 StagesOutofREM = nan(nParticipants, nFlankWindowEpochs, nStages);
 
 StandardBandTransitionsIntoREM = nan(nParticipants, nBands, nTime); % using conventional bands, just for when no peak was detected in REM, e.g. for sigma
-StandardBandTransitionsOutofREM = nan(nParticipants, nBands, nTime);
+StandardBandTransitionsOutofREM = nan(nParticipants, nBands, nTime); % CLAUDETODO: only run for standardBand, and rename so its just TransitionsIntoREM and REMTransitionsByBout.
 
 OutofREMTransitionsByBout = nan(0, nBands, nTime);
 OutofREMStagesByBout = nan(0, nFlankWindowEpochs, nStages);
