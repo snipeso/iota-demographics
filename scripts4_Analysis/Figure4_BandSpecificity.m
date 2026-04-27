@@ -51,27 +51,33 @@ TransitionMetadata.Indexes = transpose(1:size(TransitionMetadata, 1));
 OutofREMTransitionMetadata.Indexes = transpose(1:size(OutofREMTransitionMetadata, 1));
 TransitionMetadata.Bandwidth = TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 OutofREMTransitionMetadata.Bandwidth = OutofREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
+IntoREMTransitionMetadata.Bandwidth  = IntoREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 
 KeepBands = ~ismember(TransitionBandLabels, {'Delta', 'Alpha', 'Gamma'});
 TransitionBandLabels = TransitionBandLabels(KeepBands);
 TransitionsIntoREM = TransitionsIntoREM(:, KeepBands, :);
 TransitionsOutofREM = TransitionsOutofREM(:, KeepBands, :);
 OutofREMTransitionsByBout = OutofREMTransitionsByBout(:, KeepBands, :);
+IntoREMTransitionsByBout  = IntoREMTransitionsByBout(:, KeepBands, :);
 nTransitionBands = numel(TransitionBandLabels);
 
 for BandIdx = 1:nTransitionBands
     BandName = TransitionBandLabels{BandIdx};
     MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    IntoREMAmplitudeRM  = IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3); % TODO figure out why there are zeros
     RM = RM | MetadataRM;
     TransitionsIntoREM(RM, BandIdx, :) = nan;
-     RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
-      RM = RM | MetadataRM;
+    RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
+    RM = RM | MetadataRM;
     TransitionsOutofREM(RM, BandIdx, :) = nan;
     RM = all(OutofREMTransitionsByBout(:, BandIdx, :)==0, 3);
-     RM = RM | OutofREMAmplitudeRM;
+    RM = RM | OutofREMAmplitudeRM;
     OutofREMTransitionsByBout(RM, BandIdx, :) = nan;
+    RM = all(IntoREMTransitionsByBout(:, BandIdx, :)==0, 3);
+    RM = RM | IntoREMAmplitudeRM;
+    IntoREMTransitionsByBout(RM, BandIdx, :) = nan;
 end
 
 [TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, TransitionMetadata, 'Participant');
@@ -80,12 +86,18 @@ end
 TransitionsIntoREM = movmean(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
 TransitionsOutofREM = movmean(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
 OutofREMTransitionsByBout = movmean(OutofREMTransitionsByBout, SmoothEpochs, 3, 'omitnan');
+IntoREMTransitionsByBout  = movmean(IntoREMTransitionsByBout,  SmoothEpochs, 3, 'omitnan');
 
-%%% categorize post-REM window for Suppl
+%%% categorize pre/post-REM windows for Suppl
 OutofREMTransitionMetadata.PostREMCategory = ones(size(OutofREMTransitionMetadata, 1), 1);
 OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent > 0  & OutofREMTransitionMetadata.PostWindowREMPercent <= 50) = 2;
 OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent > 50 & OutofREMTransitionMetadata.PostWindowREMPercent <= 80) = 3;
 OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent > 80) = 4;
+
+IntoREMTransitionMetadata.PreREMCategory = ones(size(IntoREMTransitionMetadata, 1), 1);
+IntoREMTransitionMetadata.PreREMCategory(IntoREMTransitionMetadata.PreWindowREMPercent > 0  & IntoREMTransitionMetadata.PreWindowREMPercent <= 50) = 2;
+IntoREMTransitionMetadata.PreREMCategory(IntoREMTransitionMetadata.PreWindowREMPercent > 50 & IntoREMTransitionMetadata.PreWindowREMPercent <= 80) = 3;
+IntoREMTransitionMetadata.PreREMCategory(IntoREMTransitionMetadata.PreWindowREMPercent > 80) = 4;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -293,39 +305,59 @@ chART.save_figure('Figure4_BandSpecificity.svg', ResultsFolder, PlotProps)
 
 PlotProps = Parameters.PlotProps.Manuscript;
 BandwidthLabels = {'Narrow-band', 'Broad-band'};
-PostREMCategoryLabels = {'0%', '<50%', '50-80%', '90-100%'};
-PostREMColors = select_band_colors(TransitionBandLabels, numel(PostREMCategoryLabels) + 1);
-Grid = [numel(TransitionBandLabels), 2];
+REMCategoryLabels = {'0%', '<50%', '50-80%', '>80%'};
+REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 1);
+Grid = [numel(TransitionBandLabels), 4];
 
-figure('Units', 'centimeters', 'Position', [0 0 12 25])
+figure('Units', 'centimeters', 'Position', [0 0 24 25])
 for BandIdx = 1:numel(TransitionBandLabels)
     for GroupIdx = 1:2
+
+        %%% out-of-REM: subsequent REM% (columns 1-2)
         KeepGroup = (OutofREMTransitionMetadata.Bandwidth == (GroupIdx == 2));
         chART.sub_plot([], Grid, [BandIdx, GroupIdx], [], true, '', PlotProps);
         hold on
-        for BinIdx = numel(PostREMCategoryLabels):-1:1
+        for BinIdx = numel(REMCategoryLabels):-1:1
             KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
             Data = squeeze(OutofREMTransitionsByBout(KeepGroup & KeepBin, BandIdx, :));
             if isvector(Data); Data = reshape(Data, 1, []); end
             Data = Data(any(~isnan(Data), 2), :);
             if ~isempty(Data)
                 plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), ...
-                    'Color', PostREMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', PostREMCategoryLabels{BinIdx})
+                    'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
             end
         end
         chART.set_axis_properties(PlotProps)
         xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
-        if BandIdx == 1; title(BandwidthLabels{GroupIdx}); end
+        if BandIdx == 1; title(['Out of REM - ', BandwidthLabels{GroupIdx}]); end
         if GroupIdx == 1; chART.plot.vertical_text(TransitionBandLabels{BandIdx}, .3, .5, PlotProps); end
+        if BandIdx == numel(TransitionBandLabels); xlabel('Time (min)'); end
+        plot([0 0], ylim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+
+        %%% into-REM: prior REM% (columns 3-4)
+        KeepGroup = (IntoREMTransitionMetadata.Bandwidth == (GroupIdx == 2));
+        chART.sub_plot([], Grid, [BandIdx, GroupIdx+2], [], true, '', PlotProps);
+        hold on
+        for BinIdx = numel(REMCategoryLabels):-1:1
+            KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
+            Data = squeeze(IntoREMTransitionsByBout(KeepGroup & KeepBin, BandIdx, :));
+            if isvector(Data); Data = reshape(Data, 1, []); end
+            Data = Data(any(~isnan(Data), 2), :);
+            if ~isempty(Data)
+                plot(TransitionTimeMinutes, mean(Data, 1, 'omitnan'), ...
+                    'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
+            end
+        end
+        chART.set_axis_properties(PlotProps)
+        xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
+        if BandIdx == 1; title(['Into REM - ', BandwidthLabels{GroupIdx}]); end
         if BandIdx == 1 && GroupIdx == 2; legend('Location', 'northwest'); set(legend, 'ItemTokenSize', [10 10]); end
         if BandIdx == numel(TransitionBandLabels); xlabel('Time (min)'); end
         plot([0 0], ylim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
     end
 end
 
-%%% SOMETHING IS WRONG
-
-chART.save_figure('SupplFigure 4-1TransitionsOutofREM_ByBandwidthAndREM.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFigure 4-1TransitionsByBandwidthAndREM.tif', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
