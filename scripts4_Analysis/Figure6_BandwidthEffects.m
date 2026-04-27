@@ -59,10 +59,10 @@ CycleDataMatched = CycleData(ismember(CycleData.Participant, [MetadataBB.Partici
 %%% Load and prepare transition data
 
 load(fullfile(CacheDir, 'Transitions.mat'), ...
-    'TransitionsIntoREM', 'TransitionsOutofREM', 'TransitionTime', 'Metadata', 'BandLabels')
+    'TransitionsIntoREM', 'TransitionsOutofREM', 'TransitionTime', 'UniqueMetadata', 'BandLabels')
 
 TransitionTimeMinutes = TransitionTime / 60;
-TransitionMetadata = Metadata;
+TransitionMetadata = UniqueMetadata;
 TransitionMetadata.Bandwidth = TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 
 TransitionBandLabels = BandLabels;
@@ -82,8 +82,6 @@ end
 
 [TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, TransitionMetadata, 'Participant');
 [TransitionsOutofREM, TransitionMetadata, ~] = average_by_metadata(TransitionsOutofREM, TransitionMetadata, 'Participant');
-TransitionsIntoREM = movmean(TransitionsIntoREM, SmoothEpochs, 3, 'omitnan');
-TransitionsOutofREM = movmean(TransitionsOutofREM, SmoothEpochs, 3, 'omitnan');
 
 IotaIdx = find(strcmp(TransitionBandLabels, 'Iota'), 1);
 BetaIdx = find(strcmp(TransitionBandLabels, 'Beta'), 1);
@@ -149,9 +147,9 @@ TransitionYLim = [-0.2 1];
 chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
 hold on
 plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(:, BetaIdx, :)), 1, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(~TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsIntoREM(:, BetaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsIntoREM(~TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsIntoREM(TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 ylim(TransitionYLim)
@@ -163,9 +161,9 @@ legend off
 chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
 hold on
 plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(:, BetaIdx, :)), 1, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(~TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsOutofREM(:, BetaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsOutofREM(~TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsOutofREM(TransitionMetadata.Bandwidth, IotaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 ylim(TransitionYLim)
@@ -245,9 +243,9 @@ Grid = [1 2];
 
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
 hold on
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(:, BetaIdx, :)), 1, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota<28, IotaIdx, :)), 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'slow')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsIntoREM(TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota>30, IotaIdx, :)), 1, 'omitnan'), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsIntoREM(:, BetaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsIntoREM(TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota<28, IotaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'slow')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsIntoREM(TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota>30, IotaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 ylim(TransitionYLim)
@@ -259,9 +257,9 @@ set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
 
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
 hold on
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(:, BetaIdx, :)), 1, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota<30, IotaIdx, :)), 1, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
-plot(TransitionTimeMinutes, mean(squeeze(TransitionsOutofREM(TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota>30, IotaIdx, :)), 1, 'omitnan'), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsOutofREM(:, BetaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsOutofREM(TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota<30, IotaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+plot(TransitionTimeMinutes, movmean(mean(squeeze(TransitionsOutofREM(TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota>30, IotaIdx, :)), 1, 'omitnan'), SmoothEpochs, 'omitnan'), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTimeMinutes(1), TransitionTimeMinutes(end)])
 ylim(TransitionYLim)
