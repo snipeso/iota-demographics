@@ -25,6 +25,7 @@ SplitBandwidthValue = Parameters.SplitBandwidthValue;
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
 SmoothEpochs = 6;
+NaNThreshold = 0.7;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -70,16 +71,16 @@ for BandIdx = 1:nTransitionBands
     OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     IntoREMAmplitudeRM  = IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3); % TODO figure out why there are zeros
-    RM = RM | MetadataRM;
+    % RM = RM | MetadataRM;
     TransitionsIntoREM(RM, BandIdx, :) = nan;
     RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
-    RM = RM | MetadataRM;
+    % RM = RM | MetadataRM;
     TransitionsOutofREM(RM, BandIdx, :) = nan;
     RM = all(OutofREMTransitionsByBout(:, BandIdx, :)==0, 3);
-    RM = RM | OutofREMAmplitudeRM;
+    % RM = RM | OutofREMAmplitudeRM;
     OutofREMTransitionsByBout(RM, BandIdx, :) = nan;
     RM = all(IntoREMTransitionsByBout(:, BandIdx, :)==0, 3);
-    RM = RM | IntoREMAmplitudeRM;
+    % RM = RM | IntoREMAmplitudeRM;
     IntoREMTransitionsByBout(RM, BandIdx, :) = nan;
 end
 
@@ -241,7 +242,7 @@ for BandIdx = 1:nTransitionBands
     if isvector(Data); Data = reshape(Data, 1, []); end
     Data = Data(any(~isnan(Data), 2), :);
     if ~isempty(Data)
-        plot(TransitionTime, movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan'), ...
+        plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
             'Color', TransitionBandColors(BandIdx, :), 'LineWidth', 2, 'DisplayName', TransitionBandLabels{BandIdx})
     end
 end
@@ -262,7 +263,7 @@ for BandIdx = 1:nTransitionBands
     if isvector(Data); Data = reshape(Data, 1, []); end
     Data = Data(any(~isnan(Data), 2), :);
     if ~isempty(Data)
-        plot(TransitionTime, movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan'), ...
+        plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
             'Color', TransitionBandColors(BandIdx, :), 'LineWidth', 2, 'DisplayName', TransitionBandLabels{BandIdx})
     end
 end
@@ -331,7 +332,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
         if isvector(Data); Data = reshape(Data, 1, []); end
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
-            plot(TransitionTime, movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan'), ...
+            plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
                 'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
         end
     end
@@ -352,7 +353,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
         if isvector(Data); Data = reshape(Data, 1, []); end
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
-            plot(TransitionTime, movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan'), ...
+            plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
                 'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
         end
     end
@@ -403,6 +404,7 @@ PeakCols = append(ScoringLabels, ['_PeakAmplitude_', Band]);
 Pct = sum(~isnan(Metadata{:, PeakCols}), 1) / size(Metadata, 1) * 100;
 
 LeftAxes = gca;
+XLim = xlim;
 RightAxes = axes;
 RightAxes.Position = LeftAxes.Position;
 set(gca, 'YTick', [])
@@ -414,12 +416,22 @@ RightAxes.Position(4) = RightAxes.Position(4)/4;
 hold on
 ylim([0 100])
 yticks(0:50:100);
+xlim(XLim)
 set(gca, 'XTick', [], 'Color', 'none')
 box off
 set(gca, 'YColor', GrayColor, 'FontSize', PlotProps.Text.LegendSize)
 if ShowLabel
     ylabel('% detected peaks')
 end
+end
+
+
+function MeanLine = nan_masked_mean(Data, SmoothEpochs, Threshold)
+% Smooths and averages across rows, then masks timepoints where > Threshold
+% fraction of rows are NaN. Adjust Threshold to taste.
+if nargin < 3; Threshold = 0.7; end
+MeanLine = movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan');
+MeanLine(mean(isnan(Data), 1) > Threshold) = NaN;
 end
 
 
