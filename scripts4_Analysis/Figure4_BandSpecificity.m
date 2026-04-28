@@ -24,7 +24,7 @@ SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 
-SmoothEpochs = 5;
+SmoothEpochs = 6;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -106,6 +106,7 @@ AllCycleData(AllCycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = []; % 
 %% Figure 4
 
 PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 35;
 Grid = [3 3];
 
 TransitionBandColors = select_band_colors(TransitionBandLabels);
@@ -196,7 +197,7 @@ ylabel('Periodic power (pp)')
 SummaryBandLabels = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
 nSummaryBands = numel(SummaryBandLabels);
 SummaryColors = flip(select_band_colors(SummaryBandLabels, 3));
-SummaryLegend = {'Power', 'Periodic power', 'Peak amplitude'};
+SummaryLegend = {'Log power', 'Periodic power', 'Peak amplitude'};
 Grid = [3 nSummaryBands];
 PlotProps.Axes.xPadding = 5;
 
@@ -213,16 +214,16 @@ for BandIdx = 1:nSummaryBands
     chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotProps);
     chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotProps, SummaryColors(:, :, BandIdx))
     title(Band)
-    ylim([-3 2])
+    ylim([-2.5 2.5])
     if BandIdx == 1
         ylabel('z-scores')
     end
-    if BandIdx ~= nSummaryBands
+    if BandIdx ~= 1
         legend off
     else
-        set(legend, 'itemtokensize', [10 10], 'location', 'southeast')
+        set(legend, 'itemtokensize', [10 10], 'location', 'northeast', 'FontSize', PlotProps.Text.LegendSize)
     end
-    add_peak_count_bar(MetadataByBand, Band, ScoringLabels, [.6 .6 .6], BandIdx == nSummaryBands);
+    add_peak_count_bar(MetadataByBand, Band, ScoringLabels, [.6 .6 .6], BandIdx == nSummaryBands, PlotProps);
 end
 
 
@@ -248,7 +249,7 @@ ylabel('z-scored power')
 xlabel('Time (min)')
 plot([0 0], TransitionYLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 title('REM onset')
-legend('Location', 'southwest')
+legend('Location', 'northwest')
 set(legend, 'ItemTokenSize', [10 10])
 
 chART.sub_plot([], Grid, [3 2], [], true, '', PlotProps);
@@ -279,21 +280,21 @@ MiniGrid = [2 2];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, CustomBandColors(1, :), PlotProps)
-title('Theta')
+title('Theta', 'FontSize', PlotProps.Text.AxisSize)
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma, CustomBandColors(2, :), PlotProps)
-title('Sigma')
+title('Sigma', 'FontSize', PlotProps.Text.AxisSize)
 
 chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, CustomBandColors(3, :), PlotProps)
-title('Beta')
+title('Beta', 'FontSize', PlotProps.Text.AxisSize)
 xlabel('REM duration (min)')
 ylabel('Periodic power (pp)')
 
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColors(4, :), PlotProps)
-title('Iota')
+title('Iota', 'FontSize', PlotProps.Text.AxisSize)
 
 chART.save_figure('Figure4_BandSpecificity.svg', ResultsFolder, PlotProps)
 
@@ -309,7 +310,7 @@ REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 
 Grid = [numel(TransitionBandLabels), 2];
 YLim = [-1 1];
 
-figure('Units', 'centimeters', 'Position', [0 0 12 25])
+figure('Units', 'centimeters', 'Position', [0 0 12 22])
 for BandIdx = 1:numel(TransitionBandLabels) % CLAUDETODO: make more efficient with functions at bottom of script
 
     %%% into-REM: prior REM% (column 1)
@@ -362,17 +363,28 @@ chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', ResultsFolder, PlotProp
 %%% functions
 % %suggested function: move to functions/plot_scatter.m
 
-function add_peak_count_bar(Metadata, Band, ScoringLabels, GrayColor, ShowLabel)
+function add_peak_count_bar(Metadata, Band, ScoringLabels, GrayColor, ShowLabel, PlotProps)
 PeakCols = append(ScoringLabels, ['_PeakAmplitude_', Band]);
-Counts = sum(~isnan(Metadata{:, PeakCols}), 1);
+Pct = sum(~isnan(Metadata{:, PeakCols}), 1) / size(Metadata, 1) * 100;
+
+LeftAxes = gca;
+RightAxes = axes;
+RightAxes.Position = LeftAxes.Position;
+set(gca, 'YTick', [])
 yyaxis right
-b = bar(1:numel(ScoringLabels), Counts, 'FaceColor', GrayColor, 'EdgeColor', 'w'); %#ok<NASGU>
-set(gca, 'YColor', GrayColor)
+bar(1:numel(ScoringLabels), Pct, 'FaceColor', 'w', 'EdgeColor', GrayColor, 'HandleVisibility','off');
+chART.set_axis_properties(PlotProps)
+RightAxes = gca;
+RightAxes.Position(4) = RightAxes.Position(4)/4;
+hold on
+ylim([0 100])
+yticks(0:50:100);
+set(gca, 'XTick', [], 'Color', 'none')
+box off
+set(gca, 'YColor', GrayColor, 'FontSize', PlotProps.Text.LegendSize)
 if ShowLabel
-    ylabel('# detected peaks')
+    ylabel('% detected peaks')
 end
-ylim([0 2200])
-yyaxis left
 end
 
 
@@ -395,4 +407,5 @@ end
 text(XLim(1) + .05*range(XLim), YLim(2) - .05*range(YLim), ['R = ', RText, '; ', PText], ...
     'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', ...
     'FontSize', PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName)
+set(gca, 'FontSize', PlotProps.Text.LegendSize)
 end
