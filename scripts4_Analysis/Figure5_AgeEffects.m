@@ -57,7 +57,7 @@ Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
 Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
-figure('Units', 'centimeters', 'Position', [0 0 24 20])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
 
 %%% A: proportion of peaks by age
 
@@ -199,7 +199,7 @@ YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
 Grid = [numel(ScoringLabels), numel(BandLabels_local)];
 
 for MeasureIdx = 1:numel(Measures)
-    figure('Units','centimeters','Position',[0 0 30 30])
+    figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 30])
     for BandIdx = 1:numel(BandLabels_local)
         for StageIdx = 1:numel(ScoringLabels)
             chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
@@ -268,7 +268,7 @@ BandwidthGroupLabels = {'Narrowband', 'Broadband'};
 BandIdx = strcmp(BandLabels, 'Iota');
 StageIdx = 5;
 
-figure('Units', 'centimeters', 'Position', [0 0 10 20])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 20])
 for GroupIdx = 1:2
     Rows = MetadataUnique.R_PeakAmplitude_Iota > .2 & ...
         MetadataUnique.Bandwidth == categorical(GroupIdx) & strcmp(MetadataUnique.Lab, 'KISPI');
@@ -302,7 +302,7 @@ SupplGrid = [nStages, nBands_local];
 
 BandColorNames = struct('Theta', 'olive', 'Alpha', 'brown', 'Sigma', 'teal', 'Beta', 'orange', 'Iota', 'pink');
 
-figure('Units', 'centimeters', 'Position', [0 0 5*nBands_local 5.5*nStages])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 5.5*nStages])
 
 for StageIdx = 1:nStages
     for BandIdx = 1:nBands_local

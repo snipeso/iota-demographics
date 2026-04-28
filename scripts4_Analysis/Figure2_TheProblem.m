@@ -41,7 +41,7 @@ Filename = {
     {'P242_Rebound_Session1.mat', 'P242_Rebound_Session3.mat'};
     };
 
-figure('Units','centimeters','Position',[0 0 28 20])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 20])
 
 for FileIdx = 1:numel(Filename)
 
@@ -96,7 +96,7 @@ StageIndexes = [2 2 2 2 1 1];
 SupplChannels = {1:128; [95   101   100]; Channels.coreEEG;  1:128; 1:128;  [21 25]};
 CleanArtefacts = [false, false true, true, true, false];
 Grid = [numel(Filenames) 5];
-figure('Units','centimeters','Position',[0 0 23 28])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 28])
 
 for FileIdx = 1:numel(Filenames)
 

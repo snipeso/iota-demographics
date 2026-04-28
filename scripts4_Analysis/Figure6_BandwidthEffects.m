@@ -114,7 +114,7 @@ Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
 BetaColor = select_band_colors({'Beta'});
 Colors = [DullColor; Color];
 
-figure('Units', 'centimeters', 'Position', [0 0 24 20])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
 
 %%% A) all nights: iota power vs cycle variables, split by bandwidth
 for VariableIdx = 1:numel(Variables)
@@ -212,7 +212,7 @@ PlotProps.Figure.Padding = 20;
 Type = 'CustomPower_';
 Grid = [numel(BandLabels), numel(Variables)];
 
-figure('Units','centimeters','Position',[0 0 20 25])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 25])
 for BandIdx = 1:numel(BandLabels)
     for VariableIdx = 1:numel(Variables)
         chART.sub_plot([], Grid, [BandIdx, VariableIdx], [], true, '', PlotProps);
@@ -235,7 +235,7 @@ chART.save_figure('SupplFig6_AllBandCycleEffects.tif', ResultsFolder, PlotProps)
 %% Quality check: bandwidth distribution by amplitude
 
 PlotProps = Parameters.PlotProps.Manuscript;
-figure('Units','centimeters','Position',[0 0 7 6]); hold on
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/2 6]); hold on
 histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota < AmplitudeThreshold), 1:22, 'EdgeColor', 'none', 'FaceColor', [.7 .7 .7])
 histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota > AmplitudeThreshold), 1:22, 'EdgeColor', 'none', 'FaceColor', chART.color_picker(1, '', 'red'))
 chART.set_axis_properties(PlotProps)
@@ -252,7 +252,7 @@ Color = select_band_colors({'Iota'});
 Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
 BetaColor = select_band_colors({'Beta'});
 
-figure('Units','centimeters','Position',[0 0 20 10])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 10])
 Grid = [1 2];
 
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);

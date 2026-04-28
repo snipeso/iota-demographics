@@ -359,7 +359,7 @@ REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 
 MiniGrid = [numel(TransitionBandLabels), 2];
 YLim = [-1 1];
 
-figure('Units', 'centimeters', 'Position', [0 0 24 22])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 22])
 
 %%% Panel A: band power timecourses by prior/subsequent REM%
 SpaceA = chART.sub_plot([], [1, 2], [1, 1], [], false, 'A', PlotProps); axis off;

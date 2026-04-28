@@ -39,7 +39,7 @@ Grid = [2, 5];
 %%% amplitude bins for panels D-E (fewer bins than default for clarity)
 nIotaBins = numel(IotaThresholds) - 1;
 
-figure('Units','centimeters','Position',[0 0 32 14])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 14])
 
 %%% A) peak property illustration on an example spectrum
 [PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(Paths, Parameters);
@@ -177,7 +177,7 @@ disp([BandName, ' ', StageName, ' subset < ', num2str(IotaThresholds(2)), ' pp p
 PlotProps = Parameters.PlotProps.Manuscript;
 Grid = [1 1];
 
-figure('Units','centimeters','Position',[0 0 10 10])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/2 10])
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 hold on
 histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, {'Providence'})), 3:2:70, 'EdgeColor', 'none', 'FaceColor', [0.6 .6 .6])
