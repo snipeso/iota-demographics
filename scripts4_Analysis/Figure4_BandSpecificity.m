@@ -232,10 +232,14 @@ end
 
 
 %%% D) transitions around REM onset and offset
-Grid = [3 3];
+Grid = [3 6];
 TransitionYLim = [-1 1];
 
-chART.sub_plot([], Grid, [3 1], [], true, 'D', PlotProps);
+SpaceD = chART.sub_plot([], Grid, [3 1], [1 3], true, 'D', PlotProps); axis off;
+SpaceD = chART.sub_plot([], Grid, [3 1], [1 3], false, '', PlotProps);
+MiniGrid = [1 2];
+
+chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, SpaceD, true)
 hold on
 for BandIdx = 1:nTransitionBands
     Data = squeeze(TransitionsIntoREM(:, BandIdx, :));
@@ -256,7 +260,7 @@ title('REM onset')
 legend('Location', 'northwest')
 set(legend, 'ItemTokenSize', [10 10])
 
-chART.sub_plot([], Grid, [3 2], [], true, '', PlotProps);
+chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, SpaceD, true)
 hold on
 for BandIdx = 1:nTransitionBands
     Data = squeeze(TransitionsOutofREM(:, BandIdx, :));
@@ -275,28 +279,69 @@ title('REM offset')
 xlabel('Time (min)')
 
 
-%%% E) iota power vs REM bout duration per cycle
+%%% E) transitions into REM for beta and iota, split by prior REM%
+REMCategoryLabels = {'0%', '<50%', '50-80%', '>80%'};
+REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 1);
+BetaIotaBandLabels = {'Beta', 'Iota'};
+
+PlotProps.Axes.xPadding = 10;
+PlotProps.Axes.yPadding = 5;
+SpaceE = chART.sub_plot([], Grid, [3 4], [1 1], true, 'E', PlotProps); axis off;
+SpaceE = chART.sub_plot([], Grid, [3 4], [1 1], false, '', PlotProps);
+MiniGridE = [2 1];
+
+for SubBandIdx = 1:numel(BetaIotaBandLabels)
+    BandName = BetaIotaBandLabels{SubBandIdx};
+    BandIdx = find(strcmp(TransitionBandLabels, BandName));
+
+    chART.sub_figure(MiniGridE, [SubBandIdx, 1], [], '', PlotProps, SpaceE, true)
+    hold on
+    for BinIdx = numel(REMCategoryLabels):-1:1
+        KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
+        Data = squeeze(IntoREMTransitionsByBout(KeepBin, BandIdx, :));
+        if isvector(Data); Data = reshape(Data, 1, []); end
+        Data = Data(any(~isnan(Data), 2), :);
+        if ~isempty(Data)
+            plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
+                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
+        end
+    end
+    chART.set_axis_properties(PlotProps)
+    xlim([TransitionTime(1), TransitionTime(end)])
+    ylim(TransitionYLim)
+    plot([0 0], TransitionYLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+    chART.plot.vertical_text(BandName, .3, .5, PlotProps)
+    if SubBandIdx == 1
+        title('Into REM')
+        legend('Location', 'southeast')
+        set(legend, 'ItemTokenSize', [10 10])
+    end
+    if SubBandIdx == numel(BetaIotaBandLabels); xlabel('Time (min)'); end
+end
+
+
+%%% F) iota power vs REM bout duration per cycle
 PlotProps.Axes.xPadding = 15;
 PlotProps.Axes.yPadding = 20;
-Space = chART.sub_plot([], Grid, [3 3], [], true, 'E', PlotProps); axis off;
-Space = chART.sub_plot([], Grid, [3 3], [], false, '', PlotProps);
+SpaceF = chART.sub_plot([], Grid, [3 5], [1 2], true, 'F', PlotProps); axis off;
+SpaceF = chART.sub_plot([], Grid, [3 5], [1 2], false, '', PlotProps);
 MiniGrid = [2 2];
 
-chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, false)
+chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, SpaceF, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, CustomBandColors(1, :), PlotProps)
 title('Theta', 'FontSize', PlotProps.Text.AxisSize)
 
-chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, false)
+chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, SpaceF, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma, CustomBandColors(2, :), PlotProps)
 title('Sigma', 'FontSize', PlotProps.Text.AxisSize)
 
-chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, false)
+chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, SpaceF, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, CustomBandColors(3, :), PlotProps)
 title('Beta', 'FontSize', PlotProps.Text.AxisSize)
 xlabel('REM duration (min)')
 ylabel('Periodic power (pp)')
 
-chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false)
+chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, SpaceF, false)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColors(4, :), PlotProps)
 title('Iota', 'FontSize', PlotProps.Text.AxisSize)
 
