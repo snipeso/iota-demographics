@@ -36,8 +36,11 @@ MetadataByBand = Metadata;
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'TransitionsIntoREM', 'TransitionsOutofREM', ...
     'OutofREMTransitionsByBout', 'OutofREMTransitionMetadata', ...
+    'OutofREMStagesByBout', ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
-    'TransitionTime', 'UniqueMetadata', 'BandLabels')
+    'IntoREMStagesByBout', ...
+    'TransitionTime', 'UniqueMetadata', 'BandLabels', ...
+    'ScoringLabels', 'NewEpochLength')
 TransitionMetadata = UniqueMetadata;
 TransitionBandLabels = BandLabels;
 
@@ -303,18 +306,24 @@ chART.save_figure('Figure4_BandSpecificity.svg', ResultsFolder, PlotProps)
 %% Suppl Figure 4-1: transitions by subsequent/prior REM%
 
 PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 30;
 PlotProps.Axes.xPadding = 10;
-PlotProps.Axes.yPadding = 10;
+PlotProps.Axes.yPadding = 5;
 REMCategoryLabels = {'0%', '<50%', '50-80%', '>80%'};
 REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 1);
-Grid = [numel(TransitionBandLabels), 2];
+MiniGrid = [numel(TransitionBandLabels), 2];
 YLim = [-1 1];
 
-figure('Units', 'centimeters', 'Position', [0 0 12 22])
-for BandIdx = 1:numel(TransitionBandLabels) % CLAUDETODO: make more efficient with functions at bottom of script
+figure('Units', 'centimeters', 'Position', [0 0 24 22])
+
+%%% Panel A: band power timecourses by prior/subsequent REM%
+SpaceA = chART.sub_plot([], [1, 2], [1, 1], [], false, 'A', PlotProps); axis off;
+SpaceA = chART.sub_plot([], [1, 2], [1, 1], [], false, '', PlotProps);
+
+for BandIdx = 1:numel(TransitionBandLabels)
 
     %%% into-REM: prior REM% (column 1)
-    chART.sub_plot([], Grid, [BandIdx, 1], [], true, '', PlotProps);
+    chART.sub_figure(MiniGrid, [BandIdx, 1], [], '', PlotProps, SpaceA, true)
     hold on
     for BinIdx = numel(REMCategoryLabels):-1:1
         KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
@@ -335,7 +344,7 @@ for BandIdx = 1:numel(TransitionBandLabels) % CLAUDETODO: make more efficient wi
     ylim(YLim)
 
     %%% out-of-REM: subsequent REM% (column 2)
-    chART.sub_plot([], Grid, [BandIdx, 2], [], true, '', PlotProps);
+    chART.sub_figure(MiniGrid, [BandIdx, 2], [], '', PlotProps, SpaceA, true)
     hold on
     for BinIdx = numel(REMCategoryLabels):-1:1
         KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
@@ -352,7 +361,33 @@ for BandIdx = 1:numel(TransitionBandLabels) % CLAUDETODO: make more efficient wi
     if BandIdx == 1; title('Out of REM'); end
     if BandIdx == numel(TransitionBandLabels); xlabel('Time (min)'); end
     plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
-        ylim(YLim)
+    ylim(YLim)
+
+end
+
+%%% Panel B: stage proportions by prior/subsequent REM% bin
+SpaceB = chART.sub_plot([], [1, 2], [1, 2], [], false, 'B', PlotProps); axis off;
+SpaceB = chART.sub_plot([], [1, 2], [1, 2], [], false, '', PlotProps);
+
+for BinIdx = 1:numel(REMCategoryLabels)
+
+    %%% into-REM stages (column 1)
+    chART.sub_figure(MiniGrid, [BinIdx, 1], [], '', PlotProps, SpaceB, true)
+    KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
+    plot_stacked_bar_stages(IntoREMStagesByBout(KeepBin, :, :), NewEpochLength, 'before', ScoringLabels, PlotProps, 'proportion')
+    ylim([0 100])
+    ylabel(REMCategoryLabels{BinIdx}, 'FontWeight','bold', 'FontSize',PlotProps.Text.TitleSize)
+    if BinIdx == 1; title('Into REM'); legend('Location', 'northwest'); set(legend, 'ItemTokenSize', [10 10]); end
+    if BinIdx ~= numel(REMCategoryLabels); xlabel(''); end
+
+    %%% out-of-REM stages (column 2)
+    chART.sub_figure(MiniGrid, [BinIdx, 2], [], '', PlotProps, SpaceB, true)
+    KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
+    plot_stacked_bar_stages(OutofREMStagesByBout(KeepBin, :, :), NewEpochLength, 'after', ScoringLabels, PlotProps, 'proportion')
+    ylim([0 100])
+    if BinIdx == 1; title('Out of REM'); end
+    if BinIdx ~= numel(REMCategoryLabels); xlabel(''); end
+    ylabel('')
 
 end
 
