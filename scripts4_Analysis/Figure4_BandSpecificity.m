@@ -115,7 +115,7 @@ Grid = [3 3];
 
 TransitionBandColors = select_band_colors(TransitionBandLabels);
 
-figure('Units', 'centimeters', 'Position', [0 0 25 22])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 22])
 
 %%% A) example spectra with custom band patches, B) band power timecourses
 

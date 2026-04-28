@@ -42,3 +42,5 @@ Parameters.AmplitudeThreshold = 0.3;
 
 Parameters.DullFactor = 0.7;
 Parameters.BrightFactor = 1.5;
+
+Parameters.PlotProps.Manuscript.Figure.Width = 25;

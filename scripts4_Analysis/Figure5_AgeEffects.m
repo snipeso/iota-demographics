@@ -29,7 +29,7 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes')
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 Metadata.Indexes = transpose(1:size(Metadata, 1));
@@ -69,7 +69,7 @@ MetadataUnique.IotaClass = AmpClass+1;
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 stacked_bars_by_age(MetadataUnique, 'IotaClass', IotaBinLabels, SizeColors, PlotProps, AgeBins)
-set(legend, 'location', 'southeast')
+set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
 
 %%% A) peak properties vs age
 SizeThresholds = [-inf 0.3 inf];
@@ -83,7 +83,7 @@ title('Frequency')
 ylabel('Frequency (Hz)')
 xlabel('Age (y)')
 
-chART.sub_plot([], Grid, [1 3], [], true, '', PlotProps);
+chART.sub_plot([], Grid, [1 3], [], true, 'C', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', ...
     'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
 xlim([3 70])
@@ -94,7 +94,7 @@ legend off
 ylabel('Periodic power (pp)')
 xlabel('Age (y)')
 
-chART.sub_plot([], Grid, [1 4], [], true, '', PlotProps);
+chART.sub_plot([], Grid, [1 4], [], true, 'D', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakBandwidth_Iota', ...
     'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
 xlim([3 70])
@@ -117,7 +117,7 @@ nAges = numel(AgeGroupLabels);
 MiniGrid = [nAges, nBands];
 
 PlotProps.Colorbar.Location = 'eastoutside';
-Space = chART.sub_plot([], Grid, [3 1], [2 1], true, 'B', PlotProps); axis off;
+Space = chART.sub_plot([], Grid, [3 1], [2 1], true, 'E', PlotProps); axis off;
 PlotProps.Axes.xPadding = 10;
 PlotProps.Axes.yPadding = 10;
 PlotProps.Figure.Padding = 5;
@@ -158,7 +158,7 @@ Color = select_band_colors({'Iota'});
 DullColor = chART.utils.dull_colors(Color, Parameters.DullFactor);
 Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
 
-Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'C', PlotProps);
+Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'F', PlotProps);
 MiniGrid = [2 2];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, true);
