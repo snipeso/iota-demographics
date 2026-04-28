@@ -214,12 +214,15 @@ for BandIdx = 1:nSummaryBands
     chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotProps, SummaryColors(:, :, BandIdx))
     title(Band)
     ylim([-3 2])
+    if BandIdx == 1
+        ylabel('z-scores')
+    end
     if BandIdx ~= nSummaryBands
         legend off
     else
-        ylabel('z-scores')
         set(legend, 'itemtokensize', [10 10], 'location', 'southeast')
     end
+    add_peak_count_bar(MetadataByBand, Band, ScoringLabels, [.6 .6 .6], BandIdx == nSummaryBands);
 end
 
 
@@ -358,6 +361,20 @@ chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', ResultsFolder, PlotProp
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
 % %suggested function: move to functions/plot_scatter.m
+
+function add_peak_count_bar(Metadata, Band, ScoringLabels, GrayColor, ShowLabel)
+PeakCols = append(ScoringLabels, ['_PeakAmplitude_', Band]);
+Counts = sum(~isnan(Metadata{:, PeakCols}), 1);
+yyaxis right
+b = bar(1:numel(ScoringLabels), Counts, 'FaceColor', GrayColor, 'EdgeColor', 'w'); %#ok<NASGU>
+set(gca, 'YColor', GrayColor)
+if ShowLabel
+    ylabel('# detected peaks')
+end
+ylim([0 2200])
+yyaxis left
+end
+
 
 function plot_scatter(X, Y, C, PlotProps)
 scatter(X, Y, 10, C, 'filled', 'MarkerFaceAlpha', .3)
