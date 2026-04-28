@@ -60,15 +60,16 @@ report_within_range(DZ1.R_PeakFrequency_Iota, DZ2.R_PeakFrequency_Iota, 'R_PeakF
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure
 
+PlotProps = Parameters.PlotProps.Manuscript;
 MZColor = chART.color_picker(1, '', 'blue');
 DZColor = chART.color_picker(1, '', 'yellow');
 Stage   = 1;  % REM (ScoringIndex == 1)
 
 Grid = [3, 3];
-PlotProps.Axes.xPadding = 20;
+PlotProps.Axes.xPadding = 5;
 PlotProps.Figure.Padding = 20;
 
-figure('Units', 'centimeters', 'Position', [0 0 20 14])
+figure('Units', 'centimeters', 'Position', [0 0 25 18])
 
 
 %%% A) iota peak properties: twin 1 vs twin 2
@@ -108,10 +109,9 @@ end
 
 %%% B) REM periodic power spectra per twin pair
 Space = chART.sub_plot([], Grid, [3, 1], [2, 3], true, 'B', PlotProps); axis off;
-PlotProps.Axes.xPadding = 3;
-PlotProps.Axes.yPadding = 3;
-PlotProps.Figure.Padding = 5;
-Space = chART.sub_plot([], Grid, [3, 1], [2, 3], true, '', PlotProps); axis off;
+% PlotProps.Axes.xPadding = 3;
+% PlotProps.Axes.yPadding = 3;
+% PlotProps.Figure.Padding = 5;
 
 Colors  = chART.color_picker([2, 3]);
 nCols   = 6;
@@ -122,7 +122,7 @@ for PairIdx = 1:nPairs
     Row = ceil(PairIdx / nCols);
     Col = mod(PairIdx - 1, nCols) + 1;
 
-    chART.sub_figure(MiniGrid, [Row, Col], [], '', PlotProps, Space, true);
+    chART.sub_figure(MiniGrid, [Row, Col], [], '', PlotProps, Space, false);
     hold on
 
     Idx1 = Metadata.PairedCode == PairCodes(PairIdx) & Metadata.TwinID == 1;
