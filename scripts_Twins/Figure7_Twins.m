@@ -132,23 +132,26 @@ end
 
 %%% C) Topographies: 3 example MZ pairs (2 rows x 3 cols)
 
+IotaBandIdx = find(strcmp(BandLabels, 'Iota'));
+REMStageIdx = find(ScoringIndexes == 1);
+
 SpaceC = chART.sub_plot([], Grid, [5, 1], [2, 3], false, 'C', PlotProps);
 axis off
 
 for ExIdx = 1:numel(TopoMZIdx)
     PairCode = MZPairCodes(TopoMZIdx(ExIdx));
     [Idx1, Idx2] = pair_indices(Metadata, PairCode);
-    T1 = TopoAll{Idx1};
-    T2 = TopoAll{Idx2};
+    T1 = squeeze(PeriodicTopographies(Idx1, :, REMStageIdx, IotaBandIdx));
+    T2 = squeeze(PeriodicTopographies(Idx2, :, REMStageIdx, IotaBandIdx));
     CLim = compute_pair_clim(T1, T2);
 
     chART.sub_figure([2, 3], [1, ExIdx], [], '', PlotProps, SpaceC, false);
-    if ~isempty(T1)
+    if ~all(isnan(T1))
         chART.plot.eeglab_topoplot(T1, Chanlocs, [], [], CLim, 'Linear', PlotProps);
     end
 
     chART.sub_figure([2, 3], [2, ExIdx], [], '', PlotProps, SpaceC, false);
-    if ~isempty(T2)
+    if ~all(isnan(T2))
         chART.plot.eeglab_topoplot(T2, Chanlocs, [], [], CLim, 'Linear', PlotProps);
     end
 end
@@ -162,17 +165,17 @@ axis off
 for ExIdx = 1:numel(TopoDZIdx)
     PairCode = DZPairCodes(TopoDZIdx(ExIdx));
     [Idx1, Idx2] = pair_indices(Metadata, PairCode);
-    T1 = TopoAll{Idx1};
-    T2 = TopoAll{Idx2};
+    T1 = squeeze(PeriodicTopographies(Idx1, :, REMStageIdx, IotaBandIdx));
+    T2 = squeeze(PeriodicTopographies(Idx2, :, REMStageIdx, IotaBandIdx));
     CLim = compute_pair_clim(T1, T2);
 
     chART.sub_figure([2, 3], [1, ExIdx], [], '', PlotProps, SpaceD, false);
-    if ~isempty(T1)
+    if ~all(isnan(T1))
         chART.plot.eeglab_topoplot(T1, Chanlocs, [], [], CLim, 'Linear', PlotProps);
     end
 
     chART.sub_figure([2, 3], [2, ExIdx], [], '', PlotProps, SpaceD, false);
-    if ~isempty(T2)
+    if ~all(isnan(T2))
         chART.plot.eeglab_topoplot(T2, Chanlocs, [], [], CLim, 'Linear', PlotProps);
     end
 end

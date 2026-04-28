@@ -1,6 +1,9 @@
-% Assembles twin REM spectra and iota topographies; runs Falconer's ACE stats.
-% Inputs:  TwinSpecparam.csv; Specparam .mat files (one per recording)
-% Outputs: TwinData.mat (spectra, topographies, metadata, pair structure)
+% Analysis1_Twins: assembles all twin data from specparam .mat files.
+% Performs peak detection (replaces Prep3_AssembleTable) and computes
+% topographies for all bands/stages in the same format as Analysis4_Topographies.
+% Inputs:  filelist_Twins.xls; Specparam .mat files
+% Outputs: TwinSpecparam.csv, TwinSpecparam.mat (peak metadata per recording)
+%          TwinData.mat (topographies, REM spectra, pair structure for figures)
 
 clear
 clc
@@ -12,76 +15,208 @@ close all
 
 Parameters     = twinParameters();
 Paths          = Parameters.Paths;
-Source         = Paths.results;
-SourcePower    = Paths.specparam;
+Source         = Paths.specparam;
+Destination    = Paths.results;
 RemoveChannels = Parameters.Channels.Remove;
 Bands          = Parameters.Bands;
-REMStage       = 1;   % Scoring == 1 is REM
+BandLabels     = fieldnames(Bands);
+nBands         = numel(BandLabels);
+ScoringLabels  = Parameters.ScoringLabels;
+ScoringIndexes = Parameters.ScoringIndexes;
+nStages        = numel(ScoringIndexes);
+REMStage       = 1;
+MinEpochs      = ceil(Parameters.MinStageData * 60 / Parameters.EpochLength);
 
-Metadata = readtable(fullfile(Source, 'TwinSpecparam.csv'));
-Metadata.HasIota = ~isnan(Metadata.R_PeakFrequency_Iota);
+FileMeta       = readtable(fullfile(Paths.Metadata, 'filelist_Twins.xls'));
+FileMeta.ID1   = regexprep(FileMeta.ID1, '_\d+$', '');
+FileMeta.ID2   = regexprep(FileMeta.ID2, '_\d+$', '');
+nPairs         = size(FileMeta, 1);
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Setup twin pairs
+%%% Setup
+
+TwinMetadata1 = setup_twin_metadata(FileMeta, 1, BandLabels, ScoringLabels);
+TwinMetadata2 = setup_twin_metadata(FileMeta, 2, BandLabels, ScoringLabels);
+
+Top10ChannelsREMBands1 = nan(nPairs, nBands, 10);
+Top10ChannelsREMBands2 = nan(nPairs, nBands, 10);
+
+SourceFiles         = oscip.list_filenames(Source, '.mat');
+FrequenciesPeriodic = [];
+RefChanlocs         = [];
+
+PeriodicTopographies1 = [];   % preallocated after first valid recording
+PeriodicTopographies2 = [];
+PowerTopographies1    = [];
+PowerTopographies2    = [];
+SpectraAll1 = cell(nPairs, 1);
+SpectraAll2 = cell(nPairs, 1);
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Main loop
+
+for PairIdx = 1:nPairs
+    for TwinNum = 1:2
+        TwinFile = FileMeta.(['ID', num2str(TwinNum)]){PairIdx};
+
+        if ~any(contains(SourceFiles, TwinFile))
+            warning('Missing: %s', TwinFile)
+            continue
+        end
+
+        load(fullfile(Source, TwinFile), 'EpochPower', 'Frequencies', ...
+            'PeriodicPower', 'FrequenciesPeriodic', ...
+            'Artefacts', 'Scoring', 'Chanlocs', 'Exponents', 'Offsets')
+
+        EpochPower    = sprep.remove_artefacts(EpochPower,    Artefacts);
+        Exponents     = sprep.remove_artefacts(Exponents,     Artefacts);
+        Offsets       = sprep.remove_artefacts(Offsets,       Artefacts);
+        PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
+        EpochPower    = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
+
+        KeepCh        = setdiff(1:size(EpochPower, 1), RemoveChannels);
+        EpochPower    = EpochPower(KeepCh, :, :);
+        PeriodicPower = PeriodicPower(KeepCh, :, :);
+        Exponents     = Exponents(KeepCh, :);
+        Offsets       = Offsets(KeepCh, :);
+        RecChanlocs   = Chanlocs(KeepCh);
+
+        if isempty(EpochPower) || isempty(PeriodicPower); continue; end
+
+        if isempty(PeriodicTopographies1)
+            nCh = numel(KeepCh);
+            PeriodicTopographies1 = nan(nPairs, nCh, nStages, nBands);
+            PeriodicTopographies2 = nan(nPairs, nCh, nStages, nBands);
+            PowerTopographies1    = nan(nPairs, nCh, nStages, nBands);
+            PowerTopographies2    = nan(nPairs, nCh, nStages, nBands);
+            RefChanlocs = RecChanlocs;
+        end
+
+        %%% Peak detection (stage-averaged FOOOF, same approach as Prep3)
+        [PeriodicStagePower, FreqPeriodic] = oscip.compute.periodic_stage_power( ...
+            EpochPower, Frequencies, Scoring, ScoringIndexes, MinEpochs, ...
+            Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, ...
+            Parameters.FOOOF.MeanSmoothSpan);
+
+        PowerBands = squeeze(oscip.average.power_band_by_stage( ...
+            mean(log10(EpochPower), 1, 'omitnan'), Scoring, ScoringIndexes, Frequencies, Bands, MinEpochs));
+        PeriodicPowerBands = squeeze(mean( ...
+            oscip.average.power_bands(PeriodicStagePower, Bands, FreqPeriodic), 1, 'omitnan'));
+        ExponentByStage = squeeze(oscip.average.stages( ...
+            mean(Exponents, 1, 'omitnan'), Scoring, ScoringIndexes, MinEpochs));
+        OffsetByStage   = squeeze(oscip.average.stages( ...
+            mean(Offsets,   1, 'omitnan'), Scoring, ScoringIndexes, MinEpochs));
+        PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FreqPeriodic, Bands);
+        Top10Ch = top_channels_per_band(PeriodicStagePower, FreqPeriodic, PeaksByStageByBand, BandLabels, RecChanlocs);
+
+        %%% Topographies — [nCh x nStages x nBands], all bands (Analysis4 format)
+        PerioTopo = oscip.average.power_band_by_stage( ...
+            PeriodicPower, Scoring, ScoringIndexes, FrequenciesPeriodic, Bands, MinEpochs);
+        PowerTopo = oscip.average.power_band_by_stage( ...
+            log10(EpochPower), Scoring, ScoringIndexes, Frequencies, Bands, MinEpochs);
+
+        %%% Channel-averaged REM spectrum
+        REMEpochs = Scoring == REMStage;
+        if any(REMEpochs)
+            REMSpectrum = squeeze(mean(mean(PeriodicPower(:, REMEpochs, :), 2, 'omitnan'), 1, 'omitnan'));
+        else
+            REMSpectrum = [];
+        end
+
+        %%% Store by twin number
+        if TwinNum == 1
+            TwinMetadata1 = fill_table_rows(TwinMetadata1, PairIdx, BandLabels, ScoringLabels, ...
+                PowerBands, PeriodicPowerBands, ExponentByStage, OffsetByStage, PeaksByStageByBand);
+            Top10ChannelsREMBands1(PairIdx, :, :) = Top10Ch;
+            PeriodicTopographies1(PairIdx, :, :, :) = PerioTopo;
+            PowerTopographies1(PairIdx, :, :, :)    = PowerTopo;
+            SpectraAll1{PairIdx} = REMSpectrum;
+        else
+            TwinMetadata2 = fill_table_rows(TwinMetadata2, PairIdx, BandLabels, ScoringLabels, ...
+                PowerBands, PeriodicPowerBands, ExponentByStage, OffsetByStage, PeaksByStageByBand);
+            Top10ChannelsREMBands2(PairIdx, :, :) = Top10Ch;
+            PeriodicTopographies2(PairIdx, :, :, :) = PerioTopo;
+            PowerTopographies2(PairIdx, :, :, :)    = PowerTopo;
+            SpectraAll2{PairIdx} = REMSpectrum;
+        end
+    end
+
+    disp(['Pair ', num2str(PairIdx), '/', num2str(nPairs)])
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Assemble
+
+Metadata              = [TwinMetadata1; TwinMetadata2];
+Top10ChannelsREMBands = cat(1, Top10ChannelsREMBands1, Top10ChannelsREMBands2);
+PeriodicTopographies  = cat(1, PeriodicTopographies1,  PeriodicTopographies2);   % [nRecordings x nCh x nStages x nBands]
+PowerTopographies     = cat(1, PowerTopographies1,     PowerTopographies2);
+SpectraAll            = [SpectraAll1; SpectraAll2];
+Chanlocs              = RefChanlocs;
+
+Metadata.HasIota = ~isnan(Metadata.R_PeakFrequency_Iota);
 
 MZ1 = Metadata(Metadata.Zygosity == 1 & Metadata.TwinID == 1, :);
 MZ2 = Metadata(ismember(Metadata.PairedCode, MZ1.PairedCode) & Metadata.TwinID == 2, :);
-
 DZ1 = Metadata(Metadata.Zygosity == 2 & Metadata.TwinID == 1, :);
 DZ2 = Metadata(ismember(Metadata.PairedCode, DZ1.PairedCode) & Metadata.TwinID == 2, :);
 
 PairCodes = [unique(MZ1.PairedCode); unique(DZ1.PairedCode)];
-PairCodes(PairCodes == 25) = [];   % triplet handled separately under pair 24
+PairCodes(PairCodes == 25) = [];
 nMZ = numel(unique(MZ1.PairedCode));
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Load spectra and topographies
-
-nRecordings     = size(Metadata, 1);
-SpectraAll      = cell(nRecordings, 1);
-TopoAll         = cell(nRecordings, 1);
-FrequenciesPeriodic = [];
-RefChanlocs         = [];
-
-for RecIdx = 1:nRecordings
-    Filepath = fullfile(SourcePower, [Metadata.File{RecIdx}, '.mat']);
-    if ~exist(Filepath, 'file')
-        warning('Missing file: %s', Metadata.File{RecIdx})
-        continue
-    end
-
-    load(Filepath, 'PeriodicPower', 'FrequenciesPeriodic', 'Artefacts', 'Scoring', 'Chanlocs')
-
-    Power   = sprep.remove_artefacts(PeriodicPower, Artefacts);
-    KeepCh  = setdiff(1:size(Power, 1), RemoveChannels);
-    Power   = Power(KeepCh, :, :);
-    RecChanlocs = Chanlocs(KeepCh);
-
-    REMEpochs = Scoring == REMStage;
-    if ~any(REMEpochs); continue; end
-
-    SpectraAll{RecIdx} = squeeze(mean(mean(Power(:, REMEpochs, :), 2, 'omitnan'), 1, 'omitnan'));
-
-    IotaIdx        = FrequenciesPeriodic >= Bands.Iota(1) & FrequenciesPeriodic <= Bands.Iota(2);
-    TopoAll{RecIdx} = squeeze(mean(mean(Power(:, REMEpochs, IotaIdx), 2, 'omitnan'), 3, 'omitnan'));
-
-    if isempty(RefChanlocs)
-        RefChanlocs = RecChanlocs;
-    end
-
-    disp(['Loaded ', num2str(RecIdx), '/', num2str(nRecordings), ': ', Metadata.File{RecIdx}])
-end
-
-Chanlocs = RefChanlocs;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Save
 
-save(fullfile(Source, 'TwinData.mat'), ...
-    'Metadata', 'MZ1', 'MZ2', 'DZ1', 'DZ2', 'PairCodes', 'nMZ', ...
-    'SpectraAll', 'TopoAll', 'FrequenciesPeriodic', 'Chanlocs')
+writetable(Metadata, fullfile(Destination, 'TwinSpecparam.csv'))
+save(fullfile(Destination, 'TwinSpecparam.mat'), ...
+    'Metadata', 'Top10ChannelsREMBands', 'ScoringLabels', 'ScoringIndexes', 'BandLabels')
 
-disp('Done. Saved TwinData.mat')
+save(fullfile(Destination, 'TwinData.mat'), ...
+    'Metadata', 'MZ1', 'MZ2', 'DZ1', 'DZ2', 'PairCodes', 'nMZ', ...
+    'PeriodicTopographies', 'PowerTopographies', ...
+    'Bands', 'BandLabels', 'ScoringLabels', 'ScoringIndexes', ...
+    'SpectraAll', 'FrequenciesPeriodic', 'Chanlocs')
+
+disp('Done. Saved TwinSpecparam.csv/.mat and TwinData.mat')
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Local functions
+
+function Meta = fill_table_rows(Meta, PairIdx, BandLabels, ScoringLabels, ...
+    PowerBands, PeriodicPowerBands, ExponentByStage, OffsetByStage, PeaksByStageByBand)
+Meta(PairIdx, :) = oscip.utils.fill_table_row(Meta(PairIdx, :), BandLabels, ScoringLabels, PowerBands,         'Power');
+Meta(PairIdx, :) = oscip.utils.fill_table_row(Meta(PairIdx, :), BandLabels, ScoringLabels, PeriodicPowerBands, 'PeriodicPower');
+Meta(PairIdx, :) = oscip.utils.fill_table_row(Meta(PairIdx, :), [],         ScoringLabels, ExponentByStage,    'Exponent');
+Meta(PairIdx, :) = oscip.utils.fill_table_row(Meta(PairIdx, :), [],         ScoringLabels, OffsetByStage,      'Offset');
+Meta(PairIdx, :) = oscip.utils.fill_table_row(Meta(PairIdx, :), BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
+end
+
+function Table = setup_twin_metadata(FileMeta, TwinID, BandLabels, ScoringLabels)
+Table            = table();
+Table.File       = FileMeta.(['ID', num2str(TwinID)]);
+IDs              = split(Table.File, '_');
+Table.ID         = IDs(:, 1);
+Table.TwinID     = repmat(TwinID, size(Table, 1), 1);
+Table.PairedCode = (1:size(FileMeta, 1))';
+Table.Zygosity   = FileMeta.Zygosity;
+Table.Sex        = FileMeta.Sex;
+Table = oscip.utils.setup_blank_columns(Table, [],         ScoringLabels, {'Exponent', 'Offset'});
+Table = oscip.utils.setup_blank_columns(Table, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
+end
+
+function Top10Channels = top_channels_per_band(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, BandLabels, Chanlocs)
+REMIdx         = 5;
+nBands         = numel(BandLabels);
+Top10Channels  = nan(nBands, 10);
+for BandIdx = 1:nBands
+    FreqIdx = dsearchn(FrequenciesPeriodic', PeaksByStageByBand(REMIdx, BandIdx, 1));
+    [~, Top10Idx] = maxk(PeriodicStagePower(:, REMIdx, FreqIdx), 10);
+    Top10Channels(BandIdx, :) = indexes2labels(Top10Idx, Chanlocs);
+end
+end
