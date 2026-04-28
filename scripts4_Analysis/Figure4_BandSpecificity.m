@@ -71,16 +71,16 @@ for BandIdx = 1:nTransitionBands
     OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     IntoREMAmplitudeRM  = IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3); % TODO figure out why there are zeros
-    % RM = RM | MetadataRM;
+    RM = RM | MetadataRM;
     TransitionsIntoREM(RM, BandIdx, :) = nan;
     RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
-    % RM = RM | MetadataRM;
+    RM = RM | MetadataRM;
     TransitionsOutofREM(RM, BandIdx, :) = nan;
     RM = all(OutofREMTransitionsByBout(:, BandIdx, :)==0, 3);
-    % RM = RM | OutofREMAmplitudeRM;
+    RM = RM | OutofREMAmplitudeRM;
     OutofREMTransitionsByBout(RM, BandIdx, :) = nan;
     RM = all(IntoREMTransitionsByBout(:, BandIdx, :)==0, 3);
-    % RM = RM | IntoREMAmplitudeRM;
+    RM = RM | IntoREMAmplitudeRM;
     IntoREMTransitionsByBout(RM, BandIdx, :) = nan;
 end
 
@@ -299,7 +299,6 @@ for SubBandIdx = 1:numel(BetaIotaBandLabels)
     for BinIdx = numel(REMCategoryLabels):-1:1
         KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
         Data = squeeze(IntoREMTransitionsByBout(KeepBin, BandIdx, :));
-        if isvector(Data); Data = reshape(Data, 1, []); end
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
             plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...

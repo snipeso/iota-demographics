@@ -72,9 +72,16 @@ TransitionsOutofREM = TransitionsOutofREM(:, KeepBands, :);
 TransitionBandLabels = TransitionBandLabels(KeepBands);
 
 for BandIdx = 1:numel(TransitionBandLabels)
+        BandName = TransitionBandLabels{BandIdx};
+
+     MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3);
+        RM = RM | MetadataRM;
+
     TransitionsIntoREM(RM, BandIdx, :) = nan;
     RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
+        RM = RM | MetadataRM;
+
     TransitionsOutofREM(RM, BandIdx, :) = nan;
 end
 
@@ -146,13 +153,10 @@ chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
 hold on
 plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
 Data = squeeze(TransitionsIntoREM(:, BetaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
 plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
 Data = squeeze(TransitionsIntoREM(~TransitionMetadata.Bandwidth, IotaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
 plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
 Data = squeeze(TransitionsIntoREM(TransitionMetadata.Bandwidth, IotaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
 plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTime(1), TransitionTime(end)])
