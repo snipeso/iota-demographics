@@ -471,15 +471,6 @@ end
 end
 
 
-function MeanLine = nan_masked_mean(Data, SmoothEpochs, Threshold)
-% Smooths and averages across rows, then masks timepoints where > Threshold
-% fraction of rows are NaN. Adjust Threshold to taste.
-if nargin < 3; Threshold = 0.7; end
-MeanLine = movmean(mean(Data, 1, 'omitnan'), SmoothEpochs, 'omitnan');
-MeanLine(mean(isnan(Data), 1) > Threshold) = NaN;
-end
-
-
 function plot_scatter(X, Y, C, PlotProps)
 scatter(X, Y, 10, C, 'filled', 'MarkerFaceAlpha', .3)
 colormap(PlotProps.Color.Maps.Rainbow)
