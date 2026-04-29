@@ -38,8 +38,8 @@ SizeVariable  = 'R_PeakAmplitude_Iota';
 
 
 %%% Pair indices for example panels (1-indexed into MZ or DZ pair lists)
-ExampleIdxs = {[1 2 3 4 5], [1 2 3 4 5]};   % 5 pairs shown in panel B
-TopoIdxs    = {[1 2 3],     [1 2 3]};        % 3 pairs for topography panels C, D
+ExampleIdxs = {[512 17 26 20 16], [21 25 14 8 18]};   % 5 pairs shown in panel B % CLAUDETODO: make the selection of color rely on the Metadata zyogzicity, just as a sanity check that I selected the appropriate pairs. CLAUDETODO: make the selection of pairs be based on the rows in MetadataStruct.TwinX, and not whatever weird split you do. 
+TopoIdxs    = {[12 17 26],     [14 21 3]};        % 3 pairs for topography panels C, D
 nExPairs    = numel(ExampleIdxs{1});
 
 IotaBandIdx = find(strcmp(BandLabels, 'Iota'));
@@ -58,7 +58,7 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 23])
 
 %%% A) stacked bar: twin pairs with both / one / neither iota peak
 
-chART.sub_plot([], Grid, [1, 4], [], true, 'A', PlotProps);
+chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, ShortLabels, PlotProps)
 
 
@@ -66,13 +66,13 @@ plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, ShortLabels, PlotProp
 
 for MeasureIdx = 1:numel(Measures)
     Letter = ''; if MeasureIdx == 1; Letter = 'B'; end
-    chART.sub_plot([], Grid, [1, MeasureIdx], [], true, Letter, PlotProps);
+    chART.sub_plot([], Grid, [1, MeasureIdx+1], [], true, Letter, PlotProps);
     plot_twin_scatter(Measures{MeasureIdx}, SizeVariable, MetadataStruct, ...
         Colors, Labels, MeasureTitles{MeasureIdx}, 'Twin 1', 'Twin 2', PlotProps)
 end
 
 
-%%% B) REM spectra: 5 MZ (top row) + 5 DZ (bottom row) example pairs
+%%% C) REM spectra: 5 MZ (top row) + 5 DZ (bottom row) example pairs
 
 SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 3], true, 'C', PlotProps);
 axis off
@@ -202,7 +202,7 @@ chART.save_figure('SupplFig_TwinTopographies.svg', ResultsFolder, PlotPropsSuppl
 
 function plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, ShortLabels, PlotProps)
 
-GrayColor = [.7 .7 .7];
+GrayColor = [.5 .5 .5];
 
 hold on
 for ZygIdx = 1:2
@@ -214,11 +214,11 @@ for ZygIdx = 1:2
     nOne     = nnz(xor(T1HasPeak, T2HasPeak));
     nNeither = nnz(~T1HasPeak & ~T2HasPeak);
 
-    LightColor = chART.utils.dull_colors(Colors{ZygIdx}, 0.7);
-    BarColors  = [Colors{ZygIdx}; GrayColor; LightColor];
+    LightColor = chART.utils.pale_colors(Colors{ZygIdx}, 0.8);
+    BarColors  = [Colors{ZygIdx}; LightColor;GrayColor];
 
-    Labels = {}; if ZygIdx == 1; Labels = {'Both', 'One only', 'Neither'}; end
-    Bars = chART.plot.stacked_bars([nBoth, nOne, nNeither], ZygIdx, [], Labels, PlotProps, BarColors);
+    Labels = {}; if ZygIdx == 1; Labels = {'Both', 'Neither', 'One only'}; end
+    Bars = chART.plot.stacked_bars([nBoth,  nNeither, nOne], ZygIdx, [], Labels, PlotProps, BarColors);
 
     if ZygIdx == 2
         for k = 1:numel(Bars); Bars(k).HandleVisibility = 'off'; end
