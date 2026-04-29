@@ -19,11 +19,11 @@ CacheFolder = Parameters.Paths.Cache;
 ResultsFolder = Parameters.Paths.Results;
 
 load(fullfile(CacheFolder, 'TwinData.mat'), ...
-    'MetadataStruct', 'PeriodicTopographies', 'Spectra', ...
+    'MetadataStruct', 'PeriodicTopographies', 'StandardTopographies', 'Spectra', ...
     'FrequenciesPeriodic', 'Chanlocs', 'BandLabels', 'ScoringLabels', 'ScoringIndexes')
 
 ZygIdxs{1} = find(MetadataStruct.Twin1.Zygosity == 1);  % MZ (identical)
-ZygIdxs{2} = find(MetadataStruct.Twin1.Zygosity == 2);  % DZ (fraternal) %CLAUDETODO remove whatever this is for
+ZygIdxs{2} = find(MetadataStruct.Twin1.Zygosity == 2);  % DZ (fraternal)
 nMZ     = numel(ZygIdxs{1});
 AllIdxs = [ZygIdxs{1}; ZygIdxs{2}];
 
@@ -38,8 +38,8 @@ SizeVariable  = 'R_PeakAmplitude_Iota';
 
 
 %%% Pair indices for example panels (1-indexed into MZ or DZ pair lists)
-ExampleIdxs = {[512 17 26 20 16], [21 25 14 8 18]};   % 5 pairs shown in panel B % CLAUDETODO: make the selection of color rely on the Metadata zyogzicity, just as a sanity check that I selected the appropriate pairs. CLAUDETODO: make the selection of pairs be based on the rows in MetadataStruct.TwinX, and not whatever weird split you do. 
-TopoIdxs    = {[12 17 26],     [14 21 3]};        % 3 pairs for topography panels C, D
+ExampleIdxs = {[12 17 26 20 27], [21 3 14 7 18]};   % direct pair-row indices into MetadataStruct for panel C
+TopoIdxs    = {[12 17 26],     [21 3 14]};        % 3 pairs for topography panels C, D
 nExPairs    = numel(ExampleIdxs{1});
 
 IotaBandIdx = find(strcmp(BandLabels, 'Iota'));
@@ -51,7 +51,7 @@ REMStageIdx = find(ScoringIndexes == 1);
 
 Grid = [3 4];
 PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Figure.Padding = 20;
+PlotProps.Figure.Padding = 25;
 
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 23])
 
@@ -59,8 +59,8 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 23])
 %%% A) stacked bar: twin pairs with both / one / neither iota peak
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
-plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, ShortLabels, PlotProps)
-
+plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, Labels, PlotProps)
+set(legend, 'location', 'southeast')
 
 %%% B) Iota peak properties: twin 1 vs twin 2
 
@@ -68,44 +68,57 @@ for MeasureIdx = 1:numel(Measures)
     Letter = ''; if MeasureIdx == 1; Letter = 'B'; end
     chART.sub_plot([], Grid, [1, MeasureIdx+1], [], true, Letter, PlotProps);
     plot_twin_scatter(Measures{MeasureIdx}, SizeVariable, MetadataStruct, ...
-        Colors, Labels, MeasureTitles{MeasureIdx}, 'Twin 1', 'Twin 2', PlotProps)
+        Colors, ShortLabels, MeasureTitles{MeasureIdx}, 'Twin 1', 'Twin 2', PlotProps)
 end
 
 
 %%% C) REM spectra: 5 MZ (top row) + 5 DZ (bottom row) example pairs
 
-SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 3], true, 'C', PlotProps);
+SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 4], true, 'C', PlotProps); axis off
+SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 4], true, '', PlotProps);
 axis off
 MiniGrid = [2, nExPairs];
+YLim = [-.05 .5];
 
 for TwinIdx = 1:2
     for ExIdx = 1:nExPairs
-        PairIdx = ZygIdxs{TwinIdx}(ExampleIdxs{TwinIdx}(ExIdx));
+        PairIdx = ExampleIdxs{TwinIdx}(ExIdx);
+        ZygIdx  = MetadataStruct.Twin1.Zygosity(PairIdx);  % sanity-check: should equal TwinIdx
         chART.sub_figure(MiniGrid, [TwinIdx, ExIdx], [], '', PlotProps, SpaceB, false);
-        plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotProps)
+        plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Colors{ZygIdx}, PlotProps)
+        title(['Pair ', num2str(PairIdx)])
+        ylim(YLim)
         if ExIdx == 1
-            chART.plot.vertical_text(ShortLabels{TwinIdx}, .3, .5, PlotProps)
-        
+            chART.plot.vertical_text(ShortLabels{TwinIdx}, .4, .5, PlotProps)
+
             if TwinIdx == 2
-                    ylabel('Periodic power (pp)')
+                ylabel('Periodic power (pp)')
                 xlabel('Frequency (Hz)')
             end
         end
-        set(gca, 'FontSize', PlotProps.Text.LegendSize)
+
+        if TwinIdx == 2
+            Axes = gca;
+            Axes.Units = 'centimeters';
+            Axes.Position(2) = Axes.Position(2) - 0.5;
+        end
     end
 end
 
 
-%%% C-D) Topographies: 3 example pairs per zygosity (2 rows x 3 cols)
+%%% S) MZ
 
 MiniGrid = [2 3];
-PanelLetters = {'D', 'E'};
 
-for TwinIdx = 1:2
-    Space = chART.sub_plot([], Grid, [3, TwinIdx], [1, 2], true, PanelLetters{TwinIdx}, PlotProps); axis off
-    Space = chART.sub_plot([], Grid, [3, TwinIdx], [1, 2], false, '', PlotProps); axis off
-    plot_topo_pairs(ZygIdxs{TwinIdx}(TopoIdxs{TwinIdx}), PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
-end
+
+Space = chART.sub_plot([], Grid, [3, 1], [1, 2], true, 'D', PlotProps); axis off
+Space = chART.sub_plot([], Grid, [3, 1], [1, 2], false, '', PlotProps); axis off
+
+plot_topo_pairs(TopoIdxs{1}, PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
+
+Space = chART.sub_plot([], Grid, [3, 3], [1, 2], true, 'E', PlotProps); axis off
+Space = chART.sub_plot([], Grid, [3, 3], [1, 2], false, '', PlotProps); axis off
+plot_topo_pairs(TopoIdxs{2}, PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
 
 chART.save_figure('Figure7_TwinIota.tif', ResultsFolder, PlotProps)
 
@@ -114,7 +127,7 @@ chART.save_figure('Figure7_TwinIota.tif', ResultsFolder, PlotProps)
 %% Supplementary: all twin pair spectra
 
 nPairs = numel(AllIdxs);
-nCols  = 6;  
+nCols  = 6;
 nRows  = ceil(nPairs / nCols);
 
 PlotPropsSuppl = PlotProps;
@@ -133,7 +146,8 @@ for PairIdx = 1:nPairs
 
     chART.sub_figure([nRows, nCols], [Row, Col], [], '', PlotPropsSuppl, Space, true);
     plot_spectra_pair(RowIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotPropsSuppl)
-title(RowIdx)
+    ylim(YLim)
+    title(RowIdx)
     if RowIdx == 24   % triplet: add third sibling at row 25
         Spec3 = squeeze(Spectra(25, 1, :));
         if ~all(isnan(Spec3))
@@ -142,7 +156,6 @@ title(RowIdx)
         end
     end
 
-    set(gca, 'XTick', [], 'YTick', [])
     if Row == nRows && Col == 1
         xlabel('Freq (Hz)')
         ylabel('Power (pp)')
@@ -173,7 +186,7 @@ for TwinIdx = 1:2
         PairIdx = ZygIdxs{TwinIdx}(RowIdx);
         for MemberIdx = 1:2
             ColIdx = (TwinIdx - 1) * 2 + MemberIdx;
-            T = squeeze(PeriodicTopographies(PairIdx, MemberIdx, :, REMStageIdx, IotaBandIdx));
+            T = squeeze(StandardTopographies(PairIdx, MemberIdx, :, REMStageIdx, IotaBandIdx));
 
             chART.sub_figure([nTopoRows, 4], [RowIdx, ColIdx], [], '', PlotPropsSuppl, Space, false);
             if ~all(isnan(T))
@@ -188,7 +201,6 @@ for TwinIdx = 1:2
             title(PairIdx)
 
             RecName = MetadataStruct.(['Twin', num2str(MemberIdx)]).File{PairIdx};
-            chART.plot.topo_corner_text(RecName, PlotPropsSuppl)
         end
     end
 end
@@ -214,11 +226,11 @@ for ZygIdx = 1:2
     nOne     = nnz(xor(T1HasPeak, T2HasPeak));
     nNeither = nnz(~T1HasPeak & ~T2HasPeak);
 
-    LightColor = chART.utils.pale_colors(Colors{ZygIdx}, 0.8);
+    LightColor = chART.utils.pale_colors(Colors{ZygIdx}, 0.2);
     BarColors  = [Colors{ZygIdx}; LightColor;GrayColor];
 
-    Labels = {}; if ZygIdx == 1; Labels = {'Both', 'Neither', 'One only'}; end
-    Bars = chART.plot.stacked_bars([nBoth,  nNeither, nOne], ZygIdx, [], Labels, PlotProps, BarColors);
+    Labels = {}; if ZygIdx == 1; Labels = {'Both have iota', 'Neither', 'One only'}; end
+    Bars = chART.plot.stacked_bars(100*[nBoth,  nNeither, nOne]./numel(T1HasPeak), ZygIdx, [], Labels, PlotProps, BarColors);
 
     if ZygIdx == 2
         for k = 1:numel(Bars); Bars(k).HandleVisibility = 'off'; end
@@ -227,7 +239,7 @@ end
 
 xticks(1:2)
 xticklabels(ShortLabels)
-ylabel('# twin pairs')
+ylabel('% twin pairs')
 set(legend, 'ItemTokenSize', [10 10], 'Location', 'northeast')
 end
 
@@ -257,8 +269,14 @@ for ZygIdx = 1:2
     AvgAmp(isnan(AvgAmp)) = 0;
     Size = 50 * (mat2gray(AvgAmp, [0, 2]) + 0.1);
 
+    if p < .001
+        PLabel = 'p<.001';
+    else
+        PLabel = ['p=', strrep(num2str(p, '%.3f'), '0.', '.')];
+    end
     scatter(Data1, Data2, Size, 'filled', ...
-        'MarkerFaceColor', Colors{ZygIdx}, 'MarkerFaceAlpha', .75, 'DisplayName', [Labels{ZygIdx}, ' (R=', num2str(round(r, 2)), ')']) % CLAUDETODO: add p value, with p < .001 if thats the case. Don't inlcude 0 in front of the period
+        'MarkerFaceColor', Colors{ZygIdx}, 'MarkerFaceAlpha', .75, ...
+        'DisplayName', [Labels{ZygIdx}, ' (R=', num2str(round(r, 2)), ', ', PLabel, ')']) % CLAUDETODO: r values should also not have 0 before the .
 end
 legend
 chART.set_axis_properties(PlotProps)
@@ -267,13 +285,13 @@ title(Title)
 xlabel(XLabel)
 ylabel(YLabel)
 
-set(legend, 'Location', 'northwest')
+set(legend, 'Location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
 set(legend, 'ItemTokenSize', [10 10],  'Location', 'northwest')
 end
 
 
 function plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Color, PlotProps)
-LineStyles = {'-', '--'};
+LineStyles = {'-', ':'};
 hold on
 for MemberIdx = 1:2
     Spec = squeeze(Spectra(PairIdx, MemberIdx, :));
@@ -287,18 +305,42 @@ end
 
 
 function plot_topo_pairs(PairIdxs, PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
+
+PlotProps.Colorbar.Location = 'southoutside';
+
 for ExIdx = 1:numel(PairIdxs)
     PairIdx = PairIdxs(ExIdx);
     AllT = squeeze(PeriodicTopographies(PairIdx, :, :, REMStageIdx, IotaBandIdx));
     MaxVal = max(AllT(~isnan(AllT)), [], 'omitnan');
     CLim = []; if ~isempty(MaxVal) && ~isnan(MaxVal); CLim = [0, MaxVal]; end
 
-    for MemberIdx = 1:2
-        T = squeeze(PeriodicTopographies(PairIdx, MemberIdx, :, REMStageIdx, IotaBandIdx));
-        chART.sub_figure(MiniGrid, [MemberIdx, ExIdx], [], '', PlotProps, Space, false);
+    for TwinIdx = 1:2
+        T = squeeze(PeriodicTopographies(PairIdx, TwinIdx, :, REMStageIdx, IotaBandIdx));
+        chART.sub_figure(MiniGrid, [TwinIdx, ExIdx], [], '', PlotProps, Space, false);
+
         if ~all(isnan(T))
             chART.plot.eeglab_topoplot(T, Chanlocs, [], CLim, '', 'Linear', PlotProps);
         end
+
+        if ExIdx ==1
+            chART.plot.vertical_text(['Twin ', num2str(TwinIdx)], .15, .5, PlotProps)
+            LegendLabel = 'pp';
+        else
+            LegendLabel = ' ';
+        end
+
+        if TwinIdx == 1
+            title(['Pair ', num2str(PairIdx)])
+        else
+            ax = gca;
+            pos = ax.Position;
+            CB = chART.plot.pretty_colorbar('Linear', CLim, LegendLabel, PlotProps);
+            ax.Position = pos;   % restore original axes size
+            CB.Units = 'centimeters';
+            CB.Position(2) = CB.Position(2) + .5;
+        end
+
     end
+
 end
 end
