@@ -22,9 +22,14 @@ load(fullfile(CacheFolder, 'TwinData.mat'), ...
     'MetadataStruct', 'PeriodicTopographies', 'Spectra', ...
     'FrequenciesPeriodic', 'Chanlocs', 'BandLabels', 'ScoringLabels', 'ScoringIndexes')
 
+ZygIdxs{1} = find(MetadataStruct.Twin1.Zygosity == 1);  % MZ (identical)
+ZygIdxs{2} = find(MetadataStruct.Twin1.Zygosity == 2);  % DZ (fraternal) %CLAUDETODO remove whatever this is for
+nMZ     = numel(ZygIdxs{1});
+AllIdxs = [ZygIdxs{1}; ZygIdxs{2}];
+
 Colors      = {chART.color_picker(1, '', 'green'), chART.color_picker(1, '', 'purple')};
 Labels      = {'Monozygotic', 'Dizygotic'};
-ShortLabels = {'MZ (identical)', 'DZ (fraternal)'};
+ShortLabels = {'MZ', 'DZ'};
 
 Measures      = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
 MeasureLabels = {'Frequency (Hz)', 'Amplitude (pp)', 'Bandwidth (Hz)'};
@@ -44,26 +49,34 @@ REMStageIdx = find(ScoringIndexes == 1);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Main Figure
 
-Grid = [3 3];
+Grid = [3 4];
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 23])
 
 
-%%% A) Iota peak properties: twin 1 vs twin 2
+%%% A) proportion with and without
+
+% CLAUDETODO: bar plot of twin pairs with peak or without peak
+
+
+
+
+%%% A) Iota peak properties: twin 1 vs twin 2 % CLAUDETODO: adjust
+%%% coommented leters
 
 for MeasureIdx = 1:numel(Measures)
-    Letter = ''; if MeasureIdx == 1; Letter = 'A'; end
+    Letter = ''; if MeasureIdx == 1; Letter = 'B'; end
     chART.sub_plot([], Grid, [1, MeasureIdx], [], true, Letter, PlotProps);
-    plot_twin_scatter(Measures{MeasureIdx}, SizeVariable, ZygIdxs, MetadataStruct, ...
-        Colors, Labels, MeasureTitles{MeasureIdx}, 'Twin 1', MeasureLabels{MeasureIdx}, PlotProps)
+    plot_twin_scatter(Measures{MeasureIdx}, SizeVariable, MetadataStruct, ...
+        Colors, Labels, MeasureTitles{MeasureIdx}, 'Twin 1', 'Twin 2', PlotProps)
 end
 
 
 %%% B) REM spectra: 5 MZ (top row) + 5 DZ (bottom row) example pairs
 
-SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 3], true, 'B', PlotProps);
+SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 3], true, 'C', PlotProps);
 axis off
 MiniGrid = [2, nExPairs];
 
@@ -74,8 +87,9 @@ for TwinIdx = 1:2
         plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotProps)
         if ExIdx == 1
             chART.plot.vertical_text(ShortLabels{TwinIdx}, .3, .5, PlotProps)
-            ylabel('Periodic power (pp)')
+        
             if TwinIdx == 2
+                    ylabel('Periodic power (pp)')
                 xlabel('Frequency (Hz)')
             end
         end
@@ -86,13 +100,12 @@ end
 
 %%% C-D) Topographies: 3 example pairs per zygosity (2 rows x 3 cols)
 
-Grid = [3 2];
 MiniGrid = [2 3];
-PanelLetters = {'C', 'D'};
+PanelLetters = {'D', 'E'};
 
 for TwinIdx = 1:2
-    Space = chART.sub_plot([], Grid, [3, TwinIdx], [], true, PanelLetters{TwinIdx}, PlotProps); axis off
-    Space = chART.sub_plot([], Grid, [3, TwinIdx], [], false, '', PlotProps); axis off
+    Space = chART.sub_plot([], Grid, [3, TwinIdx], [1, 2], true, PanelLetters{TwinIdx}, PlotProps); axis off
+    Space = chART.sub_plot([], Grid, [3, TwinIdx], [1, 2], false, '', PlotProps); axis off
     plot_topo_pairs(ZygIdxs{TwinIdx}(TopoIdxs{TwinIdx}), PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
 end
 
@@ -120,9 +133,9 @@ for PairIdx = 1:nPairs
     TwinIdx = 1 + (PairIdx > nMZ);
     RowIdx = AllIdxs(PairIdx);
 
-    chART.sub_figure([nRows, nCols], [Row, Col], [], '', PlotPropsSuppl, Space, false);
+    chART.sub_figure([nRows, nCols], [Row, Col], [], '', PlotPropsSuppl, Space, true);
     plot_spectra_pair(RowIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotPropsSuppl)
-
+title(RowIdx)
     if RowIdx == 24   % triplet: add third sibling at row 25
         Spec3 = squeeze(Spectra(25, 1, :));
         if ~all(isnan(Spec3))
@@ -187,47 +200,44 @@ chART.save_figure('SupplFig_TwinTopographies.svg', ResultsFolder, PlotPropsSuppl
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Local functions
 
+
 function plot_twin_scatter(Measure, SizeVariable, MetadataStruct, Colors, Labels, Title, XLabel, YLabel, PlotProps)
 
+
+AnyNans = isnan(MetadataStruct.Twin1.(Measure)) | isnan(MetadataStruct.Twin2.(Measure));
+
+MetadataStruct.Twin1(AnyNans, :) = [];
+MetadataStruct.Twin2(AnyNans, :) = [];
+
+hold on
+Lims = [min( [MetadataStruct.Twin1.(Measure);  MetadataStruct.Twin2.(Measure)]), ...
+    max( [MetadataStruct.Twin1.(Measure);  MetadataStruct.Twin2.(Measure)])];
+plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+xlim(Lims)
+ylim(Lims)
 for ZygIdx = 1:2
-    Indexes = MetadataStruct.Twin1.Zygosity==ZygIdx;
+    Indexes = MetadataStruct.Twin1.Zygosity == ZygIdx;
     Data1 = MetadataStruct.Twin1.(Measure)(Indexes);
-      Data2 = MetadataStruct.Twin2.(Measure)(Indexes);
-      Size = mean([MetadataStruct.Twin1.(SizeVariable), MetadataStruct.Twin2.(SizeVariable)], 2, 'omitnan');
-    scatter(Data1, Data2, Size, Colors(ZygIdx, :), 'filled', 'MarkerFaceAlpha',0.75)
+    Data2 = MetadataStruct.Twin2.(Measure)(Indexes);
+    [r, p] = corr(Data1, Data2, 'Rows', 'pairwise');
+    Amp1 = MetadataStruct.Twin1.(SizeVariable)(Indexes);
+    Amp2 = MetadataStruct.Twin2.(SizeVariable)(Indexes);
+    AvgAmp = mean([Amp1(:), Amp2(:)], 2, 'omitnan');
+    AvgAmp(isnan(AvgAmp)) = 0;
+    Size = 50 * (mat2gray(AvgAmp, [0, 2]) + 0.1);
 
+    scatter(Data1, Data2, Size, 'filled', ...
+        'MarkerFaceColor', Colors{ZygIdx}, 'MarkerFaceAlpha', .75, 'DisplayName', [Labels{ZygIdx}, ' (R=', num2str(round(r, 2)), ')']) % CLAUDETODO: add p value, with p < .001 if thats the case. Don't inlcude 0 in front of the period
 end
+legend
+chART.set_axis_properties(PlotProps)
 
+title(Title)
+xlabel(XLabel)
+ylabel(YLabel)
 
-
-% r = zeros(1, 2);
-% Sizes = cell(1, 2);
-% Data = cell(2, 2);  % Data{TwinIdx, MemberIdx}
-% for TwinIdx = 1:2
-%     Idxs = ZygIdxs{TwinIdx};
-%     for MemberIdx = 1:2
-%         Data{TwinIdx, MemberIdx} = MetadataStruct.(['Twin', num2str(MemberIdx)]).(Measure)(Idxs);
-%     end
-%     r(TwinIdx) = corr(Data{TwinIdx, 1}, Data{TwinIdx, 2}, 'Rows', 'pairwise');
-%     amp = MetadataStruct.Twin1.(SizeVariable)(Idxs); amp(isnan(amp)) = 0;
-%     Sizes{TwinIdx} = 50 * (mat2gray(amp, [0, 2]) + 0.1);
-% end
-% AllVals = vertcat(Data{:});
-% Lims = [min(AllVals, [], 'omitnan'), max(AllVals, [], 'omitnan')];
-% hold on
-% plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-% for TwinIdx = 2:-1:1
-%     scatter(Data{TwinIdx, 1}, Data{TwinIdx, 2}, Sizes{TwinIdx}, 'filled', ...
-%         'MarkerFaceColor', Colors{TwinIdx}, 'MarkerFaceAlpha', .75)
-% end
-% chART.set_axis_properties(PlotProps)
-% xlim(Lims); ylim(Lims)
-% title(Title)
-% xlabel(XLabel)
-% ylabel(YLabel)
-% LegendLabels = arrayfun(@(i) [Labels{i}, ' (R=', num2str(round(r(i), 2)), ')'], [2 1], 'UniformOutput', false);
-% legend(LegendLabels, 'Location', 'northwest')
-% set(legend, 'itemtokensize', [10 10])
+set(legend, 'Location', 'northwest')
+set(legend, 'ItemTokenSize', [10 10],  'Location', 'northwest')
 end
 
 
