@@ -79,7 +79,8 @@ for PairIdx = 1:nPairs
 
         if ~exist('PeriodicTopographies', 'var')
             nCh = numel(KeepCh);
-            PeriodicTopographies = nan(nPairs, 2, nCh, nStages, nBands);
+            PeriodicTopographies  = nan(nPairs, 2, nCh, nStages, nBands);
+            StandardTopographies  = nan(nPairs, 2, nCh, nStages, nBands);
             RefChanlocs = RecChanlocs;
         end
 
@@ -110,7 +111,8 @@ for PairIdx = 1:nPairs
             MetadataStruct.(TwinField)(PairIdx, :), Bands, ScoringLabels, []);
         PerioTopo = oscip.average.power_band_by_custom_stage( ...
             PeriodicPower, Scoring, ScoringIndexes, FrequenciesPeriodic, CustomBands, MinEpochs);
-        PeriodicTopographies(PairIdx, TwinIdx, :, :, :) = PerioTopo; %CLAUDETODO: provide topographies both for custom and for standard periodic power bands
+        PeriodicTopographies(PairIdx, TwinIdx, :, :, :) = PerioTopo;
+        StandardTopographies(PairIdx, TwinIdx, :, :, :) = oscip.average.power_bands(PeriodicStagePower, Bands, FreqPeriodic);
 
         %%% Channel-averaged REM spectrum
         Spectra(PairIdx, TwinIdx, :) = squeeze(mean(PeriodicStagePower(:, REMStageIdx, :), 1, 'omitnan'));
@@ -133,7 +135,7 @@ save(fullfile(Destination, 'TwinSpecparam.mat'), ...
     'MetadataStruct', 'ScoringLabels', 'ScoringIndexes', 'BandLabels')
 
 save(fullfile(Destination, 'TwinData.mat'), ...
-    'MetadataStruct', 'PeriodicTopographies', ...
+    'MetadataStruct', 'PeriodicTopographies', 'StandardTopographies', ...
     'Bands', 'BandLabels', 'ScoringLabels', 'ScoringIndexes', ...
     'Spectra', 'FrequenciesPeriodic', 'Chanlocs')
 
