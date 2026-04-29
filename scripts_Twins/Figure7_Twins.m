@@ -56,15 +56,13 @@ PlotProps.Figure.Padding = 20;
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 23])
 
 
-%%% A) proportion with and without
+%%% A) stacked bar: twin pairs with both / one / neither iota peak
 
-% CLAUDETODO: bar plot of twin pairs with peak or without peak
+chART.sub_plot([], Grid, [1, 4], [], true, 'A', PlotProps);
+plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, ShortLabels, PlotProps)
 
 
-
-
-%%% A) Iota peak properties: twin 1 vs twin 2 % CLAUDETODO: adjust
-%%% coommented leters
+%%% B) Iota peak properties: twin 1 vs twin 2
 
 for MeasureIdx = 1:numel(Measures)
     Letter = ''; if MeasureIdx == 1; Letter = 'B'; end
@@ -184,9 +182,10 @@ for TwinIdx = 1:2
                 axis off
             end
 
-            if RowIdx == 1
-                title(ColLabels{ColIdx})
-            end
+            % if RowIdx == 1
+            %     title(ColLabels{ColIdx})
+            % end
+            title(PairIdx)
 
             RecName = MetadataStruct.(['Twin', num2str(MemberIdx)]).File{PairIdx};
             chART.plot.topo_corner_text(RecName, PlotPropsSuppl)
@@ -199,6 +198,38 @@ chART.save_figure('SupplFig_TwinTopographies.svg', ResultsFolder, PlotPropsSuppl
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Local functions
+
+
+function plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, ShortLabels, PlotProps)
+
+GrayColor = [.7 .7 .7];
+
+hold on
+for ZygIdx = 1:2
+    Idxs = ZygIdxs{ZygIdx};
+    T1HasPeak = ~isnan(MetadataStruct.Twin1.R_PeakFrequency_Iota(Idxs));
+    T2HasPeak = ~isnan(MetadataStruct.Twin2.R_PeakFrequency_Iota(Idxs));
+
+    nBoth    = nnz(T1HasPeak & T2HasPeak);
+    nOne     = nnz(xor(T1HasPeak, T2HasPeak));
+    nNeither = nnz(~T1HasPeak & ~T2HasPeak);
+
+    LightColor = chART.utils.dull_colors(Colors{ZygIdx}, 0.7);
+    BarColors  = [Colors{ZygIdx}; GrayColor; LightColor];
+
+    Labels = {}; if ZygIdx == 1; Labels = {'Both', 'One only', 'Neither'}; end
+    Bars = chART.plot.stacked_bars([nBoth, nOne, nNeither], ZygIdx, [], Labels, PlotProps, BarColors);
+
+    if ZygIdx == 2
+        for k = 1:numel(Bars); Bars(k).HandleVisibility = 'off'; end
+    end
+end
+
+xticks(1:2)
+xticklabels(ShortLabels)
+ylabel('# twin pairs')
+set(legend, 'ItemTokenSize', [10 10], 'Location', 'northeast')
+end
 
 
 function plot_twin_scatter(Measure, SizeVariable, MetadataStruct, Colors, Labels, Title, XLabel, YLabel, PlotProps)
