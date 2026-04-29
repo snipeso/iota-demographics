@@ -8,9 +8,9 @@ close all
 
 Parameters = twinParameters();
 Paths = Parameters.Paths;
-Destination = Paths.results;
-DestinationTopos = check_folder(fullfile(Paths.results, 'IndividualTopographies'));
-Source = Paths.specparam;
+Destination = Paths.Results;
+DestinationTopos = check_folder(fullfile(Paths.Results, 'IndividualTopographies'));
+Source = Paths.Specparam;
 PlotProps = Parameters.PlotProps.Manuscript;
 Bands = Parameters.Bands;
 

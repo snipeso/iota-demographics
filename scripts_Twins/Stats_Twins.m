@@ -7,9 +7,16 @@ clear
 clc
 
 Parameters = twinParameters();
-Source     = Parameters.Paths.results;
+Source     = Parameters.Paths.Results;
 
-load(fullfile(Source, 'TwinData.mat'), 'MZ1', 'MZ2', 'DZ1', 'DZ2')
+load(fullfile(Source, 'TwinData.mat'), 'MetadataStruct')
+
+MZRows = MetadataStruct.Twin1.Zygosity == 1;
+MZ1 = MetadataStruct.Twin1(MZRows, :);
+MZ2 = MetadataStruct.Twin2(MZRows, :);
+DZRows = MetadataStruct.Twin1.Zygosity == 2;
+DZ1 = MetadataStruct.Twin1(DZRows, :);
+DZ2 = MetadataStruct.Twin2(DZRows, :);
 
 Measures      = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
 MeasureTitles = {'Frequency', 'Amplitude', 'Bandwidth'};
