@@ -19,6 +19,7 @@ Paths.scoring = fullfile(Core, 'Raw', 'stages');
 Paths.assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
 Paths.specparam = check_folder(fullfile(Core, 'Processed', 'Specparam'));
 Paths.Metadata = fullfile(Core, 'Metadata');
+Paths.Cache = check_folder(fullfile(Core, 'Cache')); % CLAUDETODO: make these all uppercase, in line with the main scripts in scripts4
 Paths.results = 'D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB\Twins';
 Parameters.Paths = Paths;
 
