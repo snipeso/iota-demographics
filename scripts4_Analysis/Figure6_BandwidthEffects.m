@@ -298,8 +298,6 @@ legend off
 PlotProps = Parameters.PlotProps.Manuscript;
 
 figure('Units','centimeters','Position',[0 0 20 10])
-chART.sub_plot([], [1, 2], [1, 1], [], true, '', PlotProps);
-hold on
 scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.4)
 scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
 h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
@@ -307,15 +305,14 @@ ylabel('Onset (min)')
 h(1).LineWidth = 2;
 h(2).LineWidth = 2;
 
-chART.sub_plot([], [1, 2], [1, 2], [], true, '', PlotProps);
-hold on
-scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.4)
-scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
-h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
-ylabel('Offset (min)')
-h(1).LineWidth = 2;
-h(2).LineWidth = 2;
+% ClaudeTODO, make this into a figure like panel B-D in Figure5, but in the
+% same plot, first do it for beta, then for iota. the color limits should
+% be 20-40
 
 
 %% age effect of iota increasing with time
 [r, p] = corr(Metadata.Age(Metadata.R_PeakAmplitude_Iota>AmplitudeThreshold), Metadata.Trend_Iota(Metadata.R_PeakAmplitude_Iota>AmplitudeThreshold), 'rows', 'complete')
+% CLAUDETODO, make this into a figure, like panel B-D in Figure5_AgeEffects,
+% comparing age against Trend_Iota
+
+
