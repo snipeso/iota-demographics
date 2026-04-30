@@ -17,7 +17,7 @@ if PreferSession2
     UniqueMetadata = Metadata(Metadata.Session==2, :);
 
     MissingParticipants = setdiff(UniqueItems, UniqueMetadata.(Column));
-    UniqueMetadata = cat(1, UniqueMetadata, Metadata(ismember(Metadata.(Column), MissingParticipants) & Metadata.Session==1, :))
+    UniqueMetadata = cat(1, UniqueMetadata, Metadata(ismember(Metadata.(Column), MissingParticipants) & Metadata.Session==1, :));
 else
 
     try
