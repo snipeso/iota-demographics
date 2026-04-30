@@ -78,16 +78,15 @@ SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 4], true, 'C', PlotProps); axis of
 SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 4], true, '', PlotProps);
 axis off
 MiniGrid = [2, nExPairs];
-YLim = [-.05 .5];
+
 
 for TwinIdx = 1:2
     for ExIdx = 1:nExPairs
         PairIdx = ExampleIdxs{TwinIdx}(ExIdx);
         ZygIdx  = MetadataStruct.Twin1.Zygosity(PairIdx);  % sanity-check: should equal TwinIdx
         chART.sub_figure(MiniGrid, [TwinIdx, ExIdx], [], '', PlotProps, SpaceB, false);
-        plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Colors{ZygIdx}, PlotProps)
+        plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Colors{ZygIdx}, PlotProps, MetadataStruct)
         title(['Pair ', num2str(PairIdx)])
-        ylim(YLim)
         if ExIdx == 1
             chART.plot.vertical_text(Labels{TwinIdx}, .35, .5, PlotProps)
 
@@ -146,8 +145,7 @@ for PairIdx = 1:nPairs
     RowIdx = AllIdxs(PairIdx);
 
     chART.sub_figure([nRows, nCols], [Row, Col], [], '', PlotPropsSuppl, Space, true);
-    plot_spectra_pair(RowIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotPropsSuppl)
-    ylim(YLim)
+    plot_spectra_pair(RowIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotPropsSuppl, MetadataStruct)
     title(RowIdx)
     if RowIdx == 24   % triplet: add third sibling at row 25
         Spec3 = squeeze(Spectra(25, 1, :));
@@ -291,18 +289,28 @@ set(legend, 'ItemTokenSize', [10 10],  'Location', 'northwest')
 end
 
 
-function plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Color, PlotProps)
+function plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Color, PlotProps, MetadataStruct)
 
+YLim = [-.05 .5];
 PlotProps.Text.TitleSize = PlotProps.Text.AxisSize;
 PlotProps.Text.AxisSize = PlotProps.Text.LegendSize;
 LineStyles = {'-', ':'};
 hold on
-for MemberIdx = 1:2
-    Spec = squeeze(Spectra(PairIdx, MemberIdx, :));
-    if ~all(isnan(Spec))
-        plot(FrequenciesPeriodic, Spec, LineStyles{MemberIdx}, 'Color', Color, 'LineWidth', 1.5)
+for TwinIdx = 1:2
+    Spec = squeeze(Spectra(PairIdx, TwinIdx, :));
+        plot(FrequenciesPeriodic, Spec, LineStyles{TwinIdx}, 'Color', Color, 'LineWidth', 1.5)
+
+           Field = ['Twin', num2str(TwinIdx)];
+    PeakFreq = MetadataStruct.(Field).R_PeakFrequency_Iota(PairIdx);
+         PeakAmp = Spec(dsearchn(FrequenciesPeriodic', PeakFreq));
+
+
+     if ~isnan(PeakFreq) 
+         plot([PeakFreq PeakFreq], [YLim(1), PeakAmp], LineStyles{TwinIdx}, ...
+            'Color', 'k', 'LineWidth', 0.5, 'HandleVisibility', 'off')
     end
 end
+ylim(YLim)
 chART.set_axis_properties(PlotProps)
 xlim([3 45])
 end
