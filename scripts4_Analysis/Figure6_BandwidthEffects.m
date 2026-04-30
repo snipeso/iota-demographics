@@ -4,7 +4,6 @@
 % transition onset times.
 % Suppl: all bands and cycle variables; quality checks.
 % Inputs: CyclePeriodicActivity.mat, Transitions.mat
-
 clear
 clc
 close all
@@ -15,8 +14,6 @@ close all
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-Bands = Parameters.Bands;
-BandLabels = fieldnames(Bands);
 ScoringLabels = Parameters.Labels.ScoringLabels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
