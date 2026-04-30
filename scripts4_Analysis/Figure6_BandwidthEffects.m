@@ -89,7 +89,7 @@ clc
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 30;
 PlotProps.Axes.xPadding = 5;
-Grid = [3 3];
+Grid = [4 3];
 Type = 'CustomPower_Iota';
 
 Color = select_band_colors({'Iota'});
@@ -98,7 +98,7 @@ Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
 BetaColor = select_band_colors({'Beta'});
 Colors = [DullColor; Color];
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 27])
 
 %%% A) all nights: iota power vs cycle variables, split by bandwidth
 for VariableIdx = 1:numel(Variables)
@@ -130,7 +130,7 @@ for VariableIdx = 1:numel(Variables)
 end
 
 %%% C) transitions into and out of REM by bandwidth
-Grid = [3 4];
+Grid = [4 4];
 TransitionYLim = [-1.5 1.5];
 
 chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
@@ -181,6 +181,36 @@ chART.sub_plot([], Grid, [3, 4], [], true, '', PlotProps);
 plot_violins(SigmoidsOutofREM(Matched, :, :), TransitionMetadata(Matched, :), Colors, PlotProps, Parameters)
 ylabel('Outset (min)')
 title('Out of REM')
+
+%%% E) BB vs NB: peak properties and sex
+REMSummary = groupsummary(CycleDataMatched(:, {'Participant', 'REMDur'}), 'Participant', 'mean', 'REMDur');
+REMDurBB = REMSummary.mean_REMDur(ismember(REMSummary.Participant, MetadataBB.Participant));
+REMDurNB = REMSummary.mean_REMDur(ismember(REMSummary.Participant, MetadataNB.Participant));
+ColorsE = [DullColor; Color];
+
+chART.sub_plot([], Grid, [4, 1], [], true, 'E', PlotProps);
+plot_two_violins(MetadataBB.R_PeakFrequency_Iota, MetadataNB.R_PeakFrequency_Iota, ColorsE, PlotProps, Parameters)
+ylabel('Frequency (Hz)')
+title('Iota frequency')
+
+chART.sub_plot([], Grid, [4, 2], [], true, '', PlotProps);
+plot_two_violins(MetadataBB.R_PeakAmplitude_Iota, MetadataNB.R_PeakAmplitude_Iota, ColorsE, PlotProps, Parameters)
+ylabel('Periodic power (pp)')
+title('Iota amplitude')
+
+chART.sub_plot([], Grid, [4, 3], [], true, '', PlotProps);
+plot_two_violins(REMDurBB, REMDurNB, ColorsE, PlotProps, Parameters)
+ylabel('Duration (min)')
+title('REM duration')
+
+chART.sub_plot([], Grid, [4, 4], [], true, '', PlotProps);
+nBB = height(MetadataBB); nNB = height(MetadataNB);
+SexData = 100 * [nnz(strcmp(MetadataBB.Sex, 'f'))/nBB, nnz(strcmp(MetadataBB.Sex, 'm'))/nBB; ...
+                 nnz(strcmp(MetadataNB.Sex, 'f'))/nNB, nnz(strcmp(MetadataNB.Sex, 'm'))/nNB];
+SexColors = [chART.color_picker(1, '', 'pink'); chART.color_picker(1, '', 'blue')];
+chART.plot.stacked_bars(SexData, {'Broad', 'Narrow'}, [0 100], {'Female', 'Male'}, PlotProps, SexColors)
+ylabel('Proportion (%)')
+title('Sex')
 
 chART.save_figure('Figure6_BandwidthEffects.tif', ResultsFolder, PlotProps)
 
@@ -306,3 +336,25 @@ xlabel('Age (y)')
 % comparing age against Trend_Iota
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Functions
+
+function plot_two_violins(DataBB, DataNB, Colors, PlotProps, Parameters)
+ValidBB = DataBB(isfinite(DataBB));
+ValidNB = DataNB(isfinite(DataNB));
+AllData = [ValidBB; ValidNB];
+YLim = [min(AllData) - 0.05*range(AllData), max(AllData) + 0.15*range(AllData)];
+
+chART.external.violin(DataBB, 'x', [1 0], 'facecolor', Colors(1,:), 'edgecolor', 'none', 'mc', [], 'medc', Colors(1,:), 'plotlegend', false);
+chART.external.violin(DataNB, 'x', [2 0], 'facecolor', Colors(2,:), 'edgecolor', 'none', 'mc', [], 'medc', Colors(2,:), 'plotlegend', false);
+xlim([0.5 2.5])
+xticks([1 2])
+xticklabels({'Broad', 'Narrow'})
+ylim(YLim)
+chART.set_axis_properties(PlotProps)
+box off
+
+Stats = unpaired_ttest(ValidBB, ValidNB, Parameters.Stats);
+set(gca, 'Units', 'centimeters')
+plot_stars(Stats.p, [1 2], PlotProps, YLim)
+end
