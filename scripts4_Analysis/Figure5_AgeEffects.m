@@ -30,12 +30,10 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 %%% Load and prepare data
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes')
-Metadata = fix_nin_sessions(Metadata);
-Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
-Metadata.Indexes = transpose(1:size(Metadata, 1));
-Metadata.Bandwidth = categorical(discretize(Metadata.R_PeakBandwidth_Iota, [0 SplitBandwidthValue, 40]));
 
-MetadataUnique = unique_metadata(Metadata, 'Participant');
+[Metadata, MetadataUnique] = adjust_metadata(Metadata, false);
+
+Metadata.Bandwidth = categorical(discretize(Metadata.R_PeakBandwidth_Iota, [0 SplitBandwidthValue, 40]));
 MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
 
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
@@ -127,7 +125,7 @@ for AgeIdx = 1:nAges
     for BandIdx = 1:nBands
         Band = BandIndexes(BandIdx);
         BandLabel = BandLabels{Band};
-        Data = squeeze(Topographies(MetadataUnique.Indexes, :, StageIdx, Band));
+        Data = squeeze(Topographies(MetadataUnique.RecordingIndex, :, StageIdx, Band));
         Rows = MetadataUnique.AgeGroup == AgeIdx;
         Data = Data(Rows, :);
         MeanData = squeeze(mean(Data, 1, 'omitnan'));
@@ -149,10 +147,10 @@ colormap(AxA2, Colormap)
 colormap(AxA3, Colormap)
 
 
-%%% C) example spectra: narrowband vs broadband, young vs adult
+%%% F) example spectra: narrowband vs broadband, young vs adult
 PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Axes.xPadding = 5;
-PlotProps.Axes.yPadding = 5;
+% PlotProps.Axes.xPadding = 5;
+% PlotProps.Axes.yPadding = 5;
 
 Color = select_band_colors({'Iota'});
 DullColor = chART.utils.dull_colors(Color, Parameters.DullFactor);
@@ -161,24 +159,24 @@ Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
 Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'F', PlotProps);
 MiniGrid = [2 2];
 
-chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, true);
+chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, false);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'ADHD', 'P003_ADHD_Session1.mat');
 plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps);
 ylabel('Periodic power (pp)')
-chART.plot.vertical_text('Narrowband', .3, .5, PlotProps)
+chART.plot.vertical_text('Narrowband', .2, .5, PlotProps)
 
-chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, true);
+chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, false);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'ercp', 'ercp1062_ercp_Session1.mat');
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps);
 ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
-chART.plot.vertical_text('Broadband', .3, .5, PlotProps)
+chART.plot.vertical_text('Broadband', .2, .5, PlotProps)
 
-chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, true);
+chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, false);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'EPISL', 'P188_EPISL_Session1.mat');
 plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps);
 
-chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, true);
+chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false);
 Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Session2.mat');
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps);
 xlabel('Frequency (Hz)')
@@ -251,7 +249,7 @@ for StageIdx = 1:numel(ScoringLabels)
             if isempty(Data) || all(isnan(Data(:))); continue; end
 
             AverageTopographies(:, BandIdx, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
-            NTopographies(BandIdx, AgeIdx) = nnz(RecordingIndexes); % CLAUDETODO: calculate in the same way as main figure topographies
+            NTopographies(BandIdx, AgeIdx) = nnz(~isnan(Data));
         end
     end
 
@@ -271,7 +269,7 @@ StageIdx = 5;
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 20])
 for GroupIdx = 1:2
     Rows = MetadataUnique.R_PeakAmplitude_Iota > .2 & ...
-        MetadataUnique.Bandwidth == categorical(GroupIdx) & strcmp(MetadataUnique.Lab, 'KISPI');
+        MetadataUnique.Bandwidth == (GroupIdx == 2) & strcmp(MetadataUnique.Lab, 'KISPI');
     Data = squeeze(CustomTopographies(MetadataUnique.Indexes, :, StageIdx, BandIdx));
     Data = squeeze(mean(Data(Rows, :), 1, 'omitnan'));
     N = nnz(~isnan(Data));

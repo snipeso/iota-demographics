@@ -34,8 +34,9 @@ Parameters.AmplitudeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(Para
 Parameters.Colors.IotaPatch = chART.color_picker(1, '', 'pink');
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
-Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic CLAUDETODO: check if this is actually used
+Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic (used in Analysis1_DetectAverageStagePeaks)
 Parameters.SplitBandwidthValue = 6;
+Parameters.PreferSession2 = true;
 Parameters.AmplitudeThreshold = 0.3;
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
