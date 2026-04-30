@@ -16,6 +16,7 @@ Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
+AmplitudeThreshold = 0.1;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
@@ -33,7 +34,7 @@ RMSEThreshold = 1;
 %%% Load and prepare cycle data
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata')
-[Metadata, MetadataUnique] = adjust_metadata(Metadata, false);
+[Metadata, MetadataUnique_OG] = adjust_metadata(Metadata, false);
 [AllCycleData] = adjust_metadata(AllCycleData, false);
 
 % jitter overlapping integer values for scatter visibility
@@ -43,6 +44,7 @@ AllCycleData.CustomPower_Iota(AllCycleData.R_PeakAmplitude_Iota < AmplitudeThres
 
 %%% age-matched subset
 % MetadataUnique = MetadataUnique(MetadataUnique.Age > 15 & MetadataUnique.Age < 40, :); % TODO: check if this really makes sense to do
+MetadataUnique = MetadataUnique_OG;
 MetadataUnique(isnan(MetadataUnique.Bandwidth), :) = [];
 MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = [];
 [MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.Bandwidth==1, false, 1);
@@ -207,7 +209,7 @@ chART.sub_plot([], Grid, [4, 4], [], true, '', PlotProps);
 nBB = height(MetadataBB); nNB = height(MetadataNB);
 SexData = 100 * [nnz(strcmp(MetadataBB.Sex, 'f'))/nBB, nnz(strcmp(MetadataBB.Sex, 'm'))/nBB; ...
                  nnz(strcmp(MetadataNB.Sex, 'f'))/nNB, nnz(strcmp(MetadataNB.Sex, 'm'))/nNB];
-SexColors = [chART.color_picker(1, '', 'pink'); chART.color_picker(1, '', 'blue')];
+SexColors = [chART.color_picker(1, '', 'green'); chART.color_picker(1, '', 'yellow')];
 chART.plot.stacked_bars(SexData, {'Broad', 'Narrow'}, [0 100], {'Female', 'Male'}, PlotProps, SexColors)
 ylabel('Proportion (%)')
 title('Sex')
@@ -343,14 +345,15 @@ function plot_two_violins(DataBB, DataNB, Colors, PlotProps, Parameters)
 ValidBB = DataBB(isfinite(DataBB));
 ValidNB = DataNB(isfinite(DataNB));
 AllData = [ValidBB; ValidNB];
-YLim = [min(AllData) - 0.05*range(AllData), max(AllData) + 0.15*range(AllData)];
+% YLim = [min(AllData) - 0.05*range(AllData), max(AllData) + 0.15*range(AllData)];
 
 chART.external.violin(DataBB, 'x', [1 0], 'facecolor', Colors(1,:), 'edgecolor', 'none', 'mc', [], 'medc', Colors(1,:), 'plotlegend', false);
 chART.external.violin(DataNB, 'x', [2 0], 'facecolor', Colors(2,:), 'edgecolor', 'none', 'mc', [], 'medc', Colors(2,:), 'plotlegend', false);
 xlim([0.5 2.5])
 xticks([1 2])
 xticklabels({'Broad', 'Narrow'})
-ylim(YLim)
+% ylim(YLim)
+YLim = ylim;
 chART.set_axis_properties(PlotProps)
 box off
 
