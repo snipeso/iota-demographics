@@ -7,11 +7,16 @@ if nargin < 5 || isempty(SplitSessions); SplitSessions = 'Sessions'; end
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 
-Metadata.Bandwidth = Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
+Metadata.Bandwidth = double(Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue);
+Metadata.Bandwidth(isnan(Metadata.R_PeakFrequency_Iota)) = nan;
 
 if RemoveNonExisting
     Metadata(~Metadata.Exists, :) = [];
 end
+
+BandwidthLabels = repmat({'Narrow'}, size(Metadata, 1), 1);
+BandwidthLabels(Metadata.Bandwidth==1) = {'Broad'};
+Metadata.BandwidthLabels = BandwidthLabels;
 
 MetadataUnique = unique_metadata(Metadata, 'Participant', false, PreferSession2);
 

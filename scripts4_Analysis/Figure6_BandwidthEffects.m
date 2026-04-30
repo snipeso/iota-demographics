@@ -37,21 +37,14 @@ load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata'
 [AllCycleData] = adjust_metadata(AllCycleData, false);
 
 % jitter overlapping integer values for scatter visibility
-AllCycleData.CycleIdx(AllCycleData.Bandwidth) = AllCycleData.CycleIdx(AllCycleData.Bandwidth) + 0.1;
-AllCycleData.NREMBouts(AllCycleData.Bandwidth) = AllCycleData.NREMBouts(AllCycleData.Bandwidth) + 0.15;
+AllCycleData.CycleIdx(AllCycleData.Bandwidth==1) = AllCycleData.CycleIdx(AllCycleData.Bandwidth==1) + 0.1;
+AllCycleData.NREMBouts(AllCycleData.Bandwidth==1) = AllCycleData.NREMBouts(AllCycleData.Bandwidth==1) + 0.15;
 
 %%% age-matched subset
-MetadataUnique = MetadataUnique(MetadataUnique.Age > 15 & MetadataUnique.Age < 40, :); % TODO: check if this really makes sense to do
-[MetadataBB, MetadataNB] = match_participants(MetadataUnique, ~MetadataUnique.Bandwidth, false, 1);
+% MetadataUnique = MetadataUnique(MetadataUnique.Age > 15 & MetadataUnique.Age < 40, :); % TODO: check if this really makes sense to do
+MetadataUnique(isnan(MetadataUnique.Bandwidth), :) = [];
+[MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.Bandwidth==1, false, 1);
 CycleDataMatched = AllCycleData(ismember(AllCycleData.Participant, [MetadataBB.Participant; MetadataNB.Participant]), :);
-
-%%% convert boolean Bandwidth to string labels for plot_scattercloud
-BandwidthLabels = repmat({'Narrow'}, size(AllCycleData, 1), 1);
-BandwidthLabels(AllCycleData.Bandwidth) = {'Broad'};
-AllCycleData.Bandwidth = BandwidthLabels;
-MatchedLabels = repmat({'Narrow'}, size(CycleDataMatched, 1), 1);
-MatchedLabels(CycleDataMatched.Bandwidth) = {'Broad'};
-CycleDataMatched.Bandwidth = MatchedLabels;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -109,7 +102,7 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
 for VariableIdx = 1:numel(Variables)
     Letter = ''; if VariableIdx == 1; Letter = 'A'; end
     chART.sub_plot([], Grid, [1, VariableIdx], [], true, Letter, PlotProps);
-    plot_scattercloud(AllCycleData, Variables{VariableIdx}, Type, PlotProps, 'Bandwidth', false, Colors)
+    plot_scattercloud(AllCycleData, Variables{VariableIdx}, Type, PlotProps, 'BandwidthLabels', false, Colors)
     axis tight
     legend off
     title(VariableNames{VariableIdx})
@@ -125,7 +118,7 @@ end
 for VariableIdx = 1:numel(Variables)
     Letter = ''; if VariableIdx == 1; Letter = 'B'; end
     chART.sub_plot([], Grid, [2, VariableIdx], [], true, Letter, PlotProps);
-    plot_scattercloud(CycleDataMatched, Variables{VariableIdx}, Type, PlotProps, 'Bandwidth', false, Colors)
+    plot_scattercloud(CycleDataMatched, Variables{VariableIdx}, Type, PlotProps, 'BandwidthLabels', false, Colors)
     legend off
     if VariableIdx == 1
         ylabel('Periodic power (pp)')
@@ -155,24 +148,39 @@ xlabel('Time (min)')
 title('Into REM')
 legend off
 
-chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
+
+chART.sub_plot([], Grid, [3, 2], [], true, 'C', PlotProps);
 hold on
 plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
-Data = squeeze(TransitionsOutofREM(:, BetaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-Data = squeeze(TransitionsOutofREM(~TransitionMetadata.Bandwidth, IotaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
-Data = squeeze(TransitionsOutofREM(TransitionMetadata.Bandwidth, IotaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+Data = mean(squeeze(ModelsOutofREM(:, 1, :)), 1, 'omitnan');
+plot(TransitionTime, Data, 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+Data = mean(squeeze(ModelsOutofREM(TransitionMetadata.R_PeakBandwidth_Iota < SplitBandwidthValue, 2, :)), 1, 'omitnan');
+plot(TransitionTime,Data, 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+Data = mean(squeeze(ModelsOutofREM(TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue, 2, :)), 1, 'omitnan');
+plot(TransitionTime, Data, 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTime(1), TransitionTime(end)])
 ylim(TransitionYLim)
+ylabel('z-scored periodic power')
 xlabel('Time (min)')
+% chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
+% hold on
+% plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
+% Data = squeeze(TransitionsOutofREM(:, BetaIdx, :));
+% plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+% 
+% Data = squeeze(TransitionsOutofREM(TransitionMetadata.Bandwidth==0, IotaIdx, :));
+% plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+% 
+% Data = squeeze(TransitionsOutofREM(TransitionMetadata.Bandwidth==1, IotaIdx, :));
+% plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+% 
+% chART.set_axis_properties(PlotProps)
+% xlim([TransitionTime(1), TransitionTime(end)])
+% ylim(TransitionYLim)
+% xlabel('Time (min)')
 title('Out of REM')
-set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
+set(legend, 'location', 'northeast', 'itemtokensize', [10 10])
 
 %%% D) sigmoid onset times
 Colors = [BetaColor; DullColor; Color];
@@ -247,15 +255,12 @@ Grid = [1 2];
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
 hold on
 Data = squeeze(TransitionsIntoREM(:, BetaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
 plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
 Mask = TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota<28;
 Data = squeeze(TransitionsIntoREM(Mask, IotaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
 plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'slow')
 Mask = TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota>30;
 Data = squeeze(TransitionsIntoREM(Mask, IotaIdx, :));
-if isvector(Data); Data = reshape(Data, 1, []); end
 plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTime(1), TransitionTime(end)])
@@ -289,6 +294,8 @@ legend off
 
 
 %% Age effect of beta and iota onset relative to REM
+
+PlotProps = Parameters.PlotProps.Manuscript;
 
 figure('Units','centimeters','Position',[0 0 20 10])
 chART.sub_plot([], [1, 2], [1, 1], [], true, '', PlotProps);

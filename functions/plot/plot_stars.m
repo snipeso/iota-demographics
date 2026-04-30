@@ -7,8 +7,9 @@ arguments
 end
 
 Range = diff(YLims);
-Step = 0.06 * Range;
-TextOffset = 0.003 * Range;
+Step = 0.12 * Range;
+% TextOffset = 0.001 * Range;
+TextOffset = -0.2;
 
 ylim([YLims(1), YLims(2) + numel(p_values) * Step])
 
@@ -19,11 +20,11 @@ for Idx = 1:numel(p_values)
         continue
     end
 
-    if p < .001
+    if p <= .001
         Stars = '***';
-    elseif p < .01
+    elseif p <= .01
         Stars = '**';
-    elseif p < .05
+    elseif p <= .05
         Stars = '*';
     else
         Stars = '';

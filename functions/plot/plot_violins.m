@@ -5,8 +5,8 @@ function plot_violins(Sigmoids, Metadata, Colors, PlotProps, Parameters)
 
 YLims = [-5 4];
 BetaOnsets = squeeze(Sigmoids(:, 1, 3));
-BroadbandOnsets = squeeze(Sigmoids(Metadata.Bandwidth, 2, 3));
-NarrowbandOnsets = squeeze(Sigmoids(~Metadata.Bandwidth, 2, 3));
+BroadbandOnsets = squeeze(Sigmoids(Metadata.Bandwidth==1, 2, 3));
+NarrowbandOnsets = squeeze(Sigmoids(Metadata.Bandwidth==0, 2, 3));
 
 chART.external.violin(BetaOnsets, 'x', [1 0], 'facecolor', Colors(1, :), 'edgecolor', 'none', 'mc', [], 'medc', Colors(1, :), 'plotlegend', false);
 chART.external.violin(BroadbandOnsets, 'x', [2 0], 'facecolor', Colors(2, :), 'edgecolor', 'none', 'mc', [], 'medc', Colors(2, :), 'plotlegend', false);
@@ -18,8 +18,8 @@ xticklabels({'Beta', 'Iota BB', 'Iota NB'})
 chART.set_axis_properties(PlotProps)
 box off
 
-StatsBetavBroad   = paired_ttest(BetaOnsets(Metadata.Bandwidth),  BroadbandOnsets,  Parameters.Stats);
-StatsBetavNarrow  = paired_ttest(BetaOnsets(~Metadata.Bandwidth), NarrowbandOnsets, Parameters.Stats);
+StatsBetavBroad   = paired_ttest(BetaOnsets(Metadata.Bandwidth==1),  BroadbandOnsets,  Parameters.Stats);
+StatsBetavNarrow  = paired_ttest(BetaOnsets(Metadata.Bandwidth==0), NarrowbandOnsets, Parameters.Stats);
 StatsBroadvNarrow = unpaired_ttest(BroadbandOnsets, NarrowbandOnsets, Parameters.Stats);
 
 set(gca, 'Units', 'centimeters')
