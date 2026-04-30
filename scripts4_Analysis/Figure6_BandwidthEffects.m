@@ -14,8 +14,6 @@ close all
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-ScoringLabels = Parameters.Labels.ScoringLabels;
-ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
@@ -35,21 +33,25 @@ RMSEThreshold = 1;
 %%% Load and prepare cycle data
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata')
-
-CycleData = AllCycleData;
-
-BW = CycleData.R_PeakBandwidth_Iota > SplitBandwidthValue;
-CycleData.Bandwidth = repmat({'Narrow'}, size(CycleData, 1), 1);
-CycleData.Bandwidth(BW) = repmat({'Broad'}, nnz(BW), 1);
+[Metadata, MetadataUnique] = adjust_metadata(Metadata, false);
+[AllCycleData] = adjust_metadata(AllCycleData, false);
 
 % jitter overlapping integer values for scatter visibility
-CycleData.CycleIdx(strcmp(CycleData.Bandwidth, 'Broad')) = CycleData.CycleIdx(strcmp(CycleData.Bandwidth, 'Broad')) + 0.1;
-CycleData.NREMBouts(strcmp(CycleData.Bandwidth, 'Broad')) = CycleData.NREMBouts(strcmp(CycleData.Bandwidth, 'Broad')) + 0.15;
+AllCycleData.CycleIdx(AllCycleData.Bandwidth) = AllCycleData.CycleIdx(AllCycleData.Bandwidth) + 0.1;
+AllCycleData.NREMBouts(AllCycleData.Bandwidth) = AllCycleData.NREMBouts(AllCycleData.Bandwidth) + 0.15;
 
 %%% age-matched subset
-MetadataUnique = unique_metadata(Metadata);
-[MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota > SplitBandwidthValue, false, 3);
-CycleDataMatched = CycleData(ismember(CycleData.Participant, [MetadataBB.Participant; MetadataNB.Participant]), :);
+MetadataUnique = MetadataUnique(MetadataUnique.Age > 15 & MetadataUnique.Age < 40, :); % TODO: check if this really makes sense to do
+[MetadataBB, MetadataNB] = match_participants(MetadataUnique, ~MetadataUnique.Bandwidth, false, 1);
+CycleDataMatched = AllCycleData(ismember(AllCycleData.Participant, [MetadataBB.Participant; MetadataNB.Participant]), :);
+
+%%% convert boolean Bandwidth to string labels for plot_scattercloud
+BandwidthLabels = repmat({'Narrow'}, size(AllCycleData, 1), 1);
+BandwidthLabels(AllCycleData.Bandwidth) = {'Broad'};
+AllCycleData.Bandwidth = BandwidthLabels;
+MatchedLabels = repmat({'Narrow'}, size(CycleDataMatched, 1), 1);
+MatchedLabels(CycleDataMatched.Bandwidth) = {'Broad'};
+CycleDataMatched.Bandwidth = MatchedLabels;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -58,42 +60,33 @@ CycleDataMatched = CycleData(ismember(CycleData.Participant, [MetadataBB.Partici
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'TransitionsIntoREM', 'TransitionsOutofREM', 'TransitionTime', 'UniqueMetadata', 'BandLabels')
 
-TransitionMetadata = UniqueMetadata;
-TransitionMetadata.Bandwidth = TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
+TransitionMetadata = adjust_metadata(UniqueMetadata, false, SplitBandwidthValue);
 
-TransitionBandLabels = BandLabels;
-KeepBands = ~ismember(TransitionBandLabels, {'Delta', 'Alpha', 'Gamma'});
-TransitionsIntoREM = TransitionsIntoREM(:, KeepBands, :);
-TransitionsOutofREM = TransitionsOutofREM(:, KeepBands, :);
-TransitionBandLabels = TransitionBandLabels(KeepBands);
 
-for BandIdx = 1:numel(TransitionBandLabels)
-        BandName = TransitionBandLabels{BandIdx};
+for BandIdx = 1:numel(BandLabels)
+    BandName = BandLabels{BandIdx};
 
-     MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3);
-        RM = RM | MetadataRM;
+    RM = RM | MetadataRM;
 
     TransitionsIntoREM(RM, BandIdx, :) = nan;
     RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
-        RM = RM | MetadataRM;
+    RM = RM | MetadataRM;
 
     TransitionsOutofREM(RM, BandIdx, :) = nan;
 end
 
-[TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, TransitionMetadata, 'Participant');
-[TransitionsOutofREM, TransitionMetadata, ~] = average_by_metadata(TransitionsOutofREM, TransitionMetadata, 'Participant');
-
-IotaIdx = find(strcmp(TransitionBandLabels, 'Iota'), 1);
-BetaIdx = find(strcmp(TransitionBandLabels, 'Beta'), 1);
+IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
+BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 
 %%% sigmoid parameterization
 SmootherTransitionsIntoREM = movmean(TransitionsIntoREM, 5, 3, 'omitnan');
 SmootherTransitionsOutofREM = movmean(TransitionsOutofREM, 5, 3, 'omitnan');
 
-[SigmoidsIntoREM, Models] = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold, 'increase');
-SigmoidsOutofREM = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold, 'decrease');
-
+[SigmoidsIntoREM, ModelsIntoREM] = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold, 'increase');
+[SigmoidsOutofREM, ModelsOutofREM] = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold, 'decrease');
+clc
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 6
@@ -116,7 +109,7 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
 for VariableIdx = 1:numel(Variables)
     Letter = ''; if VariableIdx == 1; Letter = 'A'; end
     chART.sub_plot([], Grid, [1, VariableIdx], [], true, Letter, PlotProps);
-    plot_scattercloud(CycleData, Variables{VariableIdx}, Type, PlotProps, 'Bandwidth', false, Colors)
+    plot_scattercloud(AllCycleData, Variables{VariableIdx}, Type, PlotProps, 'Bandwidth', false, Colors)
     axis tight
     legend off
     title(VariableNames{VariableIdx})
@@ -125,7 +118,7 @@ for VariableIdx = 1:numel(Variables)
         chART.plot.vertical_text('All nights', .28, .5, PlotProps)
         legend({'Broadband', 'Narrowband'})
     end
-        xlabel(XLabels{VariableIdx})
+    xlabel(XLabels{VariableIdx})
 end
 
 %%% B) age-matched subset
@@ -143,17 +136,17 @@ end
 
 %%% C) transitions into and out of REM by bandwidth
 Grid = [3 4];
-TransitionYLim = [-1 1];
+TransitionYLim = [-1.5 1.5];
 
 chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
 hold on
 plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
-Data = squeeze(TransitionsIntoREM(:, BetaIdx, :));
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-Data = squeeze(TransitionsIntoREM(~TransitionMetadata.Bandwidth, IotaIdx, :));
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
-Data = squeeze(TransitionsIntoREM(TransitionMetadata.Bandwidth, IotaIdx, :));
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+Data = mean(squeeze(ModelsIntoREM(:, 1, :)), 1, 'omitnan');
+plot(TransitionTime, Data, 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+Data = mean(squeeze(ModelsIntoREM(TransitionMetadata.R_PeakBandwidth_Iota < SplitBandwidthValue, 2, :)), 1, 'omitnan');
+plot(TransitionTime,Data, 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+Data = mean(squeeze(ModelsIntoREM(TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue, 2, :)), 1, 'omitnan');
+plot(TransitionTime, Data, 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTime(1), TransitionTime(end)])
 ylim(TransitionYLim)
@@ -294,3 +287,28 @@ title('Out of REM')
 legend off
 
 
+
+%% Age effect of beta and iota onset relative to REM
+
+figure('Units','centimeters','Position',[0 0 20 10])
+chART.sub_plot([], [1, 2], [1, 1], [], true, '', PlotProps);
+hold on
+scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.4)
+scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
+h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
+ylabel('Onset (min)')
+h(1).LineWidth = 2;
+h(2).LineWidth = 2;
+
+chART.sub_plot([], [1, 2], [1, 2], [], true, '', PlotProps);
+hold on
+scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.4)
+scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
+h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
+ylabel('Offset (min)')
+h(1).LineWidth = 2;
+h(2).LineWidth = 2;
+
+
+%% age effect of iota increasing with time
+[r, p] = corr(Metadata.Age(Metadata.R_PeakAmplitude_Iota>AmplitudeThreshold), Metadata.Trend_Iota(Metadata.R_PeakAmplitude_Iota>AmplitudeThreshold), 'rows', 'complete')
