@@ -169,18 +169,24 @@ plot_spectra_sessions(ExampleStagePower, FrequenciesPeriodic, ScoringLabels, Sco
 ylim(ExampleYLim)
 xlim(Parameters.FOOOF.FrequencyRange)
 
+ShiftTopRow = .3;
+Ax = gca;
+Ax.Units = 'centimeters';
+Ax.Position(2) = Ax.Position(2)+ShiftTopRow;
+Ax.Position(4) = Ax.Position(4)-ShiftTopRow;
+
 
 %%% B) band power timecourses
 chART.sub_plot([], Grid, [1 2], [1 2], true, 'B', PlotProps);
 
 yyaxis right
 hold on
-ScoringColor = [.7 .7 .7];
+ScoringColor = [.7 .7 .7 .3];
 plot(Time, Scoring, 'Color', ScoringColor)
 chART.set_axis_properties(PlotProps)
 yticks(ScoringIndexes)
 yticklabels(ScoringLabels)
-set(gca, 'ycolor', ScoringColor)
+set(gca, 'ycolor', ScoringColor(1:3))
 ylim([-3.1 1.1])
 
 yyaxis left
@@ -189,7 +195,14 @@ set(gca, 'YColor', 'k')
 for BandIdx = 1:numel(CustomBandLabels)
     Band = smoothdata(ExampleBandPower(BandIdx, :), 'movmedian', 30, 'omitnan');
     Band = smoothdata(Band, 'loess', 50, 'omitnan');
-    plot(Time, Band, '-', 'LineWidth', 2, 'Color', CustomBandColors(BandIdx, :));
+    if BandIdx == numel(CustomBandLabels)
+        Width = 3;
+        Transparancy = 1;
+    else
+        Width = 2;
+        Transparancy = 0.75;
+    end
+    plot(Time, Band, '-', 'LineWidth', Width, 'Color', [CustomBandColors(BandIdx, :), Transparancy]);
 end
 legend(CustomBandLabels)
 set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
@@ -198,6 +211,10 @@ ylim(ExampleYLim)
 xlabel('Time (h)')
 ylabel('Periodic power (pp)')
 
+Ax = gca;
+Ax.Units = 'centimeters';
+Ax.Position(2) = Ax.Position(2)+ShiftTopRow;
+Ax.Position(4) = Ax.Position(4)-ShiftTopRow;
 
 %%% C) power vs periodic power vs peak amplitude by stage
 SummaryBandLabels = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
@@ -251,11 +268,19 @@ chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceD, true)
 hold on
 for BandIdx = 1:nTransitionBands
     Data = squeeze(TransitionsIntoREM(:, BandIdx, :));
-    if isvector(Data); Data = reshape(Data, 1, []); end
     Data = Data(any(~isnan(Data), 2), :);
+
+    if BandIdx == numel(CustomBandLabels)
+        Width = 3;
+        Transparancy = 1;
+    else
+        Width = 2;
+        Transparancy = 0.75;
+    end
+
     if ~isempty(Data)
         plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
-            'Color', TransitionBandColors(BandIdx, :), 'LineWidth', 2, 'DisplayName', TransitionBandLabels{BandIdx})
+            'Color', [TransitionBandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', TransitionBandLabels{BandIdx})
     end
 end
 chART.set_axis_properties(PlotProps)
@@ -274,9 +299,17 @@ for BandIdx = 1:nTransitionBands
     Data = squeeze(TransitionsOutofREM(:, BandIdx, :));
     if isvector(Data); Data = reshape(Data, 1, []); end
     Data = Data(any(~isnan(Data), 2), :);
+
+    if BandIdx == numel(CustomBandLabels)
+        Width = 3;
+        Transparancy = 1;
+    else
+        Width = 2;
+        Transparancy = 0.75;
+    end
     if ~isempty(Data)
         plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
-            'Color', TransitionBandColors(BandIdx, :), 'LineWidth', 2, 'DisplayName', TransitionBandLabels{BandIdx})
+            'Color', [TransitionBandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', TransitionBandLabels{BandIdx})
     end
 end
 chART.set_axis_properties(PlotProps)
@@ -284,7 +317,7 @@ xlim([TransitionTime(1), TransitionTime(end)])
 ylim(TransitionYLim)
 plot([0 0], TransitionYLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 title('Offset REM')
-xlabel('Time (min)')
+xlabel('Time (min)') % CLUADETODO: move the plotting into a function at the bottom of the script so it avoids repeating itself
 
 
 %%% E) transitions into REM for beta and iota, split by prior REM%
