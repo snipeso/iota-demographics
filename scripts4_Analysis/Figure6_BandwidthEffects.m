@@ -39,10 +39,12 @@ load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata'
 % jitter overlapping integer values for scatter visibility
 AllCycleData.CycleIdx(AllCycleData.Bandwidth==1) = AllCycleData.CycleIdx(AllCycleData.Bandwidth==1) + 0.1;
 AllCycleData.NREMBouts(AllCycleData.Bandwidth==1) = AllCycleData.NREMBouts(AllCycleData.Bandwidth==1) + 0.15;
+AllCycleData.CustomPower_Iota(AllCycleData.R_PeakAmplitude_Iota < AmplitudeThreshold) = nan;
 
 %%% age-matched subset
 % MetadataUnique = MetadataUnique(MetadataUnique.Age > 15 & MetadataUnique.Age < 40, :); % TODO: check if this really makes sense to do
 MetadataUnique(isnan(MetadataUnique.Bandwidth), :) = [];
+MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = [];
 [MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.Bandwidth==1, false, 1);
 CycleDataMatched = AllCycleData(ismember(AllCycleData.Participant, [MetadataBB.Participant; MetadataNB.Participant]), :);
 
@@ -108,7 +110,7 @@ for VariableIdx = 1:numel(Variables)
     title(VariableNames{VariableIdx})
     if VariableIdx == 1
         ylabel('Periodic power (pp)')
-        chART.plot.vertical_text('All nights', .28, .5, PlotProps)
+        chART.plot.vertical_text('All nights', .25, .5, PlotProps)
         legend({'Broadband', 'Narrowband'})
     end
     xlabel(XLabels{VariableIdx})
@@ -122,7 +124,7 @@ for VariableIdx = 1:numel(Variables)
     legend off
     if VariableIdx == 1
         ylabel('Periodic power (pp)')
-        chART.plot.vertical_text('Age matched', .28, .5, PlotProps)
+        chART.plot.vertical_text('Age matched', .25, .5, PlotProps)
     end
     xlabel(XLabels{VariableIdx})
 end
@@ -133,66 +135,50 @@ TransitionYLim = [-1.5 1.5];
 
 chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
 hold on
-plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
-Data = mean(squeeze(ModelsIntoREM(:, 1, :)), 1, 'omitnan');
-plot(TransitionTime, Data, 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-Data = mean(squeeze(ModelsIntoREM(TransitionMetadata.R_PeakBandwidth_Iota < SplitBandwidthValue, 2, :)), 1, 'omitnan');
-plot(TransitionTime,Data, 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
-Data = mean(squeeze(ModelsIntoREM(TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue, 2, :)), 1, 'omitnan');
-plot(TransitionTime, Data, 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+plot([3 70], [0 0], ':', 'Color',[.5 .5 .5], 'HandleVisibility','off')
+scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.3)
+scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
 chART.set_axis_properties(PlotProps)
-xlim([TransitionTime(1), TransitionTime(end)])
-ylim(TransitionYLim)
-ylabel('z-scored periodic power')
-xlabel('Time (min)')
+h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
+ylabel('Onset (min)')
+h(1).LineWidth = 2;
+h(2).LineWidth = 2;
+xlim([3 70])
+xlabel('Age (y)')
 title('Into REM')
-legend off
+ylim([-4 4])
 
-
-chART.sub_plot([], Grid, [3, 2], [], true, 'C', PlotProps);
+chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
 hold on
-plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
-Data = mean(squeeze(ModelsOutofREM(:, 1, :)), 1, 'omitnan');
-plot(TransitionTime, Data, 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-Data = mean(squeeze(ModelsOutofREM(TransitionMetadata.R_PeakBandwidth_Iota < SplitBandwidthValue, 2, :)), 1, 'omitnan');
-plot(TransitionTime,Data, 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
-Data = mean(squeeze(ModelsOutofREM(TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue, 2, :)), 1, 'omitnan');
-plot(TransitionTime, Data, 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
+plot([3 70], [0 0], ':', 'Color',[.5 .5 .5], 'HandleVisibility','off')
+scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.3)
+scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
 chART.set_axis_properties(PlotProps)
-xlim([TransitionTime(1), TransitionTime(end)])
-ylim(TransitionYLim)
-ylabel('z-scored periodic power')
-xlabel('Time (min)')
-% chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
-% hold on
-% plot([0 0], TransitionYLim, ':', 'Color',[.7 .7 .7], 'HandleVisibility','off')
-% Data = squeeze(TransitionsOutofREM(:, BetaIdx, :));
-% plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
-% 
-% Data = squeeze(TransitionsOutofREM(TransitionMetadata.Bandwidth==0, IotaIdx, :));
-% plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
-% 
-% Data = squeeze(TransitionsOutofREM(TransitionMetadata.Bandwidth==1, IotaIdx, :));
-% plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', DullColor, 'LineWidth', 2, 'DisplayName', 'Broadband')
-% 
-% chART.set_axis_properties(PlotProps)
-% xlim([TransitionTime(1), TransitionTime(end)])
-% ylim(TransitionYLim)
-% xlabel('Time (min)')
+h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
+ylabel('Ofset (min)')
+h(1).LineWidth = 2;
+h(2).LineWidth = 2;
+xlim([3 70])
+xlabel('Age (y)')
+legend({'Beta', 'Iota'})
+set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
 title('Out of REM')
-set(legend, 'location', 'northeast', 'itemtokensize', [10 10])
+ylim([-4 4])
+
 
 %%% D) sigmoid onset times
 Colors = [BetaColor; DullColor; Color];
 
+Matched = ismember(TransitionMetadata.Participant,  [MetadataBB.Participant; MetadataNB.Participant]);
+
 chART.sub_plot([], Grid, [3, 3], [], true, 'D', PlotProps);
-plot_violins(SigmoidsIntoREM, TransitionMetadata, Colors, PlotProps, Parameters)
+plot_violins(SigmoidsIntoREM(Matched, :, :), TransitionMetadata(Matched, :), Colors, PlotProps, Parameters)
 ylabel('Onset (min)')
 title('Into REM')
 
 
 chART.sub_plot([], Grid, [3, 4], [], true, '', PlotProps);
-plot_violins(SigmoidsOutofREM, TransitionMetadata, Colors, PlotProps, Parameters)
+plot_violins(SigmoidsOutofREM(Matched, :, :), TransitionMetadata(Matched, :), Colors, PlotProps, Parameters)
 ylabel('Outset (min)')
 title('Out of REM')
 
@@ -298,12 +284,16 @@ legend off
 PlotProps = Parameters.PlotProps.Manuscript;
 
 figure('Units','centimeters','Position',[0 0 20 10])
+hold on
 scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.4)
 scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
+chART.set_axis_properties(PlotProps)
 h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
 ylabel('Onset (min)')
 h(1).LineWidth = 2;
 h(2).LineWidth = 2;
+xlim([3 70])
+xlabel('Age (y)')
 
 % ClaudeTODO, make this into a figure like panel B-D in Figure5, but in the
 % same plot, first do it for beta, then for iota. the color limits should
