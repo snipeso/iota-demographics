@@ -47,7 +47,6 @@ CycleData.CycleIdx(strcmp(CycleData.Bandwidth, 'Broad')) = CycleData.CycleIdx(st
 CycleData.NREMBouts(strcmp(CycleData.Bandwidth, 'Broad')) = CycleData.NREMBouts(strcmp(CycleData.Bandwidth, 'Broad')) + 0.15;
 
 %%% age-matched subset
-Metadata(Metadata.R_PeakAmplitude_Iota < .2 | isnan(Metadata.R_PeakAmplitude_Iota), :) = [];
 MetadataUnique = unique_metadata(Metadata);
 [MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota > SplitBandwidthValue, false, 3);
 CycleDataMatched = CycleData(ismember(CycleData.Participant, [MetadataBB.Participant; MetadataNB.Participant]), :);
@@ -92,8 +91,8 @@ BetaIdx = find(strcmp(TransitionBandLabels, 'Beta'), 1);
 SmootherTransitionsIntoREM = movmean(TransitionsIntoREM, 5, 3, 'omitnan');
 SmootherTransitionsOutofREM = movmean(TransitionsOutofREM, 5, 3, 'omitnan');
 
-SigmoidsIntoREM = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold);
-SigmoidsOutofREM = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold);
+[SigmoidsIntoREM, Models] = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold, 'increase');
+SigmoidsOutofREM = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold, 'decrease');
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

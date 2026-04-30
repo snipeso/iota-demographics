@@ -25,16 +25,16 @@ IotaBinLabels_pp = append(IotaBinLabels, ' pp');
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 
-[Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata);
+[Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata, true);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 2
 
 PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Figure.Padding = 20;
+PlotProps.Figure.Padding = 10;
 PlotProps.Axes.yPadding = 20;
 
-Grid = [2, 5];
+Grid = [2, 4];
 
 %%% amplitude bins for panels D-E (fewer bins than default for clarity)
 nIotaBins = numel(IotaThresholds) - 1;
@@ -92,7 +92,8 @@ chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
 plot_frequency_consistency(Frequencies1, Frequencies2, Amplitudes, BandRange, IotaThresholds, AmplitudeColors(2:end, :), IotaBinLabels_pp, Lims, PlotProps);
 
 %%% E) count of participants with matching vs non-matching peaks per bin
-chART.sub_plot([], Grid, [1, 5], [], true, 'E', PlotProps);
+Grid = [2 5];
+chART.sub_plot([], Grid, [2, 1], [], true, 'E', PlotProps);
 plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2, IotaBinLabels, PlotProps);
 
 %%% F) pie chart of participants by amplitude category
@@ -106,8 +107,8 @@ for BinIdx = 1:nIotaBins
 end
 MetadataUnique.Size = categorical(Size, SizeLabels);
 
-chART.sub_plot([], Grid, [2, 1], [], true, 'F', PlotProps); axis off
-chART.sub_plot([], Grid, [2, 1], [], true, '', PlotProps);
+chART.sub_plot([], Grid, [2, 2], [], true, 'F', PlotProps); axis off
+chART.sub_plot([], Grid, [2, 2], [], false, '', PlotProps);
 plot_category_pie(MetadataUnique.Size, SizeLabels, SizeColors, PlotProps)
 axis tight
 
@@ -116,24 +117,24 @@ axis tight
 ExampleColors = [AmplitudeColors(1,:); AmplitudeColors(2,:); chART.color_picker(1,'','pink'); AmplitudeColors(3,:)];
 
 ExampleFiles = { ...
-  
-    'P247_Rebound_Session1.mat',...  % 'P130_SleepLearning_Session2.mat', ...  % No peak
-    'P118_SleepLearning_Session2.mat', ...  % low amplitude
-    'P002_ADHD_Session1.mat', ...          % mid amplitude
-    'P070_BMS_Session2.mat'};               % high amplitude
+
+'P247_Rebound_Session1.mat',...  % 'P130_SleepLearning_Session2.mat', ...  % No peak
+'P118_SleepLearning_Session2.mat', ...  % low amplitude     % 'P002_ADHD_Session1.mat', ...          % mid amplitude
+'P070_BMS_Session2.mat'};               % high amplitude
 
 Titles = {'No peak', '< 0.3 pp', '0.3 pp', '> 0.3 pp'};
 nExampleFiles = numel(ExampleFiles);
 YLim = [-.1 1.21];
+chART.sub_plot([], Grid, [2, 3], [1 3], true, 'G', PlotProps); axis off;
+Space = chART.sub_plot([], Grid, [2, 3], [1 3], true, '', PlotProps); axis off;
 
 for FileIdx = 1:nExampleFiles
     Parts = strsplit(ExampleFiles{FileIdx}, '_');
     Filepath = fullfile(Paths.Processed, 'Specparam', Parts{2}, ExampleFiles{FileIdx});
 
     if FileIdx == 1
-        chART.sub_plot([], Grid, [2, FileIdx + 1], [], true, 'G', PlotProps); axis off;
     end
-    chART.sub_plot([], Grid, [2, FileIdx + 1], [], true, '', PlotProps);
+    chART.sub_figure([1 3], [1 FileIdx], [], '', PlotProps, Space, false)
     plot_all_REM_power(Filepath, Metadata, ExampleColors(FileIdx, :), Parameters, PlotProps);
     if FileIdx == 1; ylabel('Periodic power (pp)'); end
     xlabel('Frequency (Hz)')
@@ -226,7 +227,7 @@ function [Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequen
 Frequencies1 = Metadata1.([StageName, '_PeakFrequency_', BandName]);
 Frequencies2 = Metadata2.([StageName, '_PeakFrequency_', BandName]);
 Amplitudes   = mean([Metadata1.([StageName, '_PeakAmplitude_', BandName]), ...
-                     Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2, 'omitnan');
+    Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2, 'omitnan');
 isMatch = abs(Frequencies2 - Frequencies1) <= BandRange*2;
 valid   = isfinite(Frequencies1) & isfinite(Frequencies2);
 
@@ -257,6 +258,7 @@ OneNanTot  = nnz(OneNan);
 Bars = chART.plot.stacked_bars([BothNanTot, OneNanTot], 0, [], {}, PlotProps, chART.color_picker([1 2], '', 'gray'));
 Bars(1).HandleVisibility = 'off';
 Bars(2).HandleVisibility = 'off';
+xlim([-0.75 numel(IotaBinLabels)+.75])
 xticks(0:numel(IotaBinLabels))
 xticklabels([, 'No peak', IotaBinLabels])
 
@@ -335,7 +337,7 @@ Matrix = [Frequencies1, Frequencies2];
 for BinIdx = 1:nBins
     Rows = Classes >= BinIdx;
     N(BinIdx) = nnz(Rows);
-    if N(BinIdx) < 10; 
+    if N(BinIdx) < 10;
         warning('not enough data for ICC')
         continue
     end

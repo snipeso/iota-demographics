@@ -57,7 +57,7 @@ Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
 Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 22])
 
 %%% A: proportion of peaks by age
 

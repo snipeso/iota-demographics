@@ -32,7 +32,8 @@ NaNThreshold = 0.7;
 %%% Load data
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'Top10ChannelsREMBands')
-MetadataByBand = Metadata;
+[Metadata] = adjust_metadata(Metadata, false);
+
 
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'TransitionsIntoREM', 'TransitionsOutofREM', ...
@@ -47,6 +48,7 @@ TransitionBandLabels = BandLabels;
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 
+[AllCycleData ] = adjust_metadata(AllCycleData, false);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process transition data (used in panel D and Suppl)
@@ -129,10 +131,10 @@ load(ExampleFilepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', ...
     'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time', 'ScoringLabels')
 ExamplePeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
-RowIdx = strcmp(MetadataByBand.Participant, ExampleParts{1}) & ...
-    MetadataByBand.Session == str2double(extractAfter(ExampleParts{3}, 'Session'));
+RowIdx = strcmp(Metadata.Participant, ExampleParts{1}) & ...
+    Metadata.Session == str2double(extractAfter(ExampleParts{3}, 'Session'));
 
-CustomBands_AllStages = oscip.utils.bandtable2struct(MetadataByBand(RowIdx, :), Bands, ScoringLabels, []);
+CustomBands_AllStages = oscip.utils.bandtable2struct(Metadata(RowIdx, :), Bands, ScoringLabels, []);
 CustomBands = struct();
 CustomBands.Theta = CustomBands_AllStages(5).Theta;
 CustomBands.Sigma = CustomBands_AllStages(2).Sigma;
@@ -229,9 +231,9 @@ PlotPropsMini.Axes.xPadding = 5;
 for BandIdx = 1:nSummaryBands
     Band = SummaryBandLabels{BandIdx};
 
-    Power = zscore(MetadataByBand{:, append(ScoringLabels, ['_Power_', Band])}, 0, 2);
-    PeriodicPower = zscore(MetadataByBand{:, append(ScoringLabels, ['_PeriodicPower_', Band])}, 0, 2);
-    PeriodicPeak = MetadataByBand{:, append(ScoringLabels, ['_PeakAmplitude_', Band])};
+    Power = zscore(Metadata{:, append(ScoringLabels, ['_Power_', Band])}, 0, 2);
+    PeriodicPower = zscore(Metadata{:, append(ScoringLabels, ['_PeriodicPower_', Band])}, 0, 2);
+    PeriodicPeak = Metadata{:, append(ScoringLabels, ['_PeakAmplitude_', Band])};
     PeriodicPeak = zscore(PeriodicPeak, 0, 2);
 
     Letter = ''; if BandIdx == 1; Letter = 'C'; end
@@ -248,7 +250,7 @@ for BandIdx = 1:nSummaryBands
     else
         set(legend, 'itemtokensize', [10 10], 'location', 'northeast', 'FontSize', PlotPropsMini.Text.LegendSize)
     end
-    add_peak_count_bar(MetadataByBand, Band, ScoringLabels, [.6 .6 .6], BandIdx == nSummaryBands, PlotPropsMini);
+    add_peak_count_bar(Metadata, Band, ScoringLabels, [.6 .6 .6], BandIdx == nSummaryBands, PlotPropsMini);
 end
 
 
@@ -396,7 +398,6 @@ ylabel('Periodic power (pp)')
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotPropsMini, SpaceF, true)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColors(4, :), PlotPropsMini)
 title('Iota')
-
 chART.save_figure('Figure4_BandSpecificity.svg', ResultsFolder, PlotProps)
 
 
@@ -535,7 +536,7 @@ axis tight
 XLim = xlim;
 YLim = ylim;
 RText = regexprep(sprintf('%.2f', R), '^(-?)0\.', '$1.');
-if p < .0001
+if p < .001
     PText = 'p < .001';
 else
     PText = ['p = ', regexprep(sprintf('%.3f', p), '^0\.', '.')];

@@ -1,9 +1,10 @@
-function Sigmoids = parameterize_transitions(Matrix, MatrixRaw, Time, RMSEThreshold)
+function [Sigmoids, Models] = parameterize_transitions(Matrix, MatrixRaw, Time, RMSEThreshold, Direction)
 arguments
     Matrix
     MatrixRaw
     Time
     RMSEThreshold = inf;
+    Direction = '';
 end
 
 % output is [Min, Max, Onset, Speed, RMSE]
@@ -20,6 +21,7 @@ Time_pad = [Time(1)-dt*(Npad:-1:1)'; Time(:); Time(end)+dt*(1:Npad)'];
 % TODO reshape matrix if its a Participant x Time instead of Participant x
 % Band x Time.
 Sigmoids = nan(Dims(1), Dims(2), 5);
+Models = nan(Dims(1), Dims(2), numel(Time));
 
 ReasonableLowerLimits = min(Matrix(:))*2;
 ReasonableUpperLimits = max(Matrix(:))*2;
@@ -61,7 +63,7 @@ for Dim1 = 1:Dims(1)
                 continue
             end
             residuals = RawData(StartIdx:ZeroPnt+EndIdx-1) - Model(StartIdx:ZeroPnt+EndIdx-1);
-           
+
             RMSE = sqrt(mean(residuals(:).^2, 'omitnan'));
             if RMSE > RMSEThreshold
                 continue
@@ -73,7 +75,26 @@ for Dim1 = 1:Dims(1)
 
         if all(Sigmoid([1,2]) > ReasonableLowerLimits & Sigmoid([1,2]) < ReasonableUpperLimits) &...
                 Sigmoid(3)>Time(1) & Sigmoid(3)<Time(end)
-            Sigmoids(Dim1, Dim2, :) = [Sigmoid, RMSE];
+
+
+
+            if isempty(Direction)
+                Sigmoids(Dim1, Dim2, :) = [Sigmoid, RMSE];
+                Models(Dim1, Dim2, :) = Model;
+            else
+                switch Direction
+                    case 'increase'
+                        CorrectDirection = Sigmoid(1) < Sigmoid(2);
+                    case 'decrease'
+                        CorrectDirection = Sigmoid(1) > Sigmoid(2);
+                    otherwise
+                        error('dont know this direction')
+                end
+                if CorrectDirection
+                    Sigmoids(Dim1, Dim2, :) = [Sigmoid, RMSE];
+                    Models(Dim1, Dim2, :) = Model;
+                end
+            end
         end
     end
 end
