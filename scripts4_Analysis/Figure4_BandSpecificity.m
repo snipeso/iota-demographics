@@ -103,8 +103,10 @@ IntoREMTransitionMetadata.PreREMCategory(IntoREMTransitionMetadata.PreWindowREMP
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process cycle data (used in panel E)
 
-AllCycleData(AllCycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = []; % CLAUDE TODO: instead of this, set to NaN the AllCycleData.CustomPower_Iota values, and do for all bands
 
+for BandIdx = 1:numel(BandLabels)
+    AllCycleData.(['CustomPower_' BandLabels{BandIdx}])(AllCycleData.(['R_PeakAmplitude_', BandLabels{BandIdx}]) < AmplitudeThreshold) = nan;
+end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 4
@@ -319,9 +321,9 @@ for SubBandIdx = 1:numel(BetaIotaBandLabels)
     xlim([TransitionTime(1), TransitionTime(end)])
     ylim(TransitionYLimSplit)
     plot([0 0], TransitionYLimSplit, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
-        title(BandName)
-        
-       
+    title(BandName)
+
+
 
     if SubBandIdx == numel(BetaIotaBandLabels)
         xlabel('Time (min)');
