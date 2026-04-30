@@ -34,6 +34,7 @@ FileMeta.ID1 = regexprep(FileMeta.ID1, '_\d+$', '');
 FileMeta.ID2 = regexprep(FileMeta.ID2, '_\d+$', '');
 nPairs = size(FileMeta, 1);
 
+PlotProps = Parameters.PlotProps.Manuscript;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Setup
@@ -48,7 +49,11 @@ RefChanlocs = [];
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Main loop
 
-for PairIdx = 1:nPairs
+for PairIdx = 8 %1:nPairs
+
+    close all
+    figure('Units','centimeters','Position',[0 0 17 6])
+
     for TwinIdx = 1:2
         TwinField = ['Twin', num2str(TwinIdx)];
         TwinFile = FileMeta.(['ID', num2str(TwinIdx)]){PairIdx};
@@ -116,8 +121,13 @@ for PairIdx = 1:nPairs
 
         %%% Channel-averaged REM spectrum
         Spectra(PairIdx, TwinIdx, :) = squeeze(mean(PeriodicStagePower(:, REMStageIdx, :), 1, 'omitnan'));
-    end
 
+        chART.sub_plot([], [1 2], [1 TwinIdx], [], true, '', PlotProps);
+
+        oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
+
+    end
+    chART.save_figure([TwinFile, '_REMpeak.png'], Source, PlotProps)
     disp(['Pair ', num2str(PairIdx), '/', num2str(nPairs)])
 end
 
@@ -165,3 +175,4 @@ Table.Sex = FileMeta.Sex;
 Table = oscip.utils.setup_blank_columns(Table, [], ScoringLabels, {'Exponent', 'Offset'});
 Table = oscip.utils.setup_blank_columns(Table, BandLabels, ScoringLabels, {'PeriodicPower', 'Peak'});
 end
+
