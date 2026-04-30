@@ -239,6 +239,7 @@ end
 xticks(1:2)
 xticklabels(ShortLabels)
 ylabel('% twin pairs')
+ylim([0 100])
 set(legend, 'ItemTokenSize', [10 10], 'Location', 'northeast')
 end
 

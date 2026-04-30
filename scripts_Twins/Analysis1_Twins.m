@@ -49,7 +49,7 @@ RefChanlocs = [];
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Main loop
 
-for PairIdx = 8 %1:nPairs
+for PairIdx = 1:nPairs
 
     close all
     figure('Units','centimeters','Position',[0 0 17 6])
@@ -105,7 +105,7 @@ for PairIdx = 8 %1:nPairs
             mean(Exponents, 1, 'omitnan'), Scoring, ScoringIndexes, MinEpochs));
         OffsetByStage = squeeze(oscip.average.stages( ...
             mean(Offsets, 1, 'omitnan'), Scoring, ScoringIndexes, MinEpochs));
-        PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FreqPeriodic, Bands);
+        PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FreqPeriodic, Bands); 
 
         %%% Fill metadata (needed before custom-band topography)
         MetadataStruct.(TwinField) = fill_table_rows(MetadataStruct.(TwinField), PairIdx, ...
