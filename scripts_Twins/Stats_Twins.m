@@ -7,9 +7,9 @@ clear
 clc
 
 Parameters = twinParameters();
-Source     = Parameters.Paths.Results;
+CacheFolder = Parameters.Paths.Cache;
 
-load(fullfile(Source, 'TwinData.mat'), 'MetadataStruct')
+load(fullfile(CacheFolder, 'TwinData.mat'), 'MetadataStruct')
 
 MZRows = MetadataStruct.Twin1.Zygosity == 1;
 MZ1 = MetadataStruct.Twin1(MZRows, :);
@@ -38,3 +38,5 @@ end
 disp('--- Frequency within 2 Hz ---')
 report_within_range(MZ1.R_PeakFrequency_Iota, MZ2.R_PeakFrequency_Iota, 'R_PeakFrequency_Iota', 2, 'MZ');
 report_within_range(DZ1.R_PeakFrequency_Iota, DZ2.R_PeakFrequency_Iota, 'R_PeakFrequency_Iota', 2, 'DZ');
+
+

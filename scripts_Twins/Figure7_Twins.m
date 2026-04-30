@@ -27,7 +27,7 @@ ZygIdxs{2} = find(MetadataStruct.Twin1.Zygosity == 2);  % DZ (fraternal)
 nMZ     = numel(ZygIdxs{1});
 AllIdxs = [ZygIdxs{1}; ZygIdxs{2}];
 
-Colors      = {chART.color_picker(1, '', 'green'), chART.color_picker(1, '', 'purple')};
+Colors      = {chART.color_picker(1, '', 'purple'), chART.color_picker(1, '', 'yellow')};
 Labels      = {'Monozygotic', 'Dizygotic'};
 ShortLabels = {'MZ', 'DZ'};
 
@@ -89,7 +89,7 @@ for TwinIdx = 1:2
         title(['Pair ', num2str(PairIdx)])
         ylim(YLim)
         if ExIdx == 1
-            chART.plot.vertical_text(ShortLabels{TwinIdx}, .4, .5, PlotProps)
+            chART.plot.vertical_text(Labels{TwinIdx}, .35, .5, PlotProps)
 
             if TwinIdx == 2
                 ylabel('Periodic power (pp)')
@@ -104,7 +104,8 @@ for TwinIdx = 1:2
         end
     end
 end
-
+legend({'Twin 1', 'Twin 2'}, 'FontSize', PlotProps.Text.LegendSize)
+set(legend, 'itemtokensize', [10 10])
 
 %%% S) MZ
 
@@ -163,7 +164,7 @@ for PairIdx = 1:nPairs
     end
 end
 
-chART.save_figure('SupplFig_TwinSpectra.svg', ResultsFolder, PlotPropsSuppl)
+chART.save_figure('SupplFig_7-1_TwinSpectra.tif', ResultsFolder, PlotPropsSuppl)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -205,7 +206,7 @@ for TwinIdx = 1:2
     end
 end
 
-chART.save_figure('SupplFig_TwinTopographies.svg', ResultsFolder, PlotPropsSuppl)
+chART.save_figure('SupplFig_7-2_TwinTopographies.tif', ResultsFolder, PlotPropsSuppl)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -214,7 +215,7 @@ chART.save_figure('SupplFig_TwinTopographies.svg', ResultsFolder, PlotPropsSuppl
 
 function plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, ShortLabels, PlotProps)
 
-GrayColor = [.5 .5 .5];
+GrayColor = [.7 .7 .7];
 
 hold on
 for ZygIdx = 1:2
@@ -257,6 +258,7 @@ Lims = [min( [MetadataStruct.Twin1.(Measure);  MetadataStruct.Twin2.(Measure)]),
     max( [MetadataStruct.Twin1.(Measure);  MetadataStruct.Twin2.(Measure)])];
 plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
 xlim(Lims)
+Lims(2) = Lims(2)+.2*diff(Lims);
 ylim(Lims)
 for ZygIdx = 1:2
     Indexes = MetadataStruct.Twin1.Zygosity == ZygIdx;
@@ -266,8 +268,7 @@ for ZygIdx = 1:2
     Amp1 = MetadataStruct.Twin1.(SizeVariable)(Indexes);
     Amp2 = MetadataStruct.Twin2.(SizeVariable)(Indexes);
     AvgAmp = mean([Amp1(:), Amp2(:)], 2, 'omitnan');
-    AvgAmp(isnan(AvgAmp)) = 0;
-    Size = 50 * (mat2gray(AvgAmp, [0, 2]) + 0.1);
+    Size = mat2gray(AvgAmp, [20 60]);
 
     if p < .001
         PLabel = 'p<.001';
@@ -291,6 +292,9 @@ end
 
 
 function plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Color, PlotProps)
+
+PlotProps.Text.TitleSize = PlotProps.Text.AxisSize;
+PlotProps.Text.AxisSize = PlotProps.Text.LegendSize;
 LineStyles = {'-', ':'};
 hold on
 for MemberIdx = 1:2
@@ -307,7 +311,8 @@ end
 function plot_topo_pairs(PairIdxs, PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
 
 PlotProps.Colorbar.Location = 'southoutside';
-
+PlotProps.Text.TitleSize = PlotProps.Text.AxisSize;
+PlotProps.Text.AxisSize = PlotProps.Text.LegendSize;
 for ExIdx = 1:numel(PairIdxs)
     PairIdx = PairIdxs(ExIdx);
     AllT = squeeze(PeriodicTopographies(PairIdx, :, :, REMStageIdx, IotaBandIdx));
@@ -331,6 +336,9 @@ for ExIdx = 1:numel(PairIdxs)
 
         if TwinIdx == 1
             title(['Pair ', num2str(PairIdx)])
+            ax = gca;
+            ax.Units = 'centimeters';
+            ax.Position(2) =   ax.Position(2) - .3;
         else
             ax = gca;
             pos = ax.Position;
