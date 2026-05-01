@@ -23,7 +23,8 @@ IotaThresholds = [-inf .1 .3 .5 inf];
 IotaBinLabels = { 'No peak', '< 0.1 pp', '0.1-0.3 pp', '0.3-0.5 pp', '> 0.5 pp'};
 SizeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaBinLabels)-1], '', 'pink'))];
 
-ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -181,7 +182,7 @@ Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Sessi
 plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps);
 xlabel('Frequency (Hz)')
 
-chART.save_figure('Figure5_AgeEffects.tif', ResultsFolder, PlotProps)
+chART.save_figure('Figure5_AgeEffects.tif', MainResultsFolder, PlotProps)
 
 
 
@@ -218,7 +219,7 @@ for MeasureIdx = 1:numel(Measures)
         end
     end
     colormap(PlotProps.Color.Maps.Rainbow)
-    chART.save_figure(['SupplFig_5-', num2str(MeasureIdx), '_', Measures{MeasureIdx}, '_AllBandsStages.tif'], ResultsFolder, PlotProps)
+    chART.save_figure(['SupplFig_5-', num2str(MeasureIdx), '_', Measures{MeasureIdx}, '_AllBandsStages.tif'], SupplResultsFolder, PlotProps)
 end
 
 
@@ -254,7 +255,7 @@ for StageIdx = 1:numel(ScoringLabels)
     end
 
     plot_topography_grid(AverageTopographies, Chanlocs, BandLabels, AgeGroupLabels, 'row', 'Linear', PlotProps, NTopographies);
-    chART.save_figure(['SupplFig_5-', num2str(StageIdx+3), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], ResultsFolder, PlotProps)
+    chART.save_figure(['SupplFig_5-', num2str(StageIdx+3), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], SupplResultsFolder, PlotProps)
 end
 
 
@@ -330,4 +331,4 @@ end
 legend(IotaBinLabels)
 set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast')
 
-chART.save_figure('SupplFig5_PeakPrevalenceAllBandsStages.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig5_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)

@@ -60,7 +60,7 @@ for FileIdx = 1:numel(Filename)
     end
 end
 
-chART.save_figure('Figure1_TheProblem.tif', MainResultsFolder, PlotProps)
+chART.save_figure('Figure2_TheProblem.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -123,7 +123,7 @@ for FileIdx = 1:numel(Filenames)
     chART.plot.eeglab_topoplot(Topography, Chanlocs, [], [], [], 'Linear', PlotProps);
 end
 
-chART.save_figure('SupplFig3-1_NREMiota.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFig1-1_NREMiota.tif', SupplResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

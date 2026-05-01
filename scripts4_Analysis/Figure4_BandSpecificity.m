@@ -22,7 +22,8 @@ Channels = Parameters.Channels;
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
-ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 SmoothEpochs = 6;
 NaNThreshold = 0.7;
@@ -42,13 +43,13 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
     'IntoREMStagesByBout', ...
     'TransitionTime', 'UniqueMetadata', 'BandLabels', ...
-    'ScoringLabels', 'NewEpochLength')
+ 'NewEpochLength')
 TransitionMetadata = UniqueMetadata;
 TransitionBandLabels = BandLabels;
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 
-[AllCycleData ] = adjust_metadata(AllCycleData, false);
+AllCycleData = adjust_metadata(AllCycleData, false);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process transition data (used in panel D and Suppl)
@@ -262,7 +263,7 @@ PlotPropsMini = PlotProps;
 PlotPropsMini.Axes.xPadding = 1;
 PlotPropsMini.Axes.yPadding = 1;
 
-SpaceD = chART.sub_plot([], Grid, [3 1], [1 3], true, 'D', PlotProps); axis off;
+chART.sub_plot([], Grid, [3 1], [1 3], true, 'D', PlotProps); axis off;
 SpaceD = chART.sub_plot([], Grid, [3 1], [1 3], false, '', PlotProps);
 MiniGrid = [1 2];
 
@@ -328,8 +329,8 @@ REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 
 BetaIotaBandLabels = {'Beta', 'Iota'};
 TransitionYLimSplit = [-1.3 .7];
 
-SpaceE = chART.sub_plot([], Grid, [3 4], [], true, 'E', PlotProps); axis off;
-SpaceF = chART.sub_plot([], Grid, [3 5], [1 2], true, 'F', PlotProps); axis off;
+chART.sub_plot([], Grid, [3 4], [], true, 'E', PlotProps); axis off;
+chART.sub_plot([], Grid, [3 5], [1 2], true, 'F', PlotProps); axis off;
 
 SpaceE = chART.sub_plot([], Grid, [3 4], [], false, '', PlotProps);
 MiniGridE = [2 1];
@@ -398,7 +399,7 @@ ylabel('Periodic power (pp)')
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotPropsMini, SpaceF, true)
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColors(4, :), PlotPropsMini)
 title('Iota')
-chART.save_figure('Figure4_BandSpecificity.svg', ResultsFolder, PlotProps)
+chART.save_figure('Figure4_BandSpecificity.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -416,7 +417,7 @@ YLim = [-1 1];
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 22])
 
 %%% Panel A: band power timecourses by prior/subsequent REM%
-SpaceA = chART.sub_plot([], [1, 2], [1, 1], [], false, 'A', PlotProps); axis off;
+chART.sub_plot([], [1, 2], [1, 1], [], false, 'A', PlotProps); axis off;
 SpaceA = chART.sub_plot([], [1, 2], [1, 1], [], false, '', PlotProps);
 
 for BandIdx = 1:numel(TransitionBandLabels)
@@ -465,7 +466,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
 end
 
 %%% Panel B: stage proportions by prior/subsequent REM% bin
-SpaceB = chART.sub_plot([], [1, 2], [1, 2], [], false, 'B', PlotProps); axis off;
+chART.sub_plot([], [1, 2], [1, 2], [], false, 'B', PlotProps); axis off;
 SpaceB = chART.sub_plot([], [1, 2], [1, 2], [], false, '', PlotProps);
 
 for BinIdx = 1:numel(REMCategoryLabels)
@@ -490,7 +491,7 @@ for BinIdx = 1:numel(REMCategoryLabels)
 
 end
 
-chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', SupplResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

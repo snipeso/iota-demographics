@@ -1,10 +1,10 @@
-function [Metadata, MetadataUnique, Metadata1, Metadata2] = adjust_metadata(Metadata, RemoveNonExisting, SplitBandwidthValue, PreferSession2, SplitSessions)
+function [Metadata, MetadataUnique, Metadata1, Metadata2] = adjust_metadata(Metadata, RemoveNonExisting, SplitSessions, SplitBandwidthValue, PreferSession2)
 arguments
     Metadata
     RemoveNonExisting
+    SplitSessions = '';
     SplitBandwidthValue = 6
     PreferSession2 = true
-    SplitSessions = '';
 end
 
 

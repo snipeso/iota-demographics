@@ -16,7 +16,9 @@ CacheDir = Paths.Cache;
 IotaThresholds =  [-inf .3 inf ];
 IotaBinLabels ={ '< 0.3', '> 0.3'};
 AmplitudeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaThresholds)-1], '', 'pink'))];
-ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+
+MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 IotaBinLabels_pp = append(IotaBinLabels, ' pp');
 
@@ -25,7 +27,7 @@ IotaBinLabels_pp = append(IotaBinLabels, ' pp');
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 
-[Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata, true);
+[Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata, true, 'Sessions');
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 2
@@ -142,14 +144,14 @@ for FileIdx = 1:nExampleFiles
     title(Titles{FileIdx})
 end
 
-chART.save_figure('Figure2_TheSolution.tif', ResultsFolder, PlotProps)
+chART.save_figure('Figure3_TheSolution.tif', MainResultsFolder, PlotProps)
 
 %% likelihood of frequency match for low-amplitude subset
 
 clc
 
 %%% stats
-Stats = unpaired_ttest(Amplitudes(OneNan), Amplitudes(valid), Parameters.Stats);
+Stats = unpaired_ttest(Amplitudes(OneNan), Amplitudes(valid), Parameters.Stats); % CLAUDETODO: fix, create vectors for amplitudes where only one session was nan
 disp(['Amplitude difference for one-NaN vs no-NaN sessions: p = ', num2str(Stats.p, '%.3g'), ...
     ', Cohen''s d = ', num2str(Stats.cohenD, '%.2f'), ...
     ', one-NaN mean +/- SD = ', num2str(Stats.mean1, '%.2f'), ' +/- ', num2str(Stats.std1, '%.2f'), ...
@@ -178,7 +180,7 @@ disp([BandName, ' ', StageName, ' subset < ', num2str(IotaThresholds(2)), ' pp p
 PlotProps = Parameters.PlotProps.Manuscript;
 Grid = [1 1];
 
-figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/2 10])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/3 7])
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 hold on
 histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, {'Providence'})), 3:2:70, 'EdgeColor', 'none', 'FaceColor', [0.6 .6 .6])
@@ -190,7 +192,7 @@ chART.set_axis_properties(PlotProps)
 legend({'Providence healthy', 'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'insomnia'})
 set(legend, 'itemtokensize', [10 10])
 xlabel('Age (y)')
-chART.save_figure('SupplFig2-1_TheData.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig3-1_TheData.tif', SupplResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
