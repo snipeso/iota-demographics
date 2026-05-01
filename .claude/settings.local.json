@@ -3,7 +3,9 @@
     "allow": [
       "Bash(find /mnt/c/Users/Sophia/Code/iota-demographics/scripts* -name \"README*\")",
       "Bash(xargs cat *)",
-      "Bash(git *)"
+      "Bash(git *)",
+      "Read(//mnt/d/Dropbox/Research/Publications and Presentations/Sleep/Papers/**)",
+      "Read(//mnt/c/Users/Sophia/Dropbox/Research/Publications and Presentations/Sleep/**)"
     ]
   }
 }
