@@ -56,7 +56,7 @@ Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
 Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 22])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
 
 %%% A: proportion of peaks by age
 
@@ -185,105 +185,6 @@ xlabel('Frequency (Hz)')
 chART.save_figure('Figure5_AgeEffects.tif', MainResultsFolder, PlotProps)
 
 
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl Figure 1-3: peak properties by age, all bands and stages
-
-PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Figure.Padding = 20;
-BandLabels_local = fieldnames(Bands);
-Measures = {'_PeakAmplitude_', '_PeakBandwidth_', '_PeakFrequency_'};
-YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
-Grid = [numel(ScoringLabels), numel(BandLabels_local)];
-
-for MeasureIdx = 1:numel(Measures)
-    figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 30])
-    for BandIdx = 1:numel(BandLabels_local)
-        for StageIdx = 1:numel(ScoringLabels)
-            chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
-            plot_scatterplot_band(MetadataUnique, 'Age', ...
-                [ScoringLabels{StageIdx}, Measures{MeasureIdx}, BandLabels_local{BandIdx}], ...
-                [ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels_local{BandIdx}], ...
-                [ScoringLabels{StageIdx}, '_PeakFrequency_', BandLabels_local{BandIdx}], ...
-                PlotProps, Parameters.IotaThresholds, Bands.(BandLabels_local{BandIdx}), true)
-            xlim([3 70])
-            if StageIdx == 1; title(BandLabels_local{BandIdx}); end
-            if BandIdx == 1
-                chART.plot.vertical_text(ScoringLabels{StageIdx}, .35, .5, PlotProps)
-                if StageIdx == numel(ScoringLabels)
-                    xlabel('Age (y)')
-                    ylabel(YLabels{MeasureIdx})
-                end
-            end
-        end
-    end
-    colormap(PlotProps.Color.Maps.Rainbow)
-    chART.save_figure(['SupplFig_5-', num2str(MeasureIdx), '_', Measures{MeasureIdx}, '_AllBandsStages.tif'], SupplResultsFolder, PlotProps)
-end
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl Figure 4-8: topographies by age group, all bands and stages
-
-PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Axes.xPadding = 5;
-PlotProps.Axes.yPadding = 5;
-PlotProps.Figure.Padding = 20;
-PlotProps.Colorbar.Location = 'north';
-AgeGroupNames = {'Kids', 'YoungAdult', 'OlderAdult'};
-AgeGroupLabels = {'<20', '20-40', '>40'};
-
-MetadataUnique.AgeGroupName = repmat({'YoungAdult'}, size(MetadataUnique, 1), 1);
-MetadataUnique.AgeGroupName(MetadataUnique.Age < 20) = {'Kids'};
-MetadataUnique.AgeGroupName(MetadataUnique.Age > 40) = {'OlderAdult'};
-
-for StageIdx = 1:numel(ScoringLabels)
-    AverageTopographies = nan(numel(Chanlocs), numel(BandLabels), numel(AgeGroupNames));
-    NTopographies = zeros(numel(BandLabels), numel(AgeGroupNames));
-
-    for BandIdx = 1:numel(BandLabels)
-        for AgeIdx = 1:numel(AgeGroupNames)
-            RecordingIndexes = MetadataUnique.RecordingIndex(strcmp(MetadataUnique.AgeGroupName, AgeGroupNames{AgeIdx}));
-
-            Data = squeeze(CustomTopographies(RecordingIndexes, :, StageIdx, BandIdx));
-            if isempty(Data) || all(isnan(Data(:))); continue; end
-
-            AverageTopographies(:, BandIdx, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
-            NTopographies(BandIdx, AgeIdx) = nnz(~isnan(mean(Data, 2, 'omitnan')));
-        end
-    end
-
-    plot_topography_grid(AverageTopographies, Chanlocs, BandLabels, AgeGroupLabels, 'row', 'Linear', PlotProps, NTopographies);
-    chART.save_figure(['SupplFig_5-', num2str(StageIdx+3), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], SupplResultsFolder, PlotProps)
-end
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Quality check: narrowband vs broadband topographies
-
-PlotProps = Parameters.PlotProps.Manuscript;
-BandwidthGroupLabels = {'Narrowband', 'Broadband'};
-BandIdx = strcmp(BandLabels, 'Iota');
-StageIdx = 5;
-
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 20])
-for GroupIdx = 1:2
-    Rows = MetadataUnique.R_PeakAmplitude_Iota > .2 & ...
-        MetadataUnique.Bandwidth == (GroupIdx == 2) & strcmp(MetadataUnique.Lab, 'KISPI');
-    Data = squeeze(CustomTopographies(MetadataUnique.Indexes, :, StageIdx, BandIdx));
-    Data = squeeze(mean(Data(Rows, :), 1, 'omitnan'));
-    N = nnz(~isnan(Data));
-
-    subplot(2, 1, GroupIdx)
-    chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
-    colormap(gca, PlotProps.Color.Maps.Linear)
-    chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
-    title(BandwidthGroupLabels{GroupIdx})
-end
-% Note: the frontal edge artifacts are due to net geometry, not a real signal.
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl: peak prevalence by age, all bands and stages
 
@@ -331,4 +232,105 @@ end
 legend(IotaBinLabels)
 set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast')
 
-chART.save_figure('SupplFig5_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFig5-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Suppl Figure 5-2 to 4: peak properties by age, all bands and stages
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 20;
+BandLabels_local = fieldnames(Bands);
+Measures = {'_PeakAmplitude_', '_PeakBandwidth_', '_PeakFrequency_'};
+YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
+Grid = [numel(ScoringLabels), numel(BandLabels_local)];
+
+for MeasureIdx = 1:numel(Measures)
+    figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 30])
+    for BandIdx = 1:numel(BandLabels_local)
+        for StageIdx = 1:numel(ScoringLabels)
+            chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
+            plot_scatterplot_band(MetadataUnique, 'Age', ...
+                [ScoringLabels{StageIdx}, Measures{MeasureIdx}, BandLabels_local{BandIdx}], ...
+                [ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels_local{BandIdx}], ...
+                [ScoringLabels{StageIdx}, '_PeakFrequency_', BandLabels_local{BandIdx}], ...
+                PlotProps, Parameters.IotaThresholds, Bands.(BandLabels_local{BandIdx}), true)
+            xlim([3 70])
+            if StageIdx == 1; title(BandLabels_local{BandIdx}); end
+            if BandIdx == 1
+                chART.plot.vertical_text(ScoringLabels{StageIdx}, .35, .5, PlotProps)
+                if StageIdx == numel(ScoringLabels)
+                    xlabel('Age (y)')
+                    ylabel(YLabels{MeasureIdx})
+                end
+            end
+        end
+    end
+    colormap(PlotProps.Color.Maps.Rainbow)
+    chART.save_figure(['SupplFig_5-', num2str(MeasureIdx+1), '_', Measures{MeasureIdx}, '_AllBandsStages.tif'], SupplResultsFolder, PlotProps)
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Suppl Figure 4-8: topographies by age group, all bands and stages
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 5;
+PlotProps.Axes.yPadding = 5;
+PlotProps.Figure.Padding = 20;
+PlotProps.Colorbar.Location = 'north';
+AgeGroupNames = {'Kids', 'YoungAdult', 'OlderAdult'};
+AgeGroupLabels = {'<20', '20-40', '>40'};
+
+MetadataUnique.AgeGroupName = repmat({'YoungAdult'}, size(MetadataUnique, 1), 1);
+MetadataUnique.AgeGroupName(MetadataUnique.Age < 20) = {'Kids'};
+MetadataUnique.AgeGroupName(MetadataUnique.Age > 40) = {'OlderAdult'};
+
+for StageIdx = 1:numel(ScoringLabels)
+    AverageTopographies = nan(numel(Chanlocs), numel(BandLabels), numel(AgeGroupNames));
+    NTopographies = zeros(numel(BandLabels), numel(AgeGroupNames));
+
+    for BandIdx = 1:numel(BandLabels)
+        for AgeIdx = 1:numel(AgeGroupNames)
+            RecordingIndexes = MetadataUnique.RecordingIndex(strcmp(MetadataUnique.AgeGroupName, AgeGroupNames{AgeIdx}));
+
+            Data = squeeze(CustomTopographies(RecordingIndexes, :, StageIdx, BandIdx));
+            if isempty(Data) || all(isnan(Data(:))); continue; end
+
+            AverageTopographies(:, BandIdx, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
+            NTopographies(BandIdx, AgeIdx) = nnz(~isnan(mean(Data, 2, 'omitnan')));
+        end
+    end
+
+    plot_topography_grid(AverageTopographies, Chanlocs, BandLabels, AgeGroupLabels, 'row', 'Linear', PlotProps, NTopographies);
+    chART.save_figure(['SupplFig_5-', num2str(StageIdx+4), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], SupplResultsFolder, PlotProps)
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Quality check: narrowband vs broadband topographies
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Colorbar.Location = 'southoutside';
+BandwidthGroupLabels = {'Narrowband', 'Broadband'};
+BandIdx = strcmp(BandLabels, 'Iota');
+StageIdx = 5;
+
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 10])
+for GroupIdx = 1:2
+    Rows = MetadataUnique.R_PeakAmplitude_Iota > .2 & ...
+        MetadataUnique.Bandwidth == (GroupIdx == 2) & strcmp(MetadataUnique.Lab, 'KISPI');
+    Data = squeeze(CustomTopographies(MetadataUnique.RecordingIndex, :, StageIdx, BandIdx));
+    Data = squeeze(mean(Data(Rows, :), 1, 'omitnan'));
+    N = nnz(~isnan(Data));
+
+    chART.sub_plot([], [2 2], [1 GroupIdx], [], false, '', PlotProps)
+    chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
+    colormap(gca, PlotProps.Color.Maps.Linear)
+    chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
+    title(BandwidthGroupLabels{GroupIdx})
+end
+% Note: the frontal edge artifacts are due to net geometry, not a real signal.
+
+chART.save_figure('SupplFig5-10_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
