@@ -22,11 +22,11 @@ ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
 
-% load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
-load(fullfile(CacheDir, 'AllStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+% load(fullfile(CacheDir, 'AllStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
-MatchHarmonics = fix_nin_sessions(MatchHarmonics);
-UniqueMatched = unique_metadata(MatchHarmonics, 'Participant', false, true);
+[MatchHarmonics, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
+
 nStages = numel(ScoringIndexes);
 
 
@@ -42,7 +42,7 @@ CLims = [6 60];
 YLims = [0 25];
 SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
 
-figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 8])
+figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width+2 7])
 for ScoringIdx = 1:numel(ScoringIndexes)
     PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage == ScoringIndexes(ScoringIdx) & ...
         AllPeriodicPeaks.Session == 1, :), 'Age', 'descend'); % sort so rarer adults render on top
@@ -76,7 +76,7 @@ SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithH
 AmplitudeColors = Parameters.AmplitudeColors;
 TrendColor = [0 0 0];
 
-figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 26])
+figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
 %%% A) all peaks including harmonics
 for ScoringIdx = 1:numel(ScoringIndexes)

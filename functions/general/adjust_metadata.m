@@ -1,22 +1,32 @@
 function [Metadata, MetadataUnique, Metadata1, Metadata2] = adjust_metadata(Metadata, RemoveNonExisting, SplitBandwidthValue, PreferSession2, SplitSessions)
+arguments
+    Metadata
+    RemoveNonExisting
+    SplitBandwidthValue = 6
+    PreferSession2 = true
+    SplitSessions = '';
+end
 
-if nargin < 3 || isempty(SplitBandwidthValue); SplitBandwidthValue = 6; end
-if nargin < 4 || isempty(PreferSession2); PreferSession2 = true; end
-if nargin < 5 || isempty(SplitSessions); SplitSessions = 'Sessions'; end
 
 Metadata = fix_nin_sessions(Metadata);
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 
-Metadata.Bandwidth = double(Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue);
-Metadata.Bandwidth(isnan(Metadata.R_PeakFrequency_Iota)) = nan;
+Columns = Metadata.Properties.VariableNames;
+
+if any(ismember(Columns, 'R_PeakBandwidth_Iota'))
+    Metadata.Bandwidth = double(Metadata.R_PeakBandwidth_Iota > SplitBandwidthValue);
+    Metadata.Bandwidth(isnan(Metadata.R_PeakFrequency_Iota)) = nan;
+
+    BandwidthLabels = repmat({'Narrow'}, size(Metadata, 1), 1);
+    BandwidthLabels(Metadata.Bandwidth==1) = {'Broad'};
+    Metadata.BandwidthLabels = BandwidthLabels;
+end
 
 if RemoveNonExisting
     Metadata(~Metadata.Exists, :) = [];
 end
 
-BandwidthLabels = repmat({'Narrow'}, size(Metadata, 1), 1);
-BandwidthLabels(Metadata.Bandwidth==1) = {'Broad'};
-Metadata.BandwidthLabels = BandwidthLabels;
+
 
 MetadataUnique = unique_metadata(Metadata, 'Participant', false, PreferSession2);
 
