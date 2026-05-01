@@ -45,3 +45,5 @@ Parameters.DullFactor = 0.7;
 Parameters.BrightFactor = 1.5;
 
 Parameters.PlotProps.Manuscript.Figure.Width = 25;
+
+Parameters.Channels.Iota = [ 123 124 117 118 27 3 24 116 28 4 ];

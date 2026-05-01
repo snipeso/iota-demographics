@@ -16,7 +16,8 @@ Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 Bands = Parameters.Bands;
 
-ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -58,7 +59,7 @@ chART.sub_plot([], Grid, [1, nStages+1], [], true, '', PlotProps);
 axis off
 chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
 chART.set_axis_properties(PlotProps)
-chART.save_figure('Figure1_AllStagesPeaks.pdf ', ResultsFolder, PlotProps)
+chART.save_figure('Figure1_AllStagesPeaks.svg', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -259,7 +260,7 @@ chART.set_axis_properties(PlotProps)
 ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
 
-chART.save_figure('SupplFig_1-2_harmonics.svg', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig_1-2_harmonics.svg', SupplResultsFolder, PlotProps)
 
 % NOTE: most high-amplitude missing peaks are at 25 Hz (flipping into beta)
 % or are consumed by an equally large broadband beta peak in the average.

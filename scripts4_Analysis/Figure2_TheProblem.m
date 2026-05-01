@@ -23,8 +23,8 @@ SpectraYLim = [-.05 1];
 ScoringLabels = Parameters.Labels.ScoringLabels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
-ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
-
+MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 1
@@ -60,7 +60,7 @@ for FileIdx = 1:numel(Filename)
     end
 end
 
-chART.save_figure('Figure1_TheProblem.tif', ResultsFolder, PlotProps)
+chART.save_figure('Figure1_TheProblem.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -123,7 +123,7 @@ for FileIdx = 1:numel(Filenames)
     chART.plot.eeglab_topoplot(Topography, Chanlocs, [], [], [], 'Linear', PlotProps);
 end
 
-chART.save_figure('SupplFig3-1_NREMiota.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig3-1_NREMiota.tif', SupplResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -191,7 +191,7 @@ if nargin >= 7
 end
 
 %%% spectral hypnogram
-chART.sub_figure(Grid, [5 1], [4, 1], '', PlotProps, Space, false)
+chART.sub_figure(Grid, [5 1], [4, 1], '', PlotProps, Space, false);
 oscip.plot.spectral_hypnogram(Power, FrequenciesPeriodic, Time, [-.2 1], [])
 chART.set_axis_properties(PlotProps)
 colormap(flip(PlotProps.Color.Maps.Monochrome))
