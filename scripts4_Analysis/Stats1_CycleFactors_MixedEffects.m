@@ -23,19 +23,20 @@ CacheName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheName), 'AllCycleData', 'Metadata')
 
 Metadata = adjust_metadata(Metadata, true);
+AllCycleData = adjust_metadata(AllCycleData, true);
 
 
 %% set up stats table
 clc
 
 OutcomeVariable  ='CustomPower_Iota';
-RandomEffects = '+ (1|ParticipantUnique) + (1|ParticipantUnique:SessionUnique)';
+RandomEffects = '+ (1|Participant) + (1|Participant:RecordingIndex)';
 
 MetadataStat = AllCycleData;
 MetadataStat(isnan(MetadataStat.(OutcomeVariable)), :) = [];
-MetadataStat.Bandwidth = categorical(MetadataStat.Bandwidth, [true false], {'Broad', 'Narrow'});
-[~, ~, MetadataStat.SessionUnique] = unique(MetadataStat.SessionUnique);
-MetadataStat.SessionUnique = categorical(MetadataStat.SessionUnique);
+MetadataStat.BandwidthLabels = categorical(MetadataStat.BandwidthLabels, {'Broad', 'Narrow'});
+MetadataStat.Bandwidth = categorical(MetadataStat.Bandwidth);
+MetadataStat.RecordingIndex = categorical(MetadataStat.RecordingIndex);
 
 %% keep three way interaction?
 clc
