@@ -19,7 +19,8 @@ AmplitudeThreshold = Parameters.AmplitudeThreshold;
 AmplitudeThreshold = 0.1;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
-ResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 Variables = {'CycleIdx', 'REMDur', 'REMFragmentationIndex'};
 VariableNames = {'Cycle', 'REM duration', 'REM bouts'};
@@ -214,7 +215,7 @@ chART.plot.stacked_bars(SexData, {'Broad', 'Narrow'}, [0 100], {'Female', 'Male'
 ylabel('Proportion (%)')
 title('Sex')
 
-chART.save_figure('Figure6_BandwidthEffects.tif', ResultsFolder, PlotProps)
+chART.save_figure('Figure6_BandwidthEffects.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -243,7 +244,7 @@ for BandIdx = 1:numel(BandLabels)
         end
     end
 end
-chART.save_figure('SupplFig6_AllBandCycleEffects.tif', ResultsFolder, PlotProps)
+chART.save_figure('SupplFig6_AllBandCycleEffects.tif', SupplResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
