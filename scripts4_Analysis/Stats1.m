@@ -1,6 +1,6 @@
 % Mixed-effects models for iota peak properties (amplitude, bandwidth,
-% frequency) as a function of Age, Sex, and Group. Run after Figure2 so
-% that Metadata, Metadata1, Metadata2, MetadataUnique_OG, and Parameters
+% frequency) as a function of Age, Sex, and Group. Run after Figure3_TheSolution
+% so that Metadata, Metadata1, Metadata2, MetadataUnique_OG, and Parameters
 % are already in the workspace (Stats1 is designed to run without clear).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -57,8 +57,7 @@ end
 
 Matrix = [Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota];
 
-Threshold = .1;
-Matrix(any(isnan(Matrix), 2) | Metadata1.R_PeakAmplitude_Iota < Threshold | Metadata2.R_PeakAmplitude_Iota < Threshold, :) = [];
+Matrix(any(isnan(Matrix), 2) | Metadata1.R_PeakAmplitude_Iota < Parameters.AmplitudeThreshold | Metadata2.R_PeakAmplitude_Iota < Parameters.AmplitudeThreshold, :) = [];
 
 [ICCValue, LowerCI, UpperCI, FValue, DF1, DF2, PValue] = ICC(Matrix, 'A-1', .05);
 disp(['ICC: ', num2str(round(ICCValue, 2)), ' [', num2str(round(LowerCI, 2)), '-', num2str(round(UpperCI, 2)), ']'])

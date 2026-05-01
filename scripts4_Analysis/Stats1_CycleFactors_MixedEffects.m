@@ -1,4 +1,6 @@
-% this script justifies splitting the dataset by amplitude
+% Mixed-effects model selection for iota cycle power. Tests whether to retain
+% the three-way interaction (Bandwidth × CycleIdx × REMDur), whether Age
+% improves model fit, and whether peak amplitude moderates the bandwidth effects.
 
 clear
 clc
@@ -9,14 +11,7 @@ close all
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
-Bands = Parameters.Bands;
-BandLabels = fieldnames(Bands);
 CacheDir = Paths.Cache;
-
-PlotProps = Parameters.PlotProps.Manuscript;
-
-%%% paths
-ResultsFolder = check_folder(fullfile(Paths.Results, 'CyclePower'));
 
 % load cycle-level output from Analysis3
 CacheName = 'CyclePeriodicActivity.mat';
@@ -64,14 +59,14 @@ Model2 = fitlme(MetadataStat, formula, 'FitMethod','ML');
 compare(Model2, Model1)
 disp(Model1)
 
-% signficiant, so keep age
+% significant, so keep age
 
 
 %% include iota peak amplitude?
 
 
 clc
-formula = [OutcomeVariable, ' ~ Age+ Bandwidth*CycleIdx*REMDur + Bandwidth:CycleIdx:R_PeakAmplitude_Iota + Bandwidth:REMDur:R_PeakAmplitude_Iota + Bandwidth:CycleIdx:R_PeakAmplitude_Iota + R_PeakAmplitude_Iota', RandomEffects];
+formula = [OutcomeVariable, ' ~ Age+ Bandwidth*CycleIdx*REMDur + Bandwidth:CycleIdx:R_PeakAmplitude_Iota + Bandwidth:REMDur:R_PeakAmplitude_Iota + CycleIdx:REMDur:R_PeakAmplitude_Iota + R_PeakAmplitude_Iota', RandomEffects];
 Model1 = fitlme(MetadataStat, formula, 'FitMethod','ML');
 
 formula = [OutcomeVariable, ' ~ Age+ Bandwidth*CycleIdx*REMDur + R_PeakAmplitude_Iota', RandomEffects];
