@@ -108,7 +108,7 @@ for ColIdx = 1:nCols
 
         chART.plot.eeglab_topoplot(Data, Chanlocs, Marks, CLim, '', Colormap, PlotProps)
         if ~isempty(NTopographies)
-            chART.plot.topo_corner_text(['N=', num2str(NTopographies(RowIdx, ColIdx))])
+            chART.plot.topo_corner_text(['N=', num2str(NTopographies(RowIdx, ColIdx))], PlotProps)
         end
         colorbar off
 

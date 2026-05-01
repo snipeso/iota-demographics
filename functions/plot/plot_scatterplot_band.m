@@ -1,4 +1,4 @@
-function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim, FitDegree)
+function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim, TryPolyFit)
 arguments
     Metadata table
     XColumn (1, :) char
@@ -8,7 +8,7 @@ arguments
     PlotProps struct
     SizeEdges (1, :) double = [-inf, inf]
     CLim (1, :) double = []
-    FitDegree (1, 1) double = 1
+    TryPolyFit (1, 1) logical = false
 end
 
 X = Metadata.(XColumn);
@@ -66,6 +66,29 @@ for BinIdx = 1:nBins
     end
 
     NGroup = numel(XGroup);
+
+    if TryPolyFit
+        BestDegree = 1;
+        BestAdjR2 = -inf;
+        for Degree = 1:2
+            if NGroup <= Degree + 1; continue; end
+            FitTmp = polyfit(XGroup, YGroup, Degree);
+            YFitTmp = polyval(FitTmp, XGroup);
+            SS_res_tmp = sum((YGroup - YFitTmp).^2);
+            SS_tot_tmp = sum((YGroup - mean(YGroup)).^2);
+            if SS_tot_tmp == 0; continue; end
+            R2tmp = 1 - SS_res_tmp / SS_tot_tmp;
+            AdjR2 = 1 - (1 - R2tmp) * (NGroup - 1) / (NGroup - Degree - 1);
+            if AdjR2 > BestAdjR2
+                BestAdjR2 = AdjR2;
+                BestDegree = Degree;
+            end
+        end
+        FitDegree = BestDegree;
+    else
+        FitDegree = 1;
+    end
+
     Fit = polyfit(XGroup, YGroup, FitDegree);
 
     if FitDegree == 1

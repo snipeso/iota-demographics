@@ -206,7 +206,7 @@ for MeasureIdx = 1:numel(Measures)
                 [ScoringLabels{StageIdx}, Measures{MeasureIdx}, BandLabels_local{BandIdx}], ...
                 [ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels_local{BandIdx}], ...
                 [ScoringLabels{StageIdx}, '_PeakFrequency_', BandLabels_local{BandIdx}], ...
-                PlotProps, Parameters.IotaThresholds, Bands.(BandLabels_local{BandIdx}), 2)
+                PlotProps, Parameters.IotaThresholds, Bands.(BandLabels_local{BandIdx}), true)
             xlim([3 70])
             if StageIdx == 1; title(BandLabels_local{BandIdx}); end
             if BandIdx == 1
@@ -244,13 +244,13 @@ for StageIdx = 1:numel(ScoringLabels)
 
     for BandIdx = 1:numel(BandLabels)
         for AgeIdx = 1:numel(AgeGroupNames)
-            RecordingIndexes = MetadataUnique.Indexes(strcmp(MetadataUnique.AgeGroupName, AgeGroupNames{AgeIdx}));
+            RecordingIndexes = MetadataUnique.RecordingIndex(strcmp(MetadataUnique.AgeGroupName, AgeGroupNames{AgeIdx}));
 
             Data = squeeze(CustomTopographies(RecordingIndexes, :, StageIdx, BandIdx));
             if isempty(Data) || all(isnan(Data(:))); continue; end
 
             AverageTopographies(:, BandIdx, AgeIdx) = squeeze(mean(Data, 1, 'omitnan'));
-            NTopographies(BandIdx, AgeIdx) = nnz(~isnan(Data));
+            NTopographies(BandIdx, AgeIdx) = nnz(~isnan(mean(Data, 2, 'omitnan')));
         end
     end
 
