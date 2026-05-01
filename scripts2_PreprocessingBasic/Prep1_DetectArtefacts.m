@@ -53,7 +53,7 @@ for DatasetIdx = 1:numel(Datasets)
         EEG = select_eeg_channels(EEG, Channels.EEG, false); % remove first non EEG channels, since these should NOT be involved in interpolation. Also, no cz channel for interp
         Chanlocs = EEG.chanlocs;
 
-        %%
+        
         if numel(Time)~=numel(Scoring)
             Time = linspace(0, numel(Scoring)*EpochLength/60/60, numel(Scoring));
         end

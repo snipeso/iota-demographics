@@ -45,17 +45,33 @@ xlim(XLim)
 
 [R, p] = corr(Table.(XColumn),  Table.(YColumn), 'Rows', 'complete');
 AllR = nan(1, numel(Groups));
-if p<.05 && nnz(Table.(XColumn)) > 1 && nnz(Table.(YColumn)) >1
+for GroupIdx = 1:numel(Groups)
+    Indexes = ismember(Table.(ColorGroupColumn), Groups(GroupIdx));
+    XGroup = Table.(XColumn)(Indexes);
+    YGroup = Table.(YColumn)(Indexes);
+    Nans = isnan(XGroup) | isnan(YGroup);
+    XGroup(Nans) = [];
+    YGroup(Nans) = [];
 
-    h = lsline;
-
-    for GroupIdx = 1:numel(Groups)
-        set(h(GroupIdx),'color', Colors(numel(Groups)+1-GroupIdx,:), 'LineWidth', PlotProps.Line.Width)
-        [RGroup, p] = corr(Table.(XColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))),  Table.(YColumn)(ismember(Table.(ColorGroupColumn), Groups(GroupIdx))), 'Rows', 'complete');
-        % if p < .05
-            AllR(GroupIdx) = RGroup;
-        % end
+    if numel(XGroup) < 3 || numel(unique(XGroup)) < 2 || numel(unique(YGroup)) < 2
+        continue
     end
+
+    [RGroup, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
+    AllR(GroupIdx) = RGroup;
+
+    Fit = polyfit(XGroup, YGroup, 1);
+    XFit = linspace(min(XGroup), max(XGroup), 100);
+    YFit = polyval(Fit, XFit);
+
+    if PGroup < .05
+        LineStyle = '-';
+        LW = PlotProps.Line.Width;
+    else
+        LineStyle = ':';
+        LW = PlotProps.Line.Width/2;
+    end
+    plot(XFit, YFit, 'Color', Colors(GroupIdx,:), 'LineWidth', LW, 'LineStyle', LineStyle)
 end
 
 if R>0
@@ -82,7 +98,8 @@ if numel(X) > 5
     if nGroups > 1
         yTop = YLim(end);
         % dy   = 0.06 * range(YLim);
-        dy   = 0.08 * range(YLim);
+        % dy   = 0.08 * range(YLim);
+        dy   = 0.1 * range(YLim);
 
         for GroupIdx = 1:nGroups
             Rstr = num2str(AllR(GroupIdx),'%.2f');
@@ -95,7 +112,6 @@ if numel(X) > 5
                 'Color', chART.utils.pale_colors(Colors(GroupIdx,:), .75))
         end
     else
-        R = corr(X, Y, 'rows','complete');
         RhoString = num2str(R, '%.2f');
         RhoString = replace(RhoString, '0.', '.');
         text(Start, YLim(end), ['R=', RhoString], ...

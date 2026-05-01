@@ -4,11 +4,12 @@ function Axes = plot_periodicpeaks(PeriodicPeaks, XLims, YLims, SLims, CLims, pl
 % in iota
 
 Amplitudes = PeriodicPeaks.Amplitude;
-Amplitudes(Amplitudes<SLims(1)) = SLims(1); % artificially "clip" data
-Amplitudes(Amplitudes>SLims(2)) = SLims(2);
+Amplitudes = chART.mat2gray(Amplitudes, [1 30]);
+% Amplitudes(Amplitudes<SLims(1)) = SLims(1); % artificially "clip" data
+% Amplitudes(Amplitudes>SLims(2)) = SLims(2);
 
 % main  scatterplot
-scatter(PeriodicPeaks.Frequency, PeriodicPeaks.Bandwidth,  Amplitudes*50, PeriodicPeaks.Age, ...
+scatter(PeriodicPeaks.Frequency, PeriodicPeaks.Bandwidth,  Amplitudes, PeriodicPeaks.Age, ...
     'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
 
 chART.set_axis_properties(PlotProps)

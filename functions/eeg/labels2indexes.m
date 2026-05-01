@@ -12,7 +12,9 @@ Labels = string(Labels);
 % handles exception of Cz, which for some stupid reason I saved as Cz.
 Labels(strcmp(Labels, '129')) = 'CZ';
 
-if any(ismember(ChanLabels, 'EOG_R2')) % for sven's data
+StringLabels = {'EOG', 'F', 'C3', 'C4', 'P', 'EAR', 'O', 'EMG'};
+
+if any(contains(ChanLabels, StringLabels)) % for sven's data
 Labels(strcmp(Labels, '1')) = 'EOG_R2';
 Labels(strcmp(Labels, '9')) = 'FP2';
 Labels(strcmp(Labels, '22')) = 'FP1';

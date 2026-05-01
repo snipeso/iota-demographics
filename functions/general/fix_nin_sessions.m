@@ -1,20 +1,20 @@
 function Metadata = fix_nin_sessions(Metadata)
 
-Repeats = find(contains(Metadata.Participant_unique, '_'));
+Repeats = find(contains(Metadata.ParticipantUnique, '_'));
 
-RepeatCore = extractBefore(Metadata.Participant_unique(Repeats), '_');
+RepeatCore = extractBefore(Metadata.ParticipantUnique(Repeats), '_');
 
 
 RepeatCoreUnique = unique(RepeatCore);
 
 for UniqueIdx = 1:numel(RepeatCoreUnique)
     Core = RepeatCoreUnique{UniqueIdx};
-    RowIndexes = contains(Metadata.Participant_unique, Core);
+    RowIndexes = contains(Metadata.ParticipantUnique, Core);
 
     MetadataSubset = sortrows(Metadata(RowIndexes, :), {'Age', 'Session'}, 'ascend');
-    MetadataSubset.Session = (1:nnz(RowIndexes))';
+    SessionOrderHack = MetadataSubset.Age*10000 + MetadataSubset.RecordingIndex; % relies on age to sort in time; NB; this only works with the S1 vs S2 analyses because the repeated sessions are always when participants were younger
+    [~, ~, MetadataSubset.Session] = unique(SessionOrderHack);
     MetadataSubset.Participant = repmat({Core}, nnz(RowIndexes), 1);
     Metadata(RowIndexes, :) = MetadataSubset;
 end
 
-warning('Fixing sessions in NIN suboptimal, because it might assign session 2 to a session much later, but oh well, it didnt happen in practice')

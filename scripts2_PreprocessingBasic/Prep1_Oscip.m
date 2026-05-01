@@ -5,15 +5,14 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Lab = 'NIN';
-% Lab = 'KISPI';
-% Lab = 'SMART';
-Refresh = false;
+% Lab = 'NIN';
+Lab = 'KISPI';
+% Lab = 'Providence';
+Refresh = true;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
 
 Datasets = Parameters.Datasets;
-Datasets = { 'vici', 'wrap'};
 EpochLength = Parameters.EpochLength;
 Channels = Parameters.Channels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
@@ -25,6 +24,9 @@ MinEpochs = MinTime*60/EpochLength;
 MinGapTime = Parameters.MinGap;
 MinGapEpochs = MinGapTime*60/EpochLength;
 
+% Paths.UncleanEEG = fullfile(Paths.Preprocessed, 'ICASources');
+% Paths.Processed  = fullfile(Paths.Core, 'Processed', 'ICASources');
+Datasets = {'SleepLearning'};
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
@@ -32,11 +34,12 @@ for DatasetIdx = 1:numel(Datasets)
     Dataset = Datasets{DatasetIdx};
 
     SourceArtefacts = fullfile(Paths.Artefacts, Dataset);
-    SourceEEG = fullfile(Paths.UncleanEEG, Dataset);
+    SourceEEG = fullfile(Paths.UncleanEEG, Dataset);4
     Destination = check_folder(fullfile(Paths.Processed, Dataset));
 
     Files = oscip.list_filenames(SourceArtefacts, '.mat');
-
+    Files(~contains(Files, { '249'})) = []; % TEMP
+Files(~contains(Files, {'Session1'})) = []; % TEMP
     for FileIdx = 1:numel(Files)
 
         %%% load in EEG
@@ -56,7 +59,7 @@ for DatasetIdx = 1:numel(Datasets)
         if ~exist(fullfile(SourceEEG, File))
             warning(['Couldnt find EEG for ' File])
             continue
-        end
+        end 
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring')
 
         KeepLabels = {'Muscle', 'Big', 'Flat', 'Unplugged'};
@@ -98,16 +101,16 @@ for DatasetIdx = 1:numel(Datasets)
             continue
         end
 
-        try
-            
+        % try
+            % %
             diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
                 Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
                 File, Destination)
 
             sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
-        catch
-            warning('problem plotting')
-        end
+        % catch
+        %     warning('problem plotting')
+        % end
         disp(['Finished ' File])
     end
 end

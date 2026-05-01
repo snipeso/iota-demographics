@@ -11,15 +11,16 @@ Parameters = commonParameters();
 Paths = struct();
 
 % Core = 'D:\Data\Twins\';
-Core = 'E:\Twins\';
-Core = '/Users/sophia/Documents/Data/Twins/';
-Paths.core = Core;
-Paths.power = fullfile(Core, 'Raw', 'spectra');
-Paths.scoring = fullfile(Core, 'Raw', 'stages');
-Paths.assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
-Paths.specparam = check_folder(fullfile(Core, 'Processed', 'Specparam'));
+Core = 'Z:\Data\Twins';
+% Core = '/Users/sophia/Documents/Data/Twins/';
+Paths.Core = Core;
+Paths.Power = fullfile(Core, 'Raw', 'spectra');
+Paths.Scoring = fullfile(Core, 'Raw', 'stages');
+Paths.Assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
+Paths.Specparam = check_folder(fullfile(Core, 'Processed', 'Specparam'));
 Paths.Metadata = fullfile(Core, 'Metadata');
-Paths.results = check_folder(fullfile(Core, 'Results'));
+Paths.Cache = check_folder(fullfile(Core, 'Cache'));
+Paths.Results = 'D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB\Twins';
 Parameters.Paths = Paths;
 
 Parameters.EpochLength = 30;
@@ -56,5 +57,7 @@ Parameters.FOOOF.RangeOffsets = [-1 5];
 
 Parameters.ScoringLabels =  {'N3', 'N2', 'N1', 'W', 'R'};
 Parameters.ScoringIndexes = -3:1;
+
+Parameters.Channels.Remove = [20 56 22 52 29 34 44 49 59 60]; % edge/non-EEG channels for the twins cap
 
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});

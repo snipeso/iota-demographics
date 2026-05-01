@@ -7,13 +7,13 @@ Parameters = twinParameters();
 Paths = Parameters.Paths;
 
 
-PowerFiles = oscip.list_filenames(Paths.power, '.mat');
+PowerFiles = oscip.list_filenames(Paths.Power, '.mat');
 
 for FileIdx = 1:numel(PowerFiles)
 
     File = PowerFiles{FileIdx};
-    % load(fullfile(Paths.scoring, ScoringFile), 'stageData')
-    load(fullfile(Paths.power, File), 'f', 'spec')
+    % load(fullfile(Paths.Scoring, ScoringFile), 'stageData')
+    load(fullfile(Paths.Power, File), 'f', 'spec')
     EpochPower = permute(spec, [3 2 1]);
 
     Time = 1:size(EpochPower, 2);
@@ -32,12 +32,12 @@ for FileIdx = 1:numel(PowerFiles)
 end
 
 %%
-ScoringFiles =  oscip.list_filenames(Paths.scoring, '.mat');
+ScoringFiles =  oscip.list_filenames(Paths.Scoring, '.mat');
 
 for FileIdx = 1:numel(ScoringFiles)
 
     File = ScoringFiles{FileIdx};
-    load(fullfile(Paths.scoring, File), 'stageData')
+    load(fullfile(Paths.Scoring, File), 'stageData')
     OldScoring = stageData.stages;
     Scoring = nan(1, numel(OldScoring));
     Scoring(OldScoring==0) = 0; % wake

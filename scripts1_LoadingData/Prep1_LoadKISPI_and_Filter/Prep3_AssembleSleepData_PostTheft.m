@@ -2,7 +2,7 @@
 % from the already coded wake data, and saves the EEG along with the
 % scoring and artefact rejection. NOTE: this is done after the data theft,
 % and so recovers the scoring from the Artefacts files previously analyzed.
-% 
+%
 
 clear
 clc
@@ -14,11 +14,12 @@ close all
 Parameters = kispiPrepParameters();
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets.KISPI;
-Refresh = false;
+Datasets = {'Providence'};
+Refresh = true;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
- 
+
 
 % load in metadata
 MetadataPath = fullfile(Paths.Metadata, 'ParticipantCodesSleep.csv');
@@ -32,7 +33,7 @@ nParticipants = size(Codes, 1);
 
 for ParticipantIdx = 1:nParticipants
 
-    OldName = Codes.OldName{ParticipantIdx};  
+    OldName = Codes.OldName{ParticipantIdx};
 
     NewName = Codes.NewName{ParticipantIdx};
     Dataset = Codes.Dataset{ParticipantIdx};
@@ -41,7 +42,7 @@ for ParticipantIdx = 1:nParticipants
     if strcmp(Dataset, 'Synhom') % TODO: could just change the wrong name in the csvs. just a thought.
         OldName = ['0', OldName];
     end
-    
+
     EmergencyArtefactPath = fullfile(Paths.Artefacts, Dataset);
     DestinationPath = fullfile(Paths.Preprocessed, 'Specparam', 'MAT', Dataset);
     check_folder(DestinationPath);
@@ -57,7 +58,7 @@ for ParticipantIdx = 1:nParticipants
         %%% load in scoring and artefacts (lightest, so goes first)
         Session_Folder_New = SessionsNew{SessionIdx};
         Session_Folder = Parameters.OriginalSessionLabels.(Dataset).(Session_Folder_New);
-       
+
         %%% handle session names
 
         % session code to save in new file
@@ -79,8 +80,8 @@ for ParticipantIdx = 1:nParticipants
         end
         load(FilePathScoring, 'Scoring', 'Time', 'ScoringIndexes', 'ScoringLabels', 'EpochLength')
         % [isComplete, Time, Scoring, Artefacts, Chanlocs] = load_kispi_scoring(FilePathScoring);
-        
-        
+
+
         Chanlocs = StandardChanlocs;
         Artefacts = false(numel(Chanlocs), numel(Scoring));
 
@@ -102,6 +103,14 @@ for ParticipantIdx = 1:nParticipants
             warning(['Missing EEG for ' NewFilename])
             continue
         end
+
+
+        % fix very stupid channel indexing mistake
+        if strcmp(Datasets, 'Providence')
+            NewData = [EEG.data(1:64, :); EEG.data(97:128, :); EEG.data(65:96, :)];
+            EEG.data = NewData;
+        end
+        EEG.chanlocs = Chanlocs;
 
         %%% save all together
         save(fullfile(DestinationPath, NewFilename), 'EEG', 'Time', 'Artefacts', 'Scoring', 'Chanlocs', '-v7.3')

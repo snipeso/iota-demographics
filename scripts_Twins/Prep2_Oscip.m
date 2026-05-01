@@ -7,8 +7,8 @@ Parameters = twinParameters();
 Paths = Parameters.Paths;
 Refresh = false;
 
-Source = Paths.assembled;
-Destination = Paths.specparam;
+Source = Paths.Assembled;
+Destination = Paths.Specparam;
 
 ParametersFOOOF = Parameters.FOOOF;
 MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;

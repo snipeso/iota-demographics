@@ -12,18 +12,17 @@ Parameters = commonParameters();
 switch Lab
     case 'SMART'
         Core = 'G:\MDD_Corinne';
-    case 'KISPI'
-          Core = 'F:\Sleep';
-                Core = 'D:\Data\KISPISleep';
-                Dataset = 'ADHD';
+    case {'KISPI', 'Providence'}
+        Core = 'F:\Sleep';
+        Core = 'D:\Data\KISPISleep';
+        Dataset = 'ADHD';
         % Core = 'I:\Sleep';
     case 'Bern'
         Core = '';
     case 'NIN'
         % Core = 'G:\data_nin';
-
-Dataset = 'ercp';
-Core = 'E:\NIN_TEMP';
+        Dataset = 'ercp';
+        Core = 'E:\NIN_TEMP';
     otherwise
         error('Inexisting Lab')
 end
@@ -33,7 +32,7 @@ Parameters.EpochLength = Parameters.EpochLengths.(Dataset);
 %%% locations
 Parameters.Datasets = Parameters.Datasets.(Lab);
 Parameters.Filenames = Parameters.Filenames.(Lab);
-
+Parameters.Paths.Core = Core;
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
 Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam', 'MAT');

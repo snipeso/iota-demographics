@@ -6,10 +6,10 @@ Refresh = false;
 Parameters = twinParameters();
 Paths = Parameters.Paths;
 
-Destination = Paths.assembled;
+Destination = Paths.Assembled;
 
-PowerFiles = oscip.list_filenames(Paths.power, '.mat');
-ScoringFiles = oscip.list_filenames(Paths.scoring, '.mat');
+PowerFiles = oscip.list_filenames(Paths.Power, '.mat');
+ScoringFiles = oscip.list_filenames(Paths.Scoring, '.mat');
 % PowerFilesAdjusted = replace(PowerFiles, 'time1_', 'time');
 
 ParametersFOOOF = Parameters.FOOOF;
@@ -24,7 +24,7 @@ MinGapEpochs = MinGapTime*60/EpochLength;
 ScoringIndexes = Parameters.ScoringIndexes;
 ScoringLabels = Parameters.ScoringLabels;
 
-load(fullfile(Paths.metadata, 'chanLocs.mat'), 'eloc')
+load(fullfile(Paths.Metadata, 'chanLocs.mat'), 'eloc')
 Chanlocs = eeg_checkchanlocs(eloc);
 
 for FileIdx = 1:numel(PowerFiles)
@@ -49,8 +49,8 @@ for FileIdx = 1:numel(PowerFiles)
         continue
     end
 
-    load(fullfile(Paths.scoring, ScoringFile), 'stageData')
-    load(fullfile(Paths.power, PowerFile), 'f', 'spec')
+    load(fullfile(Paths.Scoring, ScoringFile), 'stageData')
+    load(fullfile(Paths.Power, PowerFile), 'f', 'spec')
 
     % rename parameters
     EpochLength = stageData.win;

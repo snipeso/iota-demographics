@@ -63,6 +63,7 @@ Filenames = struct();
 
 Filenames.NIN.Metadata = 'Metadata_NIN.csv';
 Filenames.KISPI.Metadata = 'Metadata_Children_Sleep.csv';
+Filenames.Providence.Metadata = 'Metadata_Children_Sleep.csv';
 Filenames.SMART.Metadata = ''; %TODO
 Parameters.Filenames = Filenames;
 
@@ -94,13 +95,13 @@ Parameters.FOOOF.RangeExponents = [0 4];
 Parameters.FOOOF.RangeOffsets = [-1 5];
 
 Bands = struct();
-Bands.Delta = [0.5 4];
+% Bands.Delta = [0.5 4];
 Bands.Theta = [4 8];
 Bands.Alpha = [8 12];
 Bands.Sigma = [12 16];
 Bands.Beta = [16 25];
 Bands.Iota = [25 40];
-Bands.Gamma = [35 45];
+% Bands.Gamma = [35 45];
 
 Parameters.Bands = Bands;
 
@@ -112,6 +113,18 @@ Parameters.MinStageMinutes = 10;
 %%% Plotting parameters
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});
 Parameters.PlotProps.Powerpoint = chART.load_plot_properties({ 'Powerpoint', 'Iota'});
+
+%%% Statistics
+Stats = struct();
+Stats.ANOVA.ES = 'eta2';
+Stats.ANOVA.nBoot = 2000;
+Stats.ANOVA.pValue = 'pValueGG';
+Stats.ttest.nBoot = 2000;
+Stats.ttest.dep = 'pdep'; % use 'dep' for ERPs, pdep for power
+Stats.Alpha = .05;
+Stats.Trend = .1;
+Stats.Paired.ES = 'hedgesg';
+Parameters.Stats = Stats;
 
 
 %%% Channels
