@@ -13,10 +13,11 @@ Parameters      = twinParameters();
 CacheDir        = Parameters.Paths.Cache;
 SourceSpecparam = Parameters.Paths.Specparam;
 
+ResultsFolder = check_folder(fullfile(Parameters.Paths.Results, 'Stats'));
+
 %%% Load peak metadata (produced by Analysis1_Twins)
 load(fullfile(CacheDir, 'TwinSpecparam.mat'), 'MetadataStruct')
-
-Metadata    = [MetadataStruct.Twin1; MetadataStruct.Twin2];
+Metadata    = [MetadataStruct.Twin1];
 Groups      = {'MZ', 'DZ'};
 ZygCodes    = [1,    2];
 nGroups     = numel(Groups);
@@ -32,8 +33,8 @@ for g = 1:nGroups
     Rows  = Metadata.Zygosity == ZygCodes(g);
     Sexes = Metadata.Sex(Rows);
     if iscell(Sexes)
-        nF = sum(strcmpi(Sexes, 'f') | strcmpi(Sexes, 'female'));
-        nM = sum(strcmpi(Sexes, 'm') | strcmpi(Sexes, 'male'));
+        nF = sum(strcmpi(Sexes, 'ff') | strcmpi(Sexes, 'female'));
+        nM = sum(strcmpi(Sexes, 'mm') | strcmpi(Sexes, 'male'));
     else
         nF = sum(Sexes == 1); % assume 1=female coding if numeric
         nM = sum(Sexes == 2);
@@ -46,7 +47,7 @@ DemoTable = array2table(DemoData, ...
     'VariableNames', Groups, 'RowNames', DemoVars);
 disp('=== Demographics ===')
 disp(DemoTable)
-writetable(DemoTable, fullfile(CacheDir, 'Demographics_Table.csv'), ...
+writetable(DemoTable, fullfile(ResultsFolder, 'Demographics_Table.csv'), ...
     'WriteRowNames', true)
 
 
@@ -107,7 +108,7 @@ SleepTable = array2table(SleepData, ...
     'VariableNames', Groups, 'RowNames', SleepLabels);
 disp('=== Sleep Parameters ===')
 disp(SleepTable)
-writetable(SleepTable, fullfile(CacheDir, 'SleepParameters_Table.csv'), ...
+writetable(SleepTable, fullfile(ResultsFolder, 'SleepParameters_Table.csv'), ...
     'WriteRowNames', true)
 
-disp(['Tables saved to ', CacheDir])
+disp(['Tables saved to ', ResultsFolder])

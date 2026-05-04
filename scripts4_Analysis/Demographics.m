@@ -14,6 +14,7 @@ close all
 Parameters = analysisParameters();
 CacheDir   = Parameters.Paths.Cache;
 StatsP     = Parameters.Stats;
+ResultsFolder = check_folder(fullfile(Parameters.Paths.Results, 'Stats'));
 
 %%% Load and clean metadata (removes non-existing recordings, fixes sessions)
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata')
@@ -98,7 +99,7 @@ DemoData{4,5} = sex_string(MinsHC.Sex);
 DemoTable = array2table(DemoData, 'VariableNames', DemoCols, 'RowNames', DemoVars);
 disp('=== Demographics ===')
 disp(DemoTable)
-writetable(DemoTable, fullfile(CacheDir, 'Demographics_Table.csv'), 'WriteRowNames', true)
+writetable(DemoTable, fullfile(ResultsFolder, 'Demographics_Table.csv'), 'WriteRowNames', true)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -136,9 +137,9 @@ end
 SleepTable = array2table(SleepData, 'VariableNames', SleepCols, 'RowNames', SleepLabels);
 disp('=== Sleep Parameters ===')
 disp(SleepTable)
-writetable(SleepTable, fullfile(CacheDir, 'SleepParameters_Table.csv'), 'WriteRowNames', true)
+writetable(SleepTable, fullfile(ResultsFolder, 'SleepParameters_Table.csv'), 'WriteRowNames', true)
 
-disp(['Tables saved to ', CacheDir])
+disp(['Tables saved to ', ResultsFolder])
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

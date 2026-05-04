@@ -15,7 +15,6 @@ Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 IotaThresholds =  [-inf .3 inf ];
 IotaBinLabels ={ '< 0.3', '> 0.3'};
-AmplitudeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaThresholds)-1], '', 'pink'))];
 
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
@@ -35,6 +34,9 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 10;
 PlotProps.Axes.yPadding = 20;
+
+AmplitudeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaThresholds)-1], '', 'pink'))];
+
 
 Grid = [2, 4];
 

@@ -16,7 +16,7 @@ close all
 
 Parameters = twinParameters();
 CacheFolder = Parameters.Paths.Cache;
-ResultsFolder = Parameters.Paths.Results;
+ResultsFolder = check_folder(Parameters.Paths.Results);
 
 load(fullfile(CacheFolder, 'TwinData.mat'), ...
     'MetadataStruct', 'PeriodicTopographies', 'StandardTopographies', 'Spectra', ...

@@ -4,7 +4,8 @@ Repeats = find(contains(Metadata.ParticipantUnique, '_'));
 
 RepeatCore = extractBefore(Metadata.ParticipantUnique(Repeats), '_');
 
-
+Metadata.ParticipantOriginal = Metadata.Participant;
+Metadata.SessionOriginal = Metadata.Session;
 RepeatCoreUnique = unique(RepeatCore);
 
 for UniqueIdx = 1:numel(RepeatCoreUnique)

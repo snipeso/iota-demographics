@@ -59,7 +59,7 @@ chART.sub_plot([], Grid, [1, nStages+1], [], true, '', PlotProps);
 axis off
 chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
 chART.set_axis_properties(PlotProps)
-chART.save_figure('Figure1_AllStagesPeaks.svg', MainResultsFolder, PlotProps)
+chART.save_figure('Figure1_AllStagesPeaks.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
