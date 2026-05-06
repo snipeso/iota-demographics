@@ -65,6 +65,7 @@ chART.save_figure('Figure1_AllStagesPeaks.tif', MainResultsFolder, PlotProps)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 3-1
 
+clc
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Scatter.Alpha = .1;
 PlotProps.Axes.xPadding = 10;
@@ -150,7 +151,7 @@ for ScoringIdx = 1:nStages
         abs(FrequenciesLower*3 - Frequencies1) <= HarmonicRange) & ...
         AmplitudesLower >= Amplitudes1;
     MU.IotaClass(isHarmonic) = categorical(1);
-
+    
     IotaColors = AmplitudeColors;
     BarColors = [HarmonicColors; IotaColors];
     BarColors(2, :) = [.95 .95 .95];
@@ -194,16 +195,8 @@ for ScoringIdx = 1:nStages-1
     xlabel('R iota frequency (Hz)')
     ylabel([ScoringLabels{ScoringIdx}, ' iota frequency (Hz)'])
     clim(CLims)
-
-    Valid = ~isnan(X) & ~isnan(Y);
-    if numel(X(Valid)) > 2 && numel(unique(X(Valid))) > 1 && numel(unique(Y(Valid))) > 1
-        R = corr(X(Valid), Y(Valid), 'Rows', 'complete');
-        RString = replace(num2str(R, '%.2f'), '0.', '.');
-        XLims = xlim; YLimsCurrent = ylim;
-        text(XLims(1), YLimsCurrent(2), ['R=', RString], ...
-            'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, ...
-            'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
-    end
+ corner_corr(X, Y, PlotProps)
+  
 end
 
 
@@ -250,6 +243,8 @@ set(gca, 'ycolor', YColor)
 Axes.Units = 'centimeters';
 Axes.Position(3) = Axes.Position(3) - 0.5;
 Axes.Position(1) = Axes.Position(1) - 0.2;
+ corner_corr(AmplitudeMax, AmplitudeMean, PlotProps)
+
 
 chART.sub_plot([], Grid, [4, nStages], [], true, 'E', PlotProps);
 hold on
@@ -259,9 +254,28 @@ scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, 
 chART.set_axis_properties(PlotProps)
 ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
+ corner_corr(MetadataUnique_OG.R_PeakFrequency_Iota,  UniqueMatched.R_Frequency_Iota, PlotProps)
 
 chART.save_figure('SupplFig_1-2_harmonics.svg', SupplResultsFolder, PlotProps)
 
 % NOTE: most high-amplitude missing peaks are at 25 Hz (flipping into beta)
 % or are consumed by an equally large broadband beta peak in the average.
 % See ercp1020 and ercp1188 for examples.
+
+
+function corner_corr(X, Y, PlotProps)
+  Valid = ~isnan(X) & ~isnan(Y);
+    if numel(X(Valid)) > 2 && numel(unique(X(Valid))) > 1 && numel(unique(Y(Valid))) > 1
+        [R, p] = corr(X(Valid), Y(Valid), 'Rows', 'complete');
+        RString = replace(num2str(R, '%.2f'), '0.', '.');
+        if p < .001
+            pString = ' p<.001';
+        else
+        pString = [ ' p=', replace(num2str(p, '%.3f'), '0.', '.')];
+        end
+        XLims = xlim; YLimsCurrent = ylim;
+        text(XLims(1), YLimsCurrent(2), {[' R=', RString]; pString}, ...
+            'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, ...
+            'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
+    end
+end

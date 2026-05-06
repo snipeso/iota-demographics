@@ -55,7 +55,7 @@ Top10ChannelsREMBands = nan(nRecordings, nBands, 10);
 nFrequencies = 173; % I just know
 nStages = numel(ScoringIndexes);
 AllPeriodicSpectra = nan(nRecordings, numel(Channels.coreEEG), nStages, nFrequencies);
-AllPeriodicPeaks =  nan(nRecordings, nStages, nBands, 5);
+AllPeriodicPeaks =  nan(nRecordings, nStages, nBands, 6); % TODO: rerun and analyze globality
 FrequenciesPeriodic = [];
 
 for RecordingIdx = 1:nRecordings

@@ -88,4 +88,4 @@ ylabel('%')
 yticks(100*[.1 .3 .5 .7 .9])
 
 disp('Iota in...')
-disp([append(XLabels, ': '), string(100*(1-propCounts(:, 1)))])
+disp(strcat(string(XLabels), ": ", string(round(100*(1 - propCounts(:,1))))))
