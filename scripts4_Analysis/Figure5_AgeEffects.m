@@ -106,7 +106,6 @@ xlabel('Age (y)')
 
 % NOTE: consider age-matched t-test for frequency differences
 
-Grid = [3 3];
 %%% B) topographies by age group (REM iota, custom bands)
 Topographies = CustomTopographies;
 BandIndexes = find(ismember(BandLabels, {'Iota'}));
@@ -181,6 +180,19 @@ chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false);
 RowMask = strcmp(Metadata.Dataset, 'Rebound') & strcmp(Metadata.Participant, 'P236') & Metadata.Session==2;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
 xlabel('Frequency (Hz)')
+
+
+%%% G) transition into and out of REM sleep
+
+chART.sub_plot([], Grid, [2, 4], [], true, 'G', PlotProps);
+title('Transitions into REM')
+%CLAUDETODO
+
+
+chART.sub_plot([], Grid, [3, 4], [], true, '', PlotProps);
+title('Transitions out of REM')
+%CLAUDETODO
+
 
 chART.save_figure('Figure5_AgeEffects.tif', MainResultsFolder, PlotProps)
 
