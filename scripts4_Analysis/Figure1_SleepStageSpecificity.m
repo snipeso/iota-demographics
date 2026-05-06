@@ -76,7 +76,6 @@ CLims = [6 60];
 YLims = [0 25];
 SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
 AmplitudeColors = Parameters.AmplitudeColors;
-TrendColor = [0 0 0];
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
@@ -104,24 +103,20 @@ chART.set_axis_properties(PlotProps)
 for ScoringIdx = 1:numel(ScoringIndexes)
     Letter = ''; if ScoringIdx == 1; Letter = 'B'; end
 
-    X = MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Frequency_Lower']);
-    Y = MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Frequency_Iota']);
-    S = chART.mat2gray(MatchHarmonics.([ScoringLabels{ScoringIdx}, '_Amplitude_Lower']), [1 30]);
-    C = MatchHarmonics.Age;
 
     chART.sub_plot([], Grid, [2, ScoringIdx], [], 1, Letter, PlotProps);
-    hold on
-    plot([8 13], [8 14]*3, 'Color', TrendColor, 'LineWidth', 1)
-    plot([12 20], [12 20]*2, 'Color', TrendColor, 'LineWidth', 1)
-    scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
-    xlim([8 20])
-    ylim(Bands.Iota)
-    xlabel(['Main ', ScoringLabels{ScoringIdx} ' peak (Hz)'])
-    clim(CLims)
-    chART.set_axis_properties(PlotProps)
+     plot_harmonics(MatchHarmonics, ScoringLabels{ScoringIdx}, ScoringLabels{ScoringIdx},  CLims, PlotProps)
+
+   
     if ScoringIdx == 1; ylabel('Iota peak (Hz)'); end
 end
 
+
+
+%%% C) N2 vs iota corr
+chART.sub_plot([], Grid, [2, nStages+1], [], true, 'C', PlotProps);
+     plot_harmonics(MatchHarmonics, 'N3', 'R',  CLims, PlotProps)
+     ylabel('R iota peak (Hz)')
 
 %%% C) proportion of iota by amplitude class and age bin
 IotaThresholds = [-inf, -1, 0.1, 0.3, inf];
@@ -134,7 +129,7 @@ AgeBins = [0 12 20 30 55 70.1];
 LegendColors = [];
 
 for ScoringIdx = 1:nStages
-    Letter = ''; if ScoringIdx == 1; Letter = 'C'; end
+    Letter = ''; if ScoringIdx == 1; Letter = 'D'; end
 
     MU = UniqueMatched;
     AmplitudeColumn = [ScoringLabels{ScoringIdx}, '_Amplitude_Iota'];
@@ -177,7 +172,7 @@ set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
 
 %%% D) cross-stage iota frequency correlations (vs REM)
 for ScoringIdx = 1:nStages-1
-    Letter = ''; if ScoringIdx == 1; Letter = 'D'; end
+    Letter = ''; if ScoringIdx == 1; Letter = 'E'; end
 
     MU = UniqueMatched;
     C = MU.Age;
@@ -195,8 +190,6 @@ for ScoringIdx = 1:nStages-1
     xlabel('R iota frequency (Hz)')
     ylabel([ScoringLabels{ScoringIdx}, ' iota frequency (Hz)'])
     clim(CLims)
- corner_corr(X, Y, PlotProps)
-  
 end
 
 
@@ -220,7 +213,24 @@ OnlyInMUCounts = histcounts(AmplitudeMax(MissingInMatched), XBins);
 InBothCounts = histcounts(AmplitudeMax(InBoth), XBins);
 TotalCount = sum([OnlyInMUCounts(:), InBothCounts(:)], 2);
 
-Axes = chART.sub_plot([], Grid, [4, nStages+1], [], true, 'F', PlotProps);
+
+chART.sub_plot([], Grid, [4, nStages], [], true, 'F', PlotProps);
+hold on
+plot(Bands.Iota, Bands.Iota, 'LineWidth', 1, 'Color', 'k')
+scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, ...
+    mat2gray(MetadataUnique_OG.R_PeakAmplitude_Iota, [1 50]), 'filled', 'MarkerFaceAlpha', .4, 'MarkerFaceColor', YColor)
+chART.set_axis_properties(PlotProps)
+ylabel('Mean channel peak (Hz)')
+xlabel('Max channel peak (Hz)')
+ corner_corr(MetadataUnique_OG.R_PeakFrequency_Iota,  UniqueMatched.R_Frequency_Iota, PlotProps)
+
+chART.save_figure('SupplFig_1-2_harmonics.svg', SupplResultsFolder, PlotProps)
+
+% NOTE: most high-amplitude missing peaks are at 25 Hz (flipping into beta)
+% or are consumed by an equally large broadband beta peak in the average.
+% See ercp1020 and ercp1188 for examples.
+
+Axes = chART.sub_plot([], Grid, [4, nStages+1], [], true, 'G', PlotProps);
 hold on
 yyaxis left
 set(gca, 'ycolor', [.7 .7 .7])
@@ -245,22 +255,29 @@ Axes.Position(3) = Axes.Position(3) - 0.5;
 Axes.Position(1) = Axes.Position(1) - 0.2;
  corner_corr(AmplitudeMax, AmplitudeMean, PlotProps)
 
+ %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+ %%% Functions
 
-chART.sub_plot([], Grid, [4, nStages], [], true, 'E', PlotProps);
-hold on
-plot(Bands.Iota, Bands.Iota, 'LineWidth', 1, 'Color', 'k')
-scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, ...
-    mat2gray(MetadataUnique_OG.R_PeakAmplitude_Iota, [1 50]), 'filled', 'MarkerFaceAlpha', .4, 'MarkerFaceColor', YColor)
-chART.set_axis_properties(PlotProps)
-ylabel('Mean channel peak (Hz)')
-xlabel('Max channel peak (Hz)')
- corner_corr(MetadataUnique_OG.R_PeakFrequency_Iota,  UniqueMatched.R_Frequency_Iota, PlotProps)
+function plot_harmonics(MatchHarmonics, StageX, StageY, CLims, PlotProps)
 
-chART.save_figure('SupplFig_1-2_harmonics.svg', SupplResultsFolder, PlotProps)
+TrendColor = [0 0 0];
 
-% NOTE: most high-amplitude missing peaks are at 25 Hz (flipping into beta)
-% or are consumed by an equally large broadband beta peak in the average.
-% See ercp1020 and ercp1188 for examples.
+
+    X = MatchHarmonics.([StageX, '_Frequency_Lower']);
+    Y = MatchHarmonics.([StageY, '_Frequency_Iota']);
+    S = chART.mat2gray(MatchHarmonics.([StageX, '_Amplitude_Lower']), [1 30]);
+    C = MatchHarmonics.Age;
+ hold on
+    plot([8 13], [8 14]*3, 'Color', TrendColor, 'LineWidth', 1)
+    plot([12 20], [12 20]*2, 'Color', TrendColor, 'LineWidth', 1)
+    scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
+    xlim([8 20])
+    ylim([25 40])
+    xlabel(['Main ', StageX ' peak (Hz)'])
+    clim(CLims)
+    chART.set_axis_properties(PlotProps)
+
+end
 
 
 function corner_corr(X, Y, PlotProps)
@@ -275,7 +292,7 @@ function corner_corr(X, Y, PlotProps)
         end
         XLims = xlim; YLimsCurrent = ylim;
         text(XLims(1), YLimsCurrent(2), {[' R=', RString]; pString}, ...
-            'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, ...
+            'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
             'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
     end
 end
