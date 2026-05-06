@@ -56,6 +56,7 @@ nFrequencies = 173; % I just know
 nStages = numel(ScoringIndexes);
 AllPeriodicSpectra = nan(nRecordings, numel(Channels.coreEEG), nStages, nFrequencies);
 AllPeriodicPeaks =  nan(nRecordings, nStages, nBands, 5);
+FrequenciesPeriodic = [];
 
 for RecordingIdx = 1:nRecordings
 
@@ -128,7 +129,7 @@ for RecordingIdx = 1:nRecordings
 end
 
 
-save(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands', 'AllPeriodicPeaks', 'AllPeriodicSpectra')
+save(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands', 'AllPeriodicPeaks', 'AllPeriodicSpectra', 'FrequenciesPeriodic')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

@@ -24,7 +24,7 @@ IotaBinLabels_pp = append(IotaBinLabels, ' pp');
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'AllPeriodicSpectra', 'AllPeriodicPeaks', 'FrequenciesPeriodic', 'Chanlocs')
 
 [Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata, true, 'Sessions');
 
@@ -46,7 +46,7 @@ nIotaBins = numel(IotaThresholds) - 1;
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 14])
 
 %%% A) peak property illustration on an example spectrum
-[PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(Paths, Parameters);
+[PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower, Parameters, PlotProps);
@@ -134,12 +134,14 @@ Space = chART.sub_plot([], Grid, [2, 3], [1 3], true, '', PlotProps); axis off;
 
 for FileIdx = 1:nExampleFiles
     Parts = strsplit(ExampleFiles{FileIdx}, '_');
-    Filepath = fullfile(Paths.Processed, 'Specparam', Parts{2}, ExampleFiles{FileIdx});
+    Dataset = Parts{2};
+    Participant = Parts{1};
+    Session = str2double(extractBetween(Parts{3}, 'Session', '.'));
+    RowMask = strcmp(Metadata.Dataset, Dataset) & strcmp(Metadata.Participant, Participant) & Metadata.Session==Session;
+    RecIdx = Metadata.RecordingIndex(RowMask);
 
-    if FileIdx == 1
-    end
     chART.sub_figure([1 3], [1 FileIdx], [], '', PlotProps, Space, false)
-    plot_all_REM_power(Filepath, Metadata, ExampleColors(FileIdx, :), Parameters, PlotProps);
+    plot_all_REM_power(squeeze(AllPeriodicSpectra(RecIdx,:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), ExampleColors(FileIdx, :), Parameters, PlotProps);
     if FileIdx == 1; ylabel('Periodic power (pp)'); end
     xlabel('Frequency (Hz)')
     ylim(YLim)
@@ -200,26 +202,17 @@ chART.save_figure('SupplFig3-1_TheData.tif', SupplResultsFolder, PlotProps)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Local functions
 
-function [PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(Paths, Parameters)
-% Loads and preprocesses the example recording for panel A.
-% Preprocessing matches Analysis2's remove_recording_artefacts pipeline.
+function [PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters)
+% Extracts pre-computed periodic spectra and peak info for the panel A example (P040 BMS Session1).
 
-load(fullfile(Paths.Processed, "Specparam/", 'BMS', 'P040_BMS_Session1.mat'), ...
-    'EpochPower', 'Scoring', 'ScoringIndexes', 'Frequencies', 'Artefacts', 'Chanlocs')
-
-EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
-EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
-KeepChannels = labels2indexes(Parameters.Channels.coreEEG, Chanlocs);
-EpochPower = EpochPower(KeepChannels, :, :);
-
-[PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power( ...
-    EpochPower, Frequencies, Scoring, ScoringIndexes, 10, ...
-    Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
-PeriodicStagePower = PeriodicStagePower + .05; % little bump upward just for pretty plotting
-
-PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Parameters.Bands);
 BandLabels = fieldnames(Parameters.Bands);
-IotaPeak = squeeze(PeaksByStageByBand(5, strcmp(BandLabels, 'Iota'), :));
+RowMask = strcmp(Metadata.Dataset, 'BMS') & strcmp(Metadata.Participant, 'P040') & Metadata.Session==1;
+RecIdx = Metadata.RecordingIndex(RowMask);
+
+PeriodicStagePower = squeeze(AllPeriodicSpectra(RecIdx, :, :, :)) + .05; % little bump upward just for pretty plotting
+
+IotaBandIdx = find(strcmp(BandLabels, 'Iota'));
+IotaPeak = squeeze(AllPeriodicPeaks(RecIdx, 5, IotaBandIdx, :)); % stage 5 = REM
 MeanPower = squeeze(PeriodicStagePower(IotaPeak(end), :, :));
 end
 

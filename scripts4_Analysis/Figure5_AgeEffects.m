@@ -30,7 +30,7 @@ SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes')
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'AllPeriodicSpectra', 'FrequenciesPeriodic', 'Chanlocs')
 
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, false);
 
@@ -161,25 +161,25 @@ Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'F', PlotProps);
 MiniGrid = [2 2];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, false);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'ADHD', 'P003_ADHD_Session1.mat');
-plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps);
+RowMask = strcmp(Metadata.Dataset, 'ADHD') & strcmp(Metadata.Participant, 'P003') & Metadata.Session==1;
+plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
 ylabel('Periodic power (pp)')
 chART.plot.vertical_text('Narrowband', .2, .5, PlotProps)
 
 chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, false);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'ercp', 'ercp1062_ercp_Session1.mat');
-plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps);
+RowMask = strcmp(Metadata.Dataset, 'ercp') & strcmp(Metadata.Participant, 'ercp1062') & Metadata.Session==1;
+plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
 ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
 chART.plot.vertical_text('Broadband', .2, .5, PlotProps)
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, false);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'EPISL', 'P188_EPISL_Session1.mat');
-plot_all_REM_power(Filepath, Metadata, Color, Parameters, PlotProps);
+RowMask = strcmp(Metadata.Dataset, 'EPISL') & strcmp(Metadata.Participant, 'P188') & Metadata.Session==1;
+plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
 
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false);
-Filepath = fullfile(Paths.Processed, 'Specparam', 'Rebound', 'P236_Rebound_Session2.mat');
-plot_all_REM_power(Filepath, Metadata, DullColor, Parameters, PlotProps);
+RowMask = strcmp(Metadata.Dataset, 'Rebound') & strcmp(Metadata.Participant, 'P236') & Metadata.Session==2;
+plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
 xlabel('Frequency (Hz)')
 
 chART.save_figure('Figure5_AgeEffects.tif', MainResultsFolder, PlotProps)

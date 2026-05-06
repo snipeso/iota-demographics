@@ -26,7 +26,8 @@ Results = check_folder(fullfile(CacheDir, 'SpectraCheck'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare metadata
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'AllPeriodicSpectra', 'FrequenciesPeriodic')
+MetadataFull = Metadata; % keep original row-indexing to look up AllPeriodicSpectra
 
 [Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata, true, 'Sessions');
 
@@ -39,11 +40,10 @@ nParticipants = numel(LongiParticipants);
 StageColors = oscip.plot.get_stage_colors(ScoringIndexes);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Load spectral data, clean, and fill matrix
+%%% Fill matrix from pre-computed spectra
 % SpectraAll: nParticipants x MaxSessions x nStages x nFreqs
 
 SpectraAll = nan(nParticipants, MaxSessions, nStages, nFreqs);
-FrequenciesPeriodic = [];
 
 for ParticipantIdx = 1:nParticipants
     ParticipantId = LongiParticipants{ParticipantIdx};
@@ -57,29 +57,14 @@ for ParticipantIdx = 1:nParticipants
         SessionOrig = Row.SessionOriginal;
         Dataset = Row.Dataset{1};
 
-        Filename = [ParticipantOrig, '_', Dataset, '_Session', num2str(SessionOrig), '.mat'];
-        Filepath = fullfile(Paths.SourcePower, Dataset, Filename);
+        RowMask = strcmp(MetadataFull.Dataset, Dataset) & strcmp(MetadataFull.Participant, ParticipantOrig) & MetadataFull.Session==SessionOrig;
+        if ~any(RowMask); continue; end
+        RecIdx = MetadataFull.RecordingIndex(RowMask);
 
-        if ~exist(Filepath, 'file')
-            warning('File not found: %s', Filepath)
-            continue
-        end
+        % Average across channels: nStages x nFreqs
+        ChanAvg = squeeze(mean(AllPeriodicSpectra(RecIdx, :, :, :), 2, 'omitnan'));
 
-        load(Filepath, 'EpochPower', 'Scoring', 'ScoringIndexes', 'Frequencies', 'Artefacts', 'Chanlocs');
-
-        EpochPower = sprep.remove_artefacts(EpochPower,Artefacts);
-        EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
-        KeepChannels = labels2indexes(Parameters.Channels.coreEEG, Chanlocs);
-        EpochPower = EpochPower(KeepChannels, :, :);
-
-        [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power( ...
-            EpochPower, Frequencies, Scoring, ScoringIndexes, 10, ...
-            Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
-
-        % Average across channels: nFileStages x nFreqs
-        ChanAvg = squeeze(mean(PeriodicStagePower, 1, 'omitnan'));
-
-         SpectraAll(ParticipantIdx, SessionIdx, :, :) = ChanAvg;
+        SpectraAll(ParticipantIdx, SessionIdx, :, :) = ChanAvg;
     end
 end
 
