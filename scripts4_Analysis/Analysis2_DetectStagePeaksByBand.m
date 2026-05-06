@@ -51,6 +51,12 @@ Metadata.Exists = false(nRecordings, 1);
 
 Top10ChannelsREMBands = nan(nRecordings, nBands, 10);
 
+
+nFrequencies = 173; % I just know
+nStages = numel(ScoringIndexes);
+AllPeriodicSpectra = nan(nRecordings, numel(Channels.coreEEG), nStages, nFrequencies);
+AllPeriodicPeaks =  nan(nRecordings, nStages, nBands, 5);
+
 for RecordingIdx = 1:nRecordings
 
     %%% load in data
@@ -86,6 +92,8 @@ for RecordingIdx = 1:nRecordings
         continue
     end
 
+      AllPeriodicSpectra(RecordingIdx, :, :, :) = PeriodicStagePower;
+
     PeriodicPowerBands = squeeze(mean(oscip.average.power_bands(PeriodicStagePower, Bands, FrequenciesPeriodic), 1, 'omitnan'));
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
         BandLabels, ScoringLabels, PeriodicPowerBands, 'PeriodicPower');
@@ -100,6 +108,8 @@ for RecordingIdx = 1:nRecordings
     PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Bands);
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
         BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
+
+    AllPeriodicPeaks(RecordingIdx, :, :, :) = PeaksByStageByBand;
 
     %%% max channels per band
     Top10ChannelsREMBands(RecordingIdx, :, :) = top_channels_per_band(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, BandLabels, Chanlocs);
@@ -118,7 +128,7 @@ for RecordingIdx = 1:nRecordings
 end
 
 
-save(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands')
+save(fullfile(CacheDir, CacheName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands', 'AllPeriodicPeaks', 'AllPeriodicSpectra')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
