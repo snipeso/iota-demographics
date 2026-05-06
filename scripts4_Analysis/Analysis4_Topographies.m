@@ -33,8 +33,7 @@ CacheName = 'Topographies.mat';
 
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata')
 
-Metadata = fix_nin_sessions(Metadata);
-Metadata.Index = transpose(1:size(Metadata, 1));
+Metadata = adjust_metadata(Metadata, true, 'Sessions');
 
 nRecordings = size(Metadata, 1);
 nStages = numel(ScoringIndexes);
