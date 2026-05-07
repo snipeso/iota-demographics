@@ -125,13 +125,13 @@ switch ConstantClims
     case 'col'
         for ColIdx = 1:nCols
             chART.sub_plot([], Grid, [nRows+1, ColIdx], [], false, '', PlotProps);
-            chART.plot.pretty_colorbar(Colormap, CLims(ColIdx, :), '', PlotProps);
+            chART.plot.pretty_colorbar(Colormap, CLims(ColIdx, :), 'pp', PlotProps);
             axis off
         end
     case 'row'
         for RowIdx = 1:nRows
             chART.sub_plot([], Grid, [RowIdx, nCols+1], [], false, '', PlotProps);
-            chART.plot.pretty_colorbar(Colormap, CLims(RowIdx, :), '', PlotProps);
+            chART.plot.pretty_colorbar(Colormap, CLims(RowIdx, :), 'pp', PlotProps);
             axis off
         end
     case 'all'
@@ -140,6 +140,6 @@ switch ConstantClims
         else
             chART.sub_plot([], Grid, [nRows+1, nCols], [], false, '', PlotProps);
         end
-        chART.plot.pretty_colorbar(Colormap, CLims, '', PlotProps);
+        chART.plot.pretty_colorbar(Colormap, CLims, 'pp', PlotProps);
         axis off
 end

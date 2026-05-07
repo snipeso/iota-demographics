@@ -3,6 +3,7 @@ Analysis2_DetectStagePeaksByBand
 Analysis3_PowerByCycles
 % Analysis4_Topographies
 % Analysis5_Transitions
+% Analysis6_TransitionSigmoids
 
 %% Figures
 
