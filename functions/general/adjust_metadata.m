@@ -9,6 +9,9 @@ end
 
 
 Metadata = fix_nin_sessions(Metadata);
+
+Metadata(strcmp(Metadata.Lab, 'Providence'), :) = [];
+
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 
 Columns = Metadata.Properties.VariableNames;

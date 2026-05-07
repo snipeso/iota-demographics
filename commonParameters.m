@@ -11,7 +11,7 @@ Parameters.Datasets.KISPI = {  'Rebound', ...
     'BMS', 'BMSAdults', 'BMSSL', 'BMSSLmemo',  'EPISL'};
 
 Parameters.Datasets.NIN = {'ercp', 'ssmd', 'vici', 'wrap'};
-Parameters.Datasets.Providence = {'Providence'};
+% Parameters.Datasets.Providence = {'Providence'};
 Parameters.Datasets.SMART = {'SMART'};
 
 Parameters.Labs = fieldnames(Parameters.Datasets)';

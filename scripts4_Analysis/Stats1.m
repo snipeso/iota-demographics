@@ -2,9 +2,24 @@
 % frequency) as a function of Age, Sex, and Group. Run after Figure3_TheSolution
 % so that Metadata, Metadata1, Metadata2, MetadataUnique_OG, and Parameters
 % are already in the workspace (Stats1 is designed to run without clear).
+clear
+clc
+close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Prepare stats table
+
+Parameters = analysisParameters();
+Paths = Parameters.Paths;
+CacheDir = Paths.Cache;
+
+load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
+    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'ModelsIntoREM', 'ModelsOutofREM', ...
+    'TransitionMetadata', 'TransitionTime', 'BandLabels')
+
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata');
+[Metadata] = adjust_metadata(Metadata, true);
+
 
 MetadataStat = Metadata;
 

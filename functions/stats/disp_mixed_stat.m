@@ -15,5 +15,12 @@ else
     pString = [', p = .',pString];
 end
 
+if PValue <= .05
+HighlightString = ' < ----------------------------------- !';
+else
+    HighlightString = '';
+end
+
+
 disp([Coefficient, ': beta = ' num2str(Estimate, '%.3f'), ...
-    ', t = ', num2str(tStat, '%.2f'), pString, ', df = ', num2str(DF)])
+    ', t = ', num2str(tStat, '%.2f'), pString, ', df = ', num2str(DF), HighlightString])
