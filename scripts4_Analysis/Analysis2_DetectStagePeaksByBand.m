@@ -36,7 +36,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 % SourcePower = fullfile(Paths.Processed, 'ICASources');
 % CacheName = 'AllStagePeaksByBand_ICA.mat';
 
-toPlot = true;
+toPlot = false;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -93,7 +93,7 @@ for RecordingIdx = 1:nRecordings
         continue
     end
 
-      AllPeriodicSpectra(RecordingIdx, :, :, :) = PeriodicStagePower;
+    AllPeriodicSpectra(RecordingIdx, :, :, :) = PeriodicStagePower;
 
     PeriodicPowerBands = squeeze(mean(oscip.average.power_bands(PeriodicStagePower, Bands, FrequenciesPeriodic), 1, 'omitnan'));
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
@@ -143,8 +143,12 @@ REMIdx = 5;
 nBands = numel(BandLabels);
 Top10Channels = nan(nBands, 10);
 for BandIdx = 1:nBands
-    [~, Top10Indexes] = maxk(PeriodicStagePower(:, REMIdx, dsearchn(FrequenciesPeriodic', PeaksByStageByBand(REMIdx, BandIdx, 1))), 10);
-    Top10Channels(BandIdx, :) = indexes2labels(Top10Indexes, Chanlocs);
+
+    PeakFrequency =  dsearchn(FrequenciesPeriodic', PeaksByStageByBand(REMIdx, BandIdx, 1));
+    if ~isnan(PeakFrequency)
+        [~, Top10Indexes] = maxk(PeriodicStagePower(:, REMIdx,PeakFrequency), 10);
+        Top10Channels(BandIdx, :) = indexes2labels(Top10Indexes, Chanlocs);
+    end
 end
 end
 
