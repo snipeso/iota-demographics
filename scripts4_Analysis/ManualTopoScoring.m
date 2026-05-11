@@ -1,55 +1,273 @@
-%%% GUI for sorting topographies
+function ManualTopoScoring()
+%%% GUI for manual topography scoring of iota REM peaks.
+%%%
+%%% LAYOUT
+%%%   Top strip:    status bar | "Go to" field + button | "Go to last scored" button
+%%%   Upper left:   topography of current recording (CustomTopographies, stage 5, band 5)
+%%%   Upper right:  REM iota spectrum (oscip.plot.detected_peak)
+%%%   Bottom row:   10 category slots (show example topo once one is assigned)
+%%%
+%%% KEY BINDINGS
+%%%   1-9    select category 1-9
+%%%   0      select category 10
+%%%   D      toggle double-peak flag (nPeaks = 2)
+%%%   E      set current recording as example for the selected category
+%%%   X      clear current row (save TopoType=0, nPeaks=0) and advance
+%%%   Enter  save pending inputs and advance to next recording
+%%%          if no inputs were pending, advance without saving
+%%%   other  warning printed to command window
+%%%
+%%% SKIP CONTROLS
+%%%   "Go to" field + Go button: jump to any recording by row number
+%%%   "Go to last scored" button: jump to the recording after the last one with a saved value
+%%%
+%%% OUTPUT
+%%%   ManualTopoScoring.mat: cache file updated on every Enter/X
+%%%     MetadataManual  full Metadata table (from AllStagePeaksByBand.mat) with added columns:
+%%%       TopoType  category 1-10 (0 = not yet classified)
+%%%       nPeaks    2 if double peak flagged, else 0
+%%%   GuiCache.mat: saves last viewed recording index and example indexes per category
 
-Parameters = analysisParameters();
-Paths = Parameters.Paths;
-CSV = 'TopoTypesManual.csv';
+Parameters        = analysisParameters();
+Paths             = Parameters.Paths;
+PlotProps         = Parameters.PlotProps.Manuscript;
+OutputCachePath   = fullfile(Paths.Cache, 'ManualTopoScoring.mat');
+GUICachePath      = fullfile(Paths.Cache, 'GuiCache.mat');
 
-GUICache = 'GuiCache.mat';
+%%% load topography cache (recording x channel x stage x band)
+tmp                = load(fullfile(Paths.Cache, 'Topographies.mat'));
+Chanlocs           = tmp.Chanlocs;           % EEG channels (for main topo)
+CustomTopographies = tmp.CustomTopographies;
+BandLabels         = tmp.BandLabels;
+clear tmp
 
-Metadata = readtable(fullfile(Paths.Core, 'Metadata', CSV));
+%%% load spectra cache (recording x channel x stage x frequency)
+tmp2                = load(fullfile(Paths.Cache, 'AllStagePeaksByBand.mat'));
+AllPeriodicSpectra  = tmp2.AllPeriodicSpectra;
+AllPeriodicPeaks    = tmp2.AllPeriodicPeaks;
+FrequenciesPeriodic = tmp2.FrequenciesPeriodic;
+ScoringIndexes      = tmp2.ScoringIndexes;
+BaseMetadata        = tmp2.Metadata;         % full metadata with peak frequency columns
+clear tmp2
 
-CacheDir = Paths.Cache;
-CacheName = 'Topographies.mat';
-load(fullfile(CacheDir, CacheName),  'Bands', 'BandLabels', ...
-    'ScoringLabels', 'ScoringIndexes', 'Chanlocs', ...
-    'CustomTopographies')
+nRecordings = size(BaseMetadata, 1);
 
-CacheName = 'AllStagePeaksByBand.mat';
-load(fullfile(CacheDir, CacheName), 'Top10ChannelsREMBands', 'AllPeriodicPeaks', 'AllPeriodicSpectra', 'FrequenciesPeriodic')
+%%% load or init MetadataManual
+%%% (if cache exists, restore previous scoring; otherwise start from BaseMetadata)
+if exist(OutputCachePath, 'file')
+    loaded         = load(OutputCachePath, 'MetadataManual');
+    MetadataManual = loaded.MetadataManual;
+else
+    MetadataManual = BaseMetadata;
+    if ~ismember('TopoType', MetadataManual.Properties.VariableNames)
+        MetadataManual.TopoType = zeros(nRecordings, 1);
+    end
+    if ~ismember('nPeaks', MetadataManual.Properties.VariableNames)
+        MetadataManual.nPeaks = zeros(nRecordings, 1);
+    end
+end
+
+%%% load or init GUI cache
+if exist(GUICachePath, 'file')
+    cache          = load(GUICachePath);
+    CurrentIdx     = cache.LastIndex;
+    ExampleIndexes = cache.ExampleIndexes;
+else
+    CurrentIdx     = 1;
+    ExampleIndexes = zeros(1, 10);
+end
+CurrentIdx = max(1, min(CurrentIdx, nRecordings));
+
+%%% pending input state (cleared after each Enter/X)
+PendingCategory   = 0;    % 0 = none selected; 1-10 = category
+PendingDoublePeak = false;
+
+%%% create figure
+Fig = figure('Units', 'centimeters', 'Position', [2 2 35 20], ...
+    'Name', 'Manual Topo Scoring', 'NumberTitle', 'off', ...
+    'Color', 'w', 'WindowKeyPressFcn', @handleKey);
+
+%%% axes: main topo (upper left)
+AxMain = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.02 0.32 0.26 0.60]);
+
+%%% axes: REM spectrum (upper right, full width)
+AxSpec = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.33 0.32 0.65 0.60]);
+
+%%% axes: category example slots (bottom row, labeled 1-9 then 0 for 10)
+AxCat = gobjects(1, 10);
+for i = 1:10
+    AxCat(i) = axes('Parent', Fig, 'Units', 'normalized', ...
+        'Position', [0.01 + (i-1)*0.099, 0.03, 0.088, 0.25]);
+    title(AxCat(i), num2str(mod(i, 10)));
+end
+
+%%% controls
+StatusText = uicontrol('Parent', Fig, 'Style', 'text', ...
+    'Units', 'normalized', 'Position', [0.01 0.94 0.50 0.05], ...
+    'HorizontalAlignment', 'left', 'FontSize', 9, 'BackgroundColor', 'w', ...
+    'String', '');
+
+uicontrol('Parent', Fig, 'Style', 'text', 'String', 'Go to:', ...
+    'Units', 'normalized', 'Position', [0.53 0.94 0.07 0.05], ...
+    'FontSize', 9, 'BackgroundColor', 'w');
+
+SkipField = uicontrol('Parent', Fig, 'Style', 'edit', ...
+    'Units', 'normalized', 'Position', [0.60 0.94 0.07 0.05], 'FontSize', 9, ...
+    'Callback', @(~,~) skipToIndex());
+
+uicontrol('Parent', Fig, 'Style', 'pushbutton', 'String', 'Go', ...
+    'Units', 'normalized', 'Position', [0.68 0.94 0.05 0.05], 'FontSize', 9, ...
+    'Callback', @(~,~) skipToIndex());
+
+uicontrol('Parent', Fig, 'Style', 'pushbutton', 'String', 'Go to last scored', ...
+    'Units', 'normalized', 'Position', [0.74 0.94 0.24 0.05], 'FontSize', 9, ...
+    'Callback', @(~,~) skipToLastScored());
+
+%%% populate existing category examples and show first recording
+for i = 1:10
+    if ExampleIndexes(i) > 0
+        plotCategorySlot(i);
+    end
+end
+plotRecording();
+
+%%% -----------------------------------------------------------------------
+%%% nested functions — share workspace with outer function
+
+    function handleKey(~, event)
+    if isequal(gco, SkipField)
+        return
+    end
+    ch = event.Character;
+    switch ch
+        case {'1','2','3','4','5','6','7','8','9'}
+            PendingCategory = str2double(ch);
+            updateStatus();
+        case '0'
+            PendingCategory = 10;
+            updateStatus();
+        case {'d','D'}
+            PendingDoublePeak = ~PendingDoublePeak;
+            updateStatus();
+        case {'e','E'}
+            if PendingCategory > 0
+                ExampleIndexes(PendingCategory) = CurrentIdx;
+                plotCategorySlot(PendingCategory);
+                saveGUICache();
+            else
+                disp('WARNING: select a category (1-9 or 0) before pressing E')
+            end
+        case {'x','X'}
+            commitRow(0, 0);
+            advance();
+        otherwise
+            if strcmp(event.Key, 'return')
+                if PendingCategory > 0 || PendingDoublePeak
+                    commitRow(PendingCategory, 2 * double(PendingDoublePeak));
+                end
+                PendingCategory   = 0;
+                PendingDoublePeak = false;
+                advance();
+            elseif ~isempty(ch)
+                disp(['WARNING: unrecognized key: ', ch])
+            end
+    end
+    end
 
 
+    function commitRow(topoType, nPeaks)
+    MetadataManual.TopoType(CurrentIdx) = topoType;
+    MetadataManual.nPeaks(CurrentIdx)   = nPeaks;
+    save(OutputCachePath, 'MetadataManual');
+    end
 
 
-%%% graphic:
-% make a figure 30 x 30 cm, with one large panel plotting the current
-% topography, then to the right plot the spectra using the plot_iota_peak
-% function currently saved in Analysis2 (move to a seperate script inside
-% functions/plots). Then at the bottom, have 10 figures. if the GUICACHE is
-% empty, then these slots will just have empty plots. above each plot is
-% the title, a number from 1 to 10. Once the first example with that number
-% is selected, it will be plotted in its respective slot. 
-% The figure being plotted is from CustomToopgraphies. This is a recording
-% x channel x stage x band matrix. I need you to use
-% chART.plot.eeglab_topoplot for this, selecting the 5th stage and 5th band
-% for a given recording. same for AllPeriodicSpectra.
+    function advance()
+    if CurrentIdx < nRecordings
+        CurrentIdx = CurrentIdx + 1;
+    end
+    plotRecording();
+    end
 
-% GUI mechanics:
-% the gui works that the user is shown the first recording's topography and
-% spectra. They then press the number 1-10. If the user then presses enter,
-% this number gets saved to the Metadata csv (update the actual csv file,
-% not just the Matlab variable) under the column TopoType. Once they press
-% enter, the next figure is shown. If the user doesnt press enter, they can
-% also type out the letter "D", which gets saved as the number 2 to the
-% column nPeaks. If the user presses "E", then this will be the new default
-% topography plot for that category, in the bottom row of figures. The
-% index for the example figure will be saved in the GUI cache, which will
-% also keep track of the last figure plotted in case the gui gets closed or
-% things crash.
-% % If the user presses enter without having first typed out a
-% number or a letter, then it will just continue to the next plot without
-% saving anything. If they press any other character, then a warning
-% appears in the editor that its incorrect input. THere should be a number
-% field in the gui allowing the user to skip ahead to any recording row
-% they want. There should also be a button that skips to the last inputted
-% type (the default is 0, and since some get skipped, you cant just go to
-% the skipped ones). 
+
+    function plotRecording()
+    % skip recordings with all-NaN topography
+    while CurrentIdx < nRecordings && all(isnan(CustomTopographies(CurrentIdx, :, 5, 5)))
+        CurrentIdx = CurrentIdx + 1;
+    end
+    saveGUICache();
+
+    % main topography: REM iota (stage 5, band 5)
+    cla(AxMain);
+    axes(AxMain); %#ok<LAXES>
+    chART.plot.eeglab_topoplot(squeeze(CustomTopographies(CurrentIdx, :, 5, 5)), Chanlocs, [], [], [], 'Linear', PlotProps);
+    title(AxMain, sprintf('%d / %d', CurrentIdx, nRecordings));
+
+    % REM iota spectrum
+    cla(AxSpec);
+    if any(~isnan(AllPeriodicSpectra(CurrentIdx, :, :, :)), 'all')
+        axes(AxSpec); %#ok<LAXES>
+        PeriodicStagePower = squeeze(AllPeriodicSpectra(CurrentIdx, :, :, :));
+        PeaksByStageByBand = squeeze(AllPeriodicPeaks(CurrentIdx, :, :, :));
+        oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
+    end
+
+    updateStatus();
+    drawnow;
+    end
+
+
+    function plotCategorySlot(catIdx)
+    recIdx = ExampleIndexes(catIdx);
+    if recIdx < 1 || recIdx > nRecordings; return; end
+    ax = AxCat(catIdx);
+    cla(ax);
+    axes(ax); %#ok<LAXES>
+    chART.plot.eeglab_topoplot(squeeze(CustomTopographies(recIdx, :, 5, 5)), Chanlocs, [], [], [], 'Linear', PlotProps);
+    end
+
+
+    function updateStatus()
+    catStr = num2str(PendingCategory);
+    if PendingCategory == 0; catStr = 'none'; end
+    dpStr = 'No';
+    if PendingDoublePeak; dpStr = 'Yes'; end
+    saved = MetadataManual.TopoType(CurrentIdx);
+    set(StatusText, 'String', sprintf( ...
+        'Rec %d/%d  |  Saved type: %d  |  Pending: cat=%s  dbl-peak=%s', ...
+        CurrentIdx, nRecordings, saved, catStr, dpStr));
+    end
+
+
+    function skipToIndex()
+    val = str2double(get(SkipField, 'String'));
+    if ~isnan(val) && val >= 1 && val <= nRecordings
+        CurrentIdx        = round(val);
+        PendingCategory   = 0;
+        PendingDoublePeak = false;
+        plotRecording();
+    end
+    figure(Fig);
+    end
+
+
+    function skipToLastScored()
+    scored = find(MetadataManual.TopoType > 0 | MetadataManual.nPeaks > 0);
+    if isempty(scored)
+        disp('No recordings scored yet.')
+        return
+    end
+    CurrentIdx        = min(max(scored) + 1, nRecordings);
+    PendingCategory   = 0;
+    PendingDoublePeak = false;
+    plotRecording();
+    figure(Fig);
+    end
+
+
+    function saveGUICache()
+    LastIndex = CurrentIdx; %#ok<NASGU>
+    save(GUICachePath, 'LastIndex', 'ExampleIndexes');
+    end
+
+end
