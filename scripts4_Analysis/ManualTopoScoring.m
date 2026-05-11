@@ -103,16 +103,16 @@ Fig = figure('Units', 'centimeters', 'Position', [2 2 35 20], ...
     'Color', 'w', 'WindowKeyPressFcn', @handleKey);
 
 %%% axes: main topo (upper left)
-AxMain = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.04 0.33 0.18 0.56]);
+AxMain = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.04 0.38 0.18 0.50]);
 
 %%% axes: REM spectrum (upper right)
-AxSpec = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.34 0.33 0.60 0.56]);
+AxSpec = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.34 0.38 0.60 0.50]);
 
 %%% axes: category example slots (bottom row, labeled 1-9 then 0 for 10)
 AxCat = gobjects(1, 10);
 for i = 1:10
     AxCat(i) = axes('Parent', Fig, 'Units', 'normalized', ...
-        'Position', [0.01 + (i-1)*0.099, 0.03, 0.088, 0.25]);
+        'Position', [0.01 + (i-1)*0.099, 0.03, 0.088, 0.22]);
     title(AxCat(i), num2str(mod(i, 10)));
 end
 
@@ -193,10 +193,24 @@ plotRecording();
                 PendingDoublePeak = false;
                 advance();
             elseif strcmp(event.Key, 'rightarrow')
+                if PendingCategory > 0 || PendingDoublePeak
+                    newTopoType = MetadataManual.TopoType(CurrentIdx);
+                    newNPeaks   = MetadataManual.nPeaks(CurrentIdx);
+                    if PendingCategory > 0;   newTopoType = PendingCategory;         end
+                    if PendingDoublePeak;      newNPeaks   = 2;                       end
+                    commitRow(newTopoType, newNPeaks);
+                end
                 PendingCategory   = 0;
                 PendingDoublePeak = false;
                 advance();
             elseif strcmp(event.Key, 'leftarrow')
+                if PendingCategory > 0 || PendingDoublePeak
+                    newTopoType = MetadataManual.TopoType(CurrentIdx);
+                    newNPeaks   = MetadataManual.nPeaks(CurrentIdx);
+                    if PendingCategory > 0;   newTopoType = PendingCategory;         end
+                    if PendingDoublePeak;      newNPeaks   = 2;                       end
+                    commitRow(newTopoType, newNPeaks);
+                end
                 PendingCategory   = 0;
                 PendingDoublePeak = false;
                 retreat();
@@ -262,6 +276,8 @@ plotRecording();
         cla(AxMain);
         axes(AxMain); %#ok<LAXES>
         chART.plot.eeglab_topoplot(squeeze(CustomTopographies(CurrentIdx, :, 5, 5)), Chanlocs, [], [], [], 'Linear', PlotProps);
+        axes(AxMain); %#ok<LAXES>
+        chART.plot.vertical_text(sprintf('%d / %d', CurrentIdx, nRecordings), 0.05, 0.5, PlotProps);
         restoreTitle();
     catch ME
         disp(['Topo error: ', ME.message])
@@ -270,11 +286,14 @@ plotRecording();
     try
         % REM iota spectrum — delete and recreate axes to guarantee a clean slate
         delete(AxSpec);
-        AxSpec = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.34 0.33 0.60 0.56]);
+        AxSpec = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.34 0.38 0.60 0.50]);
         if any(~isnan(AllPeriodicSpectra(CurrentIdx, :, :, :)), 'all')
             PeriodicStagePower = squeeze(AllPeriodicSpectra(CurrentIdx, :, :, :));
             PeaksByStageByBand = squeeze(AllPeriodicPeaks(CurrentIdx, :, :, :));
             oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
+        end
+        if MetadataManual.nPeaks(CurrentIdx) == 2
+            title(AxSpec, 'Double peak');
         end
     catch ME
         disp(['Spectrum error: ', ME.message])
@@ -297,7 +316,12 @@ plotRecording();
 
 
     function restoreTitle()
-    title(AxMain, sprintf('%d / %d', CurrentIdx, nRecordings));
+    savedType = MetadataManual.TopoType(CurrentIdx);
+    if savedType > 0
+        title(AxMain, num2str(savedType));
+    else
+        title(AxMain, '');
+    end
     end
 
 
@@ -341,7 +365,7 @@ plotRecording();
 
     function saveGUICache()
     LastIndex = CurrentIdx; %#ok<NASGU>
-    save(GUICachePath, 'LastIndex', 'ExampleIndexes');
+    save(GUICachePath, 'LastIndex', 'ExampleIndexes', 'MetadataManual');
     end
 
 end
