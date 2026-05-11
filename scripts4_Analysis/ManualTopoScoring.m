@@ -28,6 +28,12 @@ function ManualTopoScoring()
 %%%       nPeaks    2 if double peak flagged, else 0
 %%%   GuiCache.mat: saves last viewed recording index and example indexes per category
 
+clc
+close all
+clear
+
+disp(mfilename('fullpath'))
+
 Parameters        = analysisParameters();
 Paths             = Parameters.Paths;
 PlotProps         = Parameters.PlotProps.Manuscript;
@@ -51,6 +57,15 @@ BaseMetadata        = tmp2.Metadata;         % full metadata with peak frequency
 clear tmp2
 
 nRecordings = size(BaseMetadata, 1);
+
+%%% sanity check: all arrays must have the same number of rows
+nTopos    = size(CustomTopographies, 1);
+nSpectra  = size(AllPeriodicSpectra,  1);
+nPeaks    = size(AllPeriodicPeaks,    1);
+if nTopos ~= nRecordings || nSpectra ~= nRecordings || nPeaks ~= nRecordings
+    error('Row count mismatch — Metadata: %d, Topographies: %d, Spectra: %d, Peaks: %d', ...
+        nRecordings, nTopos, nSpectra, nPeaks);
+end
 
 %%% load or init MetadataManual
 %%% (if cache exists, restore previous scoring; otherwise start from BaseMetadata)
@@ -88,10 +103,10 @@ Fig = figure('Units', 'centimeters', 'Position', [2 2 35 20], ...
     'Color', 'w', 'WindowKeyPressFcn', @handleKey);
 
 %%% axes: main topo (upper left)
-AxMain = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.02 0.32 0.26 0.60]);
+AxMain = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.04 0.33 0.18 0.56]);
 
-%%% axes: REM spectrum (upper right, full width)
-AxSpec = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.33 0.32 0.65 0.60]);
+%%% axes: REM spectrum (upper right)
+AxSpec = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.34 0.33 0.60 0.56]);
 
 %%% axes: category example slots (bottom row, labeled 1-9 then 0 for 10)
 AxCat = gobjects(1, 10);
@@ -154,6 +169,7 @@ plotRecording();
                 ExampleIndexes(PendingCategory) = CurrentIdx;
                 plotCategorySlot(PendingCategory);
                 saveGUICache();
+                restoreTitle();
             else
                 disp('WARNING: select a category (1-9 or 0) before pressing E')
             end
@@ -163,11 +179,27 @@ plotRecording();
         otherwise
             if strcmp(event.Key, 'return')
                 if PendingCategory > 0 || PendingDoublePeak
-                    commitRow(PendingCategory, 2 * double(PendingDoublePeak));
+                    newTopoType = MetadataManual.TopoType(CurrentIdx);
+                    newNPeaks   = MetadataManual.nPeaks(CurrentIdx);
+                    if PendingCategory > 0
+                        newTopoType = PendingCategory;
+                    end
+                    if PendingDoublePeak
+                        newNPeaks = 2;
+                    end
+                    commitRow(newTopoType, newNPeaks);
                 end
                 PendingCategory   = 0;
                 PendingDoublePeak = false;
                 advance();
+            elseif strcmp(event.Key, 'rightarrow')
+                PendingCategory   = 0;
+                PendingDoublePeak = false;
+                advance();
+            elseif strcmp(event.Key, 'leftarrow')
+                PendingCategory   = 0;
+                PendingDoublePeak = false;
+                retreat();
             elseif ~isempty(ch)
                 disp(['WARNING: unrecognized key: ', ch])
             end
@@ -179,6 +211,13 @@ plotRecording();
     MetadataManual.TopoType(CurrentIdx) = topoType;
     MetadataManual.nPeaks(CurrentIdx)   = nPeaks;
     save(OutputCachePath, 'MetadataManual');
+    % auto-set placeholder example for this category if none exists yet
+    if topoType > 0 && ExampleIndexes(topoType) == 0
+        ExampleIndexes(topoType) = CurrentIdx;
+        plotCategorySlot(topoType);
+        saveGUICache();
+        restoreTitle();
+    end
     end
 
 
@@ -190,26 +229,55 @@ plotRecording();
     end
 
 
+    function retreat()
+    if CurrentIdx > 1
+        CurrentIdx = CurrentIdx - 1;
+    end
+    % skip backwards over NaN topos
+    while CurrentIdx > 1 && all(isnan(CustomTopographies(CurrentIdx, :, 5, 5)))
+        CurrentIdx = CurrentIdx - 1;
+    end
+    plotRecording();
+    end
+
+
     function plotRecording()
     % skip recordings with all-NaN topography
     while CurrentIdx < nRecordings && all(isnan(CustomTopographies(CurrentIdx, :, 5, 5)))
         CurrentIdx = CurrentIdx + 1;
     end
     saveGUICache();
+    figure(Fig);
+    if ismember('ParticipantOriginal', MetadataManual.Properties.VariableNames)
+        p = MetadataManual.ParticipantOriginal{CurrentIdx};
+        s = ['Session', num2str(MetadataManual.SessionOriginal(CurrentIdx))];
+    else
+        p = MetadataManual.Participant{CurrentIdx};
+        s = ['Session', num2str(MetadataManual.Session(CurrentIdx))];
+    end
+    disp(['currently doing ', p, '_', MetadataManual.Dataset{CurrentIdx}, '_', s, '.mat'])
 
-    % main topography: REM iota (stage 5, band 5)
-    cla(AxMain);
-    axes(AxMain); %#ok<LAXES>
-    chART.plot.eeglab_topoplot(squeeze(CustomTopographies(CurrentIdx, :, 5, 5)), Chanlocs, [], [], [], 'Linear', PlotProps);
-    title(AxMain, sprintf('%d / %d', CurrentIdx, nRecordings));
+    try
+        % main topography: REM iota (stage 5, band 5)
+        cla(AxMain);
+        axes(AxMain); %#ok<LAXES>
+        chART.plot.eeglab_topoplot(squeeze(CustomTopographies(CurrentIdx, :, 5, 5)), Chanlocs, [], [], [], 'Linear', PlotProps);
+        restoreTitle();
+    catch ME
+        disp(['Topo error: ', ME.message])
+    end
 
-    % REM iota spectrum
-    cla(AxSpec);
-    if any(~isnan(AllPeriodicSpectra(CurrentIdx, :, :, :)), 'all')
-        axes(AxSpec); %#ok<LAXES>
-        PeriodicStagePower = squeeze(AllPeriodicSpectra(CurrentIdx, :, :, :));
-        PeaksByStageByBand = squeeze(AllPeriodicPeaks(CurrentIdx, :, :, :));
-        oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
+    try
+        % REM iota spectrum — delete and recreate axes to guarantee a clean slate
+        delete(AxSpec);
+        AxSpec = axes('Parent', Fig, 'Units', 'normalized', 'Position', [0.34 0.33 0.60 0.56]);
+        if any(~isnan(AllPeriodicSpectra(CurrentIdx, :, :, :)), 'all')
+            PeriodicStagePower = squeeze(AllPeriodicSpectra(CurrentIdx, :, :, :));
+            PeaksByStageByBand = squeeze(AllPeriodicPeaks(CurrentIdx, :, :, :));
+            oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
+        end
+    catch ME
+        disp(['Spectrum error: ', ME.message])
     end
 
     updateStatus();
@@ -224,6 +292,12 @@ plotRecording();
     cla(ax);
     axes(ax); %#ok<LAXES>
     chART.plot.eeglab_topoplot(squeeze(CustomTopographies(recIdx, :, 5, 5)), Chanlocs, [], [], [], 'Linear', PlotProps);
+    title(ax, num2str(mod(catIdx, 10)));
+    end
+
+
+    function restoreTitle()
+    title(AxMain, sprintf('%d / %d', CurrentIdx, nRecordings));
     end
 
 
