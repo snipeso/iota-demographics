@@ -45,7 +45,7 @@ toPlot = false;
 Metadata = load_metadata(Paths.Metadata, Datasets);
 nRecordings = size(Metadata, 1);
 
-Metadata = oscip.utils.setup_blank_columns(Metadata, [], ScoringLabels, {'Exponent', 'Offset'});
+ Metadata = oscip.utils.setup_blank_columns(Metadata, [], ScoringLabels, {'Exponent', 'Offset'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
 Metadata.Exists = false(nRecordings, 1);
 

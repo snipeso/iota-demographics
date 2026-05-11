@@ -16,7 +16,6 @@ Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
-AmplitudeThreshold = 0.1;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
@@ -28,7 +27,6 @@ XLabels = {'Cycle (#)', 'Duration (min)', 'bouts / min'};
 
 SmoothEpochs = 10;
 NaNThreshold = 0.7;
-RMSEThreshold = 1;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -53,38 +51,10 @@ CycleDataMatched = AllCycleData(ismember(AllCycleData.Participant, [MetadataBB.P
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Load and prepare transition data
+%%% Load transition sigmoid results from cache
 
-load(fullfile(CacheDir, 'Transitions.mat'), ...
-    'TransitionsIntoREM', 'TransitionsOutofREM', 'TransitionTime', 'UniqueMetadata', 'BandLabels')
-
-TransitionMetadata = adjust_metadata(UniqueMetadata, false, SplitBandwidthValue);
-
-
-for BandIdx = 1:numel(BandLabels)
-    BandName = BandLabels{BandIdx};
-
-    MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3);
-    RM = RM | MetadataRM;
-
-    TransitionsIntoREM(RM, BandIdx, :) = nan;
-    RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
-    RM = RM | MetadataRM;
-
-    TransitionsOutofREM(RM, BandIdx, :) = nan;
-end
-
-IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
-BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
-
-%%% sigmoid parameterization
-SmootherTransitionsIntoREM = movmean(TransitionsIntoREM, 5, 3, 'omitnan');
-SmootherTransitionsOutofREM = movmean(TransitionsOutofREM, 5, 3, 'omitnan');
-
-[SigmoidsIntoREM, ModelsIntoREM] = parameterize_transitions(SmootherTransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionsIntoREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold, 'increase');
-[SigmoidsOutofREM, ModelsOutofREM] = parameterize_transitions(SmootherTransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionsOutofREM(:, [BetaIdx, IotaIdx], :), TransitionTime, RMSEThreshold, 'decrease');
-clc
+load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
+    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'TransitionMetadata', 'TransitionTime', 'BandLabels', 'IotaIdx', 'BetaIdx')
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 6
@@ -132,44 +102,8 @@ for VariableIdx = 1:numel(Variables)
     xlabel(XLabels{VariableIdx})
 end
 
-%%% C) transitions into and out of REM by bandwidth
-Grid = [4 4];
-TransitionYLim = [-1.5 1.5];
-
-chART.sub_plot([], Grid, [3, 1], [], true, 'C', PlotProps);
-hold on
-plot([3 70], [0 0], ':', 'Color',[.5 .5 .5], 'HandleVisibility','off')
-scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.3)
-scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
-chART.set_axis_properties(PlotProps)
-h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
-ylabel('Onset (min)')
-h(1).LineWidth = 2;
-h(2).LineWidth = 2;
-xlim([3 70])
-xlabel('Age (y)')
-title('Into REM')
-ylim([-4 4])
-
-chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
-hold on
-plot([3 70], [0 0], ':', 'Color',[.5 .5 .5], 'HandleVisibility','off')
-scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.3)
-scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
-chART.set_axis_properties(PlotProps)
-h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
-ylabel('Ofset (min)')
-h(1).LineWidth = 2;
-h(2).LineWidth = 2;
-xlim([3 70])
-xlabel('Age (y)')
-legend({'Beta', 'Iota'})
-set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
-title('Out of REM')
-ylim([-4 4])
-
-
 %%% D) sigmoid onset times
+Grid = [4 4];
 Colors = [BetaColor; DullColor; Color];
 
 Matched = ismember(TransitionMetadata.Participant,  [MetadataBB.Participant; MetadataNB.Participant]);
@@ -261,6 +195,17 @@ set(legend, 'itemtokensize', [10 10])
 
 
 %% Quality check: transitions by frequency (kids only)
+
+%%% load and filter raw transitions (needed only for this quality check)
+load(fullfile(CacheDir, 'Transitions.mat'), 'TransitionsIntoREM', 'TransitionsOutofREM')
+for BandIdx = 1:numel(BandLabels)
+    BandName = BandLabels{BandIdx};
+    MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3) | MetadataRM;
+    TransitionsIntoREM(RM, BandIdx, :) = nan;
+    RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3) | MetadataRM;
+    TransitionsOutofREM(RM, BandIdx, :) = nan;
+end
 
 PlotProps = Parameters.PlotProps.Manuscript;
 TransitionYLim = [-1.1 .5];

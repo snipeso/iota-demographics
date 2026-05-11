@@ -1,9 +1,9 @@
-% Analysis1_DetectAllStagePeaks
+Analysis1_DetectAverageStagePeaks
 Analysis2_DetectStagePeaksByBand
 Analysis3_PowerByCycles
-% Analysis4_Topographies
-% Analysis5_Transitions
-% Analysis6_TransitionSigmoids
+Analysis4_Topographies
+Analysis5_Transitions
+Analysis6_TransitionSigmoids
 
 %% Figures
 
