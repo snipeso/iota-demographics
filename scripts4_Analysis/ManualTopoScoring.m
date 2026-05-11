@@ -243,12 +243,18 @@ plotRecording();
     end
 
 
+    function tf = shouldSkip(idx)
+    IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
+    tf = all(isnan(CustomTopographies(idx, :, 5, 5))) || ...
+         isnan(AllPeriodicPeaks(idx, 5, IotaIdx, 1));
+    end
+
+
     function retreat()
     if CurrentIdx > 1
         CurrentIdx = CurrentIdx - 1;
     end
-    % skip backwards over NaN topos
-    while CurrentIdx > 1 && all(isnan(CustomTopographies(CurrentIdx, :, 5, 5)))
+    while CurrentIdx > 1 && shouldSkip(CurrentIdx)
         CurrentIdx = CurrentIdx - 1;
     end
     plotRecording();
@@ -256,8 +262,7 @@ plotRecording();
 
 
     function plotRecording()
-    % skip recordings with all-NaN topography
-    while CurrentIdx < nRecordings && all(isnan(CustomTopographies(CurrentIdx, :, 5, 5)))
+    while CurrentIdx < nRecordings && shouldSkip(CurrentIdx)
         CurrentIdx = CurrentIdx + 1;
     end
     saveGUICache();
