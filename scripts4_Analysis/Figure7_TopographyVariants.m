@@ -63,13 +63,18 @@ PlotProps.Axes.xPadding=20;
 chART.sub_plot([], Grid, [2 1], [], true, 'B', PlotProps);
 
 TypeCodes = Types(:, 1);
+OtherIdx = nExamples + 1;
+NoPeakIdx = nExamples + 2;
+
 [Found, TopoTypeClass] = ismember(MetadataUnique.TopoType, TypeCodes);
 TopoTypeClass = double(TopoTypeClass);
-TopoTypeClass(~Found) = NaN;
+TopoTypeClass(~Found & MetadataUnique.TopoType ~= 0) = OtherIdx;
+TopoTypeClass(MetadataUnique.TopoType == 0) = NoPeakIdx;
 MetadataUnique.TopoTypeClass = TopoTypeClass;
 
 ClassLabels = cellfun(@(t) char(strjoin(string(t), ' ')), Titles, 'UniformOutput', false);
-ColorMat = vertcat(TypeColors{:});
+ClassLabels = [ClassLabels, {'Other', 'No peak'}];
+ColorMat = [vertcat(TypeColors{:}); chART.color_picker(1, '', 'yellow'); .9 .9 .9];
 
 stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, ColorMat, PlotProps, Parameters.AgeBins);
 clc
