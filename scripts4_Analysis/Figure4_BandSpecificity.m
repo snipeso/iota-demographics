@@ -54,7 +54,7 @@ AllCycleData = adjust_metadata(AllCycleData, false);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process transition data (used in panel D and Suppl)
 
-TransitionMetadata.Indexes = transpose(1:size(TransitionMetadata, 1));
+TransitionMetadata.Indexes = transpose(1:size(TransitionMetadata, 1)); % TODO: figure out can use rwo RecordingIndex?
 OutofREMTransitionMetadata.Indexes = transpose(1:size(OutofREMTransitionMetadata, 1));
 TransitionMetadata.Bandwidth = TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 OutofREMTransitionMetadata.Bandwidth = OutofREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
