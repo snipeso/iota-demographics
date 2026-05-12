@@ -80,6 +80,7 @@ ColorMat = [vertcat(TypeColors{:}); chART.color_picker(1, '', 'yellow'); .9 .9 .
 
 stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, ColorMat, PlotProps, Parameters.AgeBins);
 clc
+legend off
 
 
 
@@ -99,7 +100,7 @@ ylabel('Peak bandwidth (Hz)')
 
 %%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
 
-chART.sub_plot([], Grid, [3 1], [], true, 'D', PlotProps);
+chART.sub_plot([], Grid, [2 5], [], true, 'D', PlotProps);
 plot_npeaks_stack(MetadataMain, 'TopoType', 'nPeaks', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps)
 
 
@@ -120,10 +121,11 @@ for CatIdx = 1:nCats
     nTotal = nnz(Rows);
     if nTotal == 0; continue; end
     Pct(CatIdx, 1) = 100 * nnz(Rows & Table.(NPeaksColumn) >= 2) / nTotal;
-    Pct(CatIdx, 2) = 100 * nnz(Rows & Table.(NPeaksColumn) == 1) / nTotal;
+    Pct(CatIdx, 2) = 100 * nnz(Rows & Table.(NPeaksColumn) == 0) / nTotal;
 end
 
 Bars = bar(1:nCats, Pct, 'stacked', 'EdgeColor', 'none');
+    chART.set_axis_properties(PlotProps)
 Bars(1).FaceColor = 'flat';
 Bars(1).CData = ColorMat;
 Bars(2).FaceColor = 'flat';
@@ -133,6 +135,7 @@ hold on
 hLeg(1) = patch(NaN, NaN, ColorMat(1, :), 'EdgeColor', 'none');
 hLeg(2) = patch(NaN, NaN, PaleColors(1, :), 'EdgeColor', 'none');
 legend(hLeg, {'2 peaks', '1 peak'}, 'Location', 'best')
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 xlim([.5, nCats + .5])
 ylim([0 100])
@@ -140,8 +143,7 @@ xticks(1:nCats)
 xticklabels(Labels)
 yticks([0 25 50 75 100])
 ylabel('%')
-if ~isempty(PlotProps)
-    chART.set_axis_properties(PlotProps)
-end
+
+
 box off
 end
