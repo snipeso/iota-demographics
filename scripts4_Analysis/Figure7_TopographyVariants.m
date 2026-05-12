@@ -91,3 +91,22 @@ plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', ClassLabels(1:end-
 % plot_swarms(Table, CategoryColumn, DataColumn, Colors, PlotProps)
 % the classes (topo types) are different swarms on the x axis, each its own
 % color.
+
+chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', ClassLabels(1:end-2), TypeColors, PlotProps)
+
+chART.sub_plot([], Grid, [2 4], [], true, '', PlotProps);
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', ClassLabels(1:end-2), TypeColors, PlotProps)
+
+
+
+%%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
+% in MatadataMain, the class is nPeaks
+% CLUADETODO: make a stacked bar graph, such that each column is a topo
+% type. There are 2 color types, use chART.make_pale() (look up the
+% function in the chart repo), and have the pale bar be 1 peak, and the
+% normal colored bar be 2 peaks. The 2 peaks should be at the bottom. make
+% a function within this script for this, since its only needed here. the
+% legend should only be taking one of the bars' colors. 
+
+chART.sub_plot([], Grid, [2 4], [], true, 'D', PlotProps);
