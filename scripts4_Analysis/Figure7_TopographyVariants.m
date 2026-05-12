@@ -21,6 +21,8 @@ Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
 nExamples = size(Types, 1);
 
+MetadataMain = MetadataUnique(ismember(MetadataUnique.TopoType, Types(:, 1)), :);
+
 TypeColors = {chART.color_picker(1, '', 'red'); ... % frontal left (and bilateral)
     chART.color_picker(1, '', 'blue'); ... % frontal right (and front unilateral)
     chART.color_picker(1, '', 'green'); ... % central
@@ -78,7 +80,14 @@ ColorMat = [vertcat(TypeColors{:}); chART.color_picker(1, '', 'yellow'); .9 .9 .
 
 stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, ColorMat, PlotProps, Parameters.AgeBins);
 clc
-xlim()
-set(legend, 'location', 'north', 'FontSize', PlotProps.Text.LegendSize)
 
 
+
+%%% C: properties of topo categories
+
+chART.sub_plot([], Grid, [2 2], [], true, 'C', PlotProps);
+
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', ClassLabels(1:end-2), TypeColors, PlotProps)
+% plot_swarms(Table, CategoryColumn, DataColumn, Colors, PlotProps)
+% the classes (topo types) are different swarms on the x axis, each its own
+% color.
