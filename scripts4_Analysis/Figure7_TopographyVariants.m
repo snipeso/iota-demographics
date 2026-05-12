@@ -104,7 +104,7 @@ ylabel('Peak bandwidth (Hz)')
 
 %%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
 
-ExampleChannels  = [28 50, 72, 101, 123]; % counterclockwise
+ExampleChannels  = [29 50, 72, 101, 123]; % counterclockwise
 
 ChannelColors = [chART.color_picker(1, '', 'red'); ...    % frontal left 
     chART.color_picker(1, '', 'purple'); ...             % parietal left (and quadripolar)   
@@ -117,12 +117,7 @@ HighlightChannels = labels2indexes(ExampleChannels, Chanlocs122);
 
 chART.sub_plot([], Grid, [2 5], [], true, 'D', PlotProps);
 plot_npeaks_stack(MetadataMain, 'TopoType', 'nPeaks', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps)
-% CLAUDETODO: on top of the topography, plot colored circles over the
-% highlighted channels. use scatter, they should be simple circles with a
-% white outline and the color coming from ChannelColors. To understand the
-% coordinate system of the topographies, rely on the data inside
-% Chanlocs122, and look into how eeglab plots its topographies.
-
+ylim([0 50])
 
 Grid = [3 6];
 %%% E: example participant 2 sessions
@@ -133,12 +128,14 @@ Indexes = find(strcmp(MetadataManual.Participant, Participant));
 chART.sub_plot([], Grid, [3 1], [], true, 'E', PlotProps);axis off
 chART.sub_plot([], Grid, [3 1], [], false, '', PlotProps);
 Example =  CustomTopographies(Indexes(1), :, REMIndex, IotaIndex);
- chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
- title('Session 1')
+chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
+overlay_channel_markers(Chanlocs122, HighlightChannels, ChannelColors, 50)
+title('Session 1')
 
 chART.sub_plot([], Grid, [3 2], [], false, '', PlotProps);
 Example =  CustomTopographies(Indexes(2), :, REMIndex, IotaIndex);
- chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
+chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
+overlay_channel_markers(Chanlocs122, HighlightChannels, ChannelColors, 50)
 title('Session 2')
 
 %%% F: spectra of 5 points
@@ -156,19 +153,65 @@ end
 chART.set_axis_properties(PlotProps)
 xlim(Parameters.FOOOF.FrequencyRange)
 ylim([-.1 1.1])
-ylabel('Periodc power (pp)')
+xlabel('Periodc power (pp)')
 ylabel('Frequency (Hz)')
 
 
-%%% G: timecourse
-% CLAUDETODO: take inspiration from Figure4_BandSpecificity panel B. I need
-% you to plot the same scoring, and then the periodic power over time for
-% the example channels instead of for seperate bands. Apply the same band averaging using the custom iota
-% frequncy (present in MetadataManual, where there's also the session
-% information and so on) for all the channels. The idea is to plot the time
-% course of iota for the five highlighted channels.
+%%% G: timecourse of iota power for the 5 highlighted channels (session 1)
+PartRow = MetadataManual(Indexes(1), :);
+SessionFile = sprintf('%s_%s_Session%d.mat', PartRow.Participant{1}, PartRow.Dataset{1}, PartRow.Session);
+SessionPath = fullfile(Paths.Processed, 'Specparam', PartRow.Dataset{1}, SessionFile);
+load(SessionPath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', ...
+    'Artefacts', 'Time', 'ScoringLabels', 'Chanlocs')
+
+PeriodicPowerClean = sprep.remove_artefacts(PeriodicPower, Artefacts);
+CustomBandsAllStages = oscip.utils.bandtable2struct(PartRow, Parameters.Bands, ScoringLabels, []);
+IotaBand = CustomBandsAllStages(REMIndex).Iota;
+IotaMask = FrequenciesPeriodic >= IotaBand(1) & FrequenciesPeriodic <= IotaBand(2);
+IotaPerChannel = squeeze(mean(PeriodicPowerClean(:, :, IotaMask), 3, 'omitnan')); % nChan x nTime
+ChannelIdxsG = labels2indexes(ExampleChannels, Chanlocs);
+
 chART.sub_plot([], Grid, [3 4], [1, 3], true, 'G', PlotProps);
 
+yyaxis right
+hold on
+ScoringColor = [.7 .7 .7 .3];
+plot(Time, Scoring, 'Color', ScoringColor)
+chART.set_axis_properties(PlotProps)
+yticks(ScoringIndexes)
+yticklabels(ScoringLabels)
+set(gca, 'ycolor', ScoringColor(1:3))
+ylim([-3.1 1.1])
+
+yyaxis left
+hold on
+set(gca, 'YColor', 'k')
+for ChIdx = 1:numel(ChannelIdxsG)
+    Data = IotaPerChannel(ChannelIdxsG(ChIdx), :);
+    
+    TC = smoothdata(Data, 'movmedian', 30, 'omitnan');
+    TC = smoothdata(TC, 'loess', 50, 'omitnan');
+    TC(isnan(Data)) = nan;
+    TC = fillmissing(TC, 'linear', 'maxgap', 20);
+    plot(Time, TC, '-', 'LineWidth', 2, 'Color', ChannelColors(ChIdx, :))
+end
+axis tight
+xlabel('Time (h)')
+ylabel('Periodic power (pp)')
+
+
+
+function overlay_channel_markers(Chanlocs, ChannelIdxs, Colors, MarkerSize)
+% Scatter colored circles (white outlines) on top of the current
+% eeglab_topoplot at the positions of the given channels, using the same
+% polar->cartesian + y-shift convention applied inside eeglab_topoplot.
+ShiftedChanlocs = chART.utils.shift_channel_locations(Chanlocs, 0.06, 'y');
+Theta = -pi/180 * ([ShiftedChanlocs(ChannelIdxs).theta] - 90);
+Radius = [ShiftedChanlocs(ChannelIdxs).radius];
+[X, Y] = pol2cart(Theta, Radius);
+hold on
+scatter(X, Y, MarkerSize, Colors, 'filled', 'MarkerEdgeColor', 'w', 'LineWidth', 1)
+end
 
 
 function plot_npeaks_stack(Table, CategoryColumn, NPeaksColumn, Categories, Labels, Colors, PlotProps)
