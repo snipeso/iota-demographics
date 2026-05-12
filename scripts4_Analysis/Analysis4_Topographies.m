@@ -68,7 +68,7 @@ for RecordingIdx = 1:nRecordings
     Chanlocs = Chanlocs(KeepChannels);
 
     EpochLength = Parameters.EpochLengths.(Dataset);
-    MinEpochs = ceil(Parameters.MinStageMinutes/EpochLength);
+    MinEpochs = ceil(Parameters.MinStageMinutes*60/EpochLength);
 
     %%% average topographies
     PowerTopographies(RecordingIdx, :, :, :) = ...

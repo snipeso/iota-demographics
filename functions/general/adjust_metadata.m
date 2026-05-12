@@ -29,8 +29,6 @@ if RemoveNonExisting
     Metadata(~Metadata.Exists, :) = [];
 end
 
-
-
 MetadataUnique = unique_metadata(Metadata, 'Participant', false, PreferSession2);
 
 switch SplitSessions

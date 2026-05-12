@@ -55,7 +55,7 @@ for RecordingIdx = 1:nRecordings
     if isempty(EpochPower);  continue;   end
 
     %%% clean up data
-    MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
+    MinEpochs = ceil(Parameters.MinStageMinutes*60/Parameters.EpochLengths.(Dataset));
 
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
     EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower); % this handles the dips below 0 that can happen with smoothing and are incompatible with log space
