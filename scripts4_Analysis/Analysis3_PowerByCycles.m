@@ -47,9 +47,7 @@ MetadataReference = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
     {'NumCycles', 'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'MeanREMDur', 'PrcntREM', 'NREMBouts', 'REMFragmentationIndex'});
 MetadataReference = oscip.utils.setup_blank_columns(MetadataReference, BandLabels, {''}, {'CustomPower', 'PeriodicPower'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
-    {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
-     'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO', ...
-     'NumCycles', 'MeanCycleDur', 'MeanREMBoutDur'});
+    {'NumCycles', 'MeanCycleDur', 'MeanREMBoutDur'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'Trend'});
 
 AllCycleData = table();
@@ -86,13 +84,6 @@ for RecordingIdx = 1:nRecordings
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
 
     %%% overall night metrics
-    HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
-    Variables = fieldnames(HypnogramSummary);
-    for Variable = Variables'
-        Metadata.(Variable{1})(RecordingIdx) = HypnogramSummary.(Variable{1});
-    end
-
-
     Metadata.NumCycles(RecordingIdx) = numel(CycleStarts);
     if ~isempty(CycleStarts)
         Metadata.MeanCycleDur(RecordingIdx) = mean((CycleEnds-CycleStarts+1)*EpochLength/60);

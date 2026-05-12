@@ -42,3 +42,5 @@ for ExampleIdx = 1:nExamples
     chART.plot.topo_corner_text([num2str(round(Types(ExampleIdx, 3))) '%'], PlotProps)
     title(Titles{ExampleIdx})
 end
+
+%%% B: age distriution by type

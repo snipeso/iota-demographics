@@ -47,6 +47,9 @@ nRecordings = size(Metadata, 1);
 
  Metadata = oscip.utils.setup_blank_columns(Metadata, [], ScoringLabels, {'Exponent', 'Offset'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
+Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
+    {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
+     'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO'});
 Metadata.Exists = false(nRecordings, 1);
 
 Top10ChannelsREMBands = nan(nRecordings, nBands, 10);
@@ -67,6 +70,15 @@ for RecordingIdx = 1:nRecordings
     load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Exponents', 'Offsets')
 
     if isempty(EpochPower);  continue;   end
+
+    EpochLength = Parameters.EpochLengths.(Dataset);
+
+    %%% overall night metrics
+    HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
+    Variables = fieldnames(HypnogramSummary);
+    for Variable = Variables'
+        Metadata.(Variable{1})(RecordingIdx) = HypnogramSummary.(Variable{1});
+    end
 
     %%% clean up data
     MinEpochs = ceil(Parameters.MinStageMinutes/Parameters.EpochLengths.(Dataset));
