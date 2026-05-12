@@ -36,13 +36,9 @@ figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width, 20])
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps); axis off
 for ExampleIdx = 1:nExamples
 
-    RecordingIndexes = MetadataManual.RecordingIndex(MetadataManual.TopoType==Types(ExampleIdx, 1));
-    Data = CustomTopographies(RecordingIndexes, :, REMIndex, IotaIndex);
-    N = nnz(~isnan(mean(Data, 2, 'omitnan')));
-
     Example = CustomTopographies(ExampleIndexes(Types(ExampleIdx, 1)), :, REMIndex, IotaIndex);
     chART.sub_plot([], Grid, [1, ExampleIdx], [], false, '', PlotProps);
     chART.plot.eeglab_topoplot(Example, Chanlocs, [], [], 'pp', 'Linear', PlotProps);
-    chART.plot.topo_corner_text(['of ', num2str(N)], PlotProps)
+    chART.plot.topo_corner_text([num2str(round(Types(ExampleIdx, 3))) '%'], PlotProps)
     title(Titles{ExampleIdx})
 end
