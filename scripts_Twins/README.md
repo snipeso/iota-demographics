@@ -1,43 +1,81 @@
 # scripts_Twins
 
-<!-- What this stage does: twin-specific analyses, genetic component of iota -->
+Twin-specific analyses for the iota demographics paper. Uses the Bern twin dataset (already power-spectra-preprocessed externally) to estimate the heritability of REM iota peak frequency, amplitude, and bandwidth, and to check within-pair topographic and spectral similarity.
+
+The pipeline is parallel to the main `scripts2` → `scripts4` flow but operates on pre-computed power spectra rather than raw EEG.
 
 ## Inputs
 
-<!-- Where twin data comes from, format -->
+Source data lives outside this repo (`Z:\Data\Twins`):
+- `Raw/spectra/<pID>_<n>_avREF.mat` — per-recording power spectra (`spec`, `f`) at 30 s epoch resolution, average-referenced.
+- `Raw/stages/<pID>_…mat` — `stageData` struct with manually scored stages, epoch length, and sample rate (Bern format: 0 W, 1 N1, 2 N2, 3 N3, 4 N3, 5 REM).
+- `Metadata/filelist_Twins.xls` — twin pair table (`ID1`, `ID2`, zygosity).
+- `Metadata/chanLocs.mat` — channel locations for the Bern 60-channel cap.
 
 ## Outputs
 
-<!-- What variables/files are produced -->
+`Raw/assembled/<pID>.mat` (after `Prep1_AssembleData`):
+- `EpochPower` (`Ch × Epoch × Freq`), `Scoring`, `Time`, `Frequencies`, `Chanlocs` in the project's standard format.
 
-## How to run
+`Processed/Specparam/<pID>.mat` (after `Prep2_Oscip`):
+- Specparam outputs (`Exponents`, `Offsets`, `FrequenciesPeriodic`, `PeriodicPeaks`, `PeriodicPower`, `Errors`, `RSquared`), final `Artefacts`, `Scoring`, `EpochLength`, `Chanlocs`.
 
-Scripts run in this order:
+`Cache/` (after `Analysis1_Twins`):
+- `TwinSpecparam.csv` / `TwinSpecparam.mat` — peak metadata per recording.
+- `TwinData.mat` — `MetadataStruct` (Twin1 / Twin2 tables joined by pair), `PeriodicTopographies`, `StandardTopographies`, `Spectra`, `FrequenciesPeriodic`, `Chanlocs`, `BandLabels`, `ScoringLabels`, `ScoringIndexes`.
 
-1. `Prep1_AssembleData.m` — <!-- what it does -->
-2. `Prep2_Oscip.m` — <!-- what it does -->
-3. `Analysis1_Twins.m` — assembles peak metadata and topographies for all twin pairs
-4. `Figure7_Twins.m` — produces twin reliability figures
-5. `Stats_Twins.m` — heritability statistics
+`Results/Stats/` (after `Demographics`, `Stats_Twins`):
+- `Demographics_Table.csv`, `SleepParameters_Table.csv`.
+- Heritability output for frequency / amplitude / bandwidth.
+
+## Scripts
+
+Run in this order:
+
+1. `Prep1_AssembleData.m` — converts each twin's externally-computed spectra and scoring into the project's standard per-recording `.mat` format (epochs × channels × frequencies; scoring code; chanlocs).
+2. `Prep2_Oscip.m` — runs specparam (`oscip.fit_fooof_multidimentional_matlab`; frequency range 2–45 Hz, peak width 0.5–20 Hz, error 0.15, R² 0.95, exponent 0.5–4.0) on the assembled data, removes the last 4 non-EEG channels, applies `specparam_artefact_detection`, saves cleaned specparam output.
+3. `Analysis1_Twins.m` — assembles peak metadata (one peak per band per stage), periodic topographies, REM spectra, and twin-pair structure into `TwinData.mat`.
+4. `Figure7_Twins.m` — twin reliability figures:
+   - A: twin 1 vs twin 2 scatter for frequency, amplitude, bandwidth.
+   - B: REM periodic spectra for 5 MZ and 5 DZ example pairs.
+   - C: REM iota topographies for 3 MZ example pairs.
+   - D: REM iota topographies for 3 DZ example pairs.
+   - Supplementary: spectra and topographies for all pairs.
+5. `Stats_Twins.m` — heritability statistics:
+   - Falconer's ACE model for frequency, amplitude, bandwidth (`falconers`).
+   - Within-pair Pearson correlations split by zygosity; heritability A = 2 × (r_MZ − r_DZ).
+   - Proportion of pairs with iota peak frequencies within 2 Hz.
+
+**Other:**
+
+- `Demographics.m` — sex + zygosity table; standard sleep parameters per twin group from individual specparam files.
+- `QuickCheck1_Topographies.m` — saves per-recording iota topographies for visual inspection.
+- `Troublshoot.m`, `untitled6.m` are scratch and not part of the pipeline.
 
 ## Parameters
 
-Shared parameters are in `twinParameters.m`.
+`twinParameters.m` extends `commonParameters.m`:
+- `EpochLength = 30` s.
+- `Channels.Remove = [20 22 29 34 44 49 52 56 59 60]` — edge / non-EEG channels for the twins cap.
+- `MinStageData = 5` min, `MinChannelData = 30` min, `MinGap = 1` min, `MaxChannelsToInterpolate = 20`.
+- FOOOF: range 2–45 Hz, peak width 0.5–20 Hz, max error 0.15, min R² 0.95, exponent range 0.5–4, offset range −1–5.
 
 ## Methods
 
 ### Preprocessing
 
-Pre-computed power spectra and sleep hypnograms were loaded for each twin from the Bern dataset. Epochs were scored in 30 s epochs (N3 = −3, N2 = −2, N1 = −1, wake = 0, REM = 1). Edge and non-EEG channels were removed (channels 20, 22, 29, 34, 44, 49, 52, 56, 59, 60). Power spectra were smoothed using a 3-bin median filter followed by a 2-Hz mean filter, and the aperiodic component was estimated using specparam (`oscip.fit_fooof_multidimentional_matlab()`; frequency range = 2–45 Hz, peak width limits = 0.5–20 Hz). Epochs were excluded if the model error exceeded 0.15 or R² fell below 0.95, or if the aperiodic exponent or offset fell outside expected ranges (exponents: 0.5–4.0, offsets: −1–5). Recordings with fewer than 30 min of clean data or gaps shorter than 1 min were excluded. Up to 20 channels per epoch were interpolated; epochs exceeding this threshold were removed.
+Pre-computed power spectra and hypnograms are loaded for each twin. Scoring is converted to the project's numeric format (N3 = −3, N2 = −2, N1 = −1, W = 0, R = 1). Edge and non-EEG channels (20, 22, 29, 34, 44, 49, 52, 56, 59, 60) are removed. Spectra are smoothed with a 3-bin median filter then a 2-Hz mean filter, and the aperiodic component is fit with specparam (`oscip.fit_fooof_multidimentional_matlab`, range 2–45 Hz, peak width 0.5–20 Hz). Epochs are excluded if model error > 0.15 or R² < 0.95, or if exponent / offset fall outside 0.5–4 / −1–5. Recordings with fewer than 30 min of clean data or gaps shorter than 1 min are excluded.
 
 ### Peak Detection
 
-Iota peaks were detected from stage-averaged periodic spectra using the same procedure as scripts4_Analysis (minimum peak prominence = 0.02, minimum peak distance = 1 Hz; `oscip.detect.peaks_by_band_by_stage()`). Each peak was characterised by its frequency (Hz), amplitude (periodic power units), and bandwidth (Hz). Topographies of periodic power were computed at each recording's individual peak frequency using a window of ±(peak bandwidth / 2) Hz.
+Iota peaks are detected on stage-averaged periodic spectra using the same procedure as `scripts4_Analysis` (min peak prominence 0.02, min peak distance 1 Hz; `oscip.detect.peaks_by_band_by_stage`). Each peak is characterised by frequency (Hz), amplitude (periodic power units), and bandwidth (Hz). Topographies of periodic power are computed at each recording's individual peak frequency using a window of ±(peak bandwidth / 2) Hz.
 
 ### Statistics
 
-Genetic contributions to REM iota peak frequency, amplitude, and bandwidth were estimated using Falconer's ACE model (`falconers()`). Within-pair correlations were computed separately for monozygotic (MZ) and dizygotic (DZ) twin pairs; heritability (the additive genetic component, A) was estimated as 2 × (r_MZ − r_DZ). The proportion of twin pairs with iota peaks within 2 Hz of each other was compared between MZ and DZ pairs.
+Genetic contributions to REM iota peak frequency, amplitude, and bandwidth are estimated using Falconer's ACE model (`falconers`). Within-pair Pearson correlations are computed separately for MZ and DZ pairs; heritability (A) ≈ 2 × (r_MZ − r_DZ). The proportion of pairs with iota peaks within 2 Hz of each other is compared between MZ and DZ.
 
 ## Notes
 
-<!-- Dataset specifics (Bern twins), coordination with AM -->
+- The Bern dataset uses a 60-channel cap with its own chanlocs file (`Metadata/chanLocs.mat`), not the HydroCel 128-channel layout used elsewhere in the project.
+- Coordinated with AM (Anjela Markovic).
+- `Prep2_Oscip.m` currently truncates to channels 1:60 (`EpochPower = EpochPower(1:60, :, :)`) before fitting specparam.
