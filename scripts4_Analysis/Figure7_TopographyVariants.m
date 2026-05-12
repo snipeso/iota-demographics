@@ -11,7 +11,12 @@ CacheDir = Paths.Cache;
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
     'ScoringLabels', 'Chanlocs',  'CustomTopographies') % Try, might need to do custom, but then problem of multipeaks
 
+Chanlocs122 = Chanlocs;
 load(fullfile(CacheDir, 'GuiCache.mat'), 'MetadataManual', 'ExampleIndexes')
+
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'AllPeriodicSpectra', 'FrequenciesPeriodic', 'Chanlocs')
+
+Chanlocs90 = Chanlocs;
 
 %%% identify the most common topography types
 MetadataUnique = unique_metadata(MetadataManual);
@@ -21,13 +26,22 @@ Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
 nExamples = size(Types, 1);
 
-MetadataMain = MetadataUnique(ismember(MetadataUnique.TopoType, Types(:, 1)), :);
+% remap any non-main, non-zero TopoType to 11 ("Other") so downstream panels
+% can treat it as a single category
+OtherCode = 11;
+MetadataUnique.TopoType(~ismember(MetadataUnique.TopoType, Types(:,1)) & MetadataUnique.TopoType ~= 0) = OtherCode;
+MetadataMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
 
-TypeColors = {chART.color_picker(1, '', 'red'); ... % frontal left (and bilateral)
-    chART.color_picker(1, '', 'blue'); ... % frontal right (and front unilateral)
-    chART.color_picker(1, '', 'green'); ... % central
-    chART.color_picker(1, '', 'purple'); ... % parietal left (and quadripolar) 
-    chART.color_picker(1, '', 'orange')}; % parietal right (and unilaterl)
+% Shared categories / colors / labels for panels B (all 7), C and D (drop last).
+TypeCodes = [Types(:,1); OtherCode; 0];
+
+TypeColors = {chART.color_picker(1, '', 'red'); ...    % frontal left (and bilateral)
+    chART.color_picker(1, '', 'blue'); ...               % frontal right (and front unilateral)
+    chART.color_picker(1, '', 'green'); ...              % central
+    chART.color_picker(1, '', 'purple'); ...             % parietal left (and quadripolar)
+    chART.color_picker(1, '', 'orange'); ...             % parietal right (and unilateral)
+    chART.color_picker(1, '', 'yellow'); ...             % Other
+    [.9 .9 .9]};                                         % No peak
 
 
 %%
@@ -36,7 +50,7 @@ REMIndex = 5;
 
 Grid = [3 nExamples];
 
-Titles = {["Frontal"; "Bilateral"], [ "Frontal"; "Unilateral"], ["Frontal"; "Central"], ["Quadripolar"], ["Parietal", "Unilateral"]};
+Titles = {["Frontal"; "Bilateral"], [ "Frontal"; "Unilateral"], ["Frontal"; "Central"], ["Quadripolar"], ["Parietal", "Unilateral"], "Other", "No peak"};
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding=30;
@@ -48,7 +62,7 @@ for ExampleIdx = 1:nExamples
 
     Example = CustomTopographies(ExampleIndexes(Types(ExampleIdx, 1)), :, REMIndex, IotaIndex);
     chART.sub_plot([], Grid, [1, ExampleIdx], [], false, '', PlotProps);
-    chART.plot.eeglab_topoplot(Example, Chanlocs, [], [], '', 'Linear', PlotProps);
+    chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
         chART.plot.topo_corner_text([num2str(round(Types(ExampleIdx, 3))) '%'], PlotProps)
     title(Titles{ExampleIdx})
     CLim = clim;
@@ -60,48 +74,101 @@ for ExampleIdx = 1:nExamples
 end
 
 %%% B: age distriution by type
-PlotProps.Axes.xPadding=20;
+PlotProps.Axes.xPadding=15;
 
 chART.sub_plot([], Grid, [2 1], [], true, 'B', PlotProps);
 
-TypeCodes = Types(:, 1);
-OtherIdx = nExamples + 1;
-NoPeakIdx = nExamples + 2;
-
-[Found, TopoTypeClass] = ismember(MetadataUnique.TopoType, TypeCodes);
-TopoTypeClass = double(TopoTypeClass);
-TopoTypeClass(~Found & MetadataUnique.TopoType ~= 0) = OtherIdx;
-TopoTypeClass(MetadataUnique.TopoType == 0) = NoPeakIdx;
-MetadataUnique.TopoTypeClass = TopoTypeClass;
+[~, MetadataUnique.TopoTypeClass] = ismember(MetadataUnique.TopoType, TypeCodes);
 
 ClassLabels = cellfun(@(t) char(strjoin(string(t), ' ')), Titles, 'UniformOutput', false);
-ClassLabels = [ClassLabels, {'Other', 'No peak'}];
-ColorMat = [vertcat(TypeColors{:}); chART.color_picker(1, '', 'yellow'); .9 .9 .9];
+ColorMat = vertcat(TypeColors{:});
 
 stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, ColorMat, PlotProps, Parameters.AgeBins);
 clc
-legend off
 
 
 
 %%% C: properties of topo categories
 chART.sub_plot([], Grid, [2 2], [], true, 'C', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps, Parameters.Stats)
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps, Parameters.Stats)
 ylabel('Peak amplitude (pp)')
 
 chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps, Parameters.Stats)
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps, Parameters.Stats)
 ylabel('Peak frequency (Hz)')
 
 chART.sub_plot([], Grid, [2 4], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps, Parameters.Stats)
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps, Parameters.Stats)
 ylabel('Peak bandwidth (Hz)')
 
 
 %%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
 
+ExampleChannels  = [28 50, 72, 101, 123]; % counterclockwise
+
+ChannelColors = [chART.color_picker(1, '', 'red'); ...    % frontal left 
+    chART.color_picker(1, '', 'purple'); ...             % parietal left (and quadripolar)   
+    chART.color_picker(1, '', 'yellow'); ...             % Other
+    chART.color_picker(1, '', 'orange'); ...             % parietal right (and unilateral)
+    chART.color_picker(1, '', 'blue')];                   % frontal right             
+
+
+HighlightChannels = labels2indexes(ExampleChannels, Chanlocs122);
+
 chART.sub_plot([], Grid, [2 5], [], true, 'D', PlotProps);
-plot_npeaks_stack(MetadataMain, 'TopoType', 'nPeaks', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps)
+plot_npeaks_stack(MetadataMain, 'TopoType', 'nPeaks', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps)
+% CLAUDETODO: on top of the topography, plot colored circles over the
+% highlighted channels. use scatter, they should be simple circles with a
+% white outline and the color coming from ChannelColors. To understand the
+% coordinate system of the topographies, rely on the data inside
+% Chanlocs122, and look into how eeglab plots its topographies.
+
+
+Grid = [3 6];
+%%% E: example participant 2 sessions
+
+Participant =  MetadataManual.Participant(ExampleIndexes(7));
+Indexes = find(strcmp(MetadataManual.Participant, Participant));
+
+chART.sub_plot([], Grid, [3 1], [], true, 'E', PlotProps);axis off
+chART.sub_plot([], Grid, [3 1], [], false, '', PlotProps);
+Example =  CustomTopographies(Indexes(1), :, REMIndex, IotaIndex);
+ chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
+ title('Session 1')
+
+chART.sub_plot([], Grid, [3 2], [], false, '', PlotProps);
+Example =  CustomTopographies(Indexes(2), :, REMIndex, IotaIndex);
+ chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
+title('Session 2')
+
+%%% F: spectra of 5 points
+
+
+Spectra = squeeze(AllPeriodicSpectra(Indexes(1), :, REMIndex, :));
+HighlightChannels = labels2indexes(ExampleChannels, Chanlocs90);
+
+chART.sub_plot([], Grid, [3 3], [], true, 'F', PlotProps);
+hold on
+plot(FrequenciesPeriodic, Spectra, 'Color',[.7 .7 .7 .2])
+for ChannelIdx = 1:numel(HighlightChannels)
+plot(FrequenciesPeriodic, Spectra(HighlightChannels(ChannelIdx), :), 'Color', ChannelColors(ChannelIdx, :), 'LineWidth',1.5)
+end
+chART.set_axis_properties(PlotProps)
+xlim(Parameters.FOOOF.FrequencyRange)
+ylim([-.1 1.1])
+ylabel('Periodc power (pp)')
+ylabel('Frequency (Hz)')
+
+
+%%% G: timecourse
+% CLAUDETODO: take inspiration from Figure4_BandSpecificity panel B. I need
+% you to plot the same scoring, and then the periodic power over time for
+% the example channels instead of for seperate bands. Apply the same band averaging using the custom iota
+% frequncy (present in MetadataManual, where there's also the session
+% information and so on) for all the channels. The idea is to plot the time
+% course of iota for the five highlighted channels.
+chART.sub_plot([], Grid, [3 4], [1, 3], true, 'G', PlotProps);
+
 
 
 function plot_npeaks_stack(Table, CategoryColumn, NPeaksColumn, Categories, Labels, Colors, PlotProps)
