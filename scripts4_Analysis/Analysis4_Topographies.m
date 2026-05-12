@@ -4,6 +4,8 @@
 % Analysis2). Output array is Recording x Channel x Stage x Band.
 % Inputs:  Specparam mat files; AllStagePeaksByBand.mat (for custom bands)
 % Outputs: Topographies.mat (PowerTopographies, PeriodicTopographies, CustomTopographies, + metadata)
+% Note to self: this is a sperate script from Analysis2 because it uses all
+% the channels.
 
 clear
 clc

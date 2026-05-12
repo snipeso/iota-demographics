@@ -67,7 +67,7 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
 
 %%% A: proportion of peaks by age
 
-AgeBins = [0 12 20 30 55 70.1];
+AgeBins = Parameters.AgeBins;
 
 AmpClass = discretize(MetadataUnique.R_PeakAmplitude_Iota, IotaThresholds);
 AmpClass(isnan(AmpClass)) = 0;
@@ -258,7 +258,7 @@ BandLabels_local = fieldnames(Bands);
 nBands_local = numel(BandLabels_local);
 nStages = numel(ScoringLabels);
 nIotaBins = numel(IotaThresholds) - 1;
-AgeBins_suppl = [0 12 20 30 55 70.1];
+AgeBins_suppl = Parameters.AgeBins;
 SupplGrid = [nStages, nBands_local];
 
 BandColorNames = struct('Theta', 'olive', 'Alpha', 'brown', 'Sigma', 'teal', 'Beta', 'orange', 'Iota', 'pink');

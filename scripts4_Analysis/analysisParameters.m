@@ -38,6 +38,7 @@ Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmon
 Parameters.SplitBandwidthValue = 6;
 Parameters.PreferSession2 = true;
 Parameters.AmplitudeThreshold = 0.3;
+Parameters.AgeBins = [0 12 20 30 55 70.1];
 
 % Parameters.PlotProps.Manuscript = Parameters.PlotProps.Powerpoint;
 

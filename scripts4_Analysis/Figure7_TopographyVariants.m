@@ -21,6 +21,13 @@ Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
 nExamples = size(Types, 1);
 
+TypeColors = {chART.color_picker(1, '', 'red'); ... % frontal left (and bilateral)
+    chART.color_picker(1, '', 'blue'); ... % frontal right (and front unilateral)
+    chART.color_picker(1, '', 'green'); ... % central
+    chART.color_picker(1, '', 'purple'); ... % parietal left (and quadripolar) 
+    chART.color_picker(1, '', 'orange')}; % parietal right (and unilaterl)
+
+
 %%
 IotaIndex = 5;
 REMIndex = 5;
@@ -30,7 +37,8 @@ Grid = [3 nExamples];
 Titles = {["Frontal"; "Bilateral"], [ "Frontal"; "Unilateral"], ["Frontal"; "Central"], ["Quadripolar"], ["Parietal", "Unilateral"]};
 
 PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Axes.xPadding=20;
+PlotProps.Axes.xPadding=30;
+PlotProps.Axes.yPadding = 30;
 PlotProps.Colorbar.Location = 'southoutside';
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width, 20])
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps); axis off
@@ -38,9 +46,34 @@ for ExampleIdx = 1:nExamples
 
     Example = CustomTopographies(ExampleIndexes(Types(ExampleIdx, 1)), :, REMIndex, IotaIndex);
     chART.sub_plot([], Grid, [1, ExampleIdx], [], false, '', PlotProps);
-    chART.plot.eeglab_topoplot(Example, Chanlocs, [], [], 'pp', 'Linear', PlotProps);
-    chART.plot.topo_corner_text([num2str(round(Types(ExampleIdx, 3))) '%'], PlotProps)
+    chART.plot.eeglab_topoplot(Example, Chanlocs, [], [], '', 'Linear', PlotProps);
+        chART.plot.topo_corner_text([num2str(round(Types(ExampleIdx, 3))) '%'], PlotProps)
     title(Titles{ExampleIdx})
+    CLim = clim;
+
+        chART.sub_plot([], Grid, [1, ExampleIdx], [], false, '', PlotProps); axis off
+    Ax2 = chART.plot.pretty_colorbar('Linear', CLim, 'pp', PlotProps);
+    Ax2.Units = 'centimeters';
+    Ax2.Position(2) = Ax2.Position(2)-.6;
 end
 
 %%% B: age distriution by type
+PlotProps.Axes.xPadding=20;
+
+chART.sub_plot([], Grid, [2 1], [], true, 'B', PlotProps);
+
+TypeCodes = Types(:, 1);
+[Found, TopoTypeClass] = ismember(MetadataUnique.TopoType, TypeCodes);
+TopoTypeClass = double(TopoTypeClass);
+TopoTypeClass(~Found) = NaN;
+MetadataUnique.TopoTypeClass = TopoTypeClass;
+
+ClassLabels = cellfun(@(t) char(strjoin(string(t), ' ')), Titles, 'UniformOutput', false);
+ColorMat = vertcat(TypeColors{:});
+
+stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, ColorMat, PlotProps, Parameters.AgeBins);
+clc
+xlim()
+set(legend, 'location', 'north', 'FontSize', PlotProps.Text.LegendSize)
+
+
