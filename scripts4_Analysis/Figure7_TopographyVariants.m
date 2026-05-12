@@ -84,17 +84,16 @@ clc
 
 
 %%% C: properties of topo categories
-
 chART.sub_plot([], Grid, [2 2], [], true, 'C', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps)
-ylabel('Iota peak amplitude (pp)')
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps, Parameters.Stats)
+ylabel('Peak amplitude (pp)')
 
 chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps)
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps, Parameters.Stats)
 ylabel('Peak frequency (Hz)')
 
 chART.sub_plot([], Grid, [2 4], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps)
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', Types(:,1), ClassLabels(1:end-2), TypeColors, PlotProps, Parameters.Stats)
 ylabel('Peak bandwidth (Hz)')
 
 
