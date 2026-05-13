@@ -21,7 +21,7 @@ BandLabels = fieldnames(Bands);
 %%% window / bout parameters
 MinBoutMinutes = 5;
 FlankWindowMinutes = 5;          % minutes of data on each side of transition
-UnstableWindowMinutes = 10;  % after transition, how much REM is in this window?
+UnstableWindowMinutes = 5;  % after transition, how much REM is in this window?
 MaxNanFraction = 1/3;
 NewEpochLength = 10;   % seconds; scoring is upsampled to this resolution to handle different epochs lengths of NIN and KISPI
 

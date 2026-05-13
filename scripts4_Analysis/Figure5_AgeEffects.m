@@ -300,6 +300,9 @@ chART.save_figure('SupplFig5-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFo
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 5-2 to 4: peak properties by age, all bands and stages
 
+% CLAUDETODO: there are currently up to 3 groups being plotted and r^2
+% calcualted in some of these figures, but they should be the same two
+% groups as the main figure. fix.
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
 BandLabels_local = fieldnames(Bands);

@@ -170,7 +170,9 @@ legend(LegendHandles, IotaClassLabels)
 set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
 
 
-%%% D) cross-stage iota frequency correlations (vs REM)
+%%% D) cross-stage iota frequency correlations (vs REM) % CLAUDETODO:
+%%% everywhere in this repo, when a legend is created, set the legend font
+%%% size to PlotProps.Text.LegendSize
 TrendColor = [0 0 0];
 for ScoringIdx = 1:nStages-1
     Letter = ''; if ScoringIdx == 1; Letter = 'E'; end

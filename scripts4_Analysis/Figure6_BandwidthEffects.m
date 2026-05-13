@@ -63,7 +63,9 @@ CycleDataMatched = AllCycleData(ismember(AllCycleData.Participant, [MetadataBB.P
 %%% Load transition sigmoid results from cache
 
 load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
-    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'TransitionMetadata', 'TransitionTime', 'BandLabels', 'IotaIdx', 'BetaIdx')
+    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'TransitionMetadata', 'TransitionTime', 'BandLabels')
+IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
+BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 6
@@ -118,13 +120,13 @@ Colors = [BetaColor; DullColor; Color];
 Matched = ismember(TransitionMetadata.Participant,  [MetadataBB.Participant; MetadataNB.Participant]);
 
 chART.sub_plot([], Grid, [3, 3], [], true, 'D', PlotProps);
-plot_violins(SigmoidsIntoREM(Matched, :, :), TransitionMetadata(Matched, :), Colors, PlotProps, Parameters)
+plot_transition_onsets(SigmoidsIntoREM(Matched, :, :), TransitionMetadata(Matched, :), Colors, PlotProps, Parameters, BandLabels)
 ylabel('Onset (min)')
 title('Into REM')
 
 
 chART.sub_plot([], Grid, [3, 4], [], true, '', PlotProps);
-plot_violins(SigmoidsOutofREM(Matched, :, :), TransitionMetadata(Matched, :), Colors, PlotProps, Parameters)
+plot_transition_onsets(SigmoidsOutofREM(Matched, :, :), TransitionMetadata(Matched, :), Colors, PlotProps, Parameters, BandLabels)
 ylabel('Outset (min)')
 title('Out of REM')
 
@@ -304,6 +306,37 @@ xlabel('Age (y)')
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Functions
+
+function plot_transition_onsets(Sigmoids, Metadata, Colors, PlotProps, Parameters, BandLabels)
+% Panel D wrapper: extracts Beta/Iota onset times split by bandwidth, hands
+% them to plot_multiple_distributions, and overlays the paired/unpaired
+% t-tests. Sigmoids is [nParticipants x nBands x nParams]; param 3 is onset.
+
+YLims = [-5 4];
+ParamIdx = 3;
+BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
+IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
+
+BB = Metadata.Bandwidth == 1;
+NB = Metadata.Bandwidth == 0;
+
+BetaOnsets       = squeeze(Sigmoids(:,  BetaIdx, ParamIdx));
+BroadbandOnsets  = squeeze(Sigmoids(BB, IotaIdx, ParamIdx));
+NarrowbandOnsets = squeeze(Sigmoids(NB, IotaIdx, ParamIdx));
+
+plot_multiple_distributions({BetaOnsets, BroadbandOnsets, NarrowbandOnsets}, ...
+    {'Beta', 'Iota BB', 'Iota NB'}, Colors, PlotProps)
+
+StatsBetavBroad   = paired_ttest(BetaOnsets(BB), BroadbandOnsets,  Parameters.Stats);
+StatsBetavNarrow  = paired_ttest(BetaOnsets(NB), NarrowbandOnsets, Parameters.Stats);
+StatsBroadvNarrow = unpaired_ttest(BroadbandOnsets, NarrowbandOnsets, Parameters.Stats);
+
+set(gca, 'Units', 'centimeters')
+p_values = [StatsBetavBroad.p; StatsBroadvNarrow.p; StatsBetavNarrow.p];
+X = [1 2; 2 3; 1 3];
+plot_stars(p_values, X, PlotProps, YLims)
+end
+
 
 function plot_two_violins(DataBB, DataNB, Colors, PlotProps, Parameters)
 ValidBB = DataBB(isfinite(DataBB));

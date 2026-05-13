@@ -7,6 +7,8 @@ clear
 clc
 close all
 
+% CLUADETODO: make the last plot a stacked bar plot, without normalizing
+% the bars, each bin should be 2 years.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
@@ -46,10 +48,10 @@ nIotaBins = numel(IotaThresholds) - 1;
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 14])
 
 %%% A) peak property illustration on an example spectrum
-[PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);
+[PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);  % CLAUDETODO remove meanpower, its not used
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
-plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower, Parameters, PlotProps);
+plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, Parameters, PlotProps);
 
 
 %%% B) amplitude histogram: alpha, sigma, iota
@@ -147,6 +149,8 @@ for FileIdx = 1:nExampleFiles
     ylim(YLim)
     title(Titles{FileIdx})
 end
+% CLAUDETODO: with the participant with no peak, don't plot any highlighted
+% channel,rather than this gray one.
 
 chART.save_figure('Figure3_TheSolution.tif', MainResultsFolder, PlotProps)
 
@@ -209,10 +213,12 @@ BandLabels = fieldnames(Parameters.Bands);
 RowMask = strcmp(Metadata.Dataset, 'BMS') & strcmp(Metadata.Participant, 'P040') & Metadata.Session==1;
 RecIdx = Metadata.RecordingIndex(RowMask);
 
-PeriodicStagePower = squeeze(AllPeriodicSpectra(RecIdx, :, :, :)) + .05; % little bump upward just for pretty plotting
+PrettyBump = .05; % cosmetic upward shift so the example doesn't sit on zero
+PeriodicStagePower = squeeze(AllPeriodicSpectra(RecIdx, :, :, :)) + PrettyBump;
 
 IotaBandIdx = find(strcmp(BandLabels, 'Iota'));
 IotaPeak = squeeze(AllPeriodicPeaks(RecIdx, 5, IotaBandIdx, :)); % stage 5 = REM
+IotaPeak(2) = IotaPeak(2) + PrettyBump;
 MeanPower = squeeze(PeriodicStagePower(IotaPeak(end), :, :));
 end
 
@@ -359,7 +365,7 @@ ylim([0 1])
 end
 
 
-function plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower, Parameters, PlotProps)
+function plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, Parameters, PlotProps)
 % Draws panel A: all-channel REM spectra with annotated iota peak properties.
 
 AmplitudeColor = chART.color_picker(1, '', 'yellow');
@@ -370,7 +376,7 @@ hold on
 patch([Parameters.Bands.Iota(1) Parameters.Bands.Iota(2) Parameters.Bands.Iota(2) Parameters.Bands.Iota(1)], [0 0 1 1], ...
     Parameters.Colors.IotaPatch, 'FaceAlpha', 0.05, 'EdgeColor', 'none', 'HandleVisibility', 'off')
 plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
-plot(FrequenciesPeriodic, MeanPower(5, :), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
+plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(IotaPeak(5), 5, :)), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
 plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
 plot([IotaPeak(1)-IotaPeak(3)/2, IotaPeak(1)+IotaPeak(3)/2], [IotaPeak(2) IotaPeak(2)]/2, 'Color', BandwidthColor, 'LineStyle', '-', 'LineWidth', 2)
 scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled')
