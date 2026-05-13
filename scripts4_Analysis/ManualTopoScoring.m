@@ -72,6 +72,25 @@ end
 if exist(OutputCachePath, 'file')
     loaded         = load(OutputCachePath, 'MetadataManual');
     MetadataManual = loaded.MetadataManual;
+    if height(MetadataManual) ~= nRecordings
+        warning(['MetadataManual cache has %d rows but BaseMetadata has %d rows — ' ...
+                 'rebuilding MetadataManual using Participant+Session as keys.'], ...
+                height(MetadataManual), nRecordings);
+        BackupPath = fullfile(Paths.Cache, ...
+            ['cachegui_', char(datetime('now', 'Format', 'yyyyMMdd_HHmmss')), '.mat']);
+        copyfile(OutputCachePath, BackupPath);
+        fprintf('Backed up original cache to %s\n', BackupPath);
+        Rebuilt          = BaseMetadata;
+        Rebuilt.TopoType = zeros(nRecordings, 1);
+        Rebuilt.nPeaks   = zeros(nRecordings, 1);
+        cachedKeys       = strcat(string(MetadataManual.Participant), '_', string(MetadataManual.Session));
+        baseKeys         = strcat(string(BaseMetadata.Participant),   '_', string(BaseMetadata.Session));
+        [tf, loc]        = ismember(baseKeys, cachedKeys);
+        Rebuilt.TopoType(tf) = MetadataManual.TopoType(loc(tf));
+        Rebuilt.nPeaks(tf)   = MetadataManual.nPeaks(loc(tf));
+        MetadataManual   = Rebuilt;
+        save(OutputCachePath, 'MetadataManual');
+    end
 else
     MetadataManual = BaseMetadata;
     if ~ismember('TopoType', MetadataManual.Properties.VariableNames)
