@@ -1,32 +1,49 @@
-function UniqueMetadata = unique_metadata(Metadata, Column, AverageSessions, PreferSession2)
+function UniqueMetadata = unique_metadata(Metadata, Column, AverageSessions, MaxColumn)
 arguments
     Metadata
     Column = 'Participant';
     AverageSessions = false;
-    PreferSession2 = false;
+    MaxColumn = 'TimeREM';
 end
 
 % from iota-demographics
-% NB this version of unique metadata offers the option to select the second night, to
-% avoid first-night effects when possible.
+% Returns one row per unique value in Column. If the table has an 'Exists'
+% column, rows where Exists is false are removed first. If MaxColumn is a
+% non-empty column name, picks the row with the maximum value of MaxColumn
+% per unique Column value (strict max; participants with all-NaN are dropped).
+% If MaxColumn is an empty string, falls back to the first session.
+
+if ismember('Exists', Metadata.Properties.VariableNames)
+    Metadata(~Metadata.Exists, :) = [];
+end
 
 OutcomeVariables = get_outcome_variables(Metadata);
-[UniqueItems, UniqueIndx] = unique(Metadata.(Column));
+UniqueItems = unique(Metadata.(Column));
 
-if PreferSession2
-    UniqueMetadata = Metadata(Metadata.Session==2, :);
+try
+    Nans = isnan(UniqueItems);
+    UniqueItems(Nans) = [];
+end
 
-    MissingParticipants = setdiff(UniqueItems, UniqueMetadata.(Column));
-    UniqueMetadata = cat(1, UniqueMetadata, Metadata(ismember(Metadata.(Column), MissingParticipants) & Metadata.Session==1, :));
-else
-
+if isempty(MaxColumn)
+    [~, UniqueIndx] = unique(Metadata.(Column), 'first');
     try
-        Nans = isnan(UniqueItems);
-        UniqueItems(Nans) = [];
+        Nans = isnan(Metadata.(Column)(UniqueIndx));
         UniqueIndx(Nans) = [];
     end
-
     UniqueMetadata = Metadata(UniqueIndx, :);
+else
+    KeepRows = false(height(Metadata), 1);
+    for ItemIdx = 1:numel(UniqueItems)
+        RowMask = ismember(Metadata.(Column), UniqueItems(ItemIdx));
+        Values = Metadata.(MaxColumn);
+        Values(~RowMask) = NaN;
+        [MaxVal, MaxIdx] = max(Values);
+        if ~isnan(MaxVal)
+            KeepRows(MaxIdx) = true;
+        end
+    end
+    UniqueMetadata = Metadata(KeepRows, :);
 end
 
 if AverageSessions && ~isempty(OutcomeVariables)

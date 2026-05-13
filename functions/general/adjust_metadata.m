@@ -1,10 +1,11 @@
-function [Metadata, MetadataUnique, Metadata1, Metadata2] = adjust_metadata(Metadata, RemoveNonExisting, SplitSessions, SplitBandwidthValue, PreferSession2)
+function [Metadata, MetadataUnique, Metadata1, Metadata2] = adjust_metadata(Metadata, RemoveNonExisting, SplitSessions, SplitBandwidthValue, MaxColumn, AgeLimit)
 arguments
     Metadata
     RemoveNonExisting
     SplitSessions = '';
     SplitBandwidthValue = 6
-    PreferSession2 = true
+    MaxColumn = 'TimeREM'
+    AgeLimit = 0.5
 end
 
 
@@ -29,11 +30,11 @@ if RemoveNonExisting
     Metadata(~Metadata.Exists, :) = [];
 end
 
-MetadataUnique = unique_metadata(Metadata, 'Participant', false, PreferSession2);
+MetadataUnique = unique_metadata(Metadata, 'Participant', false, MaxColumn);
 
 switch SplitSessions
     case 'Sessions'
-        [Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
+        [Metadata1, Metadata2] = match_sessions(Metadata, AgeLimit);
     case 'Bandwidth'
         [Metadata1, Metadata2] = match_participants(MetadataUnique, ~MetadataUnique.Bandwidth, false, 1);
     otherwise

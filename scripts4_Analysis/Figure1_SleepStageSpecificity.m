@@ -196,7 +196,7 @@ end
 %%% E/F) max-channel vs mean-channel peak comparison
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 Metadata = fix_nin_sessions(Metadata);
-MetadataUnique_OG = unique_metadata(Metadata, 'Participant', false, true);
+MetadataUnique_OG = unique_metadata(Metadata, 'Participant', false, 'TimeREM');
 
 CommonParticipants = intersect(UniqueMatched.Participant, MetadataUnique_OG.Participant);
 UniqueMatched    = sortrows(UniqueMatched(ismember(UniqueMatched.Participant, CommonParticipants), :), 'Participant');

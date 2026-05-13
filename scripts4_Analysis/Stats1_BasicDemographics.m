@@ -75,7 +75,7 @@ end
 %% double check adhd effect
 
   MetadataSplit = Metadata(Metadata.AgeGroup == 1, :);
-MetadataUnique = unique_metadata(MetadataSplit, 'Participant', false, true);
+MetadataUnique = unique_metadata(MetadataSplit, 'Participant', false, 'TimeREM');
   [MetadataADHD, MetadataControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), false, 1);
 
   MatchedMetadata = [MetadataADHD(:, 1:end-1); MetadataControls];
