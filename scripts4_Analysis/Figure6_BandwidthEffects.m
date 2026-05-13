@@ -28,6 +28,15 @@ XLabels = {'Cycle (#)', 'Duration (min)', 'bouts / min'};
 SmoothEpochs = 10;
 NaNThreshold = 0.7;
 
+%%% example recordings for the cycle-by-cycle burst panel (row 5)
+% Filenames must match those saved by Analysis7 in Cache/BurstDetection/.
+% Channels is a numeric vector of EGI labels for the few frontal channels
+% to display; TimeRange is in seconds within the cached EEGSnippet.
+Example1 = struct('Filename', '', 'Channels', [11 5 6 12 13], 'TimeRange', [0 5]);
+Example2 = struct('Filename', '', 'Channels', [11 5 6 12 13], 'TimeRange', [0 5]);
+
+YGap = 20; % vertical spacing between EEG traces
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare cycle data
@@ -62,7 +71,7 @@ load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 30;
 PlotProps.Axes.xPadding = 5;
-Grid = [4 3];
+Grid = [5 3];
 Type = 'CustomPower_Iota';
 
 Color = select_band_colors({'Iota'});
@@ -71,7 +80,7 @@ Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
 BetaColor = select_band_colors({'Beta'});
 Colors = [DullColor; Color];
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 27])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 33])
 
 %%% A) all nights: iota power vs cycle variables, split by bandwidth
 for VariableIdx = 1:numel(Variables)
@@ -103,7 +112,7 @@ for VariableIdx = 1:numel(Variables)
 end
 
 %%% D) sigmoid onset times
-Grid = [4 4];
+Grid = [5 4];
 Colors = [BetaColor; DullColor; Color];
 
 Matched = ismember(TransitionMetadata.Participant,  [MetadataBB.Participant; MetadataNB.Participant]);
@@ -148,6 +157,15 @@ SexColors = [chART.color_picker(1, '', 'green'); chART.color_picker(1, '', 'yell
 chART.plot.stacked_bars(SexData, {'Broad', 'Narrow'}, [0 100], {'Female', 'Male'}, PlotProps, SexColors)
 ylabel('Proportion (%)')
 title('Sex')
+
+%%% F) cycle-by-cycle burst examples
+Grid = [5 6];
+BurstDir = fullfile(CacheDir, 'BurstDetection');
+BandLabels = {'Iota1', 'Iota2', 'Iota3', 'Iota4', 'Iota5'};
+BurstColors = chART.color_picker(numel(BandLabels), '', 'pink');
+
+plot_burst_example(Example1, BurstDir, BandLabels, BurstColors, YGap, Grid, [5, 1], 'F', PlotProps)
+plot_burst_example(Example2, BurstDir, BandLabels, BurstColors, YGap, Grid, [5, 4], '', PlotProps)
 
 chART.save_figure('Figure6_BandwidthEffects.tif', MainResultsFolder, PlotProps)
 
@@ -306,4 +324,49 @@ box off
 Stats = unpaired_ttest(ValidBB, ValidNB, Parameters.Stats);
 set(gca, 'Units', 'centimeters')
 plot_stars(Stats.p, [1 2], PlotProps, YLim)
+end
+
+
+function plot_burst_example(Example, BurstDir, BandLabels, BurstColors, YGap, Grid, EEGCorner, Letter, PlotProps)
+% Loads the cached bursts for one example recording and plots the EEG
+% excerpt with band-colored bursts (spans 2 grid columns), followed by a
+% Frequency vs Amplitude scatter (1 column).
+
+load(fullfile(BurstDir, [Example.Filename, '.mat']), 'Bursts', 'EEGSnippet')
+
+%%% restrict bursts and EEG to the requested channels and time window
+ChannelIndexes = labels2indexes(Example.Channels, EEGSnippet.chanlocs);
+EEGSnippet = pop_select(EEGSnippet, 'channel', ChannelIndexes, 'time', Example.TimeRange);
+
+% only keep bursts in the selected channels; re-map ChannelIndex to the new positions
+[KeepBurst, NewChannel] = ismember([Bursts.ChannelIndex], ChannelIndexes);
+Bursts = Bursts(KeepBurst);
+NewChannel = num2cell(NewChannel(KeepBurst));
+[Bursts.ChannelIndex] = NewChannel{:};
+
+% shift burst sample positions to the new time origin
+SampleOffset = round(Example.TimeRange(1)*EEGSnippet.srate);
+for BurstIdx = 1:numel(Bursts)
+    Bursts(BurstIdx).Start = Bursts(BurstIdx).Start - SampleOffset;
+    Bursts(BurstIdx).End   = Bursts(BurstIdx).End   - SampleOffset;
+end
+Bursts([Bursts.Start] < 1 | [Bursts.End] > size(EEGSnippet.data, 2)) = [];
+
+%%% EEG + burst mask
+chART.sub_plot([], Grid, EEGCorner, [1 2], true, Letter, PlotProps);
+plot_eeg(EEGSnippet.data, EEGSnippet.srate, YGap, PlotProps)
+plot_burst_mask(EEGSnippet, Bursts, BandLabels, BurstColors, YGap, PlotProps)
+
+%%% Frequency vs Amplitude scatter, one color per band
+chART.sub_plot([], Grid, [EEGCorner(1), EEGCorner(2)+2], [1 1], true, '', PlotProps);
+hold on
+for BandIdx = 1:numel(BandLabels)
+    BandBursts = Bursts(strcmp({Bursts.Band}, BandLabels{BandIdx}));
+    if isempty(BandBursts); continue; end
+    scatter([BandBursts.MeanFrequency], [BandBursts.MeanAmplitude], 15, ...
+        BurstColors(BandIdx, :), 'filled', 'MarkerFaceAlpha', .6, 'DisplayName', BandLabels{BandIdx})
+end
+chART.set_axis_properties(PlotProps)
+xlabel('Frequency (Hz)')
+ylabel('Amplitude (\muV)')
 end

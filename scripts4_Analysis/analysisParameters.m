@@ -21,6 +21,7 @@ Core = 'Z:\Data\NIN_Processed';
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
 Parameters.Paths.Results = fullfile('D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB');
 Parameters.Paths.SourcePower = fullfile(Core, 'Processed', 'Specparam');
+Parameters.Paths.SourceEEG = fullfile(Core, 'Preprocessed', 'Specparam', 'MAT');
 Parameters.Paths.Core = Core;
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata', 'AllMetadata.csv');
 Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Power'));
