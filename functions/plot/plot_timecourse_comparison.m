@@ -163,7 +163,7 @@ end
 chART.set_axis_properties(PlotProps)
 xlim([Time(1), Time(end)])
 legend(LegendHandles, LegendLabels, 'Location', 'best')
-set(legend, 'ItemTokenSize', [10 10])
+set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 end
 
 

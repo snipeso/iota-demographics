@@ -12,6 +12,6 @@ chART.set_axis_properties(PlotProps);
 xlabel('Frequency (Hz)')
 ylabel('Periodic power (pp)')
 legend(flip(ScoringLabels))
-set(legend, 'itemtokensize', [10 10])
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 ylim([-.1 1.5])
 end

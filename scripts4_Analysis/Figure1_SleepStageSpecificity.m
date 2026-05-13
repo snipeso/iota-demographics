@@ -43,7 +43,7 @@ CLims = [6 60];
 YLims = [0 25];
 SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
 
-figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width+2 7])
+figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 7])
 for ScoringIdx = 1:numel(ScoringIndexes)
     PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage == ScoringIndexes(ScoringIdx) & ...
         AllPeriodicPeaks.Session == 1, :), 'Age', 'descend'); % sort so rarer adults render on top
@@ -167,12 +167,10 @@ end
 chART.set_axis_properties(PlotProps)
 axis off
 legend(LegendHandles, IotaClassLabels)
-set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
+set(legend, 'itemtokensize', [10 10], 'location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
 
 
-%%% D) cross-stage iota frequency correlations (vs REM) % CLAUDETODO:
-%%% everywhere in this repo, when a legend is created, set the legend font
-%%% size to PlotProps.Text.LegendSize
+%%% D) cross-stage iota frequency correlations (vs REM)
 TrendColor = [0 0 0];
 for ScoringIdx = 1:nStages-1
     Letter = ''; if ScoringIdx == 1; Letter = 'E'; end

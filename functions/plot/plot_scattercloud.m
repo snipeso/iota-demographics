@@ -125,6 +125,7 @@ chART.utils.pad_axis('x', .05)
 
 if nGroups>1
     legend(Groups)
+    set(legend, 'FontSize', PlotProps.Text.LegendSize)
 end
 
 
