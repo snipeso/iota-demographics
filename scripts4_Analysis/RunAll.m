@@ -7,9 +7,9 @@ Analysis6_TransitionSigmoids
 
 %% Figures
 
-Figure1_TheProblem
-Figure2_TheSolution
-Figure3_SleepStageSpecificity
+Figure1_SleepStageSpecificity
+Figure2_TheProblem
+Figure3_TheSolution
 Figure4_BandSpecificity
 Figure5_AgeEffects
 Figure6_BandwidthEffects

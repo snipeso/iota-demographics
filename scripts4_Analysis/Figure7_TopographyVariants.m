@@ -85,7 +85,7 @@ ColorMat = vertcat(TypeColors{:});
 
 stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, ColorMat, PlotProps, Parameters.AgeBins);
 clc
-
+legend off
 
 
 %%% C: properties of topo categories
@@ -104,11 +104,11 @@ ylabel('Peak bandwidth (Hz)')
 
 %%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
 
-ExampleChannels  = [29 50, 72, 101, 123]; % counterclockwise
+ExampleChannels  = [28 45, 72, 108, 123]; % counterclockwise
 
 ChannelColors = [chART.color_picker(1, '', 'red'); ...    % frontal left 
     chART.color_picker(1, '', 'purple'); ...             % parietal left (and quadripolar)   
-    chART.color_picker(1, '', 'yellow'); ...             % Other
+    chART.color_picker(1, '', 'green'); ...             % Other
     chART.color_picker(1, '', 'orange'); ...             % parietal right (and unilateral)
     chART.color_picker(1, '', 'blue')];                   % frontal right             
 
@@ -129,7 +129,6 @@ chART.sub_plot([], Grid, [3 1], [], true, 'E', PlotProps);axis off
 chART.sub_plot([], Grid, [3 1], [], false, '', PlotProps);
 Example =  CustomTopographies(Indexes(1), :, REMIndex, IotaIndex);
 chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
-overlay_channel_markers(Chanlocs122, HighlightChannels, ChannelColors, 50)
 title('Session 1')
 
 chART.sub_plot([], Grid, [3 2], [], false, '', PlotProps);
@@ -141,7 +140,7 @@ title('Session 2')
 %%% F: spectra of 5 points
 
 
-Spectra = squeeze(AllPeriodicSpectra(Indexes(1), :, REMIndex, :));
+Spectra = squeeze(AllPeriodicSpectra(Indexes(2), :, REMIndex, :));
 HighlightChannels = labels2indexes(ExampleChannels, Chanlocs90);
 
 chART.sub_plot([], Grid, [3 3], [], true, 'F', PlotProps);
@@ -158,7 +157,7 @@ ylabel('Frequency (Hz)')
 
 
 %%% G: timecourse of iota power for the 5 highlighted channels (session 1)
-PartRow = MetadataManual(Indexes(1), :);
+PartRow = MetadataManual(Indexes(2), :);
 SessionFile = sprintf('%s_%s_Session%d.mat', PartRow.Participant{1}, PartRow.Dataset{1}, PartRow.Session);
 SessionPath = fullfile(Paths.Processed, 'Specparam', PartRow.Dataset{1}, SessionFile);
 load(SessionPath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', ...
@@ -192,7 +191,7 @@ for ChIdx = 1:numel(ChannelIdxsG)
     TC = smoothdata(Data, 'movmedian', 30, 'omitnan');
     TC = smoothdata(TC, 'loess', 50, 'omitnan');
     TC(isnan(Data)) = nan;
-    TC = fillmissing(TC, 'linear', 'maxgap', 20);
+    TC = fillmissing(TC, 'linear', 'maxgap', 10);
     plot(Time, TC, '-', 'LineWidth', 2, 'Color', ChannelColors(ChIdx, :))
 end
 axis tight
@@ -203,12 +202,18 @@ ylabel('Periodic power (pp)')
 
 function overlay_channel_markers(Chanlocs, ChannelIdxs, Colors, MarkerSize)
 % Scatter colored circles (white outlines) on top of the current
-% eeglab_topoplot at the positions of the given channels, using the same
-% polar->cartesian + y-shift convention applied inside eeglab_topoplot.
+% eeglab_topoplot at the positions of the given channels. Matches both the
+% y-shift applied via shift_channel_locations and EEGLAB topoplot's internal
+% squeezefac = rmax/plotrad scaling.
+PlotRad = 0.64;              % eeglab_topoplot.m sets plotrad to 0.64
+SqueezeFac = 0.5 / PlotRad;  % EEGLAB's rmax (=0.5) / plotrad
+
 ShiftedChanlocs = chART.utils.shift_channel_locations(Chanlocs, 0.06, 'y');
 Theta = -pi/180 * ([ShiftedChanlocs(ChannelIdxs).theta] - 90);
 Radius = [ShiftedChanlocs(ChannelIdxs).radius];
 [X, Y] = pol2cart(Theta, Radius);
+X = X * SqueezeFac;
+Y = Y * SqueezeFac;
 hold on
 scatter(X, Y, MarkerSize, Colors, 'filled', 'MarkerEdgeColor', 'w', 'LineWidth', 1)
 end
@@ -244,7 +249,7 @@ Bars(2).CData = PaleColors;
 hold on
 hLeg(1) = patch(NaN, NaN, ColorMat(1, :), 'EdgeColor', 'none');
 hLeg(2) = patch(NaN, NaN, PaleColors(1, :), 'EdgeColor', 'none');
-legend(hLeg, {'2 peaks', '1 peak'}, 'Location', 'best')
+legend(hLeg, {'2 peaks', '1 peak'}, 'Location', 'northwest')
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 xlim([.5, nCats + .5])
