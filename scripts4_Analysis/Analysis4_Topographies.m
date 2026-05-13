@@ -35,8 +35,6 @@ CacheName = 'Topographies.mat';
 
 load(fullfile(CacheDir, CacheWholeNightName), 'Metadata')
 
-Metadata = adjust_metadata(Metadata, true, 'Sessions');
-
 nRecordings = size(Metadata, 1);
 nStages = numel(ScoringIndexes);
 nBands = numel(BandLabels);
