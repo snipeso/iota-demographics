@@ -103,6 +103,6 @@ for FileIdx = 1:numel(Filenames)
 
     Bursts = Bursts(sort([BurstClusters.ClusterBurstsIdx]));
 
-    save(fullfile(BurstDir, Filename), 'Bursts', 'EEGSnippet', 'NarrowbandRanges', 'CriteriaSet')
+    save(fullfile(BurstDir, Filename), 'Bursts', 'EEGSnippet', 'NarrowbandRanges', 'CriteriaSet', 'BurstClusters')
     disp(['Finished ', Filename])
 end
