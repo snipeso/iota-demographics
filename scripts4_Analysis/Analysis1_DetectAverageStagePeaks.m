@@ -43,6 +43,9 @@ AllPeriodicPeaksWithHarmonics = table();
 
 MatchHarmonics = Metadata;
 MatchHarmonics = oscip.utils.setup_blank_columns(MatchHarmonics, {'Lower', 'Iota'}, ScoringLabels, {'Frequency', 'Amplitude'});
+MatchHarmonics = oscip.utils.setup_blank_columns(MatchHarmonics, {''}, {''}, ...
+    {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
+     'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO'});
 MatchHarmonics.Exists = false(nRecordings, 1);
 
 for RecordingIdx = 1:nRecordings
@@ -54,8 +57,16 @@ for RecordingIdx = 1:nRecordings
 
     if isempty(EpochPower);  continue;   end
 
+    EpochLength = Parameters.EpochLengths.(Dataset);
+
+    %%% overall night metrics
+    HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
+    for Variable = fieldnames(HypnogramSummary)'
+        MatchHarmonics.(Variable{1})(RecordingIdx) = HypnogramSummary.(Variable{1});
+    end
+
     %%% clean up data
-    MinEpochs = ceil(Parameters.MinStageMinutes*60/Parameters.EpochLengths.(Dataset));
+    MinEpochs = ceil(Parameters.MinStageMinutes*60/EpochLength);
 
     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
     EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower); % this handles the dips below 0 that can happen with smoothing and are incompatible with log space
