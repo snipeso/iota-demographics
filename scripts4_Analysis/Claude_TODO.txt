@@ -1,0 +1,25 @@
+ok. we need to make a new analysis that does cycle by cycle detection. First, we need a separate Analysis7 script, that loads in the standard Metadata table from Anaysis2, and has a list of indexes of which rows to run this anlysis on (it wont do all of them).
+
+The script will loop through those recordings, run the burst detection, and save a separate file inside the Cache folder (and inside a subfolder called BurstDetection/ created using check_folder() function), with the detected bursts structure. The files should be simply saved with the same filename as the original EEG data.
+
+The analysis should simply process the EEG data as in 'C:\Users\Sophia\Code\iota-neurophys\LSM_Sleep\Analysis3_Cycle_by_Cycle_Example.m'. copy the function there burst_detection into this repo, inside functions/eeg. This script should also load in and process the EEG data exactly as done in the iota-neurophys Analysis3 script. The main difference is that instead of taking the assigned REM bout, you need to first load in Scoring, set to NaN all epochs that have all rows marked as true in the matrix Artefacts (see Analsis2_ inside iota-demographics/scripts4_Analysis/ for inspiration, there's an if nnz... line that does something similar), and then identify the REM bout durations using the function [Starts, Ends] = data2windows(Scoring==1), and calculating the difference between all the ends and starts. Take the longest clean REM bout, and use that to run the burst detection function. Use the same default parameters as used in the iota-neurophys repository for the burst detection. Differently from in iota-neurophys, instead of finding the peak frequency in the recording (oscip.check_peak_in_band()), the burst detection should be performed on standard, narrow, overlapping bands. The bands are the following:
+NarrowbandRanges = struct();
+NarrowbandRanges.Iota1 = [22 28];
+NarrowbandRanges.Iota2 = [25 31];
+NarrowbandRanges.Iota3 = [28 34];
+NarrowbandRanges.Iota4 = [31 37];
+NarrowbandRanges.Iota5 = [34 40];
+
+and EEGNarrowbands = cycy.filter_eeg_narrowbands(EEGBroadband, NarrowbandRanges).
+
+
+see inside Code/Matcycle/examples/MultiChannelExample on how to implement.
+
+
+Write all of this code in the style of the rest of my code; use the same variable naming conventions, don't include unnecessary checks for mssing data (since I am hand selecting the recordings, there's no need to waste lines of code on edge cases that cant happen). keep the code concise. Add a few comments explaining anything that might not be intuitive. Don't invent subfunctions for only a few lines of code.
+
+Then, when that is done, you'll need to update Figure6_Bandwidth effects. Add a row of plots to the bottom of the figure; they should be 6 columns in the Grid. first panel (occupying the first two columns if the grid) will be an excerpt of the EEG from one specific example (provided as a filename, which is received from the cache), with the bursts detected highlighted. Copy from iota-neurophys the function "plot_eeg" and plot_burst_mask, but color code the plotted bursts according to which Iota range was used (read the cycy repo to figure out what variable name this information is saved in, I forget, but its in there). This little excerpt will be much smaller than the one used in the iota-neurophys plots (inside Results_Sleep), so it will just be a few frontal channels, and a few seconds of data. I will manually choose which seconds of data to show and which range of channels to plot on the y axis. for this figure. 
+After the little excerpt plot, there should be a second figure panel (just one column of the grid) that is plotting the Bursts.Frequency against Bursts.Amplitude. 
+
+The second half of the row of plots should repeat the same two plots, but for a different example recording.
+
