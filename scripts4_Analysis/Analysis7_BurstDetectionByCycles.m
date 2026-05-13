@@ -1,9 +1,9 @@
-% For a hand-selected subset of recordings, runs cycle-by-cycle burst
+% For a hand-selected list of filenames, runs cycle-by-cycle burst
 % detection on the longest clean REM bout, across overlapping narrow iota
 % bands (Iota1-Iota5). One file per recording is saved to
 % Cache/BurstDetection/ with the same filename as the source EEG.
-% Inputs:  AllStagePeaksByBand.mat (Metadata), Specparam mat (Scoring, Artefacts), EEG mat
-% Outputs: <Cache>/BurstDetection/<originalFilename>.mat (Bursts, EEGSnippet, NarrowbandRanges)
+% Inputs:  Specparam mat (Scoring, Artefacts), EEG mat
+% Outputs: <Cache>/BurstDetection/<Filename> (Bursts, EEGSnippet, NarrowbandRanges)
 
 clear
 clc
@@ -18,11 +18,11 @@ Paths = Parameters.Paths;
 
 SourcePower = Paths.SourcePower;
 SourceEEG = Paths.SourceEEG;
-CacheDir = Paths.Cache;
-BurstDir = check_folder(fullfile(CacheDir, 'BurstDetection'));
+BurstDir = check_folder(fullfile(Paths.Cache, 'BurstDetection'));
 
-% recordings to process (indexes into Metadata from AllStagePeaksByBand)
-RecordingIndexes = [];
+% recordings to process; filenames in the form '<Participant>_<Dataset>_<Session>.mat'
+% (the Dataset folder is parsed from the middle field)
+Filenames = {'P003_ADHD_Session1.mat' 'ercp1214_ercp_Session1.mat'};
 
 % overlapping narrow iota bands
 NarrowbandRanges = struct();
@@ -46,18 +46,18 @@ CriteriaSet.FlankConsistency = .4;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
+for FileIdx = 1:numel(Filenames)
 
-for RecordingIdx = RecordingIndexes
+    Filename = Filenames{FileIdx};
+    Parts = split(Filename, '_');
+    Dataset = Parts{2};
+    EpochLength = Parameters.EpochLengths.(Dataset);
 
     %%% load data
-    [SpecparamPath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
-    load(SpecparamPath, 'Scoring', 'Artefacts')
+    load(fullfile(SourcePower, Dataset, Filename), 'Scoring', 'Artefacts')
+    load(fullfile(SourceEEG, Dataset, Filename), 'EEG')
 
-    EEGPath = filepath_from_metadata(SourceEEG, Metadata, RecordingIdx);
-    load(EEGPath, 'EEG')
 
-    EpochLength = Parameters.EpochLengths.(Dataset);
 
     %%% mask artefactual epochs (those bad on every channel) so the REM bout breaks at them
     Scoring(all(Artefacts, 1)) = nan;
@@ -66,20 +66,26 @@ for RecordingIdx = RecordingIndexes
     [Starts, Ends] = sprep.utils.data2windows(Scoring==1);
     [~, BoutIdx] = max(Ends - Starts);
     REMWindow = [Starts(BoutIdx)-1, Ends(BoutIdx)]*EpochLength; % epoch boundaries to seconds
-
+        
+    EEG = sprep.eeg.zero_artefacts(EEG, Artefacts, nan, EpochLength);
     EEGSnippet = pop_select(EEG, 'time', REMWindow);
 
-    %%% filter to remove drifts and high-frequency content (same as iota-neurophys Analysis3)
+    %%% filter to remove low frequency activity
     EEGSnippet = eeg_checkset(EEGSnippet);
-    EEGSnippet = pop_eegfiltnew(EEGSnippet, .5);
+    EEGSnippet = pop_eegfiltnew(EEGSnippet, 12);
     EEGSnippet = pop_eegfiltnew(EEGSnippet, [], 45);
+
+    EEG = pop_reref(EEG, []);
 
     %%% detect bursts across all narrow iota bands
     Bursts = burst_detection(EEGSnippet, NarrowbandRanges, CriteriaSet);
-    Bursts = cycy.average_cycles(Bursts, {'Amplitude', 'Frequency'});
+    Bursts([Bursts.BurstFrequency] < 25 | [Bursts.BurstFrequency] > 40) = []; % remove non-iota
+    
+    Bursts = cycy.average_cycles(Bursts, {'Amplitude', 'BurstFrequency'});
+    BurstClusters = cycy.aggregate_bursts_into_clusters(Bursts, EEGbroadband, MinFrequencyRange);
 
-    %%% save with same filename as source EEG
-    [~, Filename] = fileparts(EEGPath);
-    save(fullfile(BurstDir, [Filename, '.mat']), 'Bursts', 'EEGSnippet', 'NarrowbandRanges', 'CriteriaSet')
+    Bursts = Bursts(sort([BurstClusters.ClusterBurstsIdx]));
+
+    save(fullfile(BurstDir, Filename), 'Bursts', 'EEGSnippet', 'NarrowbandRanges', 'CriteriaSet')
     disp(['Finished ', Filename])
 end
