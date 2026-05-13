@@ -24,6 +24,11 @@ Types = tabulate(MetadataUnique.TopoType);
 Types([1, end], :) = []; % remove all the 0s (no iota peak) and all the 10s (undefined peak)
 Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
+% cap to 5 main types so it matches the hardcoded Titles / TypeColors below;
+% any extras get folded into OtherCode (11) by the remap on the next block.
+if size(Types, 1) > 5
+    Types = Types(1:5, :);
+end
 nExamples = size(Types, 1);
 
 % remap any non-main, non-zero TopoType to 11 ("Other") so downstream panels
@@ -79,6 +84,7 @@ PlotProps.Axes.xPadding=15;
 chART.sub_plot([], Grid, [2 1], [], true, 'B', PlotProps);
 
 [~, MetadataUnique.TopoTypeClass] = ismember(MetadataUnique.TopoType, TypeCodes);
+MetadataUnique.TopoTypeClass(MetadataUnique.TopoTypeClass == 0) = NaN;
 
 ClassLabels = cellfun(@(t) char(strjoin(string(t), ' ')), Titles, 'UniformOutput', false);
 ColorMat = vertcat(TypeColors{:});
