@@ -138,7 +138,6 @@ end
 
 chART.save_figure('SupplFig1-1_NREMiota.tif', SupplResultsFolder, PlotProps)
 
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
 
@@ -163,8 +162,8 @@ plot(Frequencies, squeeze(Spectra2(5, :)), 'LineWidth', 2, 'Color', ColorsREM(2,
 chART.set_axis_properties(PlotProps);
 xlabel('Frequency (Hz)')
 ylabel('Periodic power (pp)')
-legend({'N2 S1', 'N2 S2', 'REM S1', 'REM S2'})
-set(legend, 'itemtokensize', [10 10])
+legend({'N2 Night1', 'N2 Night2', 'REM Night1', 'REM Night2'})
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 ylim(YLim)
 xlim([3 45])
 
@@ -247,9 +246,9 @@ Filepath = fullfile(Paths.Processed, "Specparam", Folder, Filename);
 Session = extractBefore(FileParts{3}, '.mat');
 
 if strcmp(Session, 'Session1')
-    SessionTitle = 'Session 1';
+    SessionTitle = 'Night 1';
 else
-    SessionTitle = 'Session 2';
+    SessionTitle = 'Night 2';
 end
 
 end
