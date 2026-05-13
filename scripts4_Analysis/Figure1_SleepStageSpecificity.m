@@ -106,6 +106,7 @@ for ScoringIdx = 1:numel(ScoringIndexes)
 
     chART.sub_plot([], Grid, [2, ScoringIdx], [], 1, Letter, PlotProps);
      plot_harmonics(MatchHarmonics, ScoringLabels{ScoringIdx}, ScoringLabels{ScoringIdx},  CLims, PlotProps)
+    title(ScoringLabels{ScoringIdx})
 
    
     if ScoringIdx == 1; ylabel('Iota peak (Hz)'); end
@@ -155,6 +156,8 @@ for ScoringIdx = 1:nStages
     chART.sub_plot([], Grid, [3, ScoringIdx], [], true, Letter, PlotProps);
     stacked_bars_by_age(MU, 'IotaClass', IotaClassLabels, BarColors, PlotProps, AgeBins)
     legend off
+        title(ScoringLabels{ScoringIdx})
+
 end
 
 chART.sub_plot([], Grid, [3, nStages+1], [], false, '', PlotProps);
@@ -170,7 +173,7 @@ legend(LegendHandles, IotaClassLabels)
 set(legend, 'itemtokensize', [10 10], 'location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
 
 
-%%% D) cross-stage iota frequency correlations (vs REM)
+%%% E) cross-stage iota frequency correlations (vs REM)
 TrendColor = [0 0 0];
 for ScoringIdx = 1:nStages-1
     Letter = ''; if ScoringIdx == 1; Letter = 'E'; end
@@ -190,6 +193,7 @@ for ScoringIdx = 1:nStages-1
     ylim(Bands.Iota)
     xlabel('R iota frequency (Hz)')
     ylabel([ScoringLabels{ScoringIdx}, ' iota frequency (Hz)'])
+    title(ScoringLabels{ScoringIdx})
     clim(CLims)
 end
 
