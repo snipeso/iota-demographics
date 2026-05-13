@@ -171,6 +171,7 @@ set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
 
 
 %%% D) cross-stage iota frequency correlations (vs REM)
+TrendColor = [0 0 0];
 for ScoringIdx = 1:nStages-1
     Letter = ''; if ScoringIdx == 1; Letter = 'E'; end
 
