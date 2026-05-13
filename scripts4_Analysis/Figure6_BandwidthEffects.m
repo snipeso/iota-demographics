@@ -32,11 +32,13 @@ NaNThreshold = 0.7;
 % Filenames must match those saved by Analysis7 in Cache/BurstDetection/.
 % Channels is a numeric vector of EGI labels for the few frontal channels
 % to display; TimeRange is in seconds within the cached EEGSnippet.
-Example1 = struct('Filename', '', 'Channels', [11 5 6 12 13], 'TimeRange', [0 5]);
-Example2 = struct('Filename', '', 'Channels', [11 5 6 12 13], 'TimeRange', [0 5]);
+Example1 = struct('Filename', 'P188_EPISL_Session2', 'Channels', [11 5 6 12 13], 'TimeRange', [0 5]);
+Example2 = struct('Filename', 'ercp1214_ercp_Session1', 'Channels', [11 5 6 12 13], 'TimeRange', [0 5]);
 
 YGap = 20; % vertical spacing between EEG traces
 
+% CLAUDETODO: add to figure comparing beta bandwidths in the matched groups
+% of narow and broadband iota. it should be the same swarm/violin plot
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare cycle data
@@ -137,17 +139,17 @@ REMDurNB = REMSummary.mean_REMDur(ismember(REMSummary.Participant, MetadataNB.Pa
 ColorsE = [DullColor; Color];
 
 chART.sub_plot([], Grid, [4, 1], [], true, 'E', PlotProps);
-plot_two_violins(MetadataBB.R_PeakFrequency_Iota, MetadataNB.R_PeakFrequency_Iota, ColorsE, PlotProps, Parameters)
+plot_bandwidth_groups(MetadataBB.R_PeakFrequency_Iota, MetadataNB.R_PeakFrequency_Iota, ColorsE, PlotProps, Parameters)
 ylabel('Frequency (Hz)')
 title('Iota frequency')
 
 chART.sub_plot([], Grid, [4, 2], [], true, '', PlotProps);
-plot_two_violins(MetadataBB.R_PeakAmplitude_Iota, MetadataNB.R_PeakAmplitude_Iota, ColorsE, PlotProps, Parameters)
+plot_bandwidth_groups(MetadataBB.R_PeakAmplitude_Iota, MetadataNB.R_PeakAmplitude_Iota, ColorsE, PlotProps, Parameters)
 ylabel('Periodic power (pp)')
 title('Iota amplitude')
 
 chART.sub_plot([], Grid, [4, 3], [], true, '', PlotProps);
-plot_two_violins(REMDurBB, REMDurNB, ColorsE, PlotProps, Parameters)
+plot_bandwidth_groups(REMDurBB, REMDurNB, ColorsE, PlotProps, Parameters)
 ylabel('Duration (min)')
 title('REM duration')
 
@@ -325,38 +327,35 @@ BroadbandOnsets  = squeeze(Sigmoids(BB, IotaIdx, ParamIdx));
 NarrowbandOnsets = squeeze(Sigmoids(NB, IotaIdx, ParamIdx));
 
 plot_multiple_distributions({BetaOnsets, BroadbandOnsets, NarrowbandOnsets}, ...
-    {'Beta', 'Iota BB', 'Iota NB'}, Colors, PlotProps)
+    {'Beta', 'Iota BB', 'Iota NB'}, Colors, PlotProps, 100, 20)
 
 StatsBetavBroad   = paired_ttest(BetaOnsets(BB), BroadbandOnsets,  Parameters.Stats);
 StatsBetavNarrow  = paired_ttest(BetaOnsets(NB), NarrowbandOnsets, Parameters.Stats);
 StatsBroadvNarrow = unpaired_ttest(BroadbandOnsets, NarrowbandOnsets, Parameters.Stats);
 
+PairStats.p = nan(3);
+PairStats.p(1, 2) = StatsBetavBroad.p;
+PairStats.p(1, 3) = StatsBetavNarrow.p;
+PairStats.p(2, 3) = StatsBroadvNarrow.p;
+
+DarkColors = Colors * 0.6;
 set(gca, 'Units', 'centimeters')
-p_values = [StatsBetavBroad.p; StatsBroadvNarrow.p; StatsBetavNarrow.p];
-X = [1 2; 2 3; 1 3];
-plot_stars(p_values, X, PlotProps, YLims)
+chART.plot.paired_significance_stars(PairStats, 1:3, YLims, DarkColors, PlotProps)
 end
 
 
-function plot_two_violins(DataBB, DataNB, Colors, PlotProps, Parameters)
-ValidBB = DataBB(isfinite(DataBB));
-ValidNB = DataNB(isfinite(DataNB));
-AllData = [ValidBB; ValidNB];
-% YLim = [min(AllData) - 0.05*range(AllData), max(AllData) + 0.15*range(AllData)];
+function plot_bandwidth_groups(DataBB, DataNB, Colors, PlotProps, Parameters)
+% Panel E wrapper: Broad vs Narrow comparison on a single metric.
 
-chART.external.violin(DataBB, 'x', [1 0], 'facecolor', Colors(1,:), 'edgecolor', 'none', 'mc', [], 'medc', Colors(1,:), 'plotlegend', false);
-chART.external.violin(DataNB, 'x', [2 0], 'facecolor', Colors(2,:), 'edgecolor', 'none', 'mc', [], 'medc', Colors(2,:), 'plotlegend', false);
-xlim([0.5 2.5])
-xticks([1 2])
-xticklabels({'Broad', 'Narrow'})
-% ylim(YLim)
-YLim = ylim;
-chART.set_axis_properties(PlotProps)
-box off
+plot_multiple_distributions({DataBB, DataNB}, {'Broad', 'Narrow'}, Colors, PlotProps, 100, 20)
 
-Stats = unpaired_ttest(ValidBB, ValidNB, Parameters.Stats);
+Stats = unpaired_ttest(DataBB, DataNB, Parameters.Stats);
+PairStats.p = nan(2);
+PairStats.p(1, 2) = Stats.p;
+
+DarkColors = Colors * 0.6;
 set(gca, 'Units', 'centimeters')
-plot_stars(Stats.p, [1 2], PlotProps, YLim)
+chART.plot.paired_significance_stars(PairStats, 1:2, [], DarkColors, PlotProps)
 end
 
 
