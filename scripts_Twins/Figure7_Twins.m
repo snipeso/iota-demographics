@@ -60,7 +60,7 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 23])
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 plot_iota_peak_prevalence(MetadataStruct, ZygIdxs, Colors, Labels, PlotProps)
-set(legend, 'location', 'southeast')
+set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
 
 %%% B) Iota peak properties: twin 1 vs twin 2
 
@@ -104,7 +104,7 @@ for TwinIdx = 1:2
     end
 end
 legend({'Twin 1', 'Twin 2'}, 'FontSize', PlotProps.Text.LegendSize)
-set(legend, 'itemtokensize', [10 10])
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 %%% S) MZ
 
@@ -240,7 +240,7 @@ xticks(1:2)
 xticklabels(ShortLabels)
 ylabel('% twin pairs')
 ylim([0 100])
-set(legend, 'ItemTokenSize', [10 10], 'Location', 'northeast')
+set(legend, 'ItemTokenSize', [10 10], 'Location', 'northeast', 'FontSize', PlotProps.Text.LegendSize)
 end
 
 
@@ -285,8 +285,7 @@ title(Title)
 xlabel(XLabel)
 ylabel(YLabel)
 
-set(legend, 'Location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
-set(legend, 'ItemTokenSize', [10 10],  'Location', 'northwest')
+set(legend, 'ItemTokenSize', [10 10],  'Location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
 end
 
 

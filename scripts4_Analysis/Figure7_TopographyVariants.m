@@ -7,6 +7,9 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 
 CacheDir = Paths.Cache;
+MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
+AmplitudeThreshold = Parameters.AmplitudeThreshold;
+
 
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
     'ScoringLabels', 'Chanlocs',  'CustomTopographies') % Try, might need to do custom, but then problem of multipeaks
@@ -18,10 +21,12 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'AllPeriodicSpectra', 'Frequ
 
 Chanlocs90 = Chanlocs;
 
-%%% identify the most common topography types
+%%% identify the most common topography types (filtered: only recordings
+%%% with R iota amplitude above threshold drive type proportions)
 MetadataUnique = unique_metadata(MetadataManual);
+MetadataUnique = MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
 Types = tabulate(MetadataUnique.TopoType);
-Types([1, end], :) = []; % remove all the 0s (no iota peak) and all the 10s (undefined peak)
+Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (undefined peak)
 Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
 % cap to 5 main types so it matches the hardcoded Titles / TypeColors below;
@@ -135,13 +140,13 @@ chART.sub_plot([], Grid, [3 1], [], true, 'E', PlotProps);axis off
 chART.sub_plot([], Grid, [3 1], [], false, '', PlotProps);
 Example =  CustomTopographies(Indexes(1), :, REMIndex, IotaIndex);
 chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
-title('Session 1')
+title('Night 1')
 
 chART.sub_plot([], Grid, [3 2], [], false, '', PlotProps);
 Example =  CustomTopographies(Indexes(2), :, REMIndex, IotaIndex);
 chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
 overlay_channel_markers(Chanlocs122, HighlightChannels, ChannelColors, 50)
-title('Session 2')
+title('Night 2')
 
 %%% F: spectra of 5 points
 
@@ -204,6 +209,7 @@ axis tight
 xlabel('Time (h)')
 ylabel('Periodic power (pp)')
 
+chART.save_figure('Figure7_TopoVariants.tif', MainResultsFolder, PlotProps)
 
 
 function overlay_channel_markers(Chanlocs, ChannelIdxs, Colors, MarkerSize)
@@ -255,7 +261,7 @@ Bars(2).CData = PaleColors;
 hold on
 hLeg(1) = patch(NaN, NaN, ColorMat(1, :), 'EdgeColor', 'none');
 hLeg(2) = patch(NaN, NaN, PaleColors(1, :), 'EdgeColor', 'none');
-legend(hLeg, {'2 peaks', '1 peak'}, 'Location', 'northwest')
+legend(hLeg, {'2 peaks', '1 peak'}, 'Location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 xlim([.5, nCats + .5])
