@@ -20,6 +20,7 @@ BandLabels = fieldnames(Bands);
 
 %%% window / bout parameters
 MinBoutMinutes = 5;
+LongBoutMinutes = 10; % minimum REM duration for participant-average transitions
 FlankWindowMinutes = 10; % minutes of data on each side of transition
 UnstableWindowMinutes = 10;  % after transition, how much REM is in this window?
 MaxNanFraction = 1/3;
@@ -39,6 +40,7 @@ CacheTransitions = 'Transitions.mat';
 nTime = 2*FlankWindowMinutes*60/NewEpochLength;
 TransitionTime = ((-FlankWindowMinutes*60 + NewEpochLength/2):NewEpochLength:(FlankWindowMinutes*60 - NewEpochLength/2)) / 60; % minutes
 MinBoutEpochs = ceil(MinBoutMinutes*60/NewEpochLength);
+MinLongBoutEpochs = ceil(LongBoutMinutes*60/NewEpochLength);
 nFlankWindowEpochs = ceil(FlankWindowMinutes*60/NewEpochLength);
 UnstableWindowEpochs = ceil(UnstableWindowMinutes*60/NewEpochLength);
 
@@ -113,6 +115,7 @@ for ParticipantIdx = 1:nParticipants
         Durations = Ends - Starts + 1;
         Starts = Starts(Durations >= MinBoutEpochs);
         Ends = Ends(Durations >= MinBoutEpochs);
+        Durations  = Durations(Durations >= MinBoutEpochs);
         if isempty(Starts); continue; end
 
         Metadata.nREMBouts(RecordingIdx) = numel(Starts);
@@ -123,11 +126,14 @@ for ParticipantIdx = 1:nParticipants
             extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
             TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs);
 
-        %%% clean bouts (0% prior/subsequent REM) for participant average
-        ParticipantIntoTransitions  = cat(1, ParticipantIntoTransitions,  IntoTransitions(IntoPreWindowREMPercent == 0, :, :));
-        ParticipantIntoStages       = cat(1, ParticipantIntoStages,       IntoStages(IntoPreWindowREMPercent == 0, :, :));
-        ParticipantOutofTransitions = cat(1, ParticipantOutofTransitions, OutofTransitions(OutofPostWindowREMPercent == 0, :, :));
-        ParticipantOutofStages      = cat(1, ParticipantOutofStages,      OutofStages(OutofPostWindowREMPercent == 0, :, :));
+        %%% clean bouts (0% prior/subsequent REM, >= LongBoutMinutes REM) for participant average
+        IntoKeep  = IntoPreWindowREMPercent   == 0 & Durations(IntoBoutIndexes)  >= MinLongBoutEpochs;
+        OutofKeep = OutofPostWindowREMPercent == 0 & Durations(OutofBoutIndexes) >= MinLongBoutEpochs;
+
+        ParticipantIntoTransitions  = cat(1, ParticipantIntoTransitions,  IntoTransitions(IntoKeep, :, :));
+        ParticipantIntoStages       = cat(1, ParticipantIntoStages,       IntoStages(IntoKeep, :, :));
+        ParticipantOutofTransitions = cat(1, ParticipantOutofTransitions, OutofTransitions(OutofKeep, :, :));
+        ParticipantOutofStages      = cat(1, ParticipantOutofStages,      OutofStages(OutofKeep, :, :));
 
         %%% all valid bouts for by-bout analysis
         nNewInto = size(IntoTransitions, 1);
