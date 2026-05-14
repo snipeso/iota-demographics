@@ -142,8 +142,13 @@ for MeasureIdx = 1:numel(NightMeasures)
     Col = [StageName, '_', NightMeasures{MeasureIdx}, '_', BandName];
     X = Metadata1.(Col);
     Y = Metadata2.(Col);
+    if MeasureIdx == 1
+        SamePeakRange = BandRange; % only meaningful for the frequency panel
+    else
+        SamePeakRange = [];
+    end
     plot_night_consistency(X, Y, MeanIotaAmp, IotaThresholds, NightShadeColors, IotaBinLabels_pp, ...
-        NightTitles{MeasureIdx}, NightXLabels{MeasureIdx}, NightYLabels{MeasureIdx}, PlotProps)
+        NightTitles{MeasureIdx}, NightXLabels{MeasureIdx}, NightYLabels{MeasureIdx}, PlotProps, SamePeakRange)
 end
 
 %%% F) count of participants with matching vs non-matching peaks per bin (col 4 of row 2)
@@ -312,10 +317,14 @@ end
 end
 
 
-function plot_night_consistency(X, Y, Amplitudes, AmplitudeThresholds, BinColors, BinLabels, Title, XLabel, YLabel, PlotProps)
+function plot_night_consistency(X, Y, Amplitudes, AmplitudeThresholds, BinColors, BinLabels, Title, XLabel, YLabel, PlotProps, SamePeakRange)
 % Scatter of night 1 vs night 2 values for a single peak metric, colored by
 % per-participant mean iota amplitude bin. Adds identity line and a
 % corner-correlation annotation (computed across all valid points).
+% SamePeakRange (optional): when non-empty, adds two dotted lines at
+% y = x +/- SamePeakRange marking the "same peak" tolerance band.
+
+if nargin < 11; SamePeakRange = []; end
 
 Valid = ~isnan(X) & ~isnan(Y);
 hold on
@@ -328,6 +337,10 @@ else
     Lims = [0 1];
 end
 plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+if ~isempty(SamePeakRange)
+    plot(Lims, Lims - SamePeakRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+    plot(Lims, Lims + SamePeakRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+end
 
 nBins = numel(AmplitudeThresholds) - 1;
 for BinIdx = 1:nBins
