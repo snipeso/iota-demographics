@@ -37,9 +37,6 @@ Example2 = struct('Filename', 'ercp1214_ercp_Session1', 'Channels', [11 5 6 12 1
 
 YGap = 20; % vertical spacing between EEG traces
 
-% CLAUDETODO: add to figure comparing beta bandwidths in the matched groups
-% of narow and broadband iota. it should be the same swarm/violin plot
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare cycle data
 
@@ -98,6 +95,7 @@ for VariableIdx = 1:numel(Variables)
         ylabel('Periodic power (pp)')
         chART.plot.vertical_text('All nights', .25, .5, PlotProps)
         legend({'Broadband', 'Narrowband'})
+        set(legend, 'FontSize', PlotProps.Text.LegendSize)
     end
     xlabel(XLabels{VariableIdx})
 end
@@ -133,6 +131,7 @@ ylabel('Outset (min)')
 title('Out of REM')
 
 %%% E) BB vs NB: peak properties and sex
+Grid = [5 6];
 REMSummary = groupsummary(CycleDataMatched(:, {'Participant', 'REMDur'}), 'Participant', 'mean', 'REMDur');
 REMDurBB = REMSummary.mean_REMDur(ismember(REMSummary.Participant, MetadataBB.Participant));
 REMDurNB = REMSummary.mean_REMDur(ismember(REMSummary.Participant, MetadataNB.Participant));
@@ -149,11 +148,16 @@ ylabel('Periodic power (pp)')
 title('Iota amplitude')
 
 chART.sub_plot([], Grid, [4, 3], [], true, '', PlotProps);
+plot_bandwidth_groups(MetadataBB.R_PeakBandwidth_Beta, MetadataNB.R_PeakBandwidth_Beta, ColorsE, PlotProps, Parameters)
+ylabel('Bandwidth (Hz)')
+title('Beta bandwidth')
+
+chART.sub_plot([], Grid, [4, 4], [], true, '', PlotProps);
 plot_bandwidth_groups(REMDurBB, REMDurNB, ColorsE, PlotProps, Parameters)
 ylabel('Duration (min)')
 title('REM duration')
 
-chART.sub_plot([], Grid, [4, 4], [], true, '', PlotProps);
+chART.sub_plot([], Grid, [4, 5], [], true, '', PlotProps);
 nBB = height(MetadataBB); nNB = height(MetadataNB);
 SexData = 100 * [nnz(strcmp(MetadataBB.Sex, 'f'))/nBB, nnz(strcmp(MetadataBB.Sex, 'm'))/nBB; ...
                  nnz(strcmp(MetadataNB.Sex, 'f'))/nNB, nnz(strcmp(MetadataNB.Sex, 'm'))/nNB];
@@ -161,6 +165,16 @@ SexColors = [chART.color_picker(1, '', 'green'); chART.color_picker(1, '', 'yell
 chART.plot.stacked_bars(SexData, {'Broad', 'Narrow'}, [0 100], {'Female', 'Male'}, PlotProps, SexColors)
 ylabel('Proportion (%)')
 title('Sex')
+
+%%% KISPI vs NIN proportion in matched BB vs NB groups
+chART.sub_plot([], Grid, [4, 6], [], true, '', PlotProps);
+LabData = 100 * [nnz(strcmp(MetadataBB.Lab, 'KISPI'))/nBB, nnz(strcmp(MetadataBB.Lab, 'NIN'))/nBB; ...
+                 nnz(strcmp(MetadataNB.Lab, 'KISPI'))/nNB, nnz(strcmp(MetadataNB.Lab, 'NIN'))/nNB];
+% match colors from SupplFig3-1 datasets: KISPI = darkest gray, NIN = dark gray (Zurich vs Amsterdam HC bars)
+LabColors = [0.4 .4 .4; .2 .2 .2];
+chART.plot.stacked_bars(LabData, {'Broad', 'Narrow'}, [0 100], {'Zurich (KISPI)', 'Amsterdam (NIN)'}, PlotProps, LabColors)
+ylabel('Proportion (%)')
+title('Lab')
 
 %%% F) cycle-by-cycle burst examples
 Grid = [5 6];
@@ -172,7 +186,8 @@ plot_burst_example(Example1, BurstDir, BandLabels, BurstColors, YGap, Grid, [5, 
 plot_burst_example(Example2, BurstDir, BandLabels, BurstColors, YGap, Grid, [5, 4], '', PlotProps)
 
 chART.save_figure('Figure6_BandwidthEffects.tif', MainResultsFolder, PlotProps)
-
+% CLAUDETODO, dont stuff everything inside one function. make seperate
+% function for plotting example in time, and plotting correlation. 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl: all bands and cycle variables
@@ -207,13 +222,33 @@ chART.save_figure('SupplFig6_AllBandCycleEffects.tif', SupplResultsFolder, PlotP
 %% Quality check: bandwidth distribution by amplitude
 
 PlotProps = Parameters.PlotProps.Manuscript;
-figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/2 6]); hold on
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 6])
+
+chART.sub_plot([], [1 2], [1, 1], [], true, 'A', PlotProps);
+hold on
 histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota < AmplitudeThreshold), 1:22, 'EdgeColor', 'none', 'FaceColor', [.7 .7 .7])
 histogram(Metadata.R_PeakBandwidth_Iota(Metadata.R_PeakAmplitude_Iota > AmplitudeThreshold), 1:22, 'EdgeColor', 'none', 'FaceColor', chART.color_picker(1, '', 'red'))
 chART.set_axis_properties(PlotProps)
 xlabel('R iota bandwidth')
+ylabel('# recordings')
 legend({['< ', num2str(AmplitudeThreshold)], ['> ', num2str(AmplitudeThreshold)]})
-set(legend, 'itemtokensize', [10 10])
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
+title('All ages')
+
+%%% 20-30 y.o. bandwidth distribution, split by peak amplitude (Figure3 pink shades)
+PinkShades = flip(chART.color_picker([1, 2], '', 'pink'));
+AgeMask = Metadata.Age >= 20 & Metadata.Age < 30;
+
+chART.sub_plot([], [1 2], [1, 2], [], true, 'B', PlotProps);
+hold on
+histogram(Metadata.R_PeakBandwidth_Iota(AgeMask & Metadata.R_PeakAmplitude_Iota < 0.3), 1:22, 'EdgeColor', 'none', 'FaceColor', PinkShades(1, :))
+histogram(Metadata.R_PeakBandwidth_Iota(AgeMask & Metadata.R_PeakAmplitude_Iota > 0.3), 1:22, 'EdgeColor', 'none', 'FaceColor', PinkShades(2, :))
+chART.set_axis_properties(PlotProps)
+xlabel('R iota bandwidth')
+ylabel('# recordings')
+legend({'< 0.3 pp', '> 0.3 pp'})
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
+title('20-30 y.o.')
 
 
 %% Quality check: transitions by frequency (kids only)
@@ -255,7 +290,7 @@ ylabel('z-scored periodic power')
 xlabel('Time (min)')
 title('Into REM')
 legend
-set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
+set(legend, 'location', 'southeast', 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
 hold on
@@ -279,31 +314,63 @@ legend off
 
 
 
-%% Age effect of beta and iota onset relative to REM
+%% Age effect of beta and iota sigmoid onset (Fig5 B-D style)
 
 PlotProps = Parameters.PlotProps.Manuscript;
+SizeThresholds = [-inf 0.3 inf];
+SigmoidCLim = [20 40];
 
-figure('Units','centimeters','Position',[0 0 20 10])
-hold on
-scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 1, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Beta'}), 'MarkerFaceAlpha',.4)
-scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, 2, 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [2 50]), 'filled', 'MarkerFaceColor', select_band_colors({'Iota'}), 'MarkerFaceAlpha',.8)
-chART.set_axis_properties(PlotProps)
-h = lsline; h(1).Color = select_band_colors({'Iota'}); h(2).Color = chART.utils.dull_colors(select_band_colors({'Beta'}), Parameters.DullFactor);
-ylabel('Onset (min)')
-h(1).LineWidth = 2;
-h(2).LineWidth = 2;
+OnsetTable = TransitionMetadata;
+OnsetTable.OnsetIntoREM_Beta  = SigmoidsIntoREM(:, BetaIdx, 3);
+OnsetTable.OnsetIntoREM_Iota  = SigmoidsIntoREM(:, IotaIdx, 3);
+OnsetTable.OnsetOutofREM_Beta = SigmoidsOutofREM(:, BetaIdx, 3);
+OnsetTable.OnsetOutofREM_Iota = SigmoidsOutofREM(:, IotaIdx, 3);
+
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 10])
+Grid = [1 4];
+
+chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
+plot_scatterplot_band(OnsetTable, 'Age', 'OnsetIntoREM_Beta', ...
+    'R_PeakAmplitude_Beta', 'R_PeakFrequency_Beta', PlotProps, SizeThresholds, SigmoidCLim)
 xlim([3 70])
-xlabel('Age (y)')
+xlabel('Age (y)'); ylabel('Onset (min)')
+title('Beta - Into REM')
 
-% ClaudeTODO, make this into a figure like panel B-D in Figure5, but in the
-% same plot, first do it for beta, then for iota. the color limits should
-% be 20-40
+chART.sub_plot([], Grid, [1, 2], [], true, 'B', PlotProps);
+plot_scatterplot_band(OnsetTable, 'Age', 'OnsetIntoREM_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, SigmoidCLim)
+xlim([3 70])
+xlabel('Age (y)'); ylabel('Onset (min)')
+title('Iota - Into REM')
+
+chART.sub_plot([], Grid, [1, 3], [], true, 'C', PlotProps);
+plot_scatterplot_band(OnsetTable, 'Age', 'OnsetOutofREM_Beta', ...
+    'R_PeakAmplitude_Beta', 'R_PeakFrequency_Beta', PlotProps, SizeThresholds, SigmoidCLim)
+xlim([3 70])
+xlabel('Age (y)'); ylabel('Offset (min)')
+title('Beta - Out of REM')
+
+chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
+plot_scatterplot_band(OnsetTable, 'Age', 'OnsetOutofREM_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, SigmoidCLim)
+xlim([3 70])
+xlabel('Age (y)'); ylabel('Offset (min)')
+title('Iota - Out of REM')
 
 
-%% age effect of iota increasing with time
-[r, p] = corr(Metadata.Age(Metadata.R_PeakAmplitude_Iota>AmplitudeThreshold), Metadata.Trend_Iota(Metadata.R_PeakAmplitude_Iota>AmplitudeThreshold), 'rows', 'complete')
-% CLAUDETODO, make this into a figure, like panel B-D in Figure5_AgeEffects,
-% comparing age against Trend_Iota
+%% Age vs Trend_Iota (Fig5 B-D style)
+
+PlotProps = Parameters.PlotProps.Manuscript;
+TrendCLim = [20 40];
+TrendData = Metadata(Metadata.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
+
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/3 7])
+chART.sub_plot([], [1 1], [1, 1], [], true, '', PlotProps);
+plot_scatterplot_band(TrendData, 'Age', 'Trend_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, TrendCLim)
+xlim([3 70])
+xlabel('Age (y)'); ylabel('Iota trend (pp/h)')
+title('Iota power trend vs age')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -395,7 +462,7 @@ hold on
 for BandIdx = 1:numel(BandLabels)
     BandBursts = Bursts(strcmp({Bursts.Band}, BandLabels{BandIdx}));
     if isempty(BandBursts); continue; end
-    scatter([BandBursts.MeanFrequency], [BandBursts.MeanAmplitude], 15, ...
+    scatter([BandBursts.BurstFrequency], [BandBursts.MeanAmplitude], 15, ...
         BurstColors(BandIdx, :), 'filled', 'MarkerFaceAlpha', .6, 'DisplayName', BandLabels{BandIdx})
 end
 chART.set_axis_properties(PlotProps)
