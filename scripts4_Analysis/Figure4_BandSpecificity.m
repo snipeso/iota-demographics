@@ -71,18 +71,21 @@ nTransitionBands = numel(TransitionBandLabels);
 for BandIdx = 1:nTransitionBands
     BandName = TransitionBandLabels{BandIdx};
     MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    IntoREMAmplitudeRM  = IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+
     RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3); % TODO figure out why there are zeros
     RM = RM | MetadataRM;
     TransitionsIntoREM(RM, BandIdx, :) = nan;
     RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
     RM = RM | MetadataRM;
     TransitionsOutofREM(RM, BandIdx, :) = nan;
+    
     RM = all(OutofREMTransitionsByBout(:, BandIdx, :)==0, 3);
+        OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = RM | OutofREMAmplitudeRM;
     OutofREMTransitionsByBout(RM, BandIdx, :) = nan;
+    
     RM = all(IntoREMTransitionsByBout(:, BandIdx, :)==0, 3);
+        IntoREMAmplitudeRM  = IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = RM | IntoREMAmplitudeRM;
     IntoREMTransitionsByBout(RM, BandIdx, :) = nan;
 end
@@ -91,17 +94,16 @@ end
 [TransitionsOutofREM, TransitionMetadata, ~] = average_by_metadata(TransitionsOutofREM, TransitionMetadata, 'Participant');
 
 
-%%% categorize pre/post-REM windows for Suppl
-OutofREMTransitionMetadata.PostREMCategory = ones(size(OutofREMTransitionMetadata, 1), 1);
-OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent > 0  & OutofREMTransitionMetadata.PostWindowREMPercent <= 50) = 2;
-OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent > 50 & OutofREMTransitionMetadata.PostWindowREMPercent <= 80) = 3;
-OutofREMTransitionMetadata.PostREMCategory(OutofREMTransitionMetadata.PostWindowREMPercent > 80) = 4;
+%%% categorize pre/post-REM windows
+% Bins = [0 .001, 50 80 100];
+% REMCategoryLabels = {'0%', '<50%', '50-80%', '>80%'};
+% IntoREMTransitionMetadata.PreREMCategory = discretize(IntoREMTransitionMetadata.PreWindowREMPercent, Bins);
+% OutofREMTransitionMetadata.PostREMCategory = discretize(OutofREMTransitionMetadata.PostWindowREMPercent, Bins);
 
-IntoREMTransitionMetadata.PreREMCategory = ones(size(IntoREMTransitionMetadata, 1), 1);
-IntoREMTransitionMetadata.PreREMCategory(IntoREMTransitionMetadata.PreWindowREMPercent > 0  & IntoREMTransitionMetadata.PreWindowREMPercent <= 50) = 2;
-IntoREMTransitionMetadata.PreREMCategory(IntoREMTransitionMetadata.PreWindowREMPercent > 50 & IntoREMTransitionMetadata.PreWindowREMPercent <= 80) = 3;
-IntoREMTransitionMetadata.PreREMCategory(IntoREMTransitionMetadata.PreWindowREMPercent > 80) = 4;
-
+Bins = [0 1, 40 70 90 100];
+REMCategoryLabels = {'0%', '<40%', '40-70%', '70-90%', '>90%'};
+IntoREMTransitionMetadata.PreREMCategory = discretize(IntoREMTransitionMetadata.PreWindowREMPercent, Bins);
+OutofREMTransitionMetadata.PostREMCategory = discretize(OutofREMTransitionMetadata.PostWindowREMPercent, Bins);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process cycle data (used in panel E)
@@ -273,17 +275,18 @@ plot_rem_transition(TransitionsIntoREM, TransitionTime, TransitionBandColors, Tr
 ylabel('z-scored power')
 xlabel('Time (min)')
 title('Onset REM')
-legend('Location', 'northwest')
+legend('Location', 'southeast')
 set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize);
+xlim([-10 10])
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true)
 plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
 title('Offset REM')
 xlabel('Time (min)')
+xlim([-5 5])
 
 
 %%% E) transitions into REM for beta and iota, split by prior REM%
-REMCategoryLabels = {'0%', '<50%', '50-80%', '>80%'};
 REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 1);
 BetaIotaBandLabels = {'Beta', 'Iota'};
 TransitionYLimSplit = [-1.3 .7];
@@ -313,7 +316,7 @@ for SubBandIdx = 1:numel(BetaIotaBandLabels)
         end
     end
     chART.set_axis_properties(PlotPropsMini)
-    xlim([TransitionTime(1), TransitionTime(end)])
+    xlim([-10 5])
     ylim(TransitionYLimSplit)
     plot([0 0], TransitionYLimSplit, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
     title(BandName)
@@ -424,7 +427,6 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 30;
 PlotProps.Axes.xPadding = 10;
 PlotProps.Axes.yPadding = 5;
-REMCategoryLabels = {'0%', '<50%', '50-80%', '>80%'};
 REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 1);
 MiniGrid = [numel(TransitionBandLabels), 2];
 YLim = [-1 1];
@@ -432,7 +434,7 @@ YLim = [-1 1];
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 22])
 
 %%% Panel A: band power timecourses by prior/subsequent REM%
-chART.sub_plot([], [1, 2], [1, 1], [], false, 'A', PlotProps); axis off;
+chART.sub_plot([], [1, 2], [1, 1], [], true, 'A', PlotProps); axis off;
 SpaceA = chART.sub_plot([], [1, 2], [1, 1], [], false, '', PlotProps);
 
 for BandIdx = 1:numel(TransitionBandLabels)
@@ -481,8 +483,9 @@ for BandIdx = 1:numel(TransitionBandLabels)
 end
 
 %%% Panel B: stage proportions by prior/subsequent REM% bin
-chART.sub_plot([], [1, 2], [1, 2], [], false, 'B', PlotProps); axis off;
+chART.sub_plot([], [1, 2], [1, 2], [], true, 'B', PlotProps); axis off;
 SpaceB = chART.sub_plot([], [1, 2], [1, 2], [], false, '', PlotProps);
+MiniGrid = [numel(REMCategoryLabels), 2];
 
 for BinIdx = 1:numel(REMCategoryLabels)
 
