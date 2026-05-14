@@ -23,8 +23,8 @@ Chanlocs90 = Chanlocs;
 %%% identify the most common topography types (filtered: only recordings
 %%% with R iota amplitude above threshold drive type proportions)
 MetadataUnique = unique_metadata(MetadataManual);
-MetadataUnique = MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
-Types = tabulate(MetadataUnique.TopoType);
+MetadataAboveThresh = MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
+Types = tabulate(MetadataAboveThresh.TopoType);
 Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (undefined peak)
 Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
@@ -36,10 +36,19 @@ end
 nExamples = size(Types, 1);
 
 % remap any non-main, non-zero TopoType to 11 ("Other") so downstream panels
-% can treat it as a single category
+% can treat it as a single category. Applied to the full unique table so
+% panel B's bar chart shows every category, including "No peak".
 OtherCode = 11;
 MetadataUnique.TopoType(~ismember(MetadataUnique.TopoType, Types(:,1)) & MetadataUnique.TopoType ~= 0) = OtherCode;
-MetadataMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
+MetadataMain = MetadataUnique(MetadataUnique.TopoType ~= 0 & MetadataUnique.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
+
+% Recompute the percentages shown on panel A relative to the full dataset
+% (above-threshold filter is only used to select which types are "common").
+FullTypes = tabulate(MetadataUnique.TopoType);
+for ExampleIdx = 1:size(Types, 1)
+    Match = FullTypes(:, 1) == Types(ExampleIdx, 1);
+    Types(ExampleIdx, 2:3) = FullTypes(Match, 2:3);
+end
 
 % Shared categories / colors / labels for panels B (all 7), C and D (drop last).
 TypeCodes = [Types(:,1); OtherCode; 0];
