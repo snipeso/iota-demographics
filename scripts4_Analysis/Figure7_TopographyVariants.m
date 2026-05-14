@@ -61,7 +61,6 @@ TypeColors = {chART.color_picker(1, '', 'red'); ...    % frontal left (and bilat
     chART.color_picker(1, '', 'yellow'); ...             % Other
     [.9 .9 .9]};                                         % No peak
 
-
 %%
 IotaIndex = 5;
 REMIndex = 5;
@@ -71,6 +70,7 @@ Grid = [4 nExamples];
 Titles = {["Frontal"; "Bilateral"], [ "Frontal"; "Unilateral"], ["Frontal"; "Central"], ["Quadripolar"], ["Parietal", "Unilateral"], "Other", "No peak"};
 
 PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Figure.Padding = 25;
 PlotProps.Axes.xPadding=30;
 PlotProps.Axes.yPadding = 30;
 PlotProps.Colorbar.Location = 'southoutside';
@@ -137,8 +137,8 @@ Grid = [4 6];
 ChannelColors = [chART.color_picker(1, '', 'red'); ...    % frontal left
     chART.color_picker(1, '', 'purple'); ...              % parietal left
     chART.color_picker(1, '', 'green'); ...               % central
-    chART.color_picker(1, '', 'orange'); ...              % parietal right
-    chART.color_picker(1, '', 'blue')];                   % frontal right
+    chART.color_picker(1, '', 'blue'); ...              % parietal right
+    chART.color_picker(1, '', 'orange')];                   % frontal right
 
 % --- Participant 1 (row 3) ---
 Participant1 = MetadataManual.Participant(ExampleIndexes(7));
@@ -167,6 +167,7 @@ PlotProps.Axes.xPadding = 10;
 SpaceTopo = chART.sub_plot([], Grid, [4 1], [2 2], false, '', PlotProps); axis off
 chART.sub_figure(MiniGridTopo, [1 1], [], '', PlotProps, SpaceTopo, false);
 plot_topo_panel(Indexes1(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', Highlights1{1}, Colors1{1}, PlotProps)
+chART.plot.vertical_text(["Pentapolar"; "1 peak"], .2, .5, PlotProps)
 
 chART.sub_figure(MiniGridTopo, [1 2], [], '', PlotProps, SpaceTopo, false);
 plot_topo_panel(Indexes1(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', Highlights1{2}, Colors1{2}, PlotProps)
@@ -174,6 +175,7 @@ plot_topo_panel(Indexes1(2), CustomTopographies, Chanlocs122, REMIndex, IotaInde
 SpaceSpectra = chART.sub_plot([], Grid, [4 3], [2 1], false, '', PlotProps);
 chART.sub_figure(MiniGridSpectra, [1 1], [], '', PlotProps, SpaceSpectra, true); 
 plot_spectra_panel(Indexes1(HighlightNight1), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels1, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+
 
 SpaceTimecourse = chART.sub_plot([], Grid, [4 4], [2 3], false, '', PlotProps);
 chART.sub_figure(MiniGridSpectra, [1 1], [], '', PlotProps, SpaceTimecourse, true); 
@@ -183,7 +185,7 @@ plot_timecourse_panel(MetadataManual(Indexes1(HighlightNight1), :), Paths, Param
 % --- Participant 2 (row 4) ---
 % TODO: choose a different ExampleIndexes entry and adjust ExampleChannels2.
 Indexes2 = find(strcmp(MetadataManual.Participant, 'P094'));
-ExampleChannels2 = [28 50 102 123]; % manual pick for participant 2
+ExampleChannels2 = [27 50 72 102 123]; % manual pick for participant 2
 HighlightNight2 = 2; % which night (1 or 2) gets the marker overlay + drives spectra & timecourse
 HighlightChannels2_122 = labels2indexes(ExampleChannels2, Chanlocs122);
 
@@ -193,6 +195,7 @@ Colors2{HighlightNight2} = ChannelColors;
 
 chART.sub_figure(MiniGridTopo, [2 1], [], '', PlotProps, SpaceTopo, false);
 plot_topo_panel(Indexes2(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', Highlights2{1}, Colors2{1}, PlotProps)
+chART.plot.vertical_text(["Quadripolar"; "2 peaks"], .2, .5, PlotProps)
 
 chART.sub_figure(MiniGridTopo, [2 2], [], '', PlotProps, SpaceTopo, false);
 plot_topo_panel(Indexes2(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', Highlights2{2}, Colors2{2}, PlotProps)
@@ -305,9 +308,9 @@ ylim([-.1 1.1])
 xlabel('Periodc power (pp)')
 ylabel('Frequency (Hz)')
 
-% Ax = gca;
-% Ax.Units = 'centimeters';
-% Ax.Position(3) = Ax.Position(3) + .1;
+Ax = gca;
+Ax.Units = 'centimeters';
+Ax.Position(3) = Ax.Position(3) + 0.5;
 end
 
 
