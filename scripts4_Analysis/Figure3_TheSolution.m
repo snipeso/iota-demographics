@@ -7,8 +7,6 @@ clear
 clc
 close all
 
-% CLUADETODO: make the last plot a stacked bar plot, without normalizing
-% the bars, each bin should be 2 years.
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
@@ -48,7 +46,7 @@ nIotaBins = numel(IotaThresholds) - 1;
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 14])
 
 %%% A) peak property illustration on an example spectrum
-[PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);  % CLAUDETODO remove meanpower, its not used
+[PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);
 
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
 plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, Parameters, PlotProps);
@@ -68,7 +66,7 @@ chART.set_axis_properties(PlotProps)
 xlabel('Peak amplitude (pp)')
 ylabel('# participants')
 legend(Legend, 'Location', 'northeast')
-set(legend, 'itemtokensize', [10 10])
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 
 %%% C) ICC by amplitude: sigma and iota
@@ -82,27 +80,77 @@ plot_icc_by_amplitude(Metadata1, Metadata2, 'Iota', 'R', select_band_colors({'Io
 ylim([.45 1])
 xticks(0:.2:1.4)
 legend({'N2 sigma', 'R iota'}, 'Location', 'southeast')
-set(legend, 'itemtokensize', [10 10])
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 
-%%% D) frequency consistency across two sessions, colored by amplitude
+%%% D) example spectrum at ~0.3 pp (standard iota pink, no shades)
 StageName = 'R';
 BandName = 'Iota';
 BandRange = 1; % Hz tolerance for calling it a "same peak"
 Lims = Parameters.Bands.(BandName);
 
+
+ExampleFiles = flip({
+
+ 'P172_BMSAdults_Session1.mat';
+'P076_BMSSL_Session1.mat'; % 'P204_EPISL_Session2.mat';
+  'P002_ADHD_Session1.mat'; % 'ercp1152_ercp_Session1.mat'; ...
+    'P066_BMS_Session2.mat'});
+IotaPinks = chART.color_picker(numel(ExampleFiles)+1, '', 'pink');
+
+chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
+hold on
+for ExampleIdx = 1:numel(ExampleFiles)
+ExampleFile =ExampleFiles{ExampleIdx}; % participant with peak amplitude near 0.3 pp
+Parts = strsplit(ExampleFile, '_');
+RowIdx = strcmp(Metadata.Dataset, Parts{2}) & strcmp(Metadata.Participant, Parts{1}) & Metadata.Session==str2double(extractBetween(Parts{3}, 'Session', '.'));
+RecIdx = Metadata.RecordingIndex(RowIdx);
+
+Channel =  Metadata.R_PeakChannel_Iota(RowIdx);
+Peak =  Metadata.R_PeakAmplitude_Iota(RowIdx);
+ plot(FrequenciesPeriodic, squeeze(AllPeriodicSpectra(RecIdx, Channel, 5, :)), 'Color', IotaPinks(ExampleIdx, :), 'LineWidth', 2, 'DisplayName',[num2str(round(Peak, 2)), 'pp'])
+
+end
+chART.set_axis_properties(PlotProps)
+legend
+set(legend, 'ItemTokenSize', [10 10])
+ylabel('Periodic power (pp)')
+xlabel('Frequency (Hz)')
+ylim([-.05 1.21])
+xlim([25 40])
+
+
+%%% E) night-to-night consistency: frequency, amplitude, bandwidth (cols 1-3 of row 2)
+Grid = [2 5];
+
 [Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequency_consistency_data( ...
     Metadata1, Metadata2, StageName, BandName, BandRange, IotaThresholds);
 
-chART.sub_plot([], Grid, [1, 4], [], true, 'D', PlotProps);
-plot_frequency_consistency(Frequencies1, Frequencies2, Amplitudes, BandRange, IotaThresholds, AmplitudeColors(2:end, :), IotaBinLabels_pp, Lims, PlotProps);
+NightMeasures = {'PeakFrequency', 'PeakAmplitude', 'PeakBandwidth'};
+NightTitles = {'Frequency', 'Amplitude', 'Bandwidth'};
+NightXLabels = {'Night 1 frequency (Hz)', 'Night 1 amplitude (pp)', 'Night 1 bandwidth (Hz)'};
+NightYLabels = {'Night 2 frequency (Hz)', 'Night 2 amplitude (pp)', 'Night 2 bandwidth (Hz)'};
 
-%%% E) count of participants with matching vs non-matching peaks per bin
-Grid = [2 5];
-chART.sub_plot([], Grid, [2, 1], [], true, 'E', PlotProps);
+% per-participant mean iota amplitude across nights drives the split shading
+MeanIotaAmp = mean([Metadata1.([StageName, '_PeakAmplitude_', BandName]), ...
+    Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2, 'omitnan');
+NightShadeColors = AmplitudeColors(2:end, :); % same 2 pink shades used in original D
+
+for MeasureIdx = 1:numel(NightMeasures)
+    Letter = ''; if MeasureIdx == 1; Letter = 'E'; end
+    chART.sub_plot([], Grid, [2, MeasureIdx], [], true, Letter, PlotProps);
+    Col = [StageName, '_', NightMeasures{MeasureIdx}, '_', BandName];
+    X = Metadata1.(Col);
+    Y = Metadata2.(Col);
+    plot_night_consistency(X, Y, MeanIotaAmp, IotaThresholds, NightShadeColors, IotaBinLabels_pp, ...
+        NightTitles{MeasureIdx}, NightXLabels{MeasureIdx}, NightYLabels{MeasureIdx}, PlotProps)
+end
+
+%%% F) count of participants with matching vs non-matching peaks per bin (col 4 of row 2)
+chART.sub_plot([], Grid, [2, 4], [], true, 'F', PlotProps);
 plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2, IotaBinLabels, PlotProps);
 
-%%% F) pie chart of participants by amplitude category
+%%% G) pie chart of participants by amplitude category (col 5 of row 2)
 MetadataUnique = MetadataUnique_OG;
 SizeLabels = [{'No peak'}, IotaBinLabels_pp];
 SizeColors = AmplitudeColors;  % [gray; bin1_pink; bin2_pink] — gray already in AmplitudeColors
@@ -113,74 +161,40 @@ for BinIdx = 1:nIotaBins
 end
 MetadataUnique.Size = categorical(Size, SizeLabels);
 
-chART.sub_plot([], Grid, [2, 2], [], true, 'F', PlotProps); axis off
-chART.sub_plot([], Grid, [2, 2], [], false, '', PlotProps);
+chART.sub_plot([], Grid, [2, 5], [], true, 'G', PlotProps); axis off
+chART.sub_plot([], Grid, [2, 5], [], false, '', PlotProps);
 plot_category_pie(MetadataUnique.Size, SizeLabels, SizeColors, PlotProps)
 axis tight
-
-
-%%% G) example spectra for each amplitude category
-ExampleColors = [AmplitudeColors(1,:); AmplitudeColors(2,:); chART.color_picker(1,'','pink'); AmplitudeColors(3,:)];
-
-ExampleFiles = { ...
-
-'P247_Rebound_Session1.mat',...  % 'P130_SleepLearning_Session2.mat', ...  % No peak
-'P118_SleepLearning_Session2.mat', ...  % low amplitude     % 'P002_ADHD_Session1.mat', ...          % mid amplitude
-'P070_BMS_Session2.mat'};               % high amplitude
-
-Titles = {'No peak', '< 0.3 pp', '0.3 pp', '> 0.3 pp'};
-nExampleFiles = numel(ExampleFiles);
-YLim = [-.1 1.21];
-chART.sub_plot([], Grid, [2, 3], [1 3], true, 'G', PlotProps); axis off;
-Space = chART.sub_plot([], Grid, [2, 3], [1 3], true, '', PlotProps); axis off;
-
-for FileIdx = 1:nExampleFiles
-    Parts = strsplit(ExampleFiles{FileIdx}, '_');
-    Dataset = Parts{2};
-    Participant = Parts{1};
-    Session = str2double(extractBetween(Parts{3}, 'Session', '.'));
-    RowMask = strcmp(Metadata.Dataset, Dataset) & strcmp(Metadata.Participant, Participant) & Metadata.Session==Session;
-    RecIdx = Metadata.RecordingIndex(RowMask);
-
-    chART.sub_figure([1 3], [1 FileIdx], [], '', PlotProps, Space, false)
-    plot_all_REM_power(squeeze(AllPeriodicSpectra(RecIdx,:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), ExampleColors(FileIdx, :), Parameters, PlotProps);
-    if FileIdx == 1; ylabel('Periodic power (pp)'); end
-    xlabel('Frequency (Hz)')
-    ylim(YLim)
-    title(Titles{FileIdx})
-end
-% CLAUDETODO: with the participant with no peak, don't plot any highlighted
-% channel,rather than this gray one.
 
 chART.save_figure('Figure3_TheSolution.tif', MainResultsFolder, PlotProps)
 
 %% likelihood of frequency match for low-amplitude subset
-
-clc
-
-%%% stats
-Stats = unpaired_ttest(Amplitudes(OneNan), Amplitudes(valid), Parameters.Stats); % CLAUDETODO: fix, create vectors for amplitudes where only one session was nan
-disp(['Amplitude difference for one-NaN vs no-NaN sessions: p = ', num2str(Stats.p, '%.3g'), ...
-    ', Cohen''s d = ', num2str(Stats.cohenD, '%.2f'), ...
-    ', one-NaN mean +/- SD = ', num2str(Stats.mean1, '%.2f'), ' +/- ', num2str(Stats.std1, '%.2f'), ...
-    ' (N = ', num2str(OneNanTot, '%.0f'), '), no-NaN mean +/- SD = ', ...
-    num2str(Stats.mean2, '%.2f'), ' +/- ', num2str(Stats.std2, '%.2f'), ...
-    ' (N = ', num2str(nnz(valid), '%.0f'), ')'])
-
-out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange*2);
-disp([BandName, ' ', StageName, ' proportion in range across all participants: ', ...
-    num2str(out.obsProp, '%.2f'), '; chance = ', num2str(out.chanceLevel, '%.2f'), ...
-    ' [', num2str(out.ci95(1), '%.2f'), '-', num2str(out.ci95(2), '%.2f'), ']', ...
-    ' (p=', num2str(out.p_ge, '%.3f'), '; n=', num2str(out.n), ')'])
-
-
-SubsetLow = Amplitudes < IotaThresholds(2);
-out_low = bootstrap_within_diff(Frequencies1(SubsetLow), Frequencies2(SubsetLow), BandRange*2);
-disp([BandName, ' ', StageName, ' subset < ', num2str(IotaThresholds(2)), ' pp proportion in range: ', ...
-    num2str(out_low.obsProp, '%.2f'), '; chance = ', num2str(out_low.chanceLevel, '%.2f'), ...
-    ' [', num2str(out_low.ci95(1), '%.2f'), '-', num2str(out_low.ci95(2), '%.2f'), ']', ...
-    ' (p=', num2str(out_low.p_ge, '%.3f'), '; n=', num2str(out_low.n), ')'])
-
+% 
+% clc
+% 
+% %%% stats
+% Stats = unpaired_ttest(Amplitudes(OneNan), Amplitudes(valid), Parameters.Stats); % TODO: create vectors for amplitudes where only one session was nan
+% disp(['Amplitude difference for one-NaN vs no-NaN sessions: p = ', num2str(Stats.p, '%.3g'), ...
+%     ', Cohen''s d = ', num2str(Stats.cohenD, '%.2f'), ...
+%     ', one-NaN mean +/- SD = ', num2str(Stats.mean1, '%.2f'), ' +/- ', num2str(Stats.std1, '%.2f'), ...
+%     ' (N = ', num2str(OneNanTot, '%.0f'), '), no-NaN mean +/- SD = ', ...
+%     num2str(Stats.mean2, '%.2f'), ' +/- ', num2str(Stats.std2, '%.2f'), ...
+%     ' (N = ', num2str(nnz(valid), '%.0f'), ')'])
+% 
+% out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange*2);
+% disp([BandName, ' ', StageName, ' proportion in range across all participants: ', ...
+%     num2str(out.obsProp, '%.2f'), '; chance = ', num2str(out.chanceLevel, '%.2f'), ...
+%     ' [', num2str(out.ci95(1), '%.2f'), '-', num2str(out.ci95(2), '%.2f'), ']', ...
+%     ' (p=', num2str(out.p_ge, '%.3f'), '; n=', num2str(out.n), ')'])
+% 
+% 
+% SubsetLow = Amplitudes < IotaThresholds(2);
+% out_low = bootstrap_within_diff(Frequencies1(SubsetLow), Frequencies2(SubsetLow), BandRange*2);
+% disp([BandName, ' ', StageName, ' subset < ', num2str(IotaThresholds(2)), ' pp proportion in range: ', ...
+%     num2str(out_low.obsProp, '%.2f'), '; chance = ', num2str(out_low.chanceLevel, '%.2f'), ...
+%     ' [', num2str(out_low.ci95(1), '%.2f'), '-', num2str(out_low.ci95(2), '%.2f'), ']', ...
+%     ' (p=', num2str(out_low.p_ge, '%.3f'), '; n=', num2str(out_low.n), ')'])
+% 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 2-1: dataset demographics
@@ -190,23 +204,39 @@ Grid = [1 1];
 
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/3 7])
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
-hold on
-histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, {'Providence'})), 3:2:70, 'EdgeColor', 'none', 'FaceColor', [0.6 .6 .6])
-histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, 'KISPI') & strcmp(MetadataUnique_OG.Group, 'HC')), 3:2:70, 'EdgeColor', 'none', 'FaceColor', [0.4 .4 .4])
-histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, 'NIN') & strcmp(MetadataUnique_OG.Group, 'HC')), 3:2:70, 'EdgeColor', 'none', 'FaceColor', [.2 .2 .2])
-histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, 'KISPI') & strcmp(MetadataUnique_OG.Group, 'ADHD')), 3:2:70, 'EdgeColor', 'none', 'FaceColor', chART.color_picker(1, '', 'red'), 'FaceAlpha', 1)
-histogram(MetadataUnique_OG.Age(strcmp(MetadataUnique_OG.Lab, 'NIN') & strcmp(MetadataUnique_OG.Group, 'insomnia')), 3:2:70, 'EdgeColor', 'none', 'FaceColor', chART.color_picker(1, '', 'yellow'), 'FaceAlpha', 0.6)
+
+DemoEdges = 3:2:71;
+DemoCenters = DemoEdges(1:end-1) + diff(DemoEdges)/2;
+DemoMasks = { ...
+    strcmp(MetadataUnique_OG.Lab, 'KISPI') & strcmp(MetadataUnique_OG.Group, 'HC'); ...
+    strcmp(MetadataUnique_OG.Lab, 'NIN')   & strcmp(MetadataUnique_OG.Group, 'HC'); ...
+    strcmp(MetadataUnique_OG.Lab, 'KISPI') & strcmp(MetadataUnique_OG.Group, 'ADHD'); ...
+    strcmp(MetadataUnique_OG.Lab, 'NIN')   & strcmp(MetadataUnique_OG.Group, 'insomnia')};
+DemoLabels = {'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'insomnia'};
+DemoColors = [0.4 .4 .4; .2 .2 .2; chART.color_picker(1, '', 'red'); chART.color_picker(1, '', 'yellow')];
+
+DemoCounts = zeros(numel(DemoCenters), numel(DemoMasks));
+for GroupIdx = 1:numel(DemoMasks)
+    DemoCounts(:, GroupIdx) = histcounts(MetadataUnique_OG.Age(DemoMasks{GroupIdx}), DemoEdges);
+end
+
+Bars = bar(DemoCenters, DemoCounts, 'stacked', 'EdgeColor', 'none', 'BarWidth', 1);
+for GroupIdx = 1:numel(Bars)
+    Bars(GroupIdx).FaceColor = DemoColors(GroupIdx, :);
+end
 chART.set_axis_properties(PlotProps)
-legend({'Providence healthy', 'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'insomnia'})
-set(legend, 'itemtokensize', [10 10])
+legend(DemoLabels)
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 xlabel('Age (y)')
+ylabel('# participants')
 chART.save_figure('SupplFig3-1_TheData.tif', SupplResultsFolder, PlotProps)
+
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Local functions
 
-function [PeriodicStagePower, FrequenciesPeriodic, IotaPeak, MeanPower] = gather_panel_a_data(AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters)
+function [PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters)
 % Extracts pre-computed periodic spectra and peak info for the panel A example (P040 BMS Session1).
 
 BandLabels = fieldnames(Parameters.Bands);
@@ -219,7 +249,6 @@ PeriodicStagePower = squeeze(AllPeriodicSpectra(RecIdx, :, :, :)) + PrettyBump;
 IotaBandIdx = find(strcmp(BandLabels, 'Iota'));
 IotaPeak = squeeze(AllPeriodicPeaks(RecIdx, 5, IotaBandIdx, :)); % stage 5 = REM
 IotaPeak(2) = IotaPeak(2) + PrettyBump;
-MeanPower = squeeze(PeriodicStagePower(IotaPeak(end), :, :));
 end
 
 
@@ -283,25 +312,48 @@ end
 end
 
 
-function plot_frequency_consistency(Frequencies1, Frequencies2, Amplitudes, BandRange, IotaThresholds, AmplitudeColors, IotaBinLabels_pp, Lims, PlotProps)
-% Scatter of session 1 vs session 2 peak frequency, colored by amplitude bin.
+function plot_night_consistency(X, Y, Amplitudes, AmplitudeThresholds, BinColors, BinLabels, Title, XLabel, YLabel, PlotProps)
+% Scatter of night 1 vs night 2 values for a single peak metric, colored by
+% per-participant mean iota amplitude bin. Adds identity line and a
+% corner-correlation annotation (computed across all valid points).
 
-nIotaBins = numel(IotaThresholds) - 1;
+Valid = ~isnan(X) & ~isnan(Y);
 hold on
-plot(Lims, Lims-BandRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-plot(Lims, Lims+BandRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-for BinIdx = 1:nIotaBins
-    Subset = Amplitudes >= IotaThresholds(BinIdx) & Amplitudes < IotaThresholds(BinIdx+1);
-    scatter(Frequencies1(Subset), Frequencies2(Subset), 10, ...
-        'MarkerEdgeColor', 'none', 'MarkerFaceColor', AmplitudeColors(BinIdx, :))
+if any(Valid)
+    Lo = min([X(Valid); Y(Valid)]);
+    Hi = max([X(Valid); Y(Valid)]);
+    Pad = 0.05 * (Hi - Lo + eps);
+    Lims = [Lo - Pad, Hi + Pad];
+else
+    Lims = [0 1];
+end
+plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+
+nBins = numel(AmplitudeThresholds) - 1;
+for BinIdx = 1:nBins
+    Subset = Amplitudes >= AmplitudeThresholds(BinIdx) & Amplitudes < AmplitudeThresholds(BinIdx+1);
+    scatter(X(Subset), Y(Subset), 10, ...
+        'MarkerEdgeColor', 'none', 'MarkerFaceColor', BinColors(BinIdx, :), 'MarkerFaceAlpha', .7, ...
+        'DisplayName', BinLabels{BinIdx})
 end
 xlim(Lims)
 ylim(Lims)
 chART.set_axis_properties(PlotProps)
-xlabel('Session 1 iota frequency (Hz)')
-ylabel('Session 2 iota frequency (Hz)')
-legend(IotaBinLabels_pp)
-set(legend, 'itemtokensize', [5 5], 'location', 'southeast')
+xlabel(XLabel)
+ylabel(YLabel)
+
+if nnz(Valid) > 2 && numel(unique(X(Valid))) > 1 && numel(unique(Y(Valid))) > 1
+    [R, p] = corr(X(Valid), Y(Valid), 'Rows', 'complete');
+    RStr = regexprep(sprintf('%.2f', R), '^(-?)0\.', '$1.');
+    if p < .001
+        PStr = 'p<.001';
+    else
+        PStr = ['p=', regexprep(sprintf('%.3f', p), '^0\.', '.')];
+    end
+    text(Lims(1)+.05*diff(Lims), Lims(2), {['R=', RStr]; PStr}, ...
+        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
+        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
+end
 end
 
 
