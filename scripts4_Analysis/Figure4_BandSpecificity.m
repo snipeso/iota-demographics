@@ -120,7 +120,7 @@ Grid = [3 3];
 
 TransitionBandColors = select_band_colors(TransitionBandLabels);
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 25])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
 %%% A) example spectra with custom band patches, B) band power timecourses
 
@@ -158,7 +158,7 @@ for BandIdx = 1:numel(CustomBandLabels)
 end
 ExampleBandPower = band_timecourses(ExamplePeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, ExampleChannels);
 
-ExampleYLim = [-.07 1];
+ExampleYLim = [-.07 1.1];
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 hold on
@@ -190,7 +190,7 @@ chART.set_axis_properties(PlotProps)
 yticks(ScoringIndexes)
 yticklabels(ScoringLabels)
 set(gca, 'ycolor', ScoringColor(1:3))
-ylim([-3.1 1.1])
+ylim([-3.1 1.2])
 
 yyaxis left
 hold on
@@ -208,7 +208,7 @@ for BandIdx = 1:numel(CustomBandLabels)
     plot(Time, Band, '-', 'LineWidth', Width, 'Color', [CustomBandColors(BandIdx, :), Transparancy]);
 end
 legend(CustomBandLabels)
-set(legend, 'itemtokensize', [10 10], 'location', 'northwest')
+set(legend, 'itemtokensize', [10 10], 'location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
 axis tight
 ylim(ExampleYLim)
 xlabel('Time (h)')
@@ -240,7 +240,7 @@ for BandIdx = 1:nSummaryBands
     Letter = ''; if BandIdx == 1; Letter = 'C'; end
 
     chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotPropsMini);
-    chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotPropsMini, SummaryColors(:, :, BandIdx))
+    chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotPropsMini, SummaryColors(:, :, BandIdx));
     title(Band)
     ylim([-2.5 2.5])
     if BandIdx == 1
@@ -256,6 +256,7 @@ end
 
 
 %%% D) transitions around REM onset and offset
+PlotProps.Axes.yPadding = 2;
 Grid = [3 6];
 TransitionYLim = [-1 1];
 
@@ -267,60 +268,18 @@ chART.sub_plot([], Grid, [3 1], [1 3], true, 'D', PlotProps); axis off;
 SpaceD = chART.sub_plot([], Grid, [3 1], [1 3], false, '', PlotProps);
 MiniGrid = [1 2];
 
-chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceD, true)
-hold on
-for BandIdx = 1:nTransitionBands
-    Data = squeeze(TransitionsIntoREM(:, BandIdx, :));
-    Data = Data(any(~isnan(Data), 2), :);
-
-    if BandIdx == numel(CustomBandLabels)
-        Width = 3;
-        Transparancy = 1;
-    else
-        Width = 2;
-        Transparancy = 0.75;
-    end
-
-    if ~isempty(Data)
-        plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
-            'Color', [TransitionBandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', TransitionBandLabels{BandIdx})
-    end
-end
-chART.set_axis_properties(PlotProps)
-xlim([TransitionTime(1), TransitionTime(end)])
-ylim(TransitionYLim)
+chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceD, true);
+plot_rem_transition(TransitionsIntoREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
 ylabel('z-scored power')
 xlabel('Time (min)')
-plot([0 0], TransitionYLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 title('Onset REM')
 legend('Location', 'northwest')
-set(legend, 'ItemTokenSize', [10 10])
+set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize);
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true)
-hold on
-for BandIdx = 1:nTransitionBands
-    Data = squeeze(TransitionsOutofREM(:, BandIdx, :));
-    if isvector(Data); Data = reshape(Data, 1, []); end
-    Data = Data(any(~isnan(Data), 2), :);
-
-    if BandIdx == numel(CustomBandLabels)
-        Width = 3;
-        Transparancy = 1;
-    else
-        Width = 2;
-        Transparancy = 0.75;
-    end
-    if ~isempty(Data)
-        plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
-            'Color', [TransitionBandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', TransitionBandLabels{BandIdx})
-    end
-end
-chART.set_axis_properties(PlotProps)
-xlim([TransitionTime(1), TransitionTime(end)])
-ylim(TransitionYLim)
-plot([0 0], TransitionYLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
 title('Offset REM')
-xlabel('Time (min)') % CLUADETODO: move the plotting into a function at the bottom of the script so it avoids repeating itself
+xlabel('Time (min)')
 
 
 %%% E) transitions into REM for beta and iota, split by prior REM%
@@ -366,7 +325,7 @@ for SubBandIdx = 1:numel(BetaIotaBandLabels)
         ylabel('Periodic power (pp)')
     else
         legend('Location', 'southeast')
-        set(legend, 'ItemTokenSize', [3 3])
+        set(legend, 'ItemTokenSize', [3 3], 'FontSize', PlotProps.Text.LegendSize)
     end
 
     Ax = gca;
@@ -382,26 +341,82 @@ end
 SpaceF = chART.sub_plot([], Grid, [3 5], [1 2], false, '', PlotProps);
 MiniGrid = [2 2];
 
-chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceF, true)
+chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, CustomBandColors(1, :), PlotPropsMini)
 title('Theta')
 
-chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceF, true)
+chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma, CustomBandColors(2, :), PlotPropsMini)
 title('Sigma')
 
-chART.sub_figure(MiniGrid, [2, 1], [], '', PlotPropsMini, SpaceF, true)
+chART.sub_figure(MiniGrid, [2, 1], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, CustomBandColors(3, :), PlotPropsMini)
 title('Beta')
 xlabel('REM duration (min)')
 ylabel('Periodic power (pp)')
 
-chART.sub_figure(MiniGrid, [2, 2], [], '', PlotPropsMini, SpaceF, true)
+chART.sub_figure(MiniGrid, [2, 2], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColors(4, :), PlotPropsMini)
 title('Iota')
 chART.save_figure('Figure4_BandSpecificity.tif', MainResultsFolder, PlotProps)
 
+%% Stats table for panel C: REM vs each non-REM stage per band
+% Paired t-tests; cells are "t / FDR-p / Cohen's d". FDR is applied across
+% all bands x non-REM stages in the table simultaneously.
 
+REMStageName = 'R';
+NonREMStages = ScoringLabels(~strcmp(ScoringLabels, REMStageName));
+StatsBands = SummaryBandLabels; % {'Theta','Alpha','Sigma','Beta','Iota'}
+StatsMetrics = {'PeriodicPower', 'Power', 'PeakAmplitude'};
+
+MetadataUnique = unique_metadata(Metadata, 'Participant', true);
+
+for MetricIdx = 1:numel(StatsMetrics)
+    Metric = StatsMetrics{MetricIdx};
+    Pvals = nan(numel(StatsBands), numel(NonREMStages));
+    Tvals = nan(numel(StatsBands), numel(NonREMStages));
+    Dvals = nan(numel(StatsBands), numel(NonREMStages));
+    Nvals = zeros(numel(StatsBands), numel(NonREMStages));
+
+    for BandIdx = 1:numel(StatsBands)
+        Band = StatsBands{BandIdx};
+        REMData = MetadataUnique.([REMStageName, '_', Metric, '_', Band]);
+        for StageIdx = 1:numel(NonREMStages)
+            StageData = MetadataUnique.([NonREMStages{StageIdx}, '_', Metric, '_', Band]);
+            Diff = REMData - StageData;
+            Valid = ~isnan(Diff);
+            n = nnz(Valid);
+            if n < 2; continue; end
+            [~, p, ~, stats] = ttest(Diff(Valid));
+            Pvals(BandIdx, StageIdx) = p;
+            Tvals(BandIdx, StageIdx) = stats.tstat;
+            Dvals(BandIdx, StageIdx) = mean(Diff(Valid)) / std(Diff(Valid));
+            Nvals(BandIdx, StageIdx) = n;
+        end
+    end
+
+    [~, ~, ~, Padj] = fdr_bh(Pvals(:), Parameters.Stats.Alpha, Parameters.Stats.ttest.dep);
+    Padj = reshape(Padj, size(Pvals));
+
+    StatsTable = table(StatsBands(:), 'VariableNames', {'Band'});
+    for StageIdx = 1:numel(NonREMStages)
+        Col = strings(numel(StatsBands), 1);
+        for BandIdx = 1:numel(StatsBands)
+            if isnan(Tvals(BandIdx, StageIdx))
+                Col(BandIdx) = "NA";
+            else
+                Col(BandIdx) = sprintf('t = %.2f; p = %.3g; d = %.2f; N = %d', ...
+                    Tvals(BandIdx, StageIdx), Padj(BandIdx, StageIdx), Dvals(BandIdx, StageIdx), Nvals(BandIdx, StageIdx));
+            end
+        end
+        StatsTable.(NonREMStages{StageIdx}) = Col;
+    end
+
+    CSVPath = fullfile(MainResultsFolder, ['Figure4_StatsTable_REMvsNonREM_', Metric, '.csv']);
+    writetable(StatsTable, CSVPath);
+    fprintf('Wrote %s\n', CSVPath);
+end
+disp(StatsTable)
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 4-1: transitions by subsequent/prior REM%
 
@@ -438,13 +453,13 @@ for BandIdx = 1:numel(TransitionBandLabels)
     chART.set_axis_properties(PlotProps)
     xlim([TransitionTime(1), TransitionTime(end)])
     chART.plot.vertical_text(TransitionBandLabels{BandIdx}, .3, .5, PlotProps)
-    if BandIdx == 1; title('Into REM'); legend('Location', 'southeast'); set(legend, 'ItemTokenSize', [10 10]); end
+    if BandIdx == 1; title('Into REM'); legend('Location', 'southeast'); set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize); end
     if BandIdx == numel(TransitionBandLabels); xlabel('Time (min)'); end
     plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
     ylim(YLim)
 
     %%% out-of-REM: subsequent REM% (column 2)
-    chART.sub_figure(MiniGrid, [BandIdx, 2], [], '', PlotProps, SpaceA, true)
+    chART.sub_figure(MiniGrid, [BandIdx, 2], [], '', PlotProps, SpaceA, true);
     hold on
     for BinIdx = numel(REMCategoryLabels):-1:1
         KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
@@ -472,16 +487,16 @@ SpaceB = chART.sub_plot([], [1, 2], [1, 2], [], false, '', PlotProps);
 for BinIdx = 1:numel(REMCategoryLabels)
 
     %%% into-REM stages (column 1)
-    chART.sub_figure(MiniGrid, [BinIdx, 1], [], '', PlotProps, SpaceB, true)
+    chART.sub_figure(MiniGrid, [BinIdx, 1], [], '', PlotProps, SpaceB, true);
     KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
     plot_stacked_bar_stages(IntoREMStagesByBout(KeepBin, :, :), NewEpochLength, 'before', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
     ylabel(REMCategoryLabels{BinIdx}, 'FontWeight','bold', 'FontSize',PlotProps.Text.TitleSize)
-    if BinIdx == 1; title('Into REM'); legend('Location', 'northwest'); set(legend, 'ItemTokenSize', [10 10]); end
+    if BinIdx == 1; title('Into REM'); legend('Location', 'northwest'); set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize); end
     if BinIdx ~= numel(REMCategoryLabels); xlabel(''); end
 
     %%% out-of-REM stages (column 2)
-    chART.sub_figure(MiniGrid, [BinIdx, 2], [], '', PlotProps, SpaceB, true)
+    chART.sub_figure(MiniGrid, [BinIdx, 2], [], '', PlotProps, SpaceB, true);
     KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
     plot_stacked_bar_stages(OutofREMStagesByBout(KeepBin, :, :), NewEpochLength, 'after', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
@@ -497,6 +512,33 @@ chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', SupplResultsFolder, Plo
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
 % %suggested function: move to functions/plot_scatter.m
+
+function plot_rem_transition(TransitionData, TransitionTime, BandColors, BandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, YLim, PlotProps)
+hold on
+for BandIdx = 1:numel(BandLabels)
+    Data = squeeze(TransitionData(:, BandIdx, :));
+    if isvector(Data); Data = reshape(Data, 1, []); end
+    Data = Data(any(~isnan(Data), 2), :);
+
+    if BandIdx == numel(CustomBandLabels)
+        Width = 3;
+        Transparancy = 1;
+    else
+        Width = 2;
+        Transparancy = 0.75;
+    end
+
+    if ~isempty(Data)
+        plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
+            'Color', [BandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', BandLabels{BandIdx})
+    end
+end
+chART.set_axis_properties(PlotProps)
+xlim([TransitionTime(1), TransitionTime(end)])
+ylim(YLim)
+plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+end
+
 
 function add_peak_count_bar(Metadata, Band, ScoringLabels, GrayColor, ShowLabel, PlotProps)
 PeakCols = append(ScoringLabels, ['_PeakAmplitude_', Band]);
