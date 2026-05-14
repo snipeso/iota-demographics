@@ -79,6 +79,38 @@ Key shared parameters:
 - Thresholds: `MinTime = 120 s`, `MinChannels = 90`, `MinStageMinutes = 10`.
 - Channels: 128-channel HydroCel GSN minus 6 non-EEG channels (49, 56, 107, 113, 126, 127). `coreEEG` additionally drops outer- and inner-edge channels.
 
+## Hand-picked example recordings in figures
+
+Recordings hardcoded by filename in the figure scripts.
+
+- `P040_BMS_Session1` (Figure 3, panel A)
+- `P066_BMS_Session2` (Figure 3, panel D)
+- `P002_ADHD_Session1` (Figure 3, panel D)
+- `P076_BMSSL_Session1` (Figure 3, panel D)
+- `P172_BMSAdults_Session1` (Figure 3, panel D)
+- `P083_BMSSL_Session1` (Figure 2, row A; Figure 4, panels A–B)
+- `P083_BMSSL_Session2` (Figure 2, row A)
+- `P204_EPISL_Session1` (Figure 2, row B)
+- `P204_EPISL_Session2` (Figure 2, row B)
+- `ssmd0122_ssmd_Session1` (Figure 2, row C)
+- `ssmd0122_ssmd_Session2` (Figure 2, row C)
+- `P242_Rebound_Session1` (Figure 2, row D)
+- `P242_Rebound_Session3` (Figure 2, row D)
+- `P003_ADHD_Session1` (Figure 5, panel E — young narrowband)
+- `ercp1062_ercp_Session1` (Figure 5, panel E — young broadband)
+- `P188_EPISL_Session1` (Figure 5, panel E — adult narrowband)
+- `P236_Rebound_Session2` (Figure 5, panel E — adult broadband)
+- `P188_EPISL_Session2` (Figure 6, panel F)
+- `ercp1214_ercp_Session1` (Figure 6, panel F)
+- `P174_BMSAdults_Session2` (Suppl Fig 1-1)
+- `P137_SleepLearning_Session2` (Suppl Fig 1-1)
+- `P049_BMS_Session2` (Suppl Fig 1-1)
+- `ercp1130_ercp_Session1` (Suppl Fig 1-1)
+- `wrap0012_wrap_Session1` (Suppl Fig 1-1)
+- `P249_SleepLearning_Session1` (Suppl Fig 1-1)
+
+Figure 7 (`Figure7_TopographyVariants.m`) and the twins Figure 7 (`scripts_Twins/Figure7_Twins.m`) don't hardcode filenames — they pick examples by row index into `Cache/GuiCache.mat` and `MetadataStruct` respectively.
+
 ## TODO
 
 ### Preprocessing pipeline
