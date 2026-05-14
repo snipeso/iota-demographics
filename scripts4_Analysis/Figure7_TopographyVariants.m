@@ -180,13 +180,10 @@ chART.sub_figure(MiniGridSpectra, [1 1], [], '', PlotProps, SpaceTimecourse, tru
 plot_timecourse_panel(MetadataManual(Indexes1(HighlightNight1), :), Paths, Parameters, REMIndex, ExampleChannels1, ChannelColors, PlotProps)
 
 
-%%
-figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width, 26])
-
 % --- Participant 2 (row 4) ---
 % TODO: choose a different ExampleIndexes entry and adjust ExampleChannels2.
 Indexes2 = find(strcmp(MetadataManual.Participant, 'P094'));
-ExampleChannels2 = [28 45 108 123]; % manual pick for participant 2
+ExampleChannels2 = [28 50 102 123]; % manual pick for participant 2
 HighlightNight2 = 2; % which night (1 or 2) gets the marker overlay + drives spectra & timecourse
 HighlightChannels2_122 = labels2indexes(ExampleChannels2, Chanlocs122);
 
@@ -202,7 +199,7 @@ plot_topo_panel(Indexes2(2), CustomTopographies, Chanlocs122, REMIndex, IotaInde
 
 chART.sub_figure(MiniGridSpectra, [2 1], [], '', PlotProps, SpaceSpectra, true); 
 plot_spectra_panel(Indexes2(HighlightNight2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels2, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
-
+ylim([-.1 .5])
 chART.sub_figure(MiniGridSpectra, [2 1], [], '', PlotProps, SpaceTimecourse, true); 
 plot_timecourse_panel(MetadataManual(Indexes2(HighlightNight2), :), Paths, Parameters, REMIndex, ExampleChannels2, ChannelColors, PlotProps)
 
@@ -224,6 +221,10 @@ Radius = [ShiftedChanlocs(ChannelIdxs).radius];
 [X, Y] = pol2cart(Theta, Radius);
 X = X * SqueezeFac;
 Y = Y * SqueezeFac;
+% Take only as many colors from the pool as there are channels — scatter
+% requires exactly one row per point.
+nChan = numel(ChannelIdxs);
+Colors = Colors(1:nChan, :);
 hold on
 scatter(X, Y, MarkerSize, Colors, 'filled', 'MarkerEdgeColor', 'w', 'LineWidth', 1)
 end
@@ -288,7 +289,7 @@ end
 end
 
 
-function plot_spectra_panel(SessionIdx, AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs, REMIndex, ExampleChannels, ChannelColors, FrequencyRange, PlotProps)
+function plot_spectra_panel(SessionIdx, AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs, REMIndex, ExampleChannels, ChannelColors, FrequencyRange, PlotProps) % CLAUDETODO: remove frequency range
 % Plot every channel's periodic spectrum in pale gray, with selected
 % channels highlighted in their assigned colors.
 Spectra = squeeze(AllPeriodicSpectra(SessionIdx, :, REMIndex, :));
@@ -299,10 +300,14 @@ for ChannelIdx = 1:numel(HighlightChannels)
     plot(FrequenciesPeriodic, Spectra(HighlightChannels(ChannelIdx), :), 'Color', ChannelColors(ChannelIdx, :), 'LineWidth', 1.5)
 end
 chART.set_axis_properties(PlotProps)
-xlim(FrequencyRange)
+xlim([22 36])
 ylim([-.1 1.1])
 xlabel('Periodc power (pp)')
 ylabel('Frequency (Hz)')
+
+% Ax = gca;
+% Ax.Units = 'centimeters';
+% Ax.Position(3) = Ax.Position(3) + .1;
 end
 
 
