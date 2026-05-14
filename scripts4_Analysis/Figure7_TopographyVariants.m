@@ -66,7 +66,7 @@ TypeColors = {chART.color_picker(1, '', 'red'); ...    % frontal left (and bilat
 IotaIndex = 5;
 REMIndex = 5;
 
-Grid = [3 nExamples];
+Grid = [4 nExamples];
 
 Titles = {["Frontal"; "Bilateral"], [ "Frontal"; "Unilateral"], ["Frontal"; "Central"], ["Quadripolar"], ["Parietal", "Unilateral"], "Other", "No peak"};
 
@@ -74,7 +74,7 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding=30;
 PlotProps.Axes.yPadding = 30;
 PlotProps.Colorbar.Location = 'southoutside';
-figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width, 20])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width, 26])
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps); axis off
 for ExampleIdx = 1:nExamples
 
@@ -123,99 +123,61 @@ ylabel('Peak bandwidth (Hz)')
 
 %%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
 
-ExampleChannels  = [28 45, 72, 108, 123]; % counterclockwise
-
-ChannelColors = [chART.color_picker(1, '', 'red'); ...    % frontal left 
-    chART.color_picker(1, '', 'purple'); ...             % parietal left (and quadripolar)   
-    chART.color_picker(1, '', 'green'); ...             % Other
-    chART.color_picker(1, '', 'orange'); ...             % parietal right (and unilateral)
-    chART.color_picker(1, '', 'blue')];                   % frontal right             
-
-
-HighlightChannels = labels2indexes(ExampleChannels, Chanlocs122);
-
 chART.sub_plot([], Grid, [2 5], [], true, 'D', PlotProps);
 plot_npeaks_stack(MetadataMain, 'TopoType', 'nPeaks', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps)
 ylim([0 50])
 
-Grid = [3 6];
-%%% E: example participant 2 sessions
+%%% E-G (participant 1) and H-J (participant 2): two example participants
+% Two-row layout: row 3 = participant 1, row 4 = participant 2.
+% chART.sub_plot calls and electrode picks stay here so each row can be
+% positioned and the highlight channels selected manually per participant.
 
-Participant =  MetadataManual.Participant(ExampleIndexes(7));
-Indexes = find(strcmp(MetadataManual.Participant, Participant));
+Grid = [4 6];
 
-chART.sub_plot([], Grid, [3 1], [], true, 'E', PlotProps);axis off
+ChannelColors = [chART.color_picker(1, '', 'red'); ...    % frontal left
+    chART.color_picker(1, '', 'purple'); ...              % parietal left
+    chART.color_picker(1, '', 'green'); ...               % central
+    chART.color_picker(1, '', 'orange'); ...              % parietal right
+    chART.color_picker(1, '', 'blue')];                   % frontal right
+
+% --- Participant 1 (row 3) ---
+Participant1 = MetadataManual.Participant(ExampleIndexes(7));
+Indexes1 = find(strcmp(MetadataManual.Participant, Participant1));
+ExampleChannels1 = [28 45 72 108 123]; % manual pick, counterclockwise
+HighlightChannels1_122 = labels2indexes(ExampleChannels1, Chanlocs122);
+
+chART.sub_plot([], Grid, [3 1], [], true, 'E', PlotProps); axis off
 chART.sub_plot([], Grid, [3 1], [], false, '', PlotProps);
-Example =  CustomTopographies(Indexes(1), :, REMIndex, IotaIndex);
-chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
-title('Night 1')
+plot_topo_panel(Indexes1(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', [], [], PlotProps)
 
 chART.sub_plot([], Grid, [3 2], [], false, '', PlotProps);
-Example =  CustomTopographies(Indexes(2), :, REMIndex, IotaIndex);
-chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
-overlay_channel_markers(Chanlocs122, HighlightChannels, ChannelColors, 50)
-title('Night 2')
-
-%%% F: spectra of 5 points
-
-
-Spectra = squeeze(AllPeriodicSpectra(Indexes(2), :, REMIndex, :));
-HighlightChannels = labels2indexes(ExampleChannels, Chanlocs90);
+plot_topo_panel(Indexes1(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', HighlightChannels1_122, ChannelColors, PlotProps)
 
 chART.sub_plot([], Grid, [3 3], [], true, 'F', PlotProps);
-hold on
-plot(FrequenciesPeriodic, Spectra, 'Color',[.7 .7 .7 .2])
-for ChannelIdx = 1:numel(HighlightChannels)
-plot(FrequenciesPeriodic, Spectra(HighlightChannels(ChannelIdx), :), 'Color', ChannelColors(ChannelIdx, :), 'LineWidth',1.5)
-end
-chART.set_axis_properties(PlotProps)
-xlim(Parameters.FOOOF.FrequencyRange)
-ylim([-.1 1.1])
-xlabel('Periodc power (pp)')
-ylabel('Frequency (Hz)')
-
-
-%%% G: timecourse of iota power for the 5 highlighted channels (session 1)
-PartRow = MetadataManual(Indexes(2), :);
-SessionFile = sprintf('%s_%s_Session%d.mat', PartRow.Participant{1}, PartRow.Dataset{1}, PartRow.Session);
-SessionPath = fullfile(Paths.Processed, 'Specparam', PartRow.Dataset{1}, SessionFile);
-load(SessionPath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', ...
-    'Artefacts', 'Time', 'ScoringLabels', 'Chanlocs')
-
-PeriodicPowerClean = sprep.remove_artefacts(PeriodicPower, Artefacts);
-CustomBandsAllStages = oscip.utils.bandtable2struct(PartRow, Parameters.Bands, ScoringLabels, []);
-IotaBand = CustomBandsAllStages(REMIndex).Iota;
-IotaMask = FrequenciesPeriodic >= IotaBand(1) & FrequenciesPeriodic <= IotaBand(2);
-IotaPerChannel = squeeze(mean(PeriodicPowerClean(:, :, IotaMask), 3, 'omitnan')); % nChan x nTime
-ChannelIdxsG = labels2indexes(ExampleChannels, Chanlocs);
+plot_spectra_panel(Indexes1(2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels1, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
 
 chART.sub_plot([], Grid, [3 4], [1, 3], true, 'G', PlotProps);
+plot_timecourse_panel(MetadataManual(Indexes1(2), :), Paths, Parameters, REMIndex, ExampleChannels1, ChannelColors, PlotProps)
 
-yyaxis right
-hold on
-ScoringColor = [.7 .7 .7 .3];
-plot(Time, Scoring, 'Color', ScoringColor)
-chART.set_axis_properties(PlotProps)
-yticks(ScoringIndexes)
-yticklabels(ScoringLabels)
-set(gca, 'ycolor', ScoringColor(1:3))
-ylim([-3.1 1.1])
 
-yyaxis left
-hold on
-set(gca, 'YColor', 'k')
-for ChIdx = 1:numel(ChannelIdxsG)
-    Data = IotaPerChannel(ChannelIdxsG(ChIdx), :);
-    
-    TC = smoothdata(Data, 'movmedian', 30, 'omitnan');
-    TC = smoothdata(TC, 'loess', 50, 'omitnan');
-    TC(isnan(Data)) = nan;
-    TC = fillmissing(TC, 'linear', 'maxgap', 10);
-    plot(Time, TC, '-', 'LineWidth', 2, 'Color', ChannelColors(ChIdx, :))
-end
-axis tight
-xlabel('Time (h)')
-ylabel('Periodic power (pp)')
+% --- Participant 2 (row 4) ---
+% TODO: choose a different ExampleIndexes entry and adjust ExampleChannels2.
+Indexes2 = find(strcmp(MetadataManual.Participant, 'P094'));
+ExampleChannels2 = [28 45 72 108 123]; % manual pick for participant 2
+HighlightChannels2_122 = labels2indexes(ExampleChannels2, Chanlocs122);
+
+chART.sub_plot([], Grid, [4 1], [], false, '', PlotProps);
+plot_topo_panel(Indexes2(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', [], [], PlotProps)
+
+chART.sub_plot([], Grid, [4 2], [], false, '', PlotProps);
+plot_topo_panel(Indexes2(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', HighlightChannels2_122, ChannelColors, PlotProps)
+
+chART.sub_plot([], Grid, [4 3], [], true, '', PlotProps);
+plot_spectra_panel(Indexes2(2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels2, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+
+chART.sub_plot([], Grid, [4 4], [1, 3], true, '', PlotProps);
+plot_timecourse_panel(MetadataManual(Indexes2(2), :), Paths, Parameters, REMIndex, ExampleChannels2, ChannelColors, PlotProps)
+
 
 chART.save_figure('Figure7_TopoVariants.tif', MainResultsFolder, PlotProps)
 
@@ -281,4 +243,79 @@ ylabel('%')
 
 
 box off
+end
+
+
+function plot_topo_panel(SessionIdx, CustomTopographies, Chanlocs, REMIndex, IotaIndex, TitleStr, HighlightChannels, ChannelColors, PlotProps)
+% Plot one iota topography from CustomTopographies. If HighlightChannels is
+% non-empty, overlay colored channel markers on top.
+Example = CustomTopographies(SessionIdx, :, REMIndex, IotaIndex);
+chART.plot.eeglab_topoplot(Example, Chanlocs, [], [], '', 'Linear', PlotProps);
+if ~isempty(HighlightChannels)
+    overlay_channel_markers(Chanlocs, HighlightChannels, ChannelColors, 50)
+end
+if ~isempty(TitleStr)
+    title(TitleStr)
+end
+end
+
+
+function plot_spectra_panel(SessionIdx, AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs, REMIndex, ExampleChannels, ChannelColors, FrequencyRange, PlotProps)
+% Plot every channel's periodic spectrum in pale gray, with selected
+% channels highlighted in their assigned colors.
+Spectra = squeeze(AllPeriodicSpectra(SessionIdx, :, REMIndex, :));
+HighlightChannels = labels2indexes(ExampleChannels, Chanlocs);
+hold on
+plot(FrequenciesPeriodic, Spectra, 'Color', [.7 .7 .7 .2])
+for ChannelIdx = 1:numel(HighlightChannels)
+    plot(FrequenciesPeriodic, Spectra(HighlightChannels(ChannelIdx), :), 'Color', ChannelColors(ChannelIdx, :), 'LineWidth', 1.5)
+end
+chART.set_axis_properties(PlotProps)
+xlim(FrequencyRange)
+ylim([-.1 1.1])
+xlabel('Periodc power (pp)')
+ylabel('Frequency (Hz)')
+end
+
+
+function plot_timecourse_panel(PartRow, Paths, Parameters, REMIndex, ExampleChannels, ChannelColors, PlotProps)
+% Load one session's periodic power, then plot iota timecourse for the
+% selected channels alongside the sleep scoring on a yyaxis-right.
+SessionFile = sprintf('%s_%s_Session%d.mat', PartRow.Participant{1}, PartRow.Dataset{1}, PartRow.Session);
+SessionPath = fullfile(Paths.Processed, 'Specparam', PartRow.Dataset{1}, SessionFile);
+load(SessionPath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', ...
+    'Artefacts', 'Time', 'ScoringLabels', 'Chanlocs')
+
+PeriodicPowerClean = sprep.remove_artefacts(PeriodicPower, Artefacts);
+CustomBandsAllStages = oscip.utils.bandtable2struct(PartRow, Parameters.Bands, ScoringLabels, []);
+IotaBand = CustomBandsAllStages(REMIndex).Iota;
+IotaMask = FrequenciesPeriodic >= IotaBand(1) & FrequenciesPeriodic <= IotaBand(2);
+IotaPerChannel = squeeze(mean(PeriodicPowerClean(:, :, IotaMask), 3, 'omitnan')); % nChan x nTime
+ChannelIdxs = labels2indexes(ExampleChannels, Chanlocs);
+
+yyaxis right
+hold on
+ScoringColor = [.7 .7 .7 .3];
+plot(Time, Scoring, 'Color', ScoringColor)
+chART.set_axis_properties(PlotProps)
+yticks(ScoringIndexes)
+yticklabels(ScoringLabels)
+set(gca, 'ycolor', ScoringColor(1:3))
+ylim([-3.1 1.1])
+
+yyaxis left
+hold on
+set(gca, 'YColor', 'k')
+for ChIdx = 1:numel(ChannelIdxs)
+    Data = IotaPerChannel(ChannelIdxs(ChIdx), :);
+
+    TC = smoothdata(Data, 'movmedian', 30, 'omitnan');
+    TC = smoothdata(TC, 'loess', 50, 'omitnan');
+    TC(isnan(Data)) = nan;
+    TC = fillmissing(TC, 'linear', 'maxgap', 10);
+    plot(Time, TC, '-', 'LineWidth', 2, 'Color', ChannelColors(ChIdx, :))
+end
+axis tight
+xlabel('Time (h)')
+ylabel('Periodic power (pp)')
 end
