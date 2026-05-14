@@ -144,39 +144,67 @@ ChannelColors = [chART.color_picker(1, '', 'red'); ...    % frontal left
 Participant1 = MetadataManual.Participant(ExampleIndexes(7));
 Indexes1 = find(strcmp(MetadataManual.Participant, Participant1));
 ExampleChannels1 = [28 45 72 108 123]; % manual pick, counterclockwise
+HighlightNight1 = 2; % which night (1 or 2) gets the marker overlay + drives spectra & timecourse
 HighlightChannels1_122 = labels2indexes(ExampleChannels1, Chanlocs122);
 
-chART.sub_plot([], Grid, [3 1], [], true, 'E', PlotProps); axis off
-chART.sub_plot([], Grid, [3 1], [], false, '', PlotProps);
-plot_topo_panel(Indexes1(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', [], [], PlotProps)
+% Only the selected night gets non-empty highlight markers.
+Highlights1 = {[], []}; Colors1 = {[], []};
+Highlights1{HighlightNight1} = HighlightChannels1_122;
+Colors1{HighlightNight1} = ChannelColors;
 
-chART.sub_plot([], Grid, [3 2], [], false, '', PlotProps);
-plot_topo_panel(Indexes1(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', HighlightChannels1_122, ChannelColors, PlotProps)
 
-chART.sub_plot([], Grid, [3 3], [], true, 'F', PlotProps);
-plot_spectra_panel(Indexes1(2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels1, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+MiniGridTopo = [2 2];
+MiniGridSpectra = [2 1];
 
-chART.sub_plot([], Grid, [3 4], [1, 3], true, 'G', PlotProps);
-plot_timecourse_panel(MetadataManual(Indexes1(2), :), Paths, Parameters, REMIndex, ExampleChannels1, ChannelColors, PlotProps)
+OldPadding = PlotProps.Axes.yPadding;
+PlotProps.Axes.yPadding = 50;
+chART.sub_plot([], Grid, [4 1], [2 2], true, 'E', PlotProps); axis off
+chART.sub_plot([], Grid, [3 3], [], true, 'F', PlotProps); axis off;
+chART.sub_plot([], Grid, [3 4], [1, 3], true, 'G', PlotProps); axis off;
+PlotProps.Axes.yPadding = 20;
+PlotProps.Axes.xPadding = 10;
 
+SpaceTopo = chART.sub_plot([], Grid, [4 1], [2 2], false, '', PlotProps); axis off
+chART.sub_figure(MiniGridTopo, [1 1], [], '', PlotProps, SpaceTopo, false);
+plot_topo_panel(Indexes1(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', Highlights1{1}, Colors1{1}, PlotProps)
+
+chART.sub_figure(MiniGridTopo, [1 2], [], '', PlotProps, SpaceTopo, false);
+plot_topo_panel(Indexes1(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', Highlights1{2}, Colors1{2}, PlotProps)
+
+SpaceSpectra = chART.sub_plot([], Grid, [4 3], [2 1], false, '', PlotProps);
+chART.sub_figure(MiniGridSpectra, [1 1], [], '', PlotProps, SpaceSpectra, true); 
+plot_spectra_panel(Indexes1(HighlightNight1), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels1, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+
+SpaceTimecourse = chART.sub_plot([], Grid, [4 4], [2 3], false, '', PlotProps);
+chART.sub_figure(MiniGridSpectra, [1 1], [], '', PlotProps, SpaceTimecourse, true); 
+plot_timecourse_panel(MetadataManual(Indexes1(HighlightNight1), :), Paths, Parameters, REMIndex, ExampleChannels1, ChannelColors, PlotProps)
+
+
+%%
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width, 26])
 
 % --- Participant 2 (row 4) ---
 % TODO: choose a different ExampleIndexes entry and adjust ExampleChannels2.
 Indexes2 = find(strcmp(MetadataManual.Participant, 'P094'));
-ExampleChannels2 = [28 45 72 108 123]; % manual pick for participant 2
+ExampleChannels2 = [28 45 108 123]; % manual pick for participant 2
+HighlightNight2 = 2; % which night (1 or 2) gets the marker overlay + drives spectra & timecourse
 HighlightChannels2_122 = labels2indexes(ExampleChannels2, Chanlocs122);
 
-chART.sub_plot([], Grid, [4 1], [], false, '', PlotProps);
-plot_topo_panel(Indexes2(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', [], [], PlotProps)
+Highlights2 = {[], []}; Colors2 = {[], []};
+Highlights2{HighlightNight2} = HighlightChannels2_122;
+Colors2{HighlightNight2} = ChannelColors;
 
-chART.sub_plot([], Grid, [4 2], [], false, '', PlotProps);
-plot_topo_panel(Indexes2(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', HighlightChannels2_122, ChannelColors, PlotProps)
+chART.sub_figure(MiniGridTopo, [2 1], [], '', PlotProps, SpaceTopo, false);
+plot_topo_panel(Indexes2(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', Highlights2{1}, Colors2{1}, PlotProps)
 
-chART.sub_plot([], Grid, [4 3], [], true, '', PlotProps);
-plot_spectra_panel(Indexes2(2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels2, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+chART.sub_figure(MiniGridTopo, [2 2], [], '', PlotProps, SpaceTopo, false);
+plot_topo_panel(Indexes2(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', Highlights2{2}, Colors2{2}, PlotProps)
 
-chART.sub_plot([], Grid, [4 4], [1, 3], true, '', PlotProps);
-plot_timecourse_panel(MetadataManual(Indexes2(2), :), Paths, Parameters, REMIndex, ExampleChannels2, ChannelColors, PlotProps)
+chART.sub_figure(MiniGridSpectra, [2 1], [], '', PlotProps, SpaceSpectra, true); 
+plot_spectra_panel(Indexes2(HighlightNight2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels2, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+
+chART.sub_figure(MiniGridSpectra, [2 1], [], '', PlotProps, SpaceTimecourse, true); 
+plot_timecourse_panel(MetadataManual(Indexes2(HighlightNight2), :), Paths, Parameters, REMIndex, ExampleChannels2, ChannelColors, PlotProps)
 
 
 chART.save_figure('Figure7_TopoVariants.tif', MainResultsFolder, PlotProps)
