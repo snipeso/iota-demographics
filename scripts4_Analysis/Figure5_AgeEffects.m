@@ -75,7 +75,7 @@ MetadataUnique.IotaClass = AmpClass+1;
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 stacked_bars_by_age(MetadataUnique, 'IotaClass', IotaBinLabels, SizeColors, PlotProps, AgeBins)
-set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
+set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize, 'itemtokensize', [10 10])
 
 %%% A) peak properties vs age
 SizeThresholds = [-inf 0.3 inf];
@@ -113,7 +113,77 @@ xlabel('Age (y)')
 
 % NOTE: consider age-matched t-test for frequency differences
 
-%%% E) topographies by age group (REM iota, custom bands)
+%%% E) example spectra: narrowband vs broadband, young vs adult (cols 1-2)
+Color = select_band_colors({'Iota'});
+DullColor = chART.utils.dull_colors(Color, Parameters.DullFactor);
+Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
+
+Space = chART.sub_plot([], Grid, [2 1], [], true, 'E', PlotProps); axis off
+
+chART.sub_plot([], Grid, [2, 1], [], true, '', PlotProps);
+RowMask = strcmp(Metadata.Dataset, 'ADHD') & strcmp(Metadata.Participant, 'P003') & Metadata.Session==1;
+plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
+A = gca;
+A.Units = 'centimeters';
+A.Position(4) = A.Position(4) - .3;
+
+ylabel('Periodic power (pp)')
+chART.plot.vertical_text('Narrowband', .4, .5, PlotProps)
+
+chART.sub_plot([], Grid, [3, 1], [], true, '', PlotProps);
+RowMask = strcmp(Metadata.Dataset, 'ercp') & strcmp(Metadata.Participant, 'ercp1062') & Metadata.Session==1;
+plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
+ylabel('Periodic power (pp)')
+xlabel('Frequency (Hz)')
+chART.plot.vertical_text('Broadband', .4, .5, PlotProps)
+
+chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
+A = gca;
+A.Units = 'centimeters';
+A.Position(4) = A.Position(4) - .3;
+RowMask = strcmp(Metadata.Dataset, 'EPISL') & strcmp(Metadata.Participant, 'P188') & Metadata.Session==1;
+plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
+
+chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
+RowMask = strcmp(Metadata.Dataset, 'Rebound') & strcmp(Metadata.Participant, 'P236') & Metadata.Session==2;
+plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
+xlabel('Frequency (Hz)')
+
+
+%%% F) sigmoid onset/offset times vs age (col 3)
+
+chART.sub_plot([], Grid, [2, 3], [], true, 'F', PlotProps);
+hold on
+plot([3 70], [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', .4)
+scatter(TransitionMetadata.Age, SigmoidsIntoREM(:,  strcmp(BandLabels, 'Iota'), 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', .7)
+chART.set_axis_properties(PlotProps)
+h = lsline; h(1).Color = Iota; h(2).Color = Beta;
+h(1).LineWidth = 2; h(2).LineWidth = 2;
+xlim([3 70])
+ylim([-4 4])
+xlabel('Age (y)')
+ylabel('Onset (min)')
+title('Into REM')
+
+chART.sub_plot([], Grid, [3, 3], [], true, '', PlotProps);
+hold on
+plot([3 70], [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, strcmp(BandLabels, 'Beta'), 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', .4)
+scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, strcmp(BandLabels, 'Iota'), 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', .7)
+chART.set_axis_properties(PlotProps)
+h = lsline; h(1).Color = Iota; h(2).Color = Beta;
+h(1).LineWidth = 2; h(2).LineWidth = 2;
+xlim([3 70])
+ylim([-4 4])
+xlabel('Age (y)')
+ylabel('Offset (min)')
+legend({'Beta', 'Iota'})
+set(legend, 'location', 'southeast', 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
+title('Out of REM')
+
+
+%%% G) topographies by age group (REM iota, custom bands) (col 4)
 BandIndexes = find(ismember(BandLabels, {'Iota'}));
 StageIdx = 5;
 nBands = numel(BandIndexes);
@@ -122,11 +192,11 @@ MiniGrid = [nAges, nBands];
 
 PlotPropsMini = PlotProps;
 PlotPropsMini.Colorbar.Location = 'eastoutside';
-Space = chART.sub_plot([], Grid, [3 1], [2 1], true, 'E', PlotPropsMini); axis off;
+Space = chART.sub_plot([], Grid, [3 4], [2 1], true, 'G', PlotPropsMini); axis off;
 PlotPropsMini.Axes.xPadding = 10;
 PlotPropsMini.Axes.yPadding = 10;
 PlotPropsMini.Figure.Padding = 5;
-Space = chART.sub_plot([], Grid, [3 1], [2 1], true, '', PlotPropsMini); axis off;
+Space = chART.sub_plot([], Grid, [3 4], [2 1], true, '', PlotPropsMini); axis off;
 
 for AgeIdx = 1:nAges
     for BandIdx = 1:nBands
@@ -156,91 +226,6 @@ end
 colormap(AxA1, Colormap)
 colormap(AxA2, Colormap)
 colormap(AxA3, Colormap)
-
-
-%%% F) example spectra: narrowband vs broadband, young vs adult
-% PlotProps = Parameters.PlotProps.Manuscript;
-% PlotProps.Axes.xPadding = 5;
-% PlotProps.Axes.yPadding = 5;
-
-Color = select_band_colors({'Iota'});
-DullColor = chART.utils.dull_colors(Color, Parameters.DullFactor);
-Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
-
-Space = chART.sub_plot([], Grid, [3 2], [2 2], true, 'F', PlotProps); axis off
-MiniGrid = [2 2];
-
-% chART.sub_figure(MiniGrid, [1, 1], [], '', PlotProps, Space, false);
-chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
-RowMask = strcmp(Metadata.Dataset, 'ADHD') & strcmp(Metadata.Participant, 'P003') & Metadata.Session==1;
-plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
-A = gca;
-A.Units = 'centimeters';
-A.Position(1) = A.Position(1)+.8;
-A.Position(4) = A.Position(4) - .3;
-
-ylabel('Periodic power (pp)')
-chART.plot.vertical_text('Narrowband', .4, .5, PlotProps)
-
-% chART.sub_figure(MiniGrid, [2, 1], [], '', PlotProps, Space, false);
-chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
-
-RowMask = strcmp(Metadata.Dataset, 'ercp') & strcmp(Metadata.Participant, 'ercp1062') & Metadata.Session==1;
-plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
-ylabel('Periodic power (pp)')
-xlabel('Frequency (Hz)')
-A = gca;
-A.Units = 'centimeters';
-A.Position(1) = A.Position(1)+.8;
-chART.plot.vertical_text('Broadband', .4, .5, PlotProps)
-
-% chART.sub_figure(MiniGrid, [1, 2], [], '', PlotProps, Space, false);
-chART.sub_plot([], Grid, [2, 3], [], true, '', PlotProps);
-A = gca;
-A.Units = 'centimeters';
-A.Position(4) = A.Position(4) - .3;
-RowMask = strcmp(Metadata.Dataset, 'EPISL') & strcmp(Metadata.Participant, 'P188') & Metadata.Session==1;
-plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
-
-% chART.sub_figure(MiniGrid, [2, 2], [], '', PlotProps, Space, false);
-chART.sub_plot([], Grid, [3, 3], [], true, '', PlotProps);
-
-RowMask = strcmp(Metadata.Dataset, 'Rebound') & strcmp(Metadata.Participant, 'P236') & Metadata.Session==2;
-plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
-xlabel('Frequency (Hz)')
-
-
-%%% G) sigmoid onset/offset times vs age
-
-chART.sub_plot([], Grid, [2, 4], [], true, 'G', PlotProps);
-hold on
-plot([3 70], [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-scatter(TransitionMetadata.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', .4)
-scatter(TransitionMetadata.Age, SigmoidsIntoREM(:,  strcmp(BandLabels, 'Iota'), 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', .7)
-chART.set_axis_properties(PlotProps)
-h = lsline; h(1).Color = Iota; h(2).Color = Beta;
-h(1).LineWidth = 2; h(2).LineWidth = 2;
-xlim([3 70])
-ylim([-4 4])
-xlabel('Age (y)')
-ylabel('Onset (min)')
-title('Into REM')
-
-chART.sub_plot([], Grid, [3, 4], [], true, '', PlotProps);
-hold on
-plot([3 70], [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, strcmp(BandLabels, 'Beta'), 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', .4)
-scatter(TransitionMetadata.Age, SigmoidsOutofREM(:, strcmp(BandLabels, 'Iota'), 3), mat2gray(TransitionMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', .7)
-chART.set_axis_properties(PlotProps)
-h = lsline; h(1).Color = Iota; h(2).Color = Beta;
-h(1).LineWidth = 2; h(2).LineWidth = 2;
-xlim([3 70])
-ylim([-4 4])
-xlabel('Age (y)')
-ylabel('Offset (min)')
-legend({'Beta', 'Iota'})
-set(legend, 'location', 'southeast', 'itemtokensize', [10 10])
-title('Out of REM')
 
 
 chART.save_figure('Figure5_AgeEffects.tif', MainResultsFolder, PlotProps)
@@ -291,24 +276,20 @@ for StageIdx = 1:nStages
     end
 end
 legend(IotaBinLabels)
-set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast')
+set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
 
 chART.save_figure('SupplFig5-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
-
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 5-2 to 4: peak properties by age, all bands and stages
 
-% CLAUDETODO: there are currently up to 3 groups being plotted and r^2
-% calcualted in some of these figures, but they should be the same two
-% groups as the main figure. fix.
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
 BandLabels_local = fieldnames(Bands);
 Measures = {'_PeakAmplitude_', '_PeakBandwidth_', '_PeakFrequency_'};
 YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
 Grid = [numel(ScoringLabels), numel(BandLabels_local)];
+SupplSizeThresholds = [-inf 0.3 inf]; % match main figure (2 groups)
 
 for MeasureIdx = 1:numel(Measures)
     figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 30])
@@ -319,7 +300,7 @@ for MeasureIdx = 1:numel(Measures)
                 [ScoringLabels{StageIdx}, Measures{MeasureIdx}, BandLabels_local{BandIdx}], ...
                 [ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels_local{BandIdx}], ...
                 [ScoringLabels{StageIdx}, '_PeakFrequency_', BandLabels_local{BandIdx}], ...
-                PlotProps, Parameters.IotaThresholds, Bands.(BandLabels_local{BandIdx}), true)
+                PlotProps, SupplSizeThresholds, Bands.(BandLabels_local{BandIdx}), true)
             xlim([3 70])
             if StageIdx == 1; title(BandLabels_local{BandIdx}); end
             if BandIdx == 1
