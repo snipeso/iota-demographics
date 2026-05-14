@@ -11,8 +11,7 @@ MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 
 
-load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
-    'ScoringLabels', 'Chanlocs',  'CustomTopographies') % Try, might need to do custom, but then problem of multipeaks
+load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels','Chanlocs',  'CustomTopographies') % Try, might need to do custom, but then problem of multipeaks
 
 Chanlocs122 = Chanlocs;
 load(fullfile(CacheDir, 'GuiCache.mat'), 'MetadataManual', 'ExampleIndexes')
