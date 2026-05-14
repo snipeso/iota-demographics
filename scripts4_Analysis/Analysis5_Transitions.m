@@ -20,11 +20,11 @@ BandLabels = fieldnames(Bands);
 
 %%% window / bout parameters
 MinBoutMinutes = 5;
-LongBoutMinutes = 10; % minimum REM duration for participant-average transitions
-FlankWindowMinutes = 10; % minutes of data on each side of transition
-UnstableWindowMinutes = 10;  % after transition, how much REM is in this window?
+LongBoutMinutes = 5; % minimum REM duration for participant-average transitions
+FlankWindowMinutes = 5; % minutes of data on each side of transition
+UnstableWindowMinutes = 5;  % after transition, how much REM is in this window?
 MaxNanFraction = 1/3;
-NewEpochLength = 10;   % seconds; scoring is upsampled to this resolution to handle different epochs lengths of NIN and KISPI
+NewEpochLength = 5;   % seconds; scoring is upsampled to this resolution to handle different epochs lengths of NIN and KISPI
 
 %%% cache
 SourcePower = Paths.SourcePower;
@@ -116,19 +116,20 @@ for ParticipantIdx = 1:nParticipants
         Starts = Starts(Durations >= MinBoutEpochs);
         Ends = Ends(Durations >= MinBoutEpochs);
         Durations  = Durations(Durations >= MinBoutEpochs);
+        Durations  = Durations(:);
         if isempty(Starts); continue; end
 
         Metadata.nREMBouts(RecordingIdx) = numel(Starts);
 
         %%% extract transitions
-        [IntoTransitions, IntoStages, IntoPreWindowREMPercent, IntoBoutIndexes, ...
-         OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofBoutIndexes] = ...
-            extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
+        [IntoTransitions, IntoStages, IntoPreWindowREMPercent, IntoDurations, ...
+         OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofDurations] = ...
+            extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, Durations, ...
             TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs);
 
         %%% clean bouts (0% prior/subsequent REM, >= LongBoutMinutes REM) for participant average
-        IntoKeep  = IntoPreWindowREMPercent   == 0 & Durations(IntoBoutIndexes)  >= MinLongBoutEpochs;
-        OutofKeep = OutofPostWindowREMPercent == 0 & Durations(OutofBoutIndexes) >= MinLongBoutEpochs;
+        IntoKeep  = IntoPreWindowREMPercent   == 0 & IntoDurations  >= MinLongBoutEpochs;
+        OutofKeep = OutofPostWindowREMPercent == 0 & OutofDurations >= MinLongBoutEpochs;
 
         ParticipantIntoTransitions  = cat(1, ParticipantIntoTransitions,  IntoTransitions(IntoKeep, :, :));
         ParticipantIntoStages       = cat(1, ParticipantIntoStages,       IntoStages(IntoKeep, :, :));
@@ -138,13 +139,12 @@ for ParticipantIdx = 1:nParticipants
         %%% all valid bouts for by-bout analysis
         nNewInto = size(IntoTransitions, 1);
         IntoBoutMeta = repmat(Metadata(RecordingIdx, :), nNewInto, 1);
-        IntoBoutMeta.BoutIdx             = IntoBoutIndexes;
         IntoBoutMeta.PreWindowREMPercent = IntoPreWindowREMPercent;
 
         nNewOutof = size(OutofTransitions, 1);
         OutofBoutMeta = repmat(Metadata(RecordingIdx, :), nNewOutof, 1);
-        OutofBoutMeta.BoutIdx              = OutofBoutIndexes;
         OutofBoutMeta.PostWindowREMPercent = OutofPostWindowREMPercent;
+
 
         IntoREMTransitionsByBout   = cat(1, IntoREMTransitionsByBout,   IntoTransitions);
         IntoREMStagesByBout        = cat(1, IntoREMStagesByBout,         IntoStages);
@@ -182,9 +182,9 @@ save(fullfile(CacheDir, CacheTransitions), ...
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Local functions
 
-function [IntoTransitions, IntoStages, IntoPreWindowREMPercent, IntoBoutIndexes, ...
-    OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofBoutIndexes] = ...
-    extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, ...
+function [IntoTransitions, IntoStages, IntoPreWindowREMPercent, IntoDurations, ...
+    OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofDurations] = ...
+    extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, Durations, ...
     TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs)
 
 nBands  = size(BandPower, 1);
@@ -194,34 +194,34 @@ nStages = numel(ScoringIndexes);
 %%% Pass 1: collect all valid windows
 IntoRawWindows   = nan(0, nBands, nTime);
 IntoValidStarts  = zeros(0, 1);
-IntoBoutIndexes  = zeros(0, 1);
+IntoDurations    = zeros(0, 1);
 OutofRawWindows  = nan(0, nBands, nTime);
 OutofValidEnds   = zeros(0, 1);
-OutofBoutIndexes = zeros(0, 1);
+OutofDurations   = zeros(0, 1);
 
 for BoutIdx = 1:numel(Starts)
     Start = Starts(BoutIdx);
     End   = Ends(BoutIdx);
 
-    if Start > UnstableWindowEpochs
+    if Start > UnstableWindowEpochs && Start + nFlankWindowEpochs - 1 <= TotEpochs
         W = BandPower(:, Start-nFlankWindowEpochs:Start+nFlankWindowEpochs-1);
         TooManyNans = mean(isnan(W), 2) > MaxNanFraction;
         W(TooManyNans, :) = nan;
         if ~all(TooManyNans)
             IntoRawWindows  = cat(1, IntoRawWindows,  permute(W, [3, 1, 2]));
             IntoValidStarts(end+1, 1) = Start;
-            IntoBoutIndexes(end+1, 1) = BoutIdx;
+            IntoDurations(end+1, 1)   = Durations(BoutIdx);
         end
     end
 
-    if End <= TotEpochs - UnstableWindowEpochs
+    if End <= TotEpochs - UnstableWindowEpochs && End - nFlankWindowEpochs + 1 >= 1
         W = BandPower(:, End-nFlankWindowEpochs+1:End+nFlankWindowEpochs);
         TooManyNans = mean(isnan(W), 2) > MaxNanFraction;
         W(TooManyNans, :) = nan;
         if ~all(TooManyNans)
             OutofRawWindows  = cat(1, OutofRawWindows,  permute(W, [3, 1, 2]));
-            OutofValidEnds(end+1, 1)   = End;
-            OutofBoutIndexes(end+1, 1) = BoutIdx;
+            OutofValidEnds(end+1, 1)  = End;
+            OutofDurations(end+1, 1)  = Durations(BoutIdx);
         end
     end
 end
