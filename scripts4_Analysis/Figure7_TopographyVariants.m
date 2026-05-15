@@ -163,23 +163,29 @@ chART.sub_plot([], Grid, [3 3], [], true, 'F', PlotProps); axis off;
 chART.sub_plot([], Grid, [3 4], [1, 3], true, 'G', PlotProps); axis off;
 PlotProps.Axes.yPadding = 20;
 PlotProps.Axes.xPadding = 10;
+Shift = 0.3;
 
 SpaceTopo = chART.sub_plot([], Grid, [4 1], [2 2], false, '', PlotProps); axis off
 chART.sub_figure(MiniGridTopo, [1 1], [], '', PlotProps, SpaceTopo, false);
 plot_topo_panel(Indexes1(1), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 1', Highlights1{1}, Colors1{1}, PlotProps)
 chART.plot.vertical_text(["Pentapolar"; "1 peak"], .2, .5, PlotProps)
+Ax = gca; Ax.Units = 'centimeters'; Ax.Position(2) = Ax.Position(2) - Shift;
 
 chART.sub_figure(MiniGridTopo, [1 2], [], '', PlotProps, SpaceTopo, false);
 plot_topo_panel(Indexes1(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', Highlights1{2}, Colors1{2}, PlotProps)
+Ax = gca; Ax.Units = 'centimeters'; Ax.Position(2) = Ax.Position(2) - Shift;
 
 SpaceSpectra = chART.sub_plot([], Grid, [4 3], [2 1], false, '', PlotProps);
 chART.sub_figure(MiniGridSpectra, [1 1], [], '', PlotProps, SpaceSpectra, true); 
 plot_spectra_panel(Indexes1(HighlightNight1), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels1, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+xlim([20 35])
+Ax = gca; Ax.Units = 'centimeters'; Ax.Position(2) = Ax.Position(2) - Shift;
 
 
 SpaceTimecourse = chART.sub_plot([], Grid, [4 4], [2 3], false, '', PlotProps);
 chART.sub_figure(MiniGridSpectra, [1 1], [], '', PlotProps, SpaceTimecourse, true); 
 plot_timecourse_panel(MetadataManual(Indexes1(HighlightNight1), :), Paths, Parameters, REMIndex, ExampleChannels1, ChannelColors, PlotProps)
+Ax = gca; Ax.Units = 'centimeters'; Ax.Position(2) = Ax.Position(2) - Shift;
 
 
 % --- Participant 2 (row 4) ---
@@ -202,7 +208,9 @@ plot_topo_panel(Indexes2(2), CustomTopographies, Chanlocs122, REMIndex, IotaInde
 
 chART.sub_figure(MiniGridSpectra, [2 1], [], '', PlotProps, SpaceSpectra, true); 
 plot_spectra_panel(Indexes2(HighlightNight2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels2, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
-ylim([-.1 .5])
+ylim([-.1 .35])
+xlim([25 40])
+
 chART.sub_figure(MiniGridSpectra, [2 1], [], '', PlotProps, SpaceTimecourse, true); 
 plot_timecourse_panel(MetadataManual(Indexes2(HighlightNight2), :), Paths, Parameters, REMIndex, ExampleChannels2, ChannelColors, PlotProps)
 
@@ -303,7 +311,6 @@ for ChannelIdx = 1:numel(HighlightChannels)
     plot(FrequenciesPeriodic, Spectra(HighlightChannels(ChannelIdx), :), 'Color', ChannelColors(ChannelIdx, :), 'LineWidth', 1.5)
 end
 chART.set_axis_properties(PlotProps)
-xlim([22 36])
 ylim([-.1 1.1])
 xlabel('Periodc power (pp)')
 ylabel('Frequency (Hz)')
