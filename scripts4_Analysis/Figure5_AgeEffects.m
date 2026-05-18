@@ -47,6 +47,10 @@ load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
 load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
     'SigmoidsIntoREM', 'SigmoidsOutofREM', 'TransitionMetadata')
 
+% cycle-level data for the 3.2.1 LME
+load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
+AllCycleData = adjust_metadata(AllCycleData, false);
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 5
@@ -397,3 +401,189 @@ end
 % Note: the frontal edge artifacts are due to net geometry, not a real signal.
 
 chART.save_figure('SupplFig5-10_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 3.2 Age effects on REM sleep iota (Fig 5)
+% Pearson correlations between age and each iota peak property,
+% computed separately for participants with a detectable peak (>=
+% AmplitudeThreshold) vs those with no/small peaks (paper Fig 5B-D shows
+% both, in thick and thin lines). Also a logistic regression for the
+% prevalence claim (Fig 5A).
+
+section_header('3.2 Age effects on REM sleep iota (Fig 5)')
+
+%%% Pearson correlations Age x {Frequency, Amplitude, Bandwidth} for iota
+AgeMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
+AgeMeasureLabels = {'Frequency', 'Amplitude', 'Bandwidth'};
+
+LargeAmpMask = MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
+
+for MeasureIdx = 1:numel(AgeMeasures)
+    Col = AgeMeasures{MeasureIdx};
+    Vals = MetadataUnique.(Col);
+
+    ValidLarge = isfinite(Vals) & isfinite(MetadataUnique.Age) & LargeAmpMask;
+    [rLarge, pLarge] = corr(MetadataUnique.Age(ValidLarge), Vals(ValidLarge));
+
+    ValidSmall = isfinite(Vals) & isfinite(MetadataUnique.Age) & ~LargeAmpMask;
+    if nnz(ValidSmall) > 3
+        [rSmall, pSmall] = corr(MetadataUnique.Age(ValidSmall), Vals(ValidSmall));
+        FragSmall = corr_fragment(rSmall, pSmall, nnz(ValidSmall));
+    else
+        FragSmall = '(too few small-amp peaks)';
+    end
+
+    fprintf('Age x iota %s:\n', AgeMeasureLabels{MeasureIdx});
+    fprintf('  Peaks >= %.1f pp: %s\n', AmplitudeThreshold, corr_fragment(rLarge, pLarge, nnz(ValidLarge)));
+    fprintf('  Peaks <  %.1f pp: %s\n', AmplitudeThreshold, FragSmall);
+end
+
+%%% Prevalence: HasIota ~ Age (logistic regression on unique recordings)
+% --- new (anchors the "71% of children -> 30% of older adults" claim)
+HasIotaTbl = table(double(~isnan(MetadataUnique.R_PeakAmplitude_Iota) & ...
+    MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold), ...
+    MetadataUnique.Age, ...
+    'VariableNames', {'HasIota', 'Age'});
+HasIotaTbl(~isfinite(HasIotaTbl.Age), :) = [];
+GLMHas = fitglm(HasIotaTbl, 'HasIota ~ Age', 'Distribution', 'binomial');
+bAge   = GLMHas.Coefficients.Estimate(strcmp(GLMHas.Coefficients.Row, 'Age'));
+pAge   = GLMHas.Coefficients.pValue(strcmp(GLMHas.Coefficients.Row, 'Age'));
+ORperYr = exp(bAge);
+fprintf('\nLogistic regression: P(detectable iota peak >= %.1f pp) ~ Age:\n', AmplitudeThreshold);
+fprintf('  Odds ratio per year of age = %s, %s, N = %s\n', ...
+    t_string(ORperYr, 3), ['p ', p_relation_string(pAge)], n_string(height(HasIotaTbl)));
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 3.2.1 REM cycle analysis (Fig 5)
+% LME of iota custom-band power across REM cycles, separately for the
+% Zurich (KISPI) and Amsterdam (NIN) datasets. Paper formula. Filters to
+% recordings with iota peak >= AmplitudeThreshold (already done above in
+% Figure4 by nan'ing CustomPower_Iota; here we filter rows).
+%
+% --- moved from Stats1_CycleFactors_MixedEffects.m, simplified to the
+% paper formula (no Bandwidth interaction) and split per dataset.
+
+section_header('3.2.1 REM cycle analysis (Fig 5)')
+
+CycleTblFull = AllCycleData(isfinite(AllCycleData.CustomPower_Iota), :);
+CycleTblFull.Participant     = categorical(CycleTblFull.Participant);
+CycleTblFull.RecordingIndex  = categorical(CycleTblFull.RecordingIndex);
+CycleFormula = ['CustomPower_Iota ~ CycleIdx * REMDur * Age + ' ...
+    '(1|Participant) + (1|Participant:RecordingIndex)'];
+
+DatasetGroups = {'KISPI', 'NIN'};
+DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
+
+for DatasetIdx = 1:numel(DatasetGroups)
+    DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
+    Tbl = CycleTblFull(ismember(CycleTblFull.Dataset, DataLabs), :);
+    if height(Tbl) < 20
+        fprintf('%s: too few bouts (N = %d), skipping.\n', DatasetLabels{DatasetIdx}, height(Tbl));
+        continue
+    end
+    Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan'); % centre age for interpretable main effects
+
+    CycleLME = fitlme(Tbl, CycleFormula);
+
+    fprintf('\n--- %s (N bouts = %d, N participants = %d) ---\n', ...
+        DatasetLabels{DatasetIdx}, height(Tbl), numel(unique(Tbl.Participant)));
+    Terms = {'CycleIdx', 'REMDur', 'Age', ...
+        'CycleIdx:REMDur', 'CycleIdx:Age', 'REMDur:Age', 'CycleIdx:REMDur:Age'};
+    for TermIdx = 1:numel(Terms)
+        fprintf('  %s: %s\n', Terms{TermIdx}, lme_term_fragment(CycleLME, Terms{TermIdx}));
+    end
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 3.2.2 Other demographic effects on REM sleep iota activity (Fig 5)
+% LME PeakMeasure ~ Age + Sex + Group + (1|Participant), separately for
+% Zurich (HC vs ADHD) and Amsterdam (HC vs insomnia). Three peak
+% measures (frequency, amplitude, bandwidth) plus the beta/iota sigmoid
+% midpoints into REM.
+%
+% --- moved from Stats1.m and Stats1_BasicDemographics.m; uses Lab as
+% the dataset split (paper says "Amsterdam > 18 and Zurich < 26") so
+% SMART is excluded; HC re-coded as 'AA' to make it the reference level.
+
+section_header('3.2.2 Other demographic effects on REM sleep iota activity (Fig 5)')
+
+PeakMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
+PeakMeasureLabels = {'iota peak frequency', 'iota peak amplitude', 'iota peak bandwidth'};
+DemoFormulaBase = ' ~ Age + Sex + Group + (1|Participant)';
+DatasetGroupCoef = {'Group_ADHD', 'Group_insomnia'}; % match the non-HC group per dataset
+
+MetadataStat = Metadata;
+% null peak properties for recordings without a detectable peak, so they
+% don't contribute spurious zeros (Stats1.m logic, same threshold).
+for MeasureIdx = 1:numel(PeakMeasures)
+    Col = PeakMeasures{MeasureIdx};
+    AmpCol = strrep(Col, 'PeakFrequency', 'PeakAmplitude');
+    AmpCol = strrep(AmpCol, 'PeakBandwidth', 'PeakAmplitude');
+    MetadataStat.(Col)(MetadataStat.R_PeakAmplitude_Iota < AmplitudeThreshold) = nan;
+end
+
+MetadataStat.Group(strcmp(MetadataStat.Group, 'HC')) = {'AA'}; % HC sorts first
+MetadataStat.Participant = categorical(MetadataStat.Participant);
+MetadataStat.Sex   = categorical(MetadataStat.Sex);
+MetadataStat.Group = categorical(MetadataStat.Group);
+
+for DatasetIdx = 1:numel(DatasetGroups)
+    DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
+    Tbl = MetadataStat(ismember(MetadataStat.Dataset, DataLabs), :);
+    Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan');
+    GroupCoef = DatasetGroupCoef{DatasetIdx};
+
+    fprintf('\n--- %s (N recordings = %d, N participants = %d) ---\n', ...
+        DatasetLabels{DatasetIdx}, height(Tbl), numel(unique(Tbl.Participant)));
+
+    for MeasureIdx = 1:numel(PeakMeasures)
+        formula = [PeakMeasures{MeasureIdx}, DemoFormulaBase];
+        try
+            DemoLME = fitlme(Tbl, formula);
+        catch ME
+            fprintf('  %s: model failed (%s)\n', PeakMeasures{MeasureIdx}, ME.message);
+            continue
+        end
+        fprintf('\n  %s (%s):\n', PeakMeasureLabels{MeasureIdx}, formula);
+        fprintf('    Age:    %s\n', lme_term_fragment(DemoLME, 'Age'));
+        fprintf('    Sex_m:  %s\n', lme_term_fragment(DemoLME, 'Sex_m'));
+        fprintf('    %s: %s\n', GroupCoef, lme_term_fragment(DemoLME, GroupCoef));
+    end
+end
+
+%%% Transition midpoints into REM, beta and iota, same demographic LME
+fprintf('\n--- Transition midpoints (sigmoid Onset) into REM ---\n');
+TM = TransitionMetadata;
+TM.Group(strcmp(TM.Group, 'HC')) = {'AA'};
+TM.Participant = categorical(TM.Participant);
+TM.Sex   = categorical(TM.Sex);
+TM.Group = categorical(TM.Group);
+TM.OnsetBeta = SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3);
+TM.OnsetIota = SigmoidsIntoREM(:, strcmp(BandLabels, 'Iota'), 3);
+
+OnsetBandLabels = {'Beta', 'Iota'};
+OnsetCols       = {'OnsetBeta', 'OnsetIota'};
+
+for DatasetIdx = 1:numel(DatasetGroups)
+    DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
+    Tbl = TM(ismember(TM.Dataset, DataLabs), :);
+    Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan');
+    GroupCoef = DatasetGroupCoef{DatasetIdx};
+    fprintf('\n  %s:\n', DatasetLabels{DatasetIdx});
+    for BandIdx = 1:numel(OnsetCols)
+        formula = [OnsetCols{BandIdx}, DemoFormulaBase];
+        try
+            OnsetLME = fitlme(Tbl, formula);
+        catch ME
+            fprintf('    %s: model failed (%s)\n', OnsetBandLabels{BandIdx}, ME.message);
+            continue
+        end
+        fprintf('    %s sigmoid onset (%s):\n', OnsetBandLabels{BandIdx}, formula);
+        fprintf('      Age:    %s\n', lme_term_fragment(OnsetLME, 'Age'));
+        fprintf('      Sex_m:  %s\n', lme_term_fragment(OnsetLME, 'Sex_m'));
+        fprintf('      %s: %s\n', GroupCoef, lme_term_fragment(OnsetLME, GroupCoef));
+    end
+end
