@@ -21,22 +21,7 @@ load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata')
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, true);
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Age-match each patient group to HC
-
-PatientGroups = {'ADHD', 'insomnia'};
-Matched = struct();
-
-for g = 1:numel(PatientGroups)
-    Group = PatientGroups{g};
-    % Keep only this patient group + HC
-    IsRelevant = ismember(MetadataUnique.Group, {Group, 'HC'});
-    Sub = MetadataUnique(IsRelevant, :);
-    IsPatient = strcmp(Sub.Group, Group);
-    [Matched.(Group).Patients, Matched.(Group).Controls] = ...
-        match_participants(Sub, IsPatient, true, 1);
-end
-
+disp(['N = ', num2str(size(MetadataUnique, 1))])
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Helper: format mean +/- SD

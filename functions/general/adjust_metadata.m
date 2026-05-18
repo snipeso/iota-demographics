@@ -37,6 +37,7 @@ switch SplitSessions
         [Metadata1, Metadata2] = match_sessions(Metadata, AgeLimit);
     case 'Bandwidth'
         [Metadata1, Metadata2] = match_participants(MetadataUnique, ~MetadataUnique.Bandwidth, false, 1);
+ 
     otherwise
         Metadata1 = [];
         Metadata2 = [];
