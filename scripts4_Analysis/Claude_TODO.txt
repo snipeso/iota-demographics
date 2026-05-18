@@ -1,25 +1,26 @@
-ok. we need to make a new analysis that does cycle by cycle detection. First, we need a separate Analysis7 script, that loads in the standard Metadata table from Anaysis2, and has a list of indexes of which rows to run this anlysis on (it wont do all of them).
-
-The script will loop through those recordings, run the burst detection, and save a separate file inside the Cache folder (and inside a subfolder called BurstDetection/ created using check_folder() function), with the detected bursts structure. The files should be simply saved with the same filename as the original EEG data.
-
-The analysis should simply process the EEG data as in 'C:\Users\Sophia\Code\iota-neurophys\LSM_Sleep\Analysis3_Cycle_by_Cycle_Example.m'. copy the function there burst_detection into this repo, inside functions/eeg. This script should also load in and process the EEG data exactly as done in the iota-neurophys Analysis3 script. The main difference is that instead of taking the assigned REM bout, you need to first load in Scoring, set to NaN all epochs that have all rows marked as true in the matrix Artefacts (see Analsis2_ inside iota-demographics/scripts4_Analysis/ for inspiration, there's an if nnz... line that does something similar), and then identify the REM bout durations using the function [Starts, Ends] = data2windows(Scoring==1), and calculating the difference between all the ends and starts. Take the longest clean REM bout, and use that to run the burst detection function. Use the same default parameters as used in the iota-neurophys repository for the burst detection. Differently from in iota-neurophys, instead of finding the peak frequency in the recording (oscip.check_peak_in_band()), the burst detection should be performed on standard, narrow, overlapping bands. The bands are the following:
-NarrowbandRanges = struct();
-NarrowbandRanges.Iota1 = [22 28];
-NarrowbandRanges.Iota2 = [25 31];
-NarrowbandRanges.Iota3 = [28 34];
-NarrowbandRanges.Iota4 = [31 37];
-NarrowbandRanges.Iota5 = [34 40];
-
-and EEGNarrowbands = cycy.filter_eeg_narrowbands(EEGBroadband, NarrowbandRanges).
-
-
-see inside Code/Matcycle/examples/MultiChannelExample on how to implement.
-
-
-Write all of this code in the style of the rest of my code; use the same variable naming conventions, don't include unnecessary checks for mssing data (since I am hand selecting the recordings, there's no need to waste lines of code on edge cases that cant happen). keep the code concise. Add a few comments explaining anything that might not be intuitive. Don't invent subfunctions for only a few lines of code.
-
-Then, when that is done, you'll need to update Figure6_Bandwidth effects. Add a row of plots to the bottom of the figure; they should be 6 columns in the Grid. first panel (occupying the first two columns if the grid) will be an excerpt of the EEG from one specific example (provided as a filename, which is received from the cache), with the bursts detected highlighted. Copy from iota-neurophys the function "plot_eeg" and plot_burst_mask, but color code the plotted bursts according to which Iota range was used (read the cycy repo to figure out what variable name this information is saved in, I forget, but its in there). This little excerpt will be much smaller than the one used in the iota-neurophys plots (inside Results_Sleep), so it will just be a few frontal channels, and a few seconds of data. I will manually choose which seconds of data to show and which range of channels to plot on the y axis. for this figure. 
-After the little excerpt plot, there should be a second figure panel (just one column of the grid) that is plotting the Bursts.Frequency against Bursts.Amplitude. 
-
-The second half of the row of plots should repeat the same two plots, but for a different example recording.
-
+okidoki claude. Mega project, I want all your resources available for this, take all the time
+  you need. I want you to read the current draft of the paper for this repo, inside the folder
+  docs/ I want you to save for yourself somewhere a list of all the analyses that are listed in
+  the paper, divided by results heading (or methods), in a way that makes it easier to keep track
+  of what youve done or not done, what is finished in the text, what in the code does not
+  crrespond, etc. This list should include all the ananlyses still marked as "TODO", or maybe
+  suggested in the comments.  Maybe a csv table if thats easier? Once you have identified all the
+  analyses in the text, I need you to go through the scripts inside scripts4_Analysis and
+  scripts_Twins. The scripts are currently saved by figure number which should correspond to
+  those in the text. Each script is divided into blocks, and one block should run the main
+  figure. I need you to add a new block after these figures, give it the section name exactly the
+  same number and name where it is mentioned in the word document (e.g. %% 3.4 iota in twins), and then have the code in
+  that section perform the statistics described in that section. Sometimes, the statistic has
+  already been written elsehwere in this folder (e.g. in the script Stats), other times you need
+  to implement it mark with a little comment if the code was moved from somewhere or written new.
+  Rely on the existing stats functions as much as possible, stick to the style of the overall
+  code. i need to be able to modify things easily and understandably. Crucially, I want you to
+  also write the text that explains the outcome of the statistic. In some cases, it's a minor
+  thing that can just be in parentheses ('This difference was statistically significant (t =
+  22.22, p=.004, d = .12)'), in other cases it will be more substantial, like when describing the
+  outcome of linear mixed effects models, where you have to say each factor that was significant
+  or not, and then provide the stats things. I want to be able to copy and paste these sections
+  into my text, so I need to have an easy time finding the correct section (which is why its
+  important that you use the same section names), and it needs to be as complete as possible. To
+  do this, I want you to create a new folder inside functions/ called "stats_disp", where you will create lots of little units that let you assemble modularly the sentences needed to describe the results, based on the results. for example, have a function called p_string() that converts a p value into a string, without the leading 0, with 3 decimal places, and if the value is < .001, that will be the output. other stats should have maximum 2 decimal places. Another function should pull out the string if "this effect was statistically significant" or "was not significant", and another function inside each Figure script should pull all those parts together to assemble the results sentence as needed. The code needs to be as clean and understandable as possible so I can adapt it, or check that everything is correct. The idea is that when I run this block, in the matlab command window, I will have displayed the exact text I use in the paper.
+If a stat does not exit, be sure to first run the appropriate stat. You can ask me if you're not sure what I want to do, or if you have suggestions. Ultimately, I need to be able to run this request multiple times, as I adjust the paper or the analyses, so make sure you keep notes if you need them for when I restart a new claude session.   

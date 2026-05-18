@@ -6,7 +6,8 @@
       "Bash(git *)",
       "Read(//mnt/d/Dropbox/Research/Publications and Presentations/Sleep/Papers/**)",
       "Read(//mnt/c/Users/Sophia/Dropbox/Research/Publications and Presentations/Sleep/**)",
-      "Read(//mnt/c/Users/Sophia/Code/chART/**)"
+      "Read(//mnt/c/Users/Sophia/Code/chART/**)",
+      "Bash(pandoc --version)"
     ]
   }
 }
