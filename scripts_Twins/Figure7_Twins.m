@@ -38,8 +38,8 @@ SizeVariable  = 'R_PeakAmplitude_Iota';
 
 
 %%% Pair indices for example panels (1-indexed into MZ or DZ pair lists)
-ExampleIdxs = {[12 17 26 20 27], [21 3 14 7 18]};   % direct pair-row indices into MetadataStruct for panel C
-TopoIdxs    = {[12 17 26],     [21 3 14]};        % 3 pairs for topography panels C, D
+ExampleIdxs = {[12 17 22 26 20 27], [21 25 19 14 7 18]};   % direct pair-row indices into MetadataStruct for panel C
+TopoIdxs    = {[12 17 26],     [21 19 14]};        % 3 pairs for topography panels C, D
 nExPairs    = numel(ExampleIdxs{1});
 
 IotaBandIdx = find(strcmp(BandLabels, 'Iota'));
@@ -88,7 +88,7 @@ for TwinIdx = 1:2
         plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Colors{ZygIdx}, PlotProps, MetadataStruct)
         title(['Pair ', num2str(PairIdx)])
         if ExIdx == 1
-            chART.plot.vertical_text(Labels{TwinIdx}, .35, .5, PlotProps)
+            chART.plot.vertical_text(Labels{TwinIdx}, .45, .5, PlotProps)
 
             if TwinIdx == 2
                 ylabel('Periodic power (pp)')
