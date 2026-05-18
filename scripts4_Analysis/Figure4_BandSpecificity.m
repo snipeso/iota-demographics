@@ -363,16 +363,30 @@ plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColor
 title('Iota')
 chART.save_figure('Figure4_BandSpecificity.tif', MainResultsFolder, PlotProps)
 
-%% Stats table for panel C: REM vs each non-REM stage per band
-% Paired t-tests; cells are "t / FDR-p / Cohen's d". FDR is applied across
-% all bands x non-REM stages in the table simultaneously.
+%% 3.1 Iota as a marker of REM sleep -- band specificity (Fig 4)
+% Stats matching the Fig 4 paragraphs in section 3.1 of the paper. Has
+% four sub-sections:
+%   (a) REM vs each non-REM stage, all bands * 3 metrics (Suppl Tables 1-3)
+%   (b) Sigmoid onset: does beta lead iota into REM?
+%   (c) Sigmoid offset: does beta lag iota out of REM?
+%   (d) Iota vs beta correlation with REM bout duration (Steiger's z)
+%   (e) Parametric effect of prior REM% on post-transition power, beta vs iota
+
+section_header('3.1 Iota as a marker of REM sleep -- band specificity (Fig 4)')
+
+
+%%% (a) REM vs each non-REM stage per band, per metric (Suppl Tables 1-3)
+% --- existing: paired t-tests across bands x non-REM stages, FDR-corrected
+% over all comparisons in the table. Writes a CSV per metric. Per-metric
+% results also stashed in StageStats for the sentence wrappers below.
 
 REMStageName = 'R';
 NonREMStages = ScoringLabels(~strcmp(ScoringLabels, REMStageName));
-StatsBands = SummaryBandLabels; % {'Theta','Alpha','Sigma','Beta','Iota'}
+StatsBands   = SummaryBandLabels; % {'Theta','Alpha','Sigma','Beta','Iota'}
 StatsMetrics = {'PeriodicPower', 'Power', 'PeakAmplitude'};
 
 MetadataUnique = unique_metadata(Metadata, 'Participant', true);
+StageStats = struct();
 
 for MetricIdx = 1:numel(StatsMetrics)
     Metric = StatsMetrics{MetricIdx};
@@ -401,6 +415,9 @@ for MetricIdx = 1:numel(StatsMetrics)
     [~, ~, ~, Padj] = fdr_bh(Pvals(:), Parameters.Stats.Alpha, Parameters.Stats.ttest.dep);
     Padj = reshape(Padj, size(Pvals));
 
+    StageStats.(Metric) = struct('Tvals', Tvals, 'Padj', Padj, 'Dvals', Dvals, ...
+        'Nvals', Nvals, 'Bands', {StatsBands}, 'Stages', {NonREMStages});
+
     StatsTable = table(StatsBands(:), 'VariableNames', {'Band'});
     for StageIdx = 1:numel(NonREMStages)
         Col = strings(numel(StatsBands), 1);
@@ -419,7 +436,124 @@ for MetricIdx = 1:numel(StatsMetrics)
     writetable(StatsTable, CSVPath);
     fprintf('Wrote %s\n', CSVPath);
 end
-disp(StatsTable)
+
+% --- iota R-vs-other-stages sentence fragments (main text Fig 4C paragraph)
+fprintf('\nREM vs non-REM iota peak amplitude (FDR-corrected over Suppl Table 3):\n');
+PA = StageStats.PeakAmplitude;
+IotaIdx = find(strcmp(PA.Bands, 'Iota'));
+BetaIdx = find(strcmp(PA.Bands, 'Beta'));
+for StageIdx = 1:numel(PA.Stages)
+    Frag = ttest_fragment(PA.Tvals(IotaIdx, StageIdx), PA.Padj(IotaIdx, StageIdx), ...
+        PA.Dvals(IotaIdx, StageIdx), PA.Nvals(IotaIdx, StageIdx) - 1);
+    fprintf('  R vs %s: %s\n', PA.Stages{StageIdx}, Frag);
+end
+fprintf('Beta same comparison (for the "W vs R: t = -25.56" sentence):\n');
+WStageIdx = find(strcmp(PA.Stages, 'W'));
+fprintf('  R vs W (beta peak amplitude): %s\n', ttest_fragment(PA.Tvals(BetaIdx, WStageIdx), ...
+    PA.Padj(BetaIdx, WStageIdx), PA.Dvals(BetaIdx, WStageIdx), PA.Nvals(BetaIdx, WStageIdx) - 1));
+
+
+%%% (b)+(c) Sigmoid onset/offset: does beta lead/lag iota at REM transitions?
+% --- new (replaces "beta anticipates ... by X minutes (p=X)" TODOs in
+% paragraph 9 of section 3.1).
+SigmoidLoad = load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
+    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'BandLabels');
+SigOnsetCol = 3; % parameterize_transitions returns [Min Max Onset Speed RMSE]
+BetaIdxSig = find(strcmp(SigmoidLoad.BandLabels, 'Beta'));
+IotaIdxSig = find(strcmp(SigmoidLoad.BandLabels, 'Iota'));
+
+for TransitionLabel = {'IntoREM', 'OutofREM'}
+    TLabel = TransitionLabel{1};
+    SigArr = SigmoidLoad.(['Sigmoids', TLabel]);
+    OnsetBeta = SigArr(:, BetaIdxSig, SigOnsetCol);
+    OnsetIota = SigArr(:, IotaIdxSig, SigOnsetCol);
+    Valid = isfinite(OnsetBeta) & isfinite(OnsetIota);
+    [~, p, ~, s] = ttest(OnsetBeta(Valid), OnsetIota(Valid));
+    d = cohenD(OnsetBeta(Valid), OnsetIota(Valid), true);
+    DiffMin = mean(OnsetBeta(Valid) - OnsetIota(Valid), 'omitnan');
+    fprintf('\nSigmoid midpoint, beta minus iota (%s): mean diff = %s min; %s\n', ...
+        TLabel, t_string(DiffMin, 2), ttest_fragment(s.tstat, p, d, s.df));
+end
+
+
+%%% (d) REM bout duration correlation: iota vs beta (Steiger's z)
+% --- new (replaces "the difference statistically significant (p=X)" TODO
+% in the Fig 4F paragraph).
+%
+% Two reportable contexts:
+%   (i)  Per-panel correlations matching Fig 4F (pairwise-complete, like
+%        plot_scatter does -- bouts where the BAND in question is finite).
+%        Iota and beta panels use DIFFERENT subsamples because CustomPower
+%        is nan'd above when that band's peak amplitude < AmplitudeThreshold.
+%   (ii) Common-subset correlations on the bouts where BOTH bands are finite.
+%        Steiger's z REQUIRES this paired form (dependent correlations on
+%        the same observations); reporting it on (i) would be invalid.
+RemDur  = AllCycleData.REMDur;
+IotaPow = AllCycleData.CustomPower_Iota;
+BetaPow = AllCycleData.CustomPower_Beta;
+
+% (i) per-panel pairwise (matches Fig 4F)
+ValidIota = isfinite(RemDur) & isfinite(IotaPow);
+ValidBeta = isfinite(RemDur) & isfinite(BetaPow);
+[rIotaFig, pIotaFig] = corr(RemDur(ValidIota), IotaPow(ValidIota));
+[rBetaFig, pBetaFig] = corr(RemDur(ValidBeta), BetaPow(ValidBeta));
+nIotaFig = nnz(ValidIota);
+nBetaFig = nnz(ValidBeta);
+
+% (ii) common subset for Steiger's z
+Both = isfinite(RemDur) & isfinite(IotaPow) & isfinite(BetaPow);
+[rIotaC, pIotaC] = corr(RemDur(Both), IotaPow(Both));
+[rBetaC, pBetaC] = corr(RemDur(Both), BetaPow(Both));
+[rIB,    pIB]    = corr(IotaPow(Both), BetaPow(Both));
+nCommon = nnz(Both);
+
+SteigerOut = compare_corr_steiger(rIotaC, rBetaC, rIB, nCommon);
+
+fprintf('\nREM bout duration correlations as in Fig 4F (pairwise-complete, separate subsamples):\n');
+fprintf('  Iota: %s\n', corr_fragment(rIotaFig, pIotaFig, nIotaFig));
+fprintf('  Beta: %s\n', corr_fragment(rBetaFig, pBetaFig, nBetaFig));
+fprintf('Common-subset correlations (bouts where both iota and beta are above amplitude threshold; N = %d):\n', nCommon);
+fprintf('  Iota: %s\n', corr_fragment(rIotaC, pIotaC, nCommon));
+fprintf('  Beta: %s\n', corr_fragment(rBetaC, pBetaC, nCommon));
+fprintf('  Iota vs Beta (Steiger''s z, dependent r): %s (%s)\n', ...
+    steigers_z_fragment(SteigerOut), sig_phrase(SteigerOut.p));
+
+
+%%% (e) Parametric effect of prior REM% on power at REM onset, beta vs iota
+% --- new (replaces the "beta unaffected by prior REM% / iota
+% parametrically modulated" sentence in Fig 4E paragraph). Fits an LME
+% with Band * PreREMPercent + (1|Participant); the Band:PreREMPercent
+% interaction tells us whether the slope differs.
+% Note: IntoREMTransitionsByBout was filtered by KeepBands above, so use
+% TransitionBandLabels (not the SigmoidLoad.BandLabels indices) here.
+BetaIdxByBout = find(strcmp(TransitionBandLabels, 'Beta'));
+IotaIdxByBout = find(strcmp(TransitionBandLabels, 'Iota'));
+PostWindow = TransitionTime >= 0 & TransitionTime <= 5; % first 5 min post-transition
+
+BetaPostPower = squeeze(mean(IntoREMTransitionsByBout(:, BetaIdxByBout, PostWindow), 3, 'omitnan'));
+IotaPostPower = squeeze(mean(IntoREMTransitionsByBout(:, IotaIdxByBout, PostWindow), 3, 'omitnan'));
+
+LMETable = [ ...
+    table(BetaPostPower, repmat({'Beta'}, numel(BetaPostPower), 1), ...
+        IntoREMTransitionMetadata.PreWindowREMPercent, ...
+        IntoREMTransitionMetadata.Participant, ...
+        'VariableNames', {'PostPower', 'Band', 'PreREMPercent', 'Participant'}); ...
+    table(IotaPostPower, repmat({'Iota'}, numel(IotaPostPower), 1), ...
+        IntoREMTransitionMetadata.PreWindowREMPercent, ...
+        IntoREMTransitionMetadata.Participant, ...
+        'VariableNames', {'PostPower', 'Band', 'PreREMPercent', 'Participant'})];
+LMETable = LMETable(isfinite(LMETable.PostPower) & isfinite(LMETable.PreREMPercent), :);
+LMETable.Band        = categorical(LMETable.Band, {'Beta', 'Iota'});
+LMETable.Participant = categorical(LMETable.Participant);
+
+REMpctLME = fitlme(LMETable, 'PostPower ~ Band * PreREMPercent + (1|Participant)');
+fprintf('\nLME: PostPower ~ Band * PreREMPercent + (1|Participant), bouts pooled across participants\n');
+fprintf('  Band (Iota vs Beta): %s\n', lme_term_fragment(REMpctLME, 'Band_Iota'));
+fprintf('  PreREMPercent (across both bands): %s\n', lme_term_fragment(REMpctLME, 'PreREMPercent'));
+fprintf('  Band:PreREMPercent (slope diff Iota - Beta): %s\n', ...
+    lme_term_fragment(REMpctLME, 'Band_Iota:PreREMPercent'));
+fprintf('    -- slope for iota is steeper than for beta if the interaction is positive and significant.\n');
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 4-1: transitions by subsequent/prior REM%
 
