@@ -15,6 +15,9 @@ Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 IotaThresholds =  [-inf .3 inf ];
 IotaBinLabels ={ '< 0.3', '> 0.3'};
+BandRange = 1; % Hz: |f1 - f2| <= BandRange counts as the "same peak"
+               % across sessions. Used by both Fig 3F (figure_consistency_data)
+               % and the 3.1 stats block (bootstrap_within_diff).
 
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
@@ -86,7 +89,6 @@ set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 %%% D) example spectrum at ~0.3 pp (standard iota pink, no shades)
 StageName = 'R';
 BandName = 'Iota';
-BandRange = 1; % Hz tolerance for calling it a "same peak"
 Lims = Parameters.Bands.(BandName);
 
 
@@ -173,33 +175,79 @@ axis tight
 
 chART.save_figure('Figure3_TheSolution.tif', MainResultsFolder, PlotProps)
 
-%% likelihood of frequency match for low-amplitude subset
-% 
-% clc
-% 
-% %%% stats
-% Stats = unpaired_ttest(Amplitudes(OneNan), Amplitudes(valid), Parameters.Stats); % TODO: create vectors for amplitudes where only one session was nan
-% disp(['Amplitude difference for one-NaN vs no-NaN sessions: p = ', num2str(Stats.p, '%.3g'), ...
-%     ', Cohen''s d = ', num2str(Stats.cohenD, '%.2f'), ...
-%     ', one-NaN mean +/- SD = ', num2str(Stats.mean1, '%.2f'), ' +/- ', num2str(Stats.std1, '%.2f'), ...
-%     ' (N = ', num2str(OneNanTot, '%.0f'), '), no-NaN mean +/- SD = ', ...
-%     num2str(Stats.mean2, '%.2f'), ' +/- ', num2str(Stats.std2, '%.2f'), ...
-%     ' (N = ', num2str(nnz(valid), '%.0f'), ')'])
-% 
-% out = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange*2);
-% disp([BandName, ' ', StageName, ' proportion in range across all participants: ', ...
-%     num2str(out.obsProp, '%.2f'), '; chance = ', num2str(out.chanceLevel, '%.2f'), ...
-%     ' [', num2str(out.ci95(1), '%.2f'), '-', num2str(out.ci95(2), '%.2f'), ']', ...
-%     ' (p=', num2str(out.p_ge, '%.3f'), '; n=', num2str(out.n), ')'])
-% 
-% 
-% SubsetLow = Amplitudes < IotaThresholds(2);
-% out_low = bootstrap_within_diff(Frequencies1(SubsetLow), Frequencies2(SubsetLow), BandRange*2);
-% disp([BandName, ' ', StageName, ' subset < ', num2str(IotaThresholds(2)), ' pp proportion in range: ', ...
-%     num2str(out_low.obsProp, '%.2f'), '; chance = ', num2str(out_low.chanceLevel, '%.2f'), ...
-%     ' [', num2str(out_low.ci95(1), '%.2f'), '-', num2str(out_low.ci95(2), '%.2f'), ']', ...
-%     ' (p=', num2str(out_low.p_ge, '%.3f'), '; n=', num2str(out_low.n), ')'])
-% 
+%% 3.1 Iota as a marker of REM sleep -- detection & ICC (Fig 3)
+% Stats matching the Fig 3 paragraphs in section 3.1 of the paper.
+% Reuses Metadata1, Metadata2, MetadataUnique_OG, Frequencies1,
+% Frequencies2, Amplitudes from the main figure block above. BandRange
+% sets the "same peak" tolerance (|f1 - f2| <= BandRange Hz).
+
+section_header('3.1 Iota as a marker of REM sleep -- detection & ICC (Fig 3)')
+
+NightMeasureLabels = {'frequency', 'amplitude', 'bandwidth'};
+
+%%% Wake vs REM iota frequency: correlation + paired t-test
+% --- new (paragraph 2 of section 3.1: "Wake and REM sleep iota peaks
+% are correlated", "wake iota peaks are regularly slower than in REM
+% sleep also within-subjects").
+WFreq = MetadataUnique_OG.W_PeakFrequency_Iota;
+RFreq = MetadataUnique_OG.R_PeakFrequency_Iota;
+ValidWR = isfinite(WFreq) & isfinite(RFreq);
+[rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
+FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
+
+
+%%% Night-to-night Pearson correlations for frequency, amplitude, bandwidth
+% --- new (corner_corr is currently inline inside the plot helper, not
+% returned for reuse).
+FragNight = cell(1, numel(NightMeasures));
+for MeasureIdx = 1:numel(NightMeasures)
+    Col = [StageName, '_', NightMeasures{MeasureIdx}, '_', BandName];
+    X = Metadata1.(Col);
+    Y = Metadata2.(Col);
+    ValidPair = isfinite(X) & isfinite(Y);
+    [r, p] = corr(X(ValidPair), Y(ValidPair));
+    FragNight{MeasureIdx} = corr_fragment(r, p, nnz(ValidPair));
+end
+
+%%% ICC for iota peak frequency (above-threshold peaks only) and N2 sigma
+% --- moved from Stats1.m. Anchors the Fig 3C claim that iota ICC > .9
+% up to 0.3 pp, and the > .9 sigma reference.
+IotaMatrix = [Metadata1.R_PeakFrequency_Iota, Metadata2.R_PeakFrequency_Iota];
+IotaAmpMask = Metadata1.R_PeakAmplitude_Iota >= Parameters.AmplitudeThreshold & ...
+              Metadata2.R_PeakAmplitude_Iota >= Parameters.AmplitudeThreshold;
+IotaMatrix(any(isnan(IotaMatrix), 2) | ~IotaAmpMask, :) = [];
+[iccIota, lowIota, upIota] = ICC(IotaMatrix, 'A-1', .05);
+FragICCIota = icc_fragment(iccIota, [lowIota, upIota]);
+
+SigmaMatrix = [Metadata1.N2_PeakFrequency_Sigma, Metadata2.N2_PeakFrequency_Sigma];
+SigmaMatrix(any(isnan(SigmaMatrix), 2), :) = [];
+[iccSigma, lowSigma, upSigma] = ICC(SigmaMatrix, 'A-1', .05);
+FragICCSigma = icc_fragment(iccSigma, [lowSigma, upSigma]);
+
+%%% Bootstrap: low-amplitude peaks match frequency above chance
+% --- new (uncommented from prior commented stats; replaces the
+% explicit "TODO" in the paper's Fig 3F paragraph).
+SubsetLow   = Amplitudes < Parameters.AmplitudeThreshold;
+BootLow     = bootstrap_within_diff(Frequencies1(SubsetLow), Frequencies2(SubsetLow), BandRange);
+BootAll     = bootstrap_within_diff(Frequencies1, Frequencies2, BandRange);
+FragBootAll = bootstrap_within_fragment(BootAll);
+FragBootLow = bootstrap_within_fragment(BootLow);
+
+%%% Fragments (drop into paper prose):
+fprintf('Wake vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
+fprintf('Wake vs REM iota peak frequency paired t-test (Wake minus REM):\n  %s\n', FragWRPaired);
+fprintf('Night-to-night Pearson correlations (REM iota, both nights detected):\n');
+fprintf('  %s: %s\n', NightMeasureLabels{1}, FragNight{1});
+fprintf('  %s: %s\n', NightMeasureLabels{2}, FragNight{2});
+fprintf('  %s: %s\n', NightMeasureLabels{3}, FragNight{3});
+fprintf('ICC across two sessions, REM iota peak frequency (both nights >= %.1f pp):\n  %s\n', ...
+    Parameters.AmplitudeThreshold, FragICCIota);
+fprintf('ICC across two sessions, N2 sigma peak frequency (reference):\n  %s\n', FragICCSigma);
+fprintf('Bootstrap, same-peak window = %.1f Hz, all peaks detected in both sessions:\n  %s\n', ...
+    BandRange, FragBootAll);
+fprintf('Bootstrap, same-peak window = %.1f Hz, low-amplitude subset (< %.1f pp):\n  %s (%s)\n', ...
+    BandRange, Parameters.AmplitudeThreshold, FragBootLow, sig_phrase(BootLow.p_ge));
+
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 2-1: dataset demographics
@@ -265,7 +313,7 @@ Frequencies1 = Metadata1.([StageName, '_PeakFrequency_', BandName]);
 Frequencies2 = Metadata2.([StageName, '_PeakFrequency_', BandName]);
 Amplitudes   = mean([Metadata1.([StageName, '_PeakAmplitude_', BandName]), ...
     Metadata2.([StageName, '_PeakAmplitude_', BandName])], 2, 'omitnan');
-isMatch = abs(Frequencies2 - Frequencies1) <= BandRange*2;
+isMatch = abs(Frequencies2 - Frequencies1) <= BandRange;
 valid   = isfinite(Frequencies1) & isfinite(Frequencies2);
 
 nIotaBins  = numel(IotaThresholds) - 1;
