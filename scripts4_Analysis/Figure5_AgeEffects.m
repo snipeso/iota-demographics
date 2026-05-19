@@ -572,9 +572,6 @@ for MeasureIdx = 1:numel(PeakMeasures)
 end
 
 MetadataStat.Group(strcmp(MetadataStat.Group, 'HC')) = {'AA'}; % HC sorts first
-MetadataStat.Participant = categorical(MetadataStat.Participant);
-MetadataStat.Sex   = categorical(MetadataStat.Sex);
-MetadataStat.Group = categorical(MetadataStat.Group);
 
 % Prevalence outcome: TRUE if an above-threshold REM iota peak was
 % detected on this recording. Uses R_PeakFrequency_Iota because the
@@ -586,6 +583,12 @@ for DatasetIdx = 1:numel(DatasetGroups)
     DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
     Tbl = MetadataStat(ismember(MetadataStat.Dataset, DataLabs), :);
     Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan');
+    % Make categorical *after* subsetting so unused levels (e.g.,
+    % 'insomnia' in the KISPI subset) don't leave empty columns in the
+    % design matrix and cause rank deficiency.
+    Tbl.Participant = removecats(categorical(Tbl.Participant));
+    Tbl.Sex   = removecats(categorical(Tbl.Sex));
+    Tbl.Group = removecats(categorical(Tbl.Group));
     GroupCoef = DatasetGroupCoef{DatasetIdx};
 
     fprintf('\n--- %s (N recordings = %d, N participants = %d) ---\n', ...
@@ -624,9 +627,6 @@ end
 fprintf('\n--- Transition midpoints (sigmoid Onset) into REM ---\n');
 TM = TransitionMetadata;
 TM.Group(strcmp(TM.Group, 'HC')) = {'AA'};
-TM.Participant = categorical(TM.Participant);
-TM.Sex   = categorical(TM.Sex);
-TM.Group = categorical(TM.Group);
 TM.OnsetBeta = SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3);
 TM.OnsetIota = SigmoidsIntoREM(:, strcmp(BandLabels, 'Iota'), 3);
 
@@ -637,6 +637,11 @@ for DatasetIdx = 1:numel(DatasetGroups)
     DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
     Tbl = TM(ismember(TM.Dataset, DataLabs), :);
     Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan');
+    % Re-categorize after subsetting to drop unused levels (same fix as
+    % the peak-measures loop above).
+    Tbl.Participant = removecats(categorical(Tbl.Participant));
+    Tbl.Sex   = removecats(categorical(Tbl.Sex));
+    Tbl.Group = removecats(categorical(Tbl.Group));
     GroupCoef = DatasetGroupCoef{DatasetIdx};
     fprintf('\n  %s:\n', DatasetLabels{DatasetIdx});
     for BandIdx = 1:numel(OnsetCols)
