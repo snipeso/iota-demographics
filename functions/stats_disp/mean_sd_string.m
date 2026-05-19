@@ -8,5 +8,5 @@ arguments
 end
 
 fmt = ['%.', num2str(Decimals), 'f'];
-S = [num2str(Mean, fmt), ' \pm ', num2str(SD, fmt)];
+S = [num2str(Mean, fmt), ' +- ', num2str(SD, fmt)];
 end
