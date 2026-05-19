@@ -224,8 +224,8 @@ Ax.Position(4) = Ax.Position(4)-ShiftTopRow;
 %%% C) power vs periodic power vs peak amplitude by stage
 SummaryBandLabels = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
 nSummaryBands = numel(SummaryBandLabels);
-SummaryColors = flip(select_band_colors(SummaryBandLabels, 3));
-SummaryLegend = {'Log power', 'Periodic power', 'Peak amplitude'};
+SummaryColors = flip(select_band_colors(SummaryBandLabels, 4));
+SummaryLegend = {'Log power', 'Periodic power', 'Peak amplitude', 'R peak > 0.3 pp'};
 Grid = [3 nSummaryBands];
 
 PlotPropsMini = PlotProps;
@@ -234,17 +234,24 @@ PlotPropsMini.Axes.xPadding = 5;
 for BandIdx = 1:nSummaryBands
     Band = SummaryBandLabels{BandIdx};
 
-    Power = zscore(Metadata{:, append(ScoringLabels, ['_Power_', Band])}, 0, 2);
-    PeriodicPower = zscore(Metadata{:, append(ScoringLabels, ['_PeriodicPower_', Band])}, 0, 2);
+
+    Power = zscore_nans(Metadata{:, append(ScoringLabels, ['_Power_', Band])});
+    PeriodicPower = zscore_nans(Metadata{:, append(ScoringLabels, ['_PeriodicPower_', Band])});
     PeriodicPeak = Metadata{:, append(ScoringLabels, ['_PeakAmplitude_', Band])};
-    PeriodicPeak = zscore(PeriodicPeak, 0, 2);
+
+    NoPeak = isnan(PeriodicPeak) & ~isnan(Metadata{:, append(ScoringLabels, ['_Power_', Band])});
+    PeriodicPeak(NoPeak) = 0;
+    TooSmall = PeriodicPeak(:, 5) < AmplitudeThreshold;
+    PeriodicPeak = zscore_nans(PeriodicPeak);
+    MaxPeriodicPeak = PeriodicPeak;
+    MaxPeriodicPeak(TooSmall, :) = nan;
 
     Letter = ''; if BandIdx == 1; Letter = 'C'; end
 
     chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotPropsMini);
-    chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotPropsMini, SummaryColors(:, :, BandIdx));
+    chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak, MaxPeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotPropsMini, SummaryColors(:, :, BandIdx));
     title(Band)
-    ylim([-2.5 2.5])
+    ylim([-2.5 3])
     if BandIdx == 1
         ylabel('z-scores')
     end
@@ -256,6 +263,16 @@ for BandIdx = 1:nSummaryBands
     add_peak_count_bar(Metadata, Band, ScoringLabels, [.6 .6 .6], BandIdx == nSummaryBands, PlotPropsMini);
 end
 
+function zData = zscore_nans(Data)
+
+% Mean = mean(Data, 2, 'omitnan');
+% STD = std(Data, 0, 2, 'omitnan');
+Mean = mean(Data(:), 'omitnan');
+STD = std(Data(:), 0, 'omitnan');
+zData = (Data - Mean)./STD;
+% zData = Data;
+
+end
 
 %%% D) transitions around REM onset and offset
 PlotProps.Axes.yPadding = 2;
@@ -277,13 +294,11 @@ xlabel('Time (min)')
 title('Onset REM')
 legend('Location', 'southeast')
 set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize);
-xlim([-10 10])
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true)
 plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
 title('Offset REM')
 xlabel('Time (min)')
-xlim([-5 5])
 
 
 %%% E) transitions into REM for beta and iota, split by prior REM%
@@ -316,7 +331,6 @@ for SubBandIdx = 1:numel(BetaIotaBandLabels)
         end
     end
     chART.set_axis_properties(PlotPropsMini)
-    xlim([-10 5])
     ylim(TransitionYLimSplit)
     plot([0 0], TransitionYLimSplit, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
     title(BandName)
