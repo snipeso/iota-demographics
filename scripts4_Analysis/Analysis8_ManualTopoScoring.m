@@ -1,4 +1,4 @@
-function ManualTopoScoring()
+function Analysis8_ManualTopoScoring()
 %%% GUI for manual topography scoring of iota REM peaks.
 %%%
 %%% LAYOUT
