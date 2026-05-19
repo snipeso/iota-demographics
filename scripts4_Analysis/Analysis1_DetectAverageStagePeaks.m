@@ -65,6 +65,12 @@ for RecordingIdx = 1:nRecordings
         MatchHarmonics.(Variable{1})(RecordingIdx) = HypnogramSummary.(Variable{1});
     end
 
+    %%% exclude recording if not enough clean REM sleep
+    if nnz(Scoring(~all(Artefacts, 1))==1)*EpochLength/60 < Parameters.MinStageMinutes
+        warning('not enough rem')
+        continue
+    end
+
     %%% clean up data
     MinEpochs = ceil(Parameters.MinStageMinutes*60/EpochLength);
 
@@ -82,6 +88,11 @@ for RecordingIdx = 1:nRecordings
         Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
 
     PeriodicStagePower = squeeze(PeriodicStagePower);
+
+    if all(isnan(PeriodicStagePower(5, :)), 'all')
+        warning('no REM spectra')
+        continue
+    end
 
     % peaks
     AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, Metadata(RecordingIdx, :), ...
