@@ -14,13 +14,13 @@ end
 % counted as seperate individuals
 Metadata = fix_nin_sessions(Metadata);
 
-% originally also included the super young recordings, but they give a
+% originally also included other recordings, like 3-7 y.i. but they give a
 % false sense of a wider sample size and the data quality sucks anyway, so
 % tossing.
-Metadata(strcmp(Metadata.Lab, 'Providence'), :) = [];
-
 Metadata.Group(strcmp(Metadata.Group, 'control')) = {'HC'};
 
+Metadata(strcmp(Metadata.Lab, 'Providence'), :) = [];
+Metadata(~ismember(Metadata.Group, {'ADHD', 'HC', 'insomnia'}), :) = [];
 
 if RemoveNonExisting
     Metadata(~Metadata.Exists, :) = [];

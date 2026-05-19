@@ -8,7 +8,7 @@ close all
 % Lab = 'NIN';
 Lab = 'KISPI';
 % Lab = 'Providence';
-Refresh = true;
+Refresh = false;
 Parameters = artiParameters(Lab);
 Paths = Parameters.Paths;
 
@@ -26,7 +26,6 @@ MinGapEpochs = MinGapTime*60/EpochLength;
 
 % Paths.UncleanEEG = fullfile(Paths.Preprocessed, 'ICASources');
 % Paths.Processed  = fullfile(Paths.Core, 'Processed', 'ICASources');
-Datasets = {'SleepLearning'};
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
@@ -38,8 +37,7 @@ for DatasetIdx = 1:numel(Datasets)
     Destination = check_folder(fullfile(Paths.Processed, Dataset));
 
     Files = oscip.list_filenames(SourceArtefacts, '.mat');
-    Files(~contains(Files, { '249'})) = []; % TEMP
-Files(~contains(Files, {'Session1'})) = []; % TEMP
+
     for FileIdx = 1:numel(Files)
 
         %%% load in EEG
@@ -59,7 +57,7 @@ Files(~contains(Files, {'Session1'})) = []; % TEMP
         if ~exist(fullfile(SourceEEG, File))
             warning(['Couldnt find EEG for ' File])
             continue
-        end 
+        end
         load(fullfile(SourceEEG, File), 'EEG', 'Scoring')
 
         KeepLabels = {'Muscle', 'Big', 'Flat', 'Unplugged'};
@@ -75,7 +73,7 @@ Files(~contains(Files, {'Session1'})) = []; % TEMP
             Exponents, Offsets, PeriodicPeaks,  Errors, RSquared, Scoring, Time, Artefacts]  = ...
             calculate_spectral_power(EEG, EpochLength, Scoring, Time, Artefacts, Parameters);
 
-        if isempty(Scoring) | numel(Scoring) ~= size(EpochPower)% if there was a mismatch with scoring
+        if isempty(Scoring) || numel(Scoring) ~= size(EpochPower)% if there was a mismatch with scoring
             continue
         end
 
@@ -102,12 +100,12 @@ Files(~contains(Files, {'Session1'})) = []; % TEMP
         end
 
         % try
-            % %
-            diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
-                Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
-                File, Destination)
+        % %
+        diagnostic_plots(PeriodicPower, FrequenciesPeriodic,  EpochLength, ...
+            Exponents, PeriodicPeaks, Artefacts, Scoring, ScoringIndexes, ScoringLabels, ...
+            File, Destination)
 
-            sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
+        sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['ArtefactsAll', File]);
         % catch
         %     warning('problem plotting')
         % end
