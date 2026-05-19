@@ -26,11 +26,7 @@ Metadata_OG = adjust_metadata(Metadata, false); % this just removes the datasets
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, true, 'Sessions');
 
 
-NINMetadataUnique = MetadataUnique(strcmp(MetadataUnique.Lab, 'NIN'), :);
-[MetadataInsomnia, MetadataAdultControls] = match_participants(NINMetadataUnique, strcmp(NINMetadataUnique.Group, 'insomnia'), true, 1);
-
-KISPIMetadataUnique = MetadataUnique(strcmp(MetadataUnique.Lab, 'KISPI'), :);
-[MetadataADHD, MetadataKidsControls] = match_participants(KISPIMetadataUnique, strcmp(KISPIMetadataUnique.Group, 'ADHD'), true, 1);
+[MetadataInsomnia, MetadataAdultControls, MetadataADHD, MetadataKidsControls] = matched_groups(MetadataUnique);
 
 %% sleep macrostruture comparison
  % JUst for myself, a lot of glorious nothing
@@ -97,6 +93,28 @@ disp(EEGTable)
 writetable(EEGTable, fullfile(StatsResultsFolder, 'PeriodicPowerParameters_Table.csv'))
 
 
+%% has iota peak
+
+load(fullfile(CacheDir, 'AverageStagePeaks.mat'),  'MatchHarmonics')
+[~, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
+[MatchHarmonicsInsomnia, MatchHarmonicsAdultControls, MatchHarmonicsADHD, MatchHarmonicsKidsControls] = matched_groups(UniqueMatched);
+
+RoundTo = 0;
+VariablesToCompare = MatchHarmonics.Properties.VariableNames;
+VariablesToCompare(~contains(VariablesToCompare, 'Frequency_Iota')) = [];
+
+StatTableAll = stat_table(MatchHarmonics, [], VariablesToCompare, Stats, {'All'}, RoundTo, true);
+StatTableADHD = stat_table(MatchHarmonicsADHD, MatchHarmonicsKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo, true);
+StatTableInsomnia = stat_table(MatchHarmonicsInsomnia, MatchHarmonicsAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo, true);
+
+IotaPeakTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)];
+
+
+disp(IotaPeakTable)
+writetable(IotaPeakTable, fullfile(StatsResultsFolder, 'PeriodicPowerParameters_Table.csv'))
+
+
+
 %% Totals
 clc
 
@@ -123,12 +141,40 @@ S = ['Of these, ', num2str(nnz(InGroup)), ' were diagnosed with ', GroupLabel, '
 end
 
 
-function StatTable = stat_table(Table1, Table2, VariablesToCompare, Stats, GroupNames, RoundTo)
+function [Insomnia, AdultControls, ADHD, KidsControls] = matched_groups(Metadata)
+% Split a subject-level metadata table into the four age/sex-matched
+% groups used throughout the script: NIN insomnia vs adult controls,
+% KISPI ADHD vs kids controls.
+
+NIN = Metadata(strcmp(Metadata.Lab, 'NIN'), :);
+[Insomnia, AdultControls] = match_participants(NIN, strcmp(NIN.Group, 'insomnia'), true, 1);
+
+KISPI = Metadata(strcmp(Metadata.Lab, 'KISPI'), :);
+[ADHD, KidsControls] = match_participants(KISPI, strcmp(KISPI.Group, 'ADHD'), true, 1);
+end
+
+
+function StatTable = stat_table(Table1, Table2, VariablesToCompare, Stats, GroupNames, RoundTo, CheckIfNan)
 % Build a per-variable summary table. With Table2 empty, returns
 % [Variable, GroupNames{1}]. With Table2 provided, returns
 % [Variable, GroupNames{1}, GroupNames{2}, '<g1> v <g2>'] including a stat
-% string (t, FDR-corrected p, Cohen's d, df). First row is N for each
-% group. RoundTo sets the decimal places shown in the mean +- SD cells.
+% string. First row is N for each group. RoundTo sets the decimal places
+% shown in the mean +- SD cells.
+%
+% CheckIfNan (default false): if true, treat each variable as a binary
+% presence flag (1 = value provided, 0 = NaN). Group cells become
+% "N (pct%)" of non-NaN; comparison is a chi-squared test with the odds
+% ratio reported in place of Cohen's d.
+
+arguments
+    Table1 table
+    Table2
+    VariablesToCompare cell
+    Stats struct
+    GroupNames cell
+    RoundTo (1,1) double
+    CheckIfNan (1,1) logical = false
+end
 
 nVars = numel(VariablesToCompare);
 
@@ -137,19 +183,22 @@ if isempty(Table2)
     Rows(1, :) = {'N', n_string(height(Table1))};
     for VarIdx = 1:nVars
         Var = VariablesToCompare{VarIdx};
-        Values = Table1.(Var);
         Rows{VarIdx+1, 1} = Var;
-        Rows{VarIdx+1, 2} = mean_sd_string(mean(Values, 'omitnan'), std(Values, 'omitnan'), RoundTo);
+        Rows{VarIdx+1, 2} = cell_string(Table1.(Var), RoundTo, CheckIfNan);
     end
     StatTable = cell2table(Rows, 'VariableNames', {'Variable', GroupNames{1}});
     return
 end
 
 % run the stat per variable, then FDR-correct the p column
-StatResults = nan(nVars, 4); % [t, p, d, df]
+StatResults = nan(nVars, 4); % [stat, p, effect, df]
 for VarIdx = 1:nVars
     Var = VariablesToCompare{VarIdx};
-    StatResults(VarIdx, :) = unpaired_continuous_comparison(Table1.(Var), Table2.(Var));
+    if CheckIfNan
+        StatResults(VarIdx, :) = nan_comparison(Table1.(Var), Table2.(Var));
+    else
+        StatResults(VarIdx, :) = unpaired_continuous_comparison(Table1.(Var), Table2.(Var));
+    end
 end
 [~, ~, ~, P_FDR] = fdr_bh(StatResults(:, 2), Stats.Alpha, Stats.ttest.dep);
 ExpectedDf = height(Table1) + height(Table2) - 2;
@@ -160,19 +209,33 @@ for VarIdx = 1:nVars
     Var = VariablesToCompare{VarIdx};
     V1 = Table1.(Var);
     V2 = Table2.(Var);
-    Df = StatResults(VarIdx, 4);
-    DfToShow = NaN;
-    if Df < ExpectedDf
-        DfToShow = Df;
-    end
     Rows{VarIdx+1, 1} = Var;
-    Rows{VarIdx+1, 2} = mean_sd_string(mean(V1, 'omitnan'), std(V1, 'omitnan'), RoundTo);
-    Rows{VarIdx+1, 3} = mean_sd_string(mean(V2, 'omitnan'), std(V2, 'omitnan'), RoundTo);
-    Rows{VarIdx+1, 4} = assemble_string(StatResults(VarIdx, 1), P_FDR(VarIdx), StatResults(VarIdx, 3), DfToShow);
+    Rows{VarIdx+1, 2} = cell_string(V1, RoundTo, CheckIfNan);
+    Rows{VarIdx+1, 3} = cell_string(V2, RoundTo, CheckIfNan);
+    if CheckIfNan
+        Rows{VarIdx+1, 4} = assemble_chi_string(StatResults(VarIdx, 1), P_FDR(VarIdx), StatResults(VarIdx, 3));
+    else
+        Df = StatResults(VarIdx, 4);
+        DfToShow = NaN;
+        if Df < ExpectedDf
+            DfToShow = Df;
+        end
+        Rows{VarIdx+1, 4} = assemble_string(StatResults(VarIdx, 1), P_FDR(VarIdx), StatResults(VarIdx, 3), DfToShow);
+    end
 end
 
 StatTable = cell2table(Rows, 'VariableNames', ...
     {'Variable', GroupNames{1}, GroupNames{2}, [GroupNames{1}, ' v ', GroupNames{2}]});
+end
+
+
+function S = cell_string(Values, RoundTo, CheckIfNan)
+if CheckIfNan
+    Count = nnz(~isnan(Values));
+    S = [n_string(Count), ' (', pct_string(Count/numel(Values)), ')'];
+else
+    S = mean_sd_string(mean(Values, 'omitnan'), std(Values, 'omitnan'), RoundTo);
+end
 end
 
 
@@ -204,4 +267,33 @@ if ~isfinite(p)
     return
 end
 S = ttest_fragment(t, p, d, df);
+end
+
+
+function StatResult = nan_comparison(Data1, Data2)
+% Returns [chi2, p, OR, 1] for a chi-squared test on whether values are
+% present (non-NaN) across two groups.
+
+Group = [ones(numel(Data1), 1); 2*ones(numel(Data2), 1)];
+HasValue = ~isnan([Data1(:); Data2(:)]);
+
+[Tbl, chi2, p] = crosstab(Group, HasValue);
+
+OR = NaN;
+if all(size(Tbl) == [2 2])
+    OR = (Tbl(1, 2) * Tbl(2, 1)) / (Tbl(1, 1) * Tbl(2, 2));
+end
+
+StatResult = [chi2, p, OR, 1];
+end
+
+
+function S = assemble_chi_string(chi2, p, OR)
+% Compose a chi-squared fragment: "chi2 = 4.12, p = .042, OR = 2.30".
+
+if ~isfinite(p)
+    S = '';
+    return
+end
+S = ['chi2 = ', t_string(chi2), ', p ', p_relation_string(p), ', OR = ', t_string(OR)];
 end
