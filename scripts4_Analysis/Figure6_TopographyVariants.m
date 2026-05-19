@@ -218,6 +218,112 @@ plot_timecourse_panel(MetadataManual(Indexes2(HighlightNight2), :), Paths, Param
 chART.save_figure('Figure7_TopoVariants.tif', MainResultsFolder, PlotProps)
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% 3.3 Further heterogeneity in iota activity (Fig 6)
+% Stats matching the section 3.3 paragraphs. Four sub-sections:
+%   (a) Topography type proportions (Fig 6A) -- descriptive numbers
+%   (b) Age effect per topography category (Fig 6B) -- logistic regression
+%   (c) Peak property differences across categories (Fig 6C) -- pairwise
+%       t-tests with FDR correction (matches the stars on the figure)
+%   (d) Across-session topography consistency -- the explicit TODO in the
+%       paper ("remained consistent across sessions (TODO)")
+
+section_header('3.3 Further heterogeneity in iota activity (Fig 6)')
+
+
+%%% (a) Topography proportions -- descriptive
+fprintf('Topography type proportions (above-threshold recordings):\n');
+for ExampleIdx = 1:size(Types, 1)
+    TitleStr = strjoin(string(Titles{ExampleIdx}), ' ');
+    fprintf('  %s: %s (N = %s)\n', TitleStr, ...
+        pct_string(Types(ExampleIdx, 3)/100), n_string(Types(ExampleIdx, 2)));
+end
+
+
+%%% (b) Age effect on each topography category (logistic regression)
+% --- new (anchors claims like "Frontal Midline increased in prevalence
+% with age" and "Quadripolar were primarily found in children").
+fprintf('\nLogistic regression: P(category) ~ Age, on unique participants:\n');
+for ExampleIdx = 1:size(Types, 1)
+    Code = Types(ExampleIdx, 1);
+    TitleStr = strjoin(string(Titles{ExampleIdx}), ' ');
+    HasThis = double(MetadataUnique.TopoType == Code);
+    Tbl = table(HasThis, MetadataUnique.Age, 'VariableNames', {'IsThis', 'Age'});
+    Tbl(~isfinite(Tbl.Age), :) = [];
+    GLMTopo = fitglm(Tbl, 'IsThis ~ Age', 'Distribution', 'binomial');
+    bAge = GLMTopo.Coefficients.Estimate(strcmp(GLMTopo.Coefficients.Row, 'Age'));
+    pAge = GLMTopo.Coefficients.pValue(strcmp(GLMTopo.Coefficients.Row, 'Age'));
+    fprintf('  %s: OR per year of age = %s, p %s, N = %s, n_cases = %s\n', ...
+        TitleStr, t_string(exp(bAge), 3), p_relation_string(pAge), ...
+        n_string(height(Tbl)), n_string(sum(Tbl.IsThis)));
+end
+
+
+%%% (c) Pairwise peak property differences across topo categories
+% --- existing math: plot_swarms (Fig 6C) already does pairwise unpaired
+% t-tests via pairwise_unpaired_ttests; here we recompute, apply FDR
+% across all pairs per measure, and emit fragments only for surviving pairs.
+PairCols = {'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', 'R_PeakBandwidth_Iota'};
+PairLabels = {'amplitude', 'frequency', 'bandwidth'};
+TypeCodesMain = TypeCodes(1:end-1); % drop "No peak"
+ClassLabelsMain = ClassLabels(1:end-1);
+nCatsMain = numel(TypeCodesMain);
+
+fprintf('\nPairwise category differences (unpaired t-tests, FDR-corrected per measure):\n');
+for MeasureIdx = 1:numel(PairCols)
+    DataCells = cell(1, nCatsMain);
+    for CatIdx = 1:nCatsMain
+        Rows = MetadataMain.TopoType == TypeCodesMain(CatIdx);
+        DataCells{CatIdx} = MetadataMain.(PairCols{MeasureIdx})(Rows);
+        DataCells{CatIdx} = DataCells{CatIdx}(~isnan(DataCells{CatIdx}));
+    end
+    PairStats = pairwise_unpaired_ttests(DataCells, Parameters.Stats);
+
+    % FDR over upper-triangle p-values
+    UT = triu(true(nCatsMain), 1);
+    pVec = PairStats.p(UT);
+    [~, ~, ~, pFDR] = fdr_bh(pVec(:), Parameters.Stats.Alpha, Parameters.Stats.ttest.dep);
+
+    fprintf('\n  Peak %s -- surviving FDR (p < %.2f):\n', ...
+        PairLabels{MeasureIdx}, Parameters.Stats.Alpha);
+    idx = 1;
+    anyHit = false;
+    for ii = 1:nCatsMain-1
+        for jj = ii+1:nCatsMain
+            if pFDR(idx) < Parameters.Stats.Alpha
+                d = cohenD(DataCells{ii}, DataCells{jj}, false);
+                fprintf('    %s vs %s: %s, d = %s (N = %s vs %s)\n', ...
+                    ClassLabelsMain{ii}, ClassLabelsMain{jj}, ...
+                    ttest_fragment(PairStats.t(ii, jj), pFDR(idx)), ...
+                    d_string(d), n_string(numel(DataCells{ii})), n_string(numel(DataCells{jj})));
+                anyHit = true;
+            end
+            idx = idx + 1;
+        end
+    end
+    if ~anyHit; fprintf('    (none)\n'); end
+end
+
+
+%%% (d) Across-session topography consistency
+% --- new (replaces "remained consistent across sessions (TODO)" in
+% paper). Permutes session-2 TopoType across participants to set the
+% chance baseline (same machinery as the Fig 3F bootstrap, with
+% minDiff = 0 = exact categorical match).
+[~, ~, Topo1, Topo2] = adjust_metadata(MetadataManual, false, 'Sessions');
+
+if isempty(Topo1)
+    fprintf('\nNo paired-session participants in MetadataManual; skipping topo consistency.\n');
+else
+    Valid = ~isnan(Topo1.TopoType) & ~isnan(Topo2.TopoType) & ...
+            Topo1.TopoType ~= 0 & Topo2.TopoType ~= 0;
+    BootTopo = bootstrap_within_diff(Topo1.TopoType(Valid), Topo2.TopoType(Valid), 0);
+    fprintf('\nAcross-session topography consistency (exact category match):\n');
+    fprintf('  %s (%s)\n', bootstrap_within_fragment(BootTopo), sig_phrase(BootTopo.p_ge));
+end
+
+
+
 function overlay_channel_markers(Chanlocs, ChannelIdxs, Colors, MarkerSize)
 % Scatter colored circles (white outlines) on top of the current
 % eeglab_topoplot at the positions of the given channels. Matches both the

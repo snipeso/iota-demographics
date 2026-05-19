@@ -23,14 +23,17 @@ SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
 
-load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
-% load(fullfile(CacheDir, 'AllStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', 'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', ...
+    'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+
+% MatchHarmonics(~strcmp(MatchHarmonics.Group, 'HC'), :) = [];
 
 [MatchHarmonics, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
 
 nStages = numel(ScoringIndexes);
 
-
+% AllPeriodicPeaks(~strcmp(AllPeriodicPeaks.Group, 'HC'), :) = [];
+% AllPeriodicPeaksWithHarmonics(~strcmp(AllPeriodicPeaksWithHarmonics.Group, 'HC'), :) = [];
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 3: all peaks by stage (harmonics excluded)
 

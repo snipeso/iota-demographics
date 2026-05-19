@@ -455,6 +455,52 @@ fprintf('  Odds ratio per year of age = %s, %s, N = %s\n', ...
     t_string(ORperYr, 3), ['p ', p_relation_string(pAge)], n_string(height(HasIotaTbl)));
 
 
+%%% Bandwidth bimodality by age (Fig 5D claim: kids narrow, adults broad,
+% 20-30 split). Reports proportion of narrowband peaks (BW <
+% SplitBandwidthValue) per age bin, plus a chi-square test for trend.
+% --- new (no Hartigan dip test in this repo; using simpler proportions).
+BWMask = ~isnan(MetadataUnique.R_PeakBandwidth_Iota) & ...
+    MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
+BWBins = Parameters.AgeBins;
+BWBinIdx = discretize(MetadataUnique.Age, BWBins);
+
+fprintf('\nProportion narrowband (BW < %.1f Hz) by age bin, peaks >= %.1f pp:\n', ...
+    SplitBandwidthValue, AmplitudeThreshold);
+nBins = numel(BWBins) - 1;
+NarrowCounts = zeros(nBins, 1); TotalCounts = zeros(nBins, 1);
+for BinIdx = 1:nBins
+    InBin = BWBinIdx == BinIdx & BWMask;
+    TotalCounts(BinIdx) = nnz(InBin);
+    NarrowCounts(BinIdx) = nnz(InBin & MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue);
+    fprintf('  %.0f-%.0f y.o.: narrow = %s / %s (%s)\n', BWBins(BinIdx), BWBins(BinIdx+1), ...
+        n_string(NarrowCounts(BinIdx)), n_string(TotalCounts(BinIdx)), ...
+        pct_string(NarrowCounts(BinIdx)/max(TotalCounts(BinIdx),1)));
+end
+% Chi-square test of independence: bandwidth class (narrow/broad) vs age bin
+Observed = [NarrowCounts, TotalCounts - NarrowCounts]; % rows = bins, cols = [narrow broad]
+RowSums  = sum(Observed, 2);
+ColSums  = sum(Observed, 1);
+Expected = RowSums * ColSums / sum(Observed(:));
+ChiSq    = sum((Observed(:) - Expected(:)).^2 ./ Expected(:));
+DfChi    = (size(Observed,1) - 1) * (size(Observed,2) - 1);
+pChi     = 1 - chi2cdf(ChiSq, DfChi);
+fprintf('  chi-square (age bin x bandwidth class): chi2 = %s, p %s, df = %s\n', ...
+    t_string(ChiSq, 2), p_relation_string(pChi), n_string(DfChi));
+
+
+%%% Beta vs iota sigmoid onset time difference shrinks with age (Fig 5G)
+% --- new (anchors "in children iota followed beta by ~2 minutes, in
+% >60 year olds nearly simultaneous"). Pearson corr of (iota - beta) onset
+% diff vs age across participants with both onsets detected.
+BetaIdxFig5 = strcmp(BandLabels, 'Beta');
+IotaIdxFig5 = strcmp(BandLabels, 'Iota');
+OnsetDiffInto = SigmoidsIntoREM(:, IotaIdxFig5, 3) - SigmoidsIntoREM(:, BetaIdxFig5, 3);
+ValidOD = isfinite(OnsetDiffInto) & isfinite(TransitionMetadata.Age);
+[rOD, pOD] = corr(OnsetDiffInto(ValidOD), TransitionMetadata.Age(ValidOD));
+fprintf('\nIota-minus-beta sigmoid onset diff (into REM) vs age:\n');
+fprintf('  %s\n', corr_fragment(rOD, pOD, nnz(ValidOD)));
+
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% 3.2.1 REM cycle analysis (Fig 5)
 % LME of iota custom-band power across REM cycles, separately for the
@@ -530,6 +576,12 @@ MetadataStat.Participant = categorical(MetadataStat.Participant);
 MetadataStat.Sex   = categorical(MetadataStat.Sex);
 MetadataStat.Group = categorical(MetadataStat.Group);
 
+% Prevalence outcome: TRUE if an above-threshold REM iota peak was
+% detected on this recording. Uses R_PeakFrequency_Iota because the
+% null-out loop above set it to NaN whenever R_PeakAmplitude_Iota was
+% below threshold (or originally NaN, meaning no peak detected at all).
+MetadataStat.HasIota = double(~isnan(MetadataStat.R_PeakFrequency_Iota));
+
 for DatasetIdx = 1:numel(DatasetGroups)
     DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
     Tbl = MetadataStat(ismember(MetadataStat.Dataset, DataLabs), :);
@@ -539,6 +591,7 @@ for DatasetIdx = 1:numel(DatasetGroups)
     fprintf('\n--- %s (N recordings = %d, N participants = %d) ---\n', ...
         DatasetLabels{DatasetIdx}, height(Tbl), numel(unique(Tbl.Participant)));
 
+    % (i) Continuous peak measures
     for MeasureIdx = 1:numel(PeakMeasures)
         formula = [PeakMeasures{MeasureIdx}, DemoFormulaBase];
         try
@@ -552,6 +605,19 @@ for DatasetIdx = 1:numel(DatasetGroups)
         fprintf('    Sex_m:  %s\n', lme_term_fragment(DemoLME, 'Sex_m'));
         fprintf('    %s: %s\n', GroupCoef, lme_term_fragment(DemoLME, GroupCoef));
     end
+
+    % (ii) Prevalence: binomial GLMM on HasIota
+    formula = ['HasIota', DemoFormulaBase];
+    try
+        DemoGLME = fitglme(Tbl, formula, 'Distribution', 'Binomial');
+    catch ME
+        fprintf('  HasIota: model failed (%s)\n', ME.message);
+        continue
+    end
+    fprintf('\n  iota peak prevalence (%s, binomial GLMM):\n', formula);
+    fprintf('    Age:    %s\n', lme_term_fragment(DemoGLME, 'Age'));
+    fprintf('    Sex_m:  %s\n', lme_term_fragment(DemoGLME, 'Sex_m'));
+    fprintf('    %s: %s\n', GroupCoef, lme_term_fragment(DemoGLME, GroupCoef));
 end
 
 %%% Transition midpoints into REM, beta and iota, same demographic LME
