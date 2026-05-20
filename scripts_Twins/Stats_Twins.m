@@ -7,6 +7,7 @@ clear
 clc
 
 Parameters = twinParameters();
+Parameters.Stats.UnpairedVartype = 'unequal';
 CacheFolder = Parameters.Paths.Cache;
 
 load(fullfile(CacheFolder, 'TwinData.mat'), 'MetadataStruct', 'PeriodicTopographies', 'StandardTopographies', 'LogTopographies')
@@ -55,24 +56,37 @@ GroupPhrases = { ...
     'The topographies of monozygotic twin pairs were correlated by', ...
     'The topographies of dizygotic twin pairs were correlated by', ...
     'The topographies of unrelated pairs were correlated by'};
+nGroups = numel(GroupData);
 
-for kk = 1:numel(GroupData)
-    X = GroupData{kk};
-    X = X(~isnan(X));
-    fprintf('  %s %s (N = %s).\n', ...
-        GroupPhrases{kk}, mean_sd_string(mean(X), std(X)), n_string(numel(X)));
+PairStats   = cell(nGroups);
+GroupMean   = nan(nGroups, 1);
+GroupSD     = nan(nGroups, 1);
+GroupN      = nan(nGroups, 1);
+for ii = 1:nGroups-1
+    for jj = ii+1:nGroups
+        S = unpaired_ttest(GroupData{ii}, GroupData{jj}, Parameters.Stats);
+        PairStats{ii, jj} = S;
+        if isnan(GroupMean(ii))
+            GroupMean(ii) = S.mean1; GroupSD(ii) = S.std1; GroupN(ii) = S.N(2);
+        end
+        if isnan(GroupMean(jj))
+            GroupMean(jj) = S.mean2; GroupSD(jj) = S.std2; GroupN(jj) = S.N(1);
+        end
+    end
 end
 
-PairStats = pairwise_unpaired_ttests(GroupData, Parameters.Stats);
-for ii = 1:numel(GroupData)-1
-    for jj = ii+1:numel(GroupData)
-        d = cohenD(GroupData{ii}, GroupData{jj}, false);
+for kk = 1:nGroups
+    fprintf('  %s %s (N = %s).\n', GroupPhrases{kk}, ...
+        mean_sd_string(GroupMean(kk), GroupSD(kk)), n_string(GroupN(kk)));
+end
+
+for ii = 1:nGroups-1
+    for jj = ii+1:nGroups
+        S = PairStats{ii, jj};
         fprintf('  %s vs %s: %s, d = %s (N = %s vs %s)\n', ...
             GroupLabels{ii}, GroupLabels{jj}, ...
-            ttest_fragment(PairStats.t(ii, jj), PairStats.p(ii, jj)), ...
-            d_string(d), ...
-            n_string(sum(~isnan(GroupData{ii}))), ...
-            n_string(sum(~isnan(GroupData{jj}))));
+            ttest_fragment(S.t, S.p), ...
+            d_string(S.cohenD), n_string(S.N(2)), n_string(S.N(1)));
     end
 end
 

@@ -48,7 +48,16 @@ end
 box off
 
 if ~isempty(StatsP)
-    PairStats = pairwise_unpaired_ttests(DataCells, StatsP);
+    PairStats.p = nan(nCats);
+    PairStats.t = nan(nCats);
+    for ii = 1:nCats-1
+        for jj = ii+1:nCats
+            if numel(DataCells{ii}) < 2 || numel(DataCells{jj}) < 2; continue; end
+            S = unpaired_ttest(DataCells{ii}, DataCells{jj}, StatsP);
+            PairStats.p(ii, jj) = S.p; PairStats.p(jj, ii) = S.p;
+            PairStats.t(ii, jj) = S.t; PairStats.t(jj, ii) = S.t;
+        end
+    end
     chART.plot.paired_significance_stars(PairStats, 1:nCats, [], DarkColors, PlotProps)
 end
 end

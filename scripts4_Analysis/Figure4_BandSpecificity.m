@@ -414,15 +414,12 @@ for MetricIdx = 1:numel(StatsMetrics)
         REMData = MetadataUnique.([REMStageName, '_', Metric, '_', Band]);
         for StageIdx = 1:numel(NonREMStages)
             StageData = MetadataUnique.([NonREMStages{StageIdx}, '_', Metric, '_', Band]);
-            Diff = REMData - StageData;
-            Valid = ~isnan(Diff);
-            n = nnz(Valid);
-            if n < 2; continue; end
-            [~, p, ~, stats] = ttest(Diff(Valid));
-            Pvals(BandIdx, StageIdx) = p;
-            Tvals(BandIdx, StageIdx) = stats.tstat;
-            Dvals(BandIdx, StageIdx) = mean(Diff(Valid)) / std(Diff(Valid));
-            Nvals(BandIdx, StageIdx) = n;
+            S = paired_ttest(StageData, REMData, Parameters.Stats);
+            if ~isfinite(S.t); continue; end
+            Pvals(BandIdx, StageIdx) = S.p;
+            Tvals(BandIdx, StageIdx) = S.t;
+            Dvals(BandIdx, StageIdx) = S.(Parameters.Stats.Paired.ES);
+            Nvals(BandIdx, StageIdx) = S.N;
         end
     end
 
@@ -481,12 +478,10 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
     SigArr = SigmoidLoad.(['Sigmoids', TLabel]);
     OnsetBeta = SigArr(:, BetaIdxSig, SigOnsetCol);
     OnsetIota = SigArr(:, IotaIdxSig, SigOnsetCol);
-    Valid = isfinite(OnsetBeta) & isfinite(OnsetIota);
-    [~, p, ~, s] = ttest(OnsetBeta(Valid), OnsetIota(Valid));
-    d = cohenD(OnsetBeta(Valid), OnsetIota(Valid), true);
-    DiffMin = mean(OnsetBeta(Valid) - OnsetIota(Valid), 'omitnan');
+    S = paired_ttest(OnsetIota, OnsetBeta, Parameters.Stats);
     fprintf('\nSigmoid midpoint, beta minus iota (%s): mean diff = %s min; %s\n', ...
-        TLabel, t_string(DiffMin, 2), ttest_fragment(s.tstat, p, d, s.df));
+        TLabel, t_string(S.mean_diff, 2), ...
+        ttest_fragment(S.t, S.p, S.(Parameters.Stats.Paired.ES), S.df));
 end
 
 

@@ -197,7 +197,7 @@ for VarIdx = 1:nVars
     if CheckIfNan
         StatResults(VarIdx, :) = nan_comparison(Table1.(Var), Table2.(Var));
     else
-        StatResults(VarIdx, :) = unpaired_continuous_comparison(Table1.(Var), Table2.(Var));
+        StatResults(VarIdx, :) = unpaired_continuous_comparison(Table1.(Var), Table2.(Var), Stats);
     end
 end
 [~, ~, ~, P_FDR] = fdr_bh(StatResults(:, 2), Stats.Alpha, Stats.ttest.dep);
@@ -240,9 +240,8 @@ end
 
 
 
-function StatResult = unpaired_continuous_comparison(Data1, Data2)
-% Returns [t, p, d, df] from an unpaired t-test. Swap implementation here
-% to switch the statistical test for all comparisons.
+function StatResult = unpaired_continuous_comparison(Data1, Data2, StatsP)
+% Returns [t, p, d, df] from an unpaired t-test.
 
 Data1 = Data1(~isnan(Data1));
 Data2 = Data2(~isnan(Data2));
@@ -252,9 +251,8 @@ if numel(Data1) < 2 || numel(Data2) < 2
     return
 end
 
-[~, p, ~, TStats] = ttest2(Data1, Data2);
-d = cohenD(Data1, Data2, false);
-StatResult = [TStats.tstat, p, d, TStats.df];
+S = unpaired_ttest(Data1, Data2, StatsP);
+StatResult = [S.t, S.p, S.cohenD, S.df];
 end
 
 

@@ -260,9 +260,8 @@ end
 
 
 %%% (c) Pairwise peak property differences across topo categories
-% --- existing math: plot_swarms (Fig 6C) already does pairwise unpaired
-% t-tests via pairwise_unpaired_ttests; here we recompute, apply FDR
-% across all pairs per measure, and emit fragments only for surviving pairs.
+% Run unpaired t-tests per pair, apply FDR across all pairs per measure,
+% emit fragments only for surviving pairs.
 PairCols = {'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', 'R_PeakBandwidth_Iota'};
 PairLabels = {'amplitude', 'frequency', 'bandwidth'};
 TypeCodesMain = TypeCodes(1:end-1); % drop "No peak"
@@ -277,28 +276,32 @@ for MeasureIdx = 1:numel(PairCols)
         DataCells{CatIdx} = MetadataMain.(PairCols{MeasureIdx})(Rows);
         DataCells{CatIdx} = DataCells{CatIdx}(~isnan(DataCells{CatIdx}));
     end
-    PairStats = pairwise_unpaired_ttests(DataCells, Parameters.Stats);
 
-    % FDR over upper-triangle p-values
-    UT = triu(true(nCatsMain), 1);
-    pVec = PairStats.p(UT);
-    [~, ~, ~, pFDR] = fdr_bh(pVec(:), Parameters.Stats.Alpha, Parameters.Stats.ttest.dep);
+    PairStats = cell(nCatsMain);
+    pVec = [];
+    PairIndices = [];
+    for ii = 1:nCatsMain-1
+        for jj = ii+1:nCatsMain
+            PairStats{ii, jj} = unpaired_ttest(DataCells{ii}, DataCells{jj}, Parameters.Stats);
+            pVec(end+1, 1) = PairStats{ii, jj}.p; %#ok<SAGROW>
+            PairIndices(end+1, :) = [ii, jj]; %#ok<SAGROW>
+        end
+    end
+
+    [~, ~, ~, pFDR] = fdr_bh(pVec, Parameters.Stats.Alpha, Parameters.Stats.ttest.dep);
 
     fprintf('\n  Peak %s -- surviving FDR (p < %.2f):\n', ...
         PairLabels{MeasureIdx}, Parameters.Stats.Alpha);
-    idx = 1;
     anyHit = false;
-    for ii = 1:nCatsMain-1
-        for jj = ii+1:nCatsMain
-            if pFDR(idx) < Parameters.Stats.Alpha
-                d = cohenD(DataCells{ii}, DataCells{jj}, false);
-                fprintf('    %s vs %s: %s, d = %s (N = %s vs %s)\n', ...
-                    ClassLabelsMain{ii}, ClassLabelsMain{jj}, ...
-                    ttest_fragment(PairStats.t(ii, jj), pFDR(idx)), ...
-                    d_string(d), n_string(numel(DataCells{ii})), n_string(numel(DataCells{jj})));
-                anyHit = true;
-            end
-            idx = idx + 1;
+    for idx = 1:numel(pFDR)
+        if pFDR(idx) < Parameters.Stats.Alpha
+            ii = PairIndices(idx, 1); jj = PairIndices(idx, 2);
+            S = PairStats{ii, jj};
+            fprintf('    %s vs %s: %s, d = %s (N = %s vs %s)\n', ...
+                ClassLabelsMain{ii}, ClassLabelsMain{jj}, ...
+                ttest_fragment(S.t, pFDR(idx)), ...
+                d_string(S.cohenD), n_string(S.N(2)), n_string(S.N(1)));
+            anyHit = true;
         end
     end
     if ~anyHit; fprintf('    (none)\n'); end
