@@ -22,6 +22,8 @@ load(fullfile(CacheFolder, 'TwinData.mat'), ...
     'MetadataStruct', 'PeriodicTopographies', 'StandardTopographies', 'Spectra', ...
     'FrequenciesPeriodic', 'Chanlocs', 'BandLabels', 'ScoringLabels', 'ScoringIndexes')
 
+
+
 ZygIdxs{1} = find(MetadataStruct.Twin1.Zygosity == 1);  % MZ (identical)
 ZygIdxs{2} = find(MetadataStruct.Twin1.Zygosity == 2);  % DZ (fraternal)
 nMZ     = numel(ZygIdxs{1});
@@ -130,12 +132,12 @@ nPairs = numel(AllIdxs);
 nCols  = 6;
 nRows  = ceil(nPairs / nCols);
 
-PlotPropsSuppl = PlotProps;
-PlotPropsSuppl.Axes.xPadding = 3;
-PlotPropsSuppl.Axes.yPadding = 3;
+PlotProps = PlotProps;
+PlotProps.Axes.xPadding = 3;
+PlotProps.Axes.yPadding = 3;
 
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width nRows * 3 + 6])
-Space = chART.sub_plot([], [1, 1], [1, 1], [], false, '', PlotPropsSuppl);
+Space = chART.sub_plot([], [1, 1], [1, 1], [], false, '', PlotProps);
 axis off
 
 for PairIdx = 1:nPairs
@@ -144,8 +146,8 @@ for PairIdx = 1:nPairs
     TwinIdx = 1 + (PairIdx > nMZ);
     RowIdx = AllIdxs(PairIdx);
 
-    chART.sub_figure([nRows, nCols], [Row, Col], [], '', PlotPropsSuppl, Space, true);
-    plot_spectra_pair(RowIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotPropsSuppl, MetadataStruct)
+    chART.sub_figure([nRows, nCols], [Row, Col], [], '', PlotProps, Space, true);
+    plot_spectra_pair(RowIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotProps, MetadataStruct)
     title(RowIdx)
     if RowIdx == 24   % triplet: add third sibling at row 25
         Spec3 = squeeze(Spectra(25, 1, :));
@@ -162,20 +164,20 @@ for PairIdx = 1:nPairs
     end
 end
 
-chART.save_figure('SupplFig_7-1_TwinSpectra.tif', ResultsFolder, PlotPropsSuppl)
+chART.save_figure('SupplFig_7-1_TwinSpectra.tif', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Supplementary: all twin pair iota topographies (nPairs x 4 grid)
 % Columns: MZ Twin1 | MZ Twin2 | DZ Twin1 | DZ Twin2
-
+PlotProps  = Parameters.PlotProps.Manuscript;
 nTopoRows = max(numel(ZygIdxs{1}), numel(ZygIdxs{2}));
 
-PlotPropsSuppl.Axes.xPadding = 2;
-PlotPropsSuppl.Axes.yPadding = 2;
+PlotProps.Axes.xPadding = 2;
+PlotProps.Axes.yPadding = 2;
 
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width nTopoRows * 3 + 4])
-Space = chART.sub_plot([], [1, 1], [1, 1], [], false, '', PlotPropsSuppl);
+Space = chART.sub_plot([], [1, 1], [1, 1], [], false, '', PlotProps);
 axis off
 
 ColLabels = {'MZ Twin 1', 'MZ Twin 2', 'DZ Twin 1', 'DZ Twin 2'};
@@ -187,9 +189,9 @@ for TwinIdx = 1:2
             ColIdx = (TwinIdx - 1) * 2 + MemberIdx;
             T = squeeze(StandardTopographies(PairIdx, MemberIdx, :, REMStageIdx, IotaBandIdx));
 
-            chART.sub_figure([nTopoRows, 4], [RowIdx, ColIdx], [], '', PlotPropsSuppl, Space, false);
+            chART.sub_figure([nTopoRows, 4], [RowIdx, ColIdx], [], '', PlotProps, Space, false);
             if ~all(isnan(T))
-                chART.plot.eeglab_topoplot(T, Chanlocs, [], [], '', 'Linear', PlotPropsSuppl);
+                chART.plot.eeglab_topoplot(T, Chanlocs, [], [], '', 'Linear', PlotProps);
             else
                 axis off
             end
@@ -204,7 +206,7 @@ for TwinIdx = 1:2
     end
 end
 
-chART.save_figure('SupplFig_7-2_TwinTopographies.tif', ResultsFolder, PlotPropsSuppl)
+chART.save_figure('SupplFig_7-2_TwinTopographies.tif', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
