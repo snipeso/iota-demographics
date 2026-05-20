@@ -7,7 +7,17 @@
       "Read(//mnt/d/Dropbox/Research/Publications and Presentations/Sleep/Papers/**)",
       "Read(//mnt/c/Users/Sophia/Dropbox/Research/Publications and Presentations/Sleep/**)",
       "Read(//mnt/c/Users/Sophia/Code/chART/**)",
-      "Bash(pandoc --version)"
+      "Bash(pandoc --version)",
+      "Bash(apt list *)",
+      "WebFetch(domain:pmc.ncbi.nlm.nih.gov)",
+      "WebFetch(domain:doi.org)",
+      "Bash(python3)",
+      "Read(//tmp/**)",
+      "Bash(awk 'BEGIN{RS=\"===NEWPAGE===\"; n=0} {n++; outfile=sprintf\\(\"/tmp/pdf_p_%02d.txt\", n\\); print $0 > outfile}' /tmp/pdf_fixed.txt)",
+      "Bash(cp \"/mnt/z/Data/Twins/Metadata/filelist_Twins.xls\" /tmp/filelist_Twins.xls)",
+      "Bash(python3 -c ' *)",
+      "Bash(awk -F'_' '{print $1}')",
+      "Bash(awk -F'_' '{print $3}')"
     ]
   }
 }
