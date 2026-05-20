@@ -96,7 +96,7 @@ for Twin1Idx = 1:nPairs
             % Data3 = zscore_nan(Data3);
             ROthers(Twin1Idx, Twin2Idx) = corr(Data1, Data3, 'Rows','complete');
         elseif Twin2Idx < Twin1Idx
-            Data3 = squeeze(Topo(Twin2Idx, 2, :, SessionIdx, BandIdx));
+            Data3 = squeeze(Topo(Twin1Idx, 2, :, SessionIdx, BandIdx));
             % Data3 = zscore_nan(Data3);
             ROthers(Twin1Idx, Twin2Idx) = corr(Data2, ...
                 Data3, 'Rows','complete');
@@ -108,7 +108,7 @@ end
 TwinR = R(logical(eye(size(R))));
 MZR = TwinR(ZygIdxs{1});
 DZR = TwinR(ZygIdxs{2});
-OtherR = [R(~logical(eye(size(R)))); ROthers(:)];
+OtherR = [R(~logical(eye(size(R))));  ROthers(~logical(eye(size(R))))];
 
 end
 
