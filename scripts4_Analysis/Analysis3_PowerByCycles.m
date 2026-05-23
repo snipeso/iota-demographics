@@ -45,7 +45,7 @@ nRecordings = size(Metadata, 1);
 
 MetadataReference = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
     {'NumCycles', 'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'MeanREMDur', 'PrcntREMCycle',  'PrcntREM', 'NREMBouts', 'REMFragmentationIndex'});
-MetadataReference = oscip.utils.setup_blank_columns(MetadataReference, BandLabels, {''}, {'CustomPower', 'PeriodicPower'});
+MetadataReference = oscip.utils.setup_blank_columns(MetadataReference, BandLabels, {''}, {'CustomPower', 'PeriodicPower', 'LogPower'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
     {'NumCycles', 'MeanCycleDur', 'MeanREMBoutDur', 'Fragmentation'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'Trend'});
@@ -64,16 +64,20 @@ for RecordingIdx = 1:nRecordings
 
     if ~exist(Filepath, 'file');  continue;   end
 
-    load(Filepath, 'PeriodicPower', 'FrequenciesPeriodic', ...
+    load(Filepath, 'EpochPower', 'Frequencies', 'PeriodicPower', 'FrequenciesPeriodic', ...
         'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Time')
 
     if isempty(PeriodicPower);  continue;   end
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
+     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
 
     %%% per-epoch band power at individual peak frequency and channels
     isREM = Scoring == 1;
     BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, ...
+        MetadataReference(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
+
+    LogBandPowerByEpoch = average_custom_band_channels(EpochPower, Frequencies, ...
         MetadataReference(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
 
     %%% per-epoch standard band power averaged across all channels
@@ -97,7 +101,7 @@ for RecordingIdx = 1:nRecordings
     end
 
     %%% loop through cycles and average band power within each REM bout
-    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, StandardBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataReference(RecordingIdx, :));
+    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, StandardBandPowerByEpoch, LogBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataReference(RecordingIdx, :));
     AllCycleData = cat(1, AllCycleData, Cycles);
 
 
@@ -140,7 +144,7 @@ save(fullfile(CacheDir, CacheCycleName), 'AllCycleData', 'Metadata')
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
 
-function Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, StandardBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataRow)
+function Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, StandardBandPowerByEpoch, LogBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataRow)
 % Returns a table with one row per REM-containing cycle.
 
 Cycles = table();
@@ -169,9 +173,9 @@ for CycleIdx = 1:numel(CycleStarts)
     Row.REMFragmentationIndex = Row.NREMBouts/(Row.REMDur/60);
     Row.PrcntREM = nnz(REMCycleScores)/(REMEnds(end)- REMStarts(1)+1);
     for BandIdx = 1:numel(BandLabels)
-         % Row.(['LogPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan'); % CLAUDETODO: pass the epochpower as well, not just periodic power
         Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan');
         Row.(['PeriodicPower_', BandLabels{BandIdx}]) = mean(StandardBandPowerByEpoch(BandIdx, Start:End), 'omitnan');
+        Row.(['LogPower_', BandLabels{BandIdx}]) = mean(LogBandPowerByEpoch(BandIdx, Start:End), 'omitnan');
     end
 
     Cycles = cat(1, Cycles, Row);
