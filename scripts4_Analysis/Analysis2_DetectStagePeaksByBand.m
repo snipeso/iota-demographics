@@ -36,8 +36,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 % SourcePower = fullfile(Paths.Processed, 'ICASources');
 % CacheName = 'AllStagePeaksByBand_ICA.mat';
 
-toPlot = false;
-
+toPlot = true;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
@@ -45,7 +44,7 @@ toPlot = false;
 Metadata = load_metadata(Paths.Metadata, Datasets);
 nRecordings = size(Metadata, 1);
 
- Metadata = oscip.utils.setup_blank_columns(Metadata, [], ScoringLabels, {'Exponent', 'Offset'});
+ Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, ScoringLabels, {'Exponent', 'Offset'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
     {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
@@ -120,8 +119,8 @@ for RecordingIdx = 1:nRecordings
     % aperiodic parameters per stage (mean across channels, then stage average)
     ExponentByStage = squeeze(oscip.average.stages(mean(Exponents, 1, 'omitnan'), Scoring, ScoringIndexes, MinEpochs));
     OffsetByStage   = squeeze(oscip.average.stages(mean(Offsets,   1, 'omitnan'), Scoring, ScoringIndexes, MinEpochs));
-    Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), [], ScoringLabels, ExponentByStage, 'Exponent');
-    Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), [], ScoringLabels, OffsetByStage, 'Offset');
+    Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), {''}, ScoringLabels, ExponentByStage, 'Exponent');
+    Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), {''}, ScoringLabels, OffsetByStage, 'Offset');
 
     % periodic peaks
     PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Bands);
