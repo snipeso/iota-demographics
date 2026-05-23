@@ -25,7 +25,7 @@ SplitBandwidthValue = Parameters.SplitBandwidthValue;
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
-SmoothEpochs = 6;
+SmoothEpochs = 10;
 NaNThreshold = 0.7;
 
 
@@ -56,9 +56,6 @@ AllCycleData = adjust_metadata(AllCycleData, false);
 
 TransitionMetadata.Indexes = transpose(1:size(TransitionMetadata, 1)); % TODO: figure out can use rwo RecordingIndex?
 OutofREMTransitionMetadata.Indexes = transpose(1:size(OutofREMTransitionMetadata, 1));
-TransitionMetadata.Bandwidth = TransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
-OutofREMTransitionMetadata.Bandwidth = OutofREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
-IntoREMTransitionMetadata.Bandwidth  = IntoREMTransitionMetadata.R_PeakBandwidth_Iota > SplitBandwidthValue;
 
 KeepBands = ~ismember(TransitionBandLabels, {'Delta', 'Alpha', 'Gamma'});
 TransitionBandLabels = TransitionBandLabels(KeepBands);
@@ -304,7 +301,7 @@ xlabel('Time (min)')
 %%% E) transitions into REM for beta and iota, split by prior REM%
 REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 1);
 BetaIotaBandLabels = {'Beta', 'Iota'};
-TransitionYLimSplit = [-1.3 .7];
+TransitionYLimSplit = [-1 1];
 
 chART.sub_plot([], Grid, [3 4], [], true, 'E', PlotProps); axis off;
 chART.sub_plot([], Grid, [3 5], [1 2], true, 'F', PlotProps); axis off;
