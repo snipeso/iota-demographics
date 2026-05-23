@@ -44,10 +44,10 @@ load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'Scor
 nRecordings = size(Metadata, 1);
 
 MetadataReference = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
-    {'NumCycles', 'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'MeanREMDur', 'PrcntREM', 'NREMBouts', 'REMFragmentationIndex'});
+    {'NumCycles', 'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'MeanREMDur', 'PrcntREMCycle',  'PrcntREM', 'NREMBouts', 'REMFragmentationIndex'});
 MetadataReference = oscip.utils.setup_blank_columns(MetadataReference, BandLabels, {''}, {'CustomPower', 'PeriodicPower'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
-    {'NumCycles', 'MeanCycleDur', 'MeanREMBoutDur'});
+    {'NumCycles', 'MeanCycleDur', 'MeanREMBoutDur', 'Fragmentation'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'Trend'});
 
 AllCycleData = table();
@@ -89,8 +89,11 @@ for RecordingIdx = 1:nRecordings
         Metadata.MeanCycleDur(RecordingIdx) = mean((CycleEnds-CycleStarts+1)*EpochLength/60);
     end
     [REMStarts, REMEnds] = sprep.utils.data2windows(isREM);
+
     if ~isempty(REMStarts)
         Metadata.MeanREMBoutDur(RecordingIdx) = mean((REMEnds-REMStarts)*EpochLength/60);
+                Metadata.Fragmentation(RecordingIdx) = numel(REMStarts)/numel(CycleStarts);
+
     end
 
     %%% loop through cycles and average band power within each REM bout
@@ -157,14 +160,16 @@ for CycleIdx = 1:numel(CycleStarts)
     Row.CycleIdx = CycleIdx;
     Row.CycleDur = (End-Start+1)*EpochLength/60;
     Row.REMDur = nnz(REMCycleScores)*EpochLength/60;
-    Row.PrcntREM = nnz(REMCycleScores)/numel(REMCycleScores);
+    Row.PrcntREMCycle = nnz(REMCycleScores)/numel(REMCycleScores);
+
 
     [REMStarts, REMEnds] = sprep.utils.data2windows(REMCycleScores);
     Row.MeanREMDur = mean(REMEnds-REMStarts)*EpochLength/60;
     Row.NREMBouts = numel(REMStarts);
     Row.REMFragmentationIndex = Row.NREMBouts/(Row.REMDur/60);
-
+    Row.PrcntREM = nnz(REMCycleScores)/(REMEnds(end)- REMStarts(1)+1);
     for BandIdx = 1:numel(BandLabels)
+         % Row.(['LogPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan'); % CLAUDETODO: pass the epochpower as well, not just periodic power
         Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan');
         Row.(['PeriodicPower_', BandLabels{BandIdx}]) = mean(StandardBandPowerByEpoch(BandIdx, Start:End), 'omitnan');
     end
