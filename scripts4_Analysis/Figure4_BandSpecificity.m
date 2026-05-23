@@ -43,7 +43,7 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
     'IntoREMStagesByBout', ...
     'TransitionTime', 'UniqueMetadata', 'BandLabels', ...
- 'NewEpochLength')
+    'NewEpochLength', 'REMQuantiles', 'REMQuantilesMetadata')
 TransitionMetadata = UniqueMetadata;
 TransitionBandLabels = BandLabels;
 
@@ -61,6 +61,7 @@ KeepBands = ~ismember(TransitionBandLabels, {'Delta', 'Alpha', 'Gamma'});
 TransitionBandLabels = TransitionBandLabels(KeepBands);
 TransitionsIntoREM = TransitionsIntoREM(:, KeepBands, :);
 TransitionsOutofREM = TransitionsOutofREM(:, KeepBands, :);
+REMQuantiles = REMQuantiles(:, KeepBands, :);
 OutofREMTransitionsByBout = OutofREMTransitionsByBout(:, KeepBands, :);
 IntoREMTransitionsByBout  = IntoREMTransitionsByBout(:, KeepBands, :);
 nTransitionBands = numel(TransitionBandLabels);
@@ -75,20 +76,23 @@ for BandIdx = 1:nTransitionBands
     RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
     RM = RM | MetadataRM;
     TransitionsOutofREM(RM, BandIdx, :) = nan;
-    
+
     RM = all(OutofREMTransitionsByBout(:, BandIdx, :)==0, 3);
-        OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = RM | OutofREMAmplitudeRM;
     OutofREMTransitionsByBout(RM, BandIdx, :) = nan;
-    
+
     RM = all(IntoREMTransitionsByBout(:, BandIdx, :)==0, 3);
-        IntoREMAmplitudeRM  = IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    IntoREMAmplitudeRM  = IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
     RM = RM | IntoREMAmplitudeRM;
     IntoREMTransitionsByBout(RM, BandIdx, :) = nan;
+
+    RM = REMQuantilesMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    REMQuantiles(RM, BandIdx, :) = nan;
 end
 
 [TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, TransitionMetadata, 'Participant');
-[TransitionsOutofREM, TransitionMetadata, ~] = average_by_metadata(TransitionsOutofREM, TransitionMetadata, 'Participant');
+[TransitionsOutofREM, ~, ~] = average_by_metadata(TransitionsOutofREM, TransitionMetadata, 'Participant');
 
 
 %%% categorize pre/post-REM windows
@@ -260,16 +264,6 @@ for BandIdx = 1:nSummaryBands
     add_peak_count_bar(Metadata, Band, ScoringLabels, [.6 .6 .6], BandIdx == nSummaryBands, PlotPropsMini);
 end
 
-function zData = zscore_nans(Data)
-
-% Mean = mean(Data, 2, 'omitnan');
-% STD = std(Data, 0, 2, 'omitnan');
-Mean = mean(Data(:), 'omitnan');
-STD = std(Data(:), 0, 'omitnan');
-zData = (Data - Mean)./STD;
-% zData = Data;
-
-end
 
 %%% D) transitions around REM onset and offset
 PlotProps.Axes.yPadding = 2;
@@ -280,9 +274,9 @@ PlotPropsMini = PlotProps;
 PlotPropsMini.Axes.xPadding = 1;
 PlotPropsMini.Axes.yPadding = 1;
 
-chART.sub_plot([], Grid, [3 1], [1 3], true, 'D', PlotProps); axis off;
-SpaceD = chART.sub_plot([], Grid, [3 1], [1 3], false, '', PlotProps);
-MiniGrid = [1 2];
+chART.sub_plot([], Grid, [3 1], [1 4], true, 'D', PlotProps); axis off;
+SpaceD = chART.sub_plot([], Grid, [3 1], [1 4], false, '', PlotProps);
+MiniGrid = [1 3];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceD, true);
 plot_rem_transition(TransitionsIntoREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
@@ -293,6 +287,14 @@ legend('Location', 'southeast')
 set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize);
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true)
+plot_rem_transition(REMQuantiles, linspace(0, 1, size(REMQuantiles, 3)), TransitionBandColors, TransitionBandLabels, CustomBandLabels, 1, NaNThreshold, [-.5 .5], PlotProps)
+plot([1 1], [-.5 .5], 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+
+xlim([-.1  1.1])
+title('REM bout')
+xlabel('Normalized time')
+
+chART.sub_figure(MiniGrid, [1, 3], [], '', PlotPropsMini, SpaceD, true)
 plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
 title('Offset REM')
 xlabel('Time (min)')
@@ -303,50 +305,12 @@ REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 
 BetaIotaBandLabels = {'Beta', 'Iota'};
 TransitionYLimSplit = [-1 1];
 
-chART.sub_plot([], Grid, [3 4], [], true, 'E', PlotProps); axis off;
-chART.sub_plot([], Grid, [3 5], [1 2], true, 'F', PlotProps); axis off;
+chART.sub_plot([], Grid, [3 5], [], true, 'E', PlotProps); axis off;
 
-SpaceE = chART.sub_plot([], Grid, [3 4], [], false, '', PlotProps);
+SpaceE = chART.sub_plot([], Grid, [3 5], [1 2], false, '', PlotProps);axis off;
 MiniGridE = [2 1];
 PlotPropsMini.Text.TitleSize = PlotProps.Text.AxisSize;
 PlotPropsMini.Text.AxisSize = PlotPropsMini.Text.LegendSize;
-
-
-for SubBandIdx = 1:numel(BetaIotaBandLabels)
-    BandName = BetaIotaBandLabels{SubBandIdx};
-    BandIdx = find(strcmp(TransitionBandLabels, BandName));
-
-    chART.sub_figure(MiniGridE, [SubBandIdx, 1], [], '', PlotPropsMini, SpaceE, true)
-    hold on
-    for BinIdx = numel(REMCategoryLabels):-1:1
-        KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
-        Data = squeeze(IntoREMTransitionsByBout(KeepBin, BandIdx, :));
-        Data = Data(any(~isnan(Data), 2), :);
-        if ~isempty(Data)
-            plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
-                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 1.5, 'DisplayName', REMCategoryLabels{BinIdx})
-        end
-    end
-    chART.set_axis_properties(PlotPropsMini)
-    ylim(TransitionYLimSplit)
-    plot([0 0], TransitionYLimSplit, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
-    title(BandName)
-
-
-
-    if SubBandIdx == numel(BetaIotaBandLabels)
-        xlabel('Time (min)');
-        ylabel('Periodic power (pp)')
-    else
-        legend('Location', 'southeast')
-        set(legend, 'ItemTokenSize', [3 3], 'FontSize', PlotProps.Text.LegendSize)
-    end
-
-    Ax = gca;
-    Ax.Units = 'centimeters';
-    Ax.Position(1) =  Ax.Position(1)-0.3;
-    Ax.Position(3) =  Ax.Position(3)+0.3;
-end
 
 
 %%% F) iota power vs REM bout duration per cycle
@@ -541,13 +505,13 @@ IotaPostPower = squeeze(mean(IntoREMTransitionsByBout(:, IotaIdxByBout, PostWind
 
 LMETable = [ ...
     table(BetaPostPower, repmat({'Beta'}, numel(BetaPostPower), 1), ...
-        IntoREMTransitionMetadata.PreWindowREMPercent, ...
-        IntoREMTransitionMetadata.Participant, ...
-        'VariableNames', {'PostPower', 'Band', 'PreREMPercent', 'Participant'}); ...
+    IntoREMTransitionMetadata.PreWindowREMPercent, ...
+    IntoREMTransitionMetadata.Participant, ...
+    'VariableNames', {'PostPower', 'Band', 'PreREMPercent', 'Participant'}); ...
     table(IotaPostPower, repmat({'Iota'}, numel(IotaPostPower), 1), ...
-        IntoREMTransitionMetadata.PreWindowREMPercent, ...
-        IntoREMTransitionMetadata.Participant, ...
-        'VariableNames', {'PostPower', 'Band', 'PreREMPercent', 'Participant'})];
+    IntoREMTransitionMetadata.PreWindowREMPercent, ...
+    IntoREMTransitionMetadata.Participant, ...
+    'VariableNames', {'PostPower', 'Band', 'PreREMPercent', 'Participant'})];
 LMETable = LMETable(isfinite(LMETable.PostPower) & isfinite(LMETable.PreREMPercent), :);
 LMETable.Band        = categorical(LMETable.Band, {'Beta', 'Iota'});
 LMETable.Participant = categorical(LMETable.Participant);
@@ -731,4 +695,17 @@ text(XLim(1) + .05*range(XLim), YLim(2) - .05*range(YLim), ['R = ', RText, '; ',
     'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', ...
     'FontSize', PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName)
 set(gca, 'FontSize', PlotProps.Text.LegendSize)
+end
+
+
+
+function zData = zscore_nans(Data)
+
+% Mean = mean(Data, 2, 'omitnan');
+% STD = std(Data, 0, 2, 'omitnan');
+Mean = mean(Data(:), 'omitnan');
+STD = std(Data(:), 0, 'omitnan');
+zData = (Data - Mean)./STD;
+% zData = Data;
+
 end
