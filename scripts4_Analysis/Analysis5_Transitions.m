@@ -26,8 +26,10 @@ UnstableWindowMinutes = 5;  % after transition, how much REM is in this window?
 MaxNanFraction = 1/3;
 NewEpochLength = 5;   % seconds; scoring is upsampled to this resolution to handle different epochs lengths of NIN and KISPI
 
+nQuantiles = 10;
+
 %%% cache
-SourcePower = Paths.SourcePower;
+SourcePowerPath = Paths.SourcePower;
 CacheDir = Paths.Cache;
 CacheMetadata = 'AllStagePeaksByBand.mat';
 CacheTransitions = 'Transitions.mat';
@@ -74,14 +76,15 @@ IntoREMTransitionsByBout = nan(0, nBands, nTime);
 IntoREMStagesByBout = nan(0, nFlankWindowEpochs, nStages);
 IntoREMTransitionMetadata = table();
 
-
+REMQuantiles = nan(0, nBands, nQuantiles);
+REMQuantilesMetadata = table();
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
 for ParticipantIdx = 1:nParticipants
 
-    RecordingIndexes = Metadata.RecordingIndex(strcmp(Metadata.Participant, UniqueMetadata.Participant{ParticipantIdx})); % gets all the sessions for this participant
+    RecordingIndexes = find(strcmp(Metadata.Participant, UniqueMetadata.Participant{ParticipantIdx})); % gets all the sessions for this participant
 
     ParticipantIntoTransitions = nan(0, nBands, nTime);
     ParticipantOutofTransitions = nan(0, nBands, nTime);
@@ -90,7 +93,7 @@ for ParticipantIdx = 1:nParticipants
 
     for RecordingIdx = RecordingIndexes'
 
-        [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
+        [Filepath, Dataset] = filepath_from_metadata(SourcePowerPath, Metadata, RecordingIdx);
         if ~exist(Filepath, 'file'); continue; end
 
         load(Filepath, 'PeriodicPower', 'FrequenciesPeriodic', 'Artefacts', 'Scoring', 'Chanlocs', 'Time')
@@ -123,9 +126,10 @@ for ParticipantIdx = 1:nParticipants
 
         %%% extract transitions
         [IntoTransitions, IntoStages, IntoPreWindowREMPercent, IntoDurations, ...
-         OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofDurations] = ...
+            OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofDurations, ...
+            NormalizedREM, REMDurations] = ...
             extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, Durations, ...
-            TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs);
+            TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs, nQuantiles);
 
         %%% clean bouts (0% prior/subsequent REM, >= LongBoutMinutes REM) for participant average
         IntoKeep  = IntoPreWindowREMPercent   == 0 & IntoDurations  >= MinLongBoutEpochs;
@@ -145,6 +149,9 @@ for ParticipantIdx = 1:nParticipants
         OutofBoutMeta = repmat(Metadata(RecordingIdx, :), nNewOutof, 1);
         OutofBoutMeta.PostWindowREMPercent = OutofPostWindowREMPercent;
 
+        nBouts = size(NormalizedREM, 1);
+        REMMeta = repmat(Metadata(RecordingIdx, :), nBouts, 1);
+        REMMeta.REMDur = REMDurations*NewEpochLength/60;
 
         IntoREMTransitionsByBout   = cat(1, IntoREMTransitionsByBout,   IntoTransitions);
         IntoREMStagesByBout        = cat(1, IntoREMStagesByBout,         IntoStages);
@@ -152,6 +159,8 @@ for ParticipantIdx = 1:nParticipants
         OutofREMTransitionsByBout  = cat(1, OutofREMTransitionsByBout,   OutofTransitions);
         OutofREMStagesByBout       = cat(1, OutofREMStagesByBout,        OutofStages);
         OutofREMTransitionMetadata = cat(1, OutofREMTransitionMetadata,  OutofBoutMeta);
+        REMQuantiles = cat(1, REMQuantiles, NormalizedREM);
+        REMQuantilesMetadata = cat(1, REMQuantilesMetadata, REMMeta);
     end
 
     %%% average all bouts for this participant
@@ -176,16 +185,17 @@ save(fullfile(CacheDir, CacheTransitions), ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
     'IntoREMStagesByBout', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'UniqueMetadata', 'Chanlocs', ...
-    'ScoringLabels', 'ScoringIndexes', 'NewEpochLength')
+    'ScoringLabels', 'ScoringIndexes', 'NewEpochLength', 'REMQuantiles', 'REMQuantilesMetadata')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Local functions
 
 function [IntoTransitions, IntoStages, IntoPreWindowREMPercent, IntoDurations, ...
-    OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofDurations] = ...
+    OutofTransitions, OutofStages, OutofPostWindowREMPercent, OutofDurations, ...
+    NormalizedREM, REMDurations] = ...
     extract_rem_transitions(BandPower, Scoring, isREM, ScoringIndexes, Starts, Ends, Durations, ...
-    TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs)
+    TotEpochs, nFlankWindowEpochs, MaxNanFraction, UnstableWindowEpochs,  nQuantiles)
 
 nBands  = size(BandPower, 1);
 nTime   = 2 * nFlankWindowEpochs;
@@ -198,6 +208,8 @@ IntoDurations    = zeros(0, 1);
 OutofRawWindows  = nan(0, nBands, nTime);
 OutofValidEnds   = zeros(0, 1);
 OutofDurations   = zeros(0, 1);
+NormalizedREM = nan(0, nBands, nQuantiles);
+REMDurations = zeros(0, 1);
 
 for BoutIdx = 1:numel(Starts)
     Start = Starts(BoutIdx);
@@ -224,11 +236,24 @@ for BoutIdx = 1:numel(Starts)
             OutofDurations(end+1, 1)  = Durations(BoutIdx);
         end
     end
+
+    W = BandPower(:, Start:End);
+    TooManyNans = mean(isnan(W), 2) > MaxNanFraction;
+    W(TooManyNans, :) = nan;
+    if ~all(TooManyNans)
+
+        % normalize REM
+ nW = resampleRows(W, nQuantiles);
+
+        NormalizedREM = cat(1, NormalizedREM, permute(nW, [3 1 2]));
+        REMDurations(end+1, 1) = Durations(BoutIdx);
+    end
 end
 
 %%% Z-score using pooled mean/std across all bouts for this recording
 IntoTransitions  = zscore_bouts(IntoRawWindows);
 OutofTransitions = zscore_bouts(OutofRawWindows);
+NormalizedREM = zscore_bouts(NormalizedREM);
 
 %%% Pass 2: collect stages and REM percentages
 nIntoBouts  = size(IntoTransitions,  1);
@@ -262,4 +287,18 @@ for BandIdx = 1:size(Windows, 2)
     S = std(BandData(:), 0, 'omitnan');
     Windows(:, BandIdx, :) = (Windows(:, BandIdx, :) - M) ./ S;
 end
+end
+
+
+function W_out = resampleRows(W, nQuantiles)
+% Interpolates over NaNs and resamples each row of W to nQuantiles points.
+
+[~, nCols] = size(W);
+
+% fill NaNs along rows (dim 2) using linear interpolation
+W_filled = fillmissing(W, 'linear', 2, 'EndValues','nearest');
+
+% resample each row to nQuantiles points
+W_out = interp1(1:nCols, W_filled', linspace(1, nCols, nQuantiles))';
+
 end
