@@ -487,7 +487,7 @@ PeakColor      = chART.color_picker(1, '', 'pink');
 
 hold on
 patch([Parameters.Bands.Iota(1) Parameters.Bands.Iota(2) Parameters.Bands.Iota(2) Parameters.Bands.Iota(1)], [0 0 1 1], ...
-    Parameters.Colors.IotaPatch, 'FaceAlpha', 0.05, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+    select_band_colors({'Iota'}), 'FaceAlpha', 0.05, 'EdgeColor', 'none', 'HandleVisibility', 'off')
 plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
 plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(IotaPeak(5), 5, :)), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
 plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
