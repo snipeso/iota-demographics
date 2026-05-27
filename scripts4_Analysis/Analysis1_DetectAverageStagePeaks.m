@@ -36,7 +36,6 @@ CacheName = 'AverageStagePeaks.mat';
 
 Metadata = load_metadata(Paths.Metadata, Datasets);
 nRecordings = size(Metadata, 1);
-Metadata.RecordingIndex = transpose(1:nRecordings);
 
 AllPeriodicPeaks = table();
 AllPeriodicPeaksWithHarmonics = table();
