@@ -1,9 +1,13 @@
-Analysis1_DetectAverageStagePeaks
-Analysis2_DetectStagePeaksByBand
-Analysis3_PowerByCycles
-Analysis4_Topographies
-Analysis5_Transitions
-Analysis6_TransitionSigmoids
+Analysis1_AssembleMetadata
+Analysis2_DetectAveragePeaks
+Analysis3_DetectMaxPeaksByBand
+Analysis4_PowerByCycles
+Analysis5_Topographies
+Analysis6_Transitions
+Analysis7_TransitionSigmoids
+
+% TODO MANUALLY: 
+% Analysis8_ManualTopoScoring
 
 %% Figures
 
