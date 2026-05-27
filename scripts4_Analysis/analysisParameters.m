@@ -14,10 +14,8 @@ Parameters = commonParameters();
 
 %%% locations
 
-% Core = 'E:\Sleep\';
 Core = 'Z:\Data\NIN_Processed';
-% Core = 'D:\Data\KISPISleep';
-% Core = 'G:\data_nin\';
+
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
 Parameters.Paths.Results = fullfile('D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB');
 Parameters.Paths.SourcePower = fullfile(Core, 'Processed', 'Specparam');
@@ -32,7 +30,7 @@ Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Powe
 Parameters.IotaThresholds = [-inf 0.1 .3 inf ];
 Parameters.IotaBinLabels = { '< 0.1',  '0.1-0.3', '> 0.3'};
 Parameters.AmplitudeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(Parameters.IotaThresholds)-1], '', 'pink'))];
-Parameters.Colors.IotaPatch = chART.color_picker(1, '', 'pink');
+Parameters.Colors.Iota = chART.color_picker(1, '', 'pink');
 Parameters.MinPeakProminance = .02;
 Parameters.MinPeakDistance = 1;
 Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic (used in Analysis1_DetectAverageStagePeaks)

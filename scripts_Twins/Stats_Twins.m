@@ -1,6 +1,6 @@
 % Statistical analyses for twin iota peaks (no figures produced).
 % Falconer's ACE model (heritability) for frequency, amplitude, bandwidth.
-% Frequency agreement within 2 Hz tolerance.
+% Frequency agreement within 2 Hz tolerance.l
 % Inputs: TwinData.mat (from Analysis1_Twins)
 
 clear
@@ -20,8 +20,11 @@ DZ1 = MetadataStruct.Twin1(DZRows, :);
 DZ2 = MetadataStruct.Twin2(DZRows, :);
 ZygIdxs = {MZRows, DZRows};
 
-Measures      = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
+%%
+
+% Measures      = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
 MeasureTitles = {'Frequency', 'Amplitude', 'Bandwidth'};
+Measures      = {'N2_PeakFrequency_Sigma', 'N2_PeakAmplitude_Sigma', 'N2_PeakBandwidth_Sigma'};
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

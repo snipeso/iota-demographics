@@ -510,14 +510,18 @@ fprintf('  %s\n', corr_fragment(rOD, pOD, nnz(ValidOD)));
 %
 % --- moved from Stats1_CycleFactors_MixedEffects.m, simplified to the
 % paper formula (no Bandwidth interaction) and split per dataset.
-
+% clc
 section_header('3.2.1 REM cycle analysis (Fig 5)')
 
-CycleTblFull = AllCycleData(isfinite(AllCycleData.CustomPower_Iota), :);
+CycleTblFull = AllCycleData(isfinite(AllCycleData.CustomPower_Iota) & AllCycleData.CycleIdx~=1, :); % & AllCycleData.R_PeakAmplitude_Iota > AmplitudeThreshold
 CycleTblFull.Participant     = categorical(CycleTblFull.Participant);
 CycleTblFull.RecordingIndex  = categorical(CycleTblFull.RecordingIndex);
-CycleFormula = ['CustomPower_Iota ~ CycleIdx * REMDur * Age + ' ...
+CycleFormula = ['CustomPower_Iota ~ Group + Age  +  REMDur +  CycleIdx + PrcntREM +' ...
     '(1|Participant) + (1|Participant:RecordingIndex)'];
+
+% CycleFormula = ['PrcntREM ~ Group + Age  +  CycleIdx + ' ...
+%     '(1|Participant) + (1|Participant:RecordingIndex)'];
+disp(CycleFormula)
 
 DatasetGroups = {'KISPI', 'NIN'};
 DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
@@ -535,12 +539,60 @@ for DatasetIdx = 1:numel(DatasetGroups)
 
     fprintf('\n--- %s (N bouts = %d, N participants = %d) ---\n', ...
         DatasetLabels{DatasetIdx}, height(Tbl), numel(unique(Tbl.Participant)));
-    Terms = {'CycleIdx', 'REMDur', 'Age', ...
-        'CycleIdx:REMDur', 'CycleIdx:Age', 'REMDur:Age', 'CycleIdx:REMDur:Age'};
+    Terms =  CycleLME.CoefficientNames;
     for TermIdx = 1:numel(Terms)
         fprintf('  %s: %s\n', Terms{TermIdx}, lme_term_fragment(CycleLME, Terms{TermIdx}));
     end
 end
+
+
+
+%% Topographies of model
+% Channel-wise LME of REM iota custom-band power on group, controlling for
+% age and sex. Fits run once per dataset (KISPI -> ADHD, NIN -> insomnia)
+% and are cached in ModelsByDataset so the plotting cell below can be
+% rerun without refitting.
+
+BandIdxModel  = 5;
+StageIdxModel = 5;
+TopoData = squeeze(CustomTopographies(:, :, StageIdxModel, BandIdxModel));
+
+Formula = 'Data ~ Age + Sex + Group + (1|Participant)';
+
+ModelDatasetGroups = {'KISPI', 'NIN'};
+ModelDatasetLabels = {'ADHD', 'Insomnia'};
+ModelDatasetCoefs  = {'Group_ADHD', 'Group_insomnia'};
+
+ModelsByDataset = cell(numel(ModelDatasetGroups), 1);
+for DatasetIdx = 1:numel(ModelDatasetGroups)
+    DataLabs = Parameters.Datasets.(ModelDatasetGroups{DatasetIdx});
+    Tbl = Metadata(ismember(Metadata.Dataset, DataLabs), :);
+    Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan');
+    Tbl.Group(strcmp(Tbl.Group, 'HC')) = {'AA'}; % HC sorts first -> reference level
+    Tbl.Participant = removecats(categorical(Tbl.Participant));
+    Tbl.Sex   = removecats(categorical(Tbl.Sex));
+    Tbl.Group = removecats(categorical(Tbl.Group));
+
+    fprintf('Fitting %s topography (N recordings = %d, N participants = %d)...\n', ...
+        ModelDatasetLabels{DatasetIdx}, height(Tbl), numel(unique(Tbl.Participant)));
+    ModelsByDataset{DatasetIdx} = model_per_channel(Tbl, TopoData, Formula);
+end
+
+% plot
+PlotPropsModel = Parameters.PlotProps.Manuscript;
+PlotPropsModel.Colorbar.Location = 'southoutside';
+
+figure('Units','centimeters','Position',[0 0 12 8])
+for DatasetIdx = 1:numel(ModelDatasetGroups)
+    chART.sub_plot([], [1 2], [1, DatasetIdx], [], false, '', PlotPropsModel);
+    mixed_model_topography(ModelsByDataset{DatasetIdx}, 'Estimate', ...
+        ModelDatasetCoefs{DatasetIdx}, Chanlocs, [], PlotPropsModel, '\beta');
+    title(ModelDatasetLabels{DatasetIdx}, 'FontSize', PlotPropsModel.Text.TitleSize)
+end
+
+chART.save_figure('Figure5_ModelTopography.tif', MainResultsFolder, PlotPropsModel)
+
+
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -553,11 +605,13 @@ end
 % --- moved from Stats1.m and Stats1_BasicDemographics.m; uses Lab as
 % the dataset split (paper says "Amsterdam > 18 and Zurich < 26") so
 % SMART is excluded; HC re-coded as 'AA' to make it the reference level.
+clc
 
 section_header('3.2.2 Other demographic effects on REM sleep iota activity (Fig 5)')
 
 PeakMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
-PeakMeasureLabels = {'iota peak frequency', 'iota peak amplitude', 'iota peak bandwidth'};
+% PeakMeasures = {'N2_Power_Beta', 'N2_Power_Iota', 'N2_PeriodicPower_Beta', 'N2_Exponent', 'N2_Offset'};
+PeakMeasureLabels = PeakMeasures   ;
 DemoFormulaBase = ' ~ Age + Sex + Group + (1|Participant)';
 DatasetGroupCoef = {'Group_ADHD', 'Group_insomnia'}; % match the non-HC group per dataset
 

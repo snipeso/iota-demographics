@@ -641,7 +641,8 @@ for BandIdx = 1:numel(BandLabels)
     end
 end
 chART.set_axis_properties(PlotProps)
-xlim([TransitionTime(1), TransitionTime(end)])
+% xlim([TransitionTime(1), TransitionTime(end)])
+xlim([-4 4])
 ylim(YLim)
 plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 end
