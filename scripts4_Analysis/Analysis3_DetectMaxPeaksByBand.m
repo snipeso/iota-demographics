@@ -41,15 +41,13 @@ toPlot = true;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-Metadata = load_metadata(Paths.Metadata, Datasets);
+load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata')
+
 nRecordings = size(Metadata, 1);
 
- Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, ScoringLabels, {'Exponent', 'Offset'});
+Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, ScoringLabels, {'Exponent', 'Offset'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, ScoringLabels, {'Power', 'PeriodicPower', 'Peak'});
-Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
-    {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
-     'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO'});
-Metadata.Exists = false(nRecordings, 1);
+
 
 Top10ChannelsREMBands = nan(nRecordings, nBands, 10);
 
@@ -57,38 +55,33 @@ Top10ChannelsREMBands = nan(nRecordings, nBands, 10);
 nFrequencies = 173; % I just know
 nStages = numel(ScoringIndexes);
 AllPeriodicSpectra = nan(nRecordings, numel(Channels.coreEEG), nStages, nFrequencies);
-AllPeriodicPeaks =  nan(nRecordings, nStages, nBands, 6); % TODO: rerun and analyze globality
+AllPeriodicPeaks =  nan(nRecordings, nStages, nBands, 6);
 FrequenciesPeriodic = [];
 
 for RecordingIdx = 1:nRecordings
 
     %%% load in data
-    [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
-    if ~exist(Filepath, 'file');  continue;   end
-
-    load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Exponents', 'Offsets')
-
-    if isempty(EpochPower);  continue;   end
-
-    EpochLength = Parameters.EpochLengths.(Dataset);
-
-    %%% overall night metrics
-    HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
-    Variables = fieldnames(HypnogramSummary);
-    for Variable = Variables'
-        Metadata.(Variable{1})(RecordingIdx) = HypnogramSummary.(Variable{1});
-    end
-
-    %%% exclude recording if not enough clean REM sleep
-    if nnz(Scoring(~all(Artefacts, 1))==1)*EpochLength/60 < Parameters.MinStageMinutes
-        warning('not enough rem')
+    if ~Metadata.Exists(RecordingIdx)
         continue
     end
+
+    [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
+    load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Exponents', 'Offsets')
 
     %%% clean up data
     MinEpochs = ceil(Parameters.MinStageMinutes*60/Parameters.EpochLengths.(Dataset));
 
-    [EpochPower, Exponents, Offsets, Chanlocs] = remove_recording_artefacts(EpochPower, Exponents, Offsets, Artefacts, Channels.coreEEG, Chanlocs);
+    EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
+    EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
+    Exponents  = sprep.remove_artefacts(Exponents, Artefacts);
+    Offsets    = sprep.remove_artefacts(Offsets, Artefacts);
+
+    KeepChannels = labels2indexes(Channels.coreEEG, Chanlocs);
+    EpochPower = EpochPower(KeepChannels, :, :);
+    Exponents  = Exponents(KeepChannels, :);
+    Offsets    = Offsets(KeepChannels, :);
+    Chanlocs   = Chanlocs(KeepChannels);
+
 
     %%% get averages and save to Metadata
 
@@ -167,21 +160,6 @@ for BandIdx = 1:nBands
         Top10Channels(BandIdx, :) = indexes2labels(Top10Indexes, Chanlocs);
     end
 end
-end
-
-
-function [EpochPower, Exponents, Offsets, Chanlocs] = remove_recording_artefacts(EpochPower, Exponents, Offsets, Artefacts, CoreChannels, Chanlocs)
-
-EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
-EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
-Exponents  = sprep.remove_artefacts(Exponents, Artefacts);
-Offsets    = sprep.remove_artefacts(Offsets, Artefacts);
-
-KeepChannels = labels2indexes(CoreChannels, Chanlocs);
-EpochPower = EpochPower(KeepChannels, :, :);
-Exponents  = Exponents(KeepChannels, :);
-Offsets    = Offsets(KeepChannels, :);
-Chanlocs   = Chanlocs(KeepChannels);
 end
 
 

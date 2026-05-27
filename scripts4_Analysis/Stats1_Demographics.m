@@ -19,7 +19,8 @@ StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
+load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata')
+
 
 Metadata_OG = adjust_metadata(Metadata, false); % this just removes the datasets not included in this study, like Providence, and epilepsy
 
@@ -46,114 +47,114 @@ SleepTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)
 
 disp(SleepTable)
 writetable(SleepTable, fullfile(StatsResultsFolder, 'SleepParameters_Table.csv'))
-
-
-%%  peaks comparison
-
-RoundTo = 2; % decimal places for mean +- SD cells in the output table
-
-
-clc
-% Unpaired t-tests comparing patients and controls for the following variables
-
-VariablesToCompare = Metadata.Properties.VariableNames;
-VariablesToCompare(~contains(VariablesToCompare, 'Peak')) = [];
-VariablesToCompare(contains(VariablesToCompare, {'Channel', 'Prominance'})) = [];
-
-StatTableAll = stat_table(MetadataUnique, [], VariablesToCompare, Stats, {'All'}, RoundTo);
-StatTableADHD = stat_table(MetadataADHD, MetadataKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo);
-StatTableInsomnia = stat_table(MetadataInsomnia, MetadataAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo);
-
-EEGTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)];
-
-
-disp(EEGTable)
-writetable(EEGTable, fullfile(StatsResultsFolder, 'PeaksParameters_Table.csv'))
-
-
-%% periodic power
-
-RoundTo = 2; % decimal places for mean +- SD cells in the output table
-
-
-clc
-% Unpaired t-tests comparing patients and controls for the following variables
-
-VariablesToCompare = Metadata.Properties.VariableNames;
-VariablesToCompare(~contains(VariablesToCompare, 'PeriodicPower')) = [];
-
-StatTableAll = stat_table(MetadataUnique, [], VariablesToCompare, Stats, {'All'}, RoundTo);
-StatTableADHD = stat_table(MetadataADHD, MetadataKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo);
-StatTableInsomnia = stat_table(MetadataInsomnia, MetadataAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo);
-
-EEGTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)];
-
-
-disp(EEGTable)
-writetable(EEGTable, fullfile(StatsResultsFolder, 'PeriodicPowerParameters_Table.csv'))
-
-
-%% has iota peak
-
-load(fullfile(CacheDir, 'AverageStagePeaks.mat'),  'MatchHarmonics')
-[~, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
-[MatchHarmonicsInsomnia, MatchHarmonicsAdultControls, MatchHarmonicsADHD, MatchHarmonicsKidsControls] = matched_groups(UniqueMatched);
-
-RoundTo = 0;
-VariablesToCompare = MatchHarmonics.Properties.VariableNames;
-VariablesToCompare(~contains(VariablesToCompare, 'Frequency_Iota')) = [];
-
-StatTableAll = stat_table(MatchHarmonics, [], VariablesToCompare, Stats, {'All'}, RoundTo, true);
-StatTableADHD = stat_table(MatchHarmonicsADHD, MatchHarmonicsKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo, true);
-StatTableInsomnia = stat_table(MatchHarmonicsInsomnia, MatchHarmonicsAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo, true);
-
-IotaPeakTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)];
-
-
-disp(IotaPeakTable)
-writetable(IotaPeakTable, fullfile(StatsResultsFolder, 'PeriodicPowerParameters_Table.csv'))
-
-
-
-%% Totals
-clc
-
-disp(['Out of an initial ', num2str(size(Metadata_OG, 1)), ' recordings, ',  ...
-    num2str(size(Metadata, 1)), ' had at least ', num2str(Parameters.MinStageMinutes), ' min of clean REM sleep and were included in the analysis.' ...
-    ' Recordings could be lost due to damaged/incomplete files, too many artefacts, or too little REM sleep.'])
-
-disp(' ')
-
-disp(['The final dataset included ', num2str(size(MetadataUnique, 1)), ' participants ', ...
-    num2str(round(min(MetadataUnique.Age))) ' to ',  num2str(round(max(MetadataUnique.Age))) ...
-    ' years old, ', num2str(nnz(strcmp(MetadataUnique.Sex, 'f'))), ' female.'])
-
-disp(group_summary(MetadataUnique, 'ADHD', 'ADHD'))
-disp(group_summary(MetadataUnique, 'insomnia', 'insomnia'))
-
-
-function S = group_summary(MetadataUnique, GroupCode, GroupLabel)
-InGroup = strcmp(MetadataUnique.Group, GroupCode);
-Ages = MetadataUnique.Age(InGroup);
-S = ['Of these, ', num2str(nnz(InGroup)), ' were diagnosed with ', GroupLabel, ' (', ...
-    num2str(round(min(Ages))), '-', num2str(round(max(Ages))), ' years old, ', ...
-    num2str(nnz(strcmp(MetadataUnique.Sex(InGroup), 'f'))), ' female).'];
-end
-
-
-function [Insomnia, AdultControls, ADHD, KidsControls] = matched_groups(Metadata)
-% Split a subject-level metadata table into the four age/sex-matched
-% groups used throughout the script: NIN insomnia vs adult controls,
-% KISPI ADHD vs kids controls.
-
-NIN = Metadata(strcmp(Metadata.Lab, 'NIN'), :);
-[Insomnia, AdultControls] = match_participants(NIN, strcmp(NIN.Group, 'insomnia'), true, 1);
-
-KISPI = Metadata(strcmp(Metadata.Lab, 'KISPI'), :);
-[ADHD, KidsControls] = match_participants(KISPI, strcmp(KISPI.Group, 'ADHD'), true, 1);
-end
-
-
+% 
+% 
+% %%  peaks comparison
+% 
+% RoundTo = 2; % decimal places for mean +- SD cells in the output table
+% 
+% 
+% clc
+% % Unpaired t-tests comparing patients and controls for the following variables
+% 
+% VariablesToCompare = Metadata.Properties.VariableNames;
+% VariablesToCompare(~contains(VariablesToCompare, 'Peak')) = [];
+% VariablesToCompare(contains(VariablesToCompare, {'Channel', 'Prominance'})) = [];
+% 
+% StatTableAll = stat_table(MetadataUnique, [], VariablesToCompare, Stats, {'All'}, RoundTo);
+% StatTableADHD = stat_table(MetadataADHD, MetadataKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo);
+% StatTableInsomnia = stat_table(MetadataInsomnia, MetadataAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo);
+% 
+% EEGTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)];
+% 
+% 
+% disp(EEGTable)
+% writetable(EEGTable, fullfile(StatsResultsFolder, 'PeaksParameters_Table.csv'))
+% 
+% 
+% %% periodic power
+% 
+% RoundTo = 2; % decimal places for mean +- SD cells in the output table
+% 
+% 
+% clc
+% % Unpaired t-tests comparing patients and controls for the following variables
+% 
+% VariablesToCompare = Metadata.Properties.VariableNames;
+% VariablesToCompare(~contains(VariablesToCompare, 'PeriodicPower')) = [];
+% 
+% StatTableAll = stat_table(MetadataUnique, [], VariablesToCompare, Stats, {'All'}, RoundTo);
+% StatTableADHD = stat_table(MetadataADHD, MetadataKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo);
+% StatTableInsomnia = stat_table(MetadataInsomnia, MetadataAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo);
+% 
+% EEGTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)];
+% 
+% 
+% disp(EEGTable)
+% writetable(EEGTable, fullfile(StatsResultsFolder, 'PeriodicPowerParameters_Table.csv'))
+% 
+% 
+% %% has iota peak
+% 
+% load(fullfile(CacheDir, 'AverageStagePeaks.mat'),  'MatchHarmonics')
+% [~, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
+% [MatchHarmonicsInsomnia, MatchHarmonicsAdultControls, MatchHarmonicsADHD, MatchHarmonicsKidsControls] = matched_groups(UniqueMatched);
+% 
+% RoundTo = 0;
+% VariablesToCompare = MatchHarmonics.Properties.VariableNames;
+% VariablesToCompare(~contains(VariablesToCompare, 'Frequency_Iota')) = [];
+% 
+% StatTableAll = stat_table(MatchHarmonics, [], VariablesToCompare, Stats, {'All'}, RoundTo, true);
+% StatTableADHD = stat_table(MatchHarmonicsADHD, MatchHarmonicsKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo, true);
+% StatTableInsomnia = stat_table(MatchHarmonicsInsomnia, MatchHarmonicsAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo, true);
+% 
+% IotaPeakTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)];
+% 
+% 
+% disp(IotaPeakTable)
+% writetable(IotaPeakTable, fullfile(StatsResultsFolder, 'PeriodicPowerParameters_Table.csv'))
+% 
+% 
+% 
+% %% Totals
+% clc
+% 
+% disp(['Out of an initial ', num2str(size(Metadata_OG, 1)), ' recordings, ',  ...
+%     num2str(size(Metadata, 1)), ' had at least ', num2str(Parameters.MinStageMinutes), ' min of clean REM sleep and were included in the analysis.' ...
+%     ' Recordings could be lost due to damaged/incomplete files, too many artefacts, or too little REM sleep.'])
+% 
+% disp(' ')
+% 
+% disp(['The final dataset included ', num2str(size(MetadataUnique, 1)), ' participants ', ...
+%     num2str(round(min(MetadataUnique.Age))) ' to ',  num2str(round(max(MetadataUnique.Age))) ...
+%     ' years old, ', num2str(nnz(strcmp(MetadataUnique.Sex, 'f'))), ' female.'])
+% 
+% disp(group_summary(MetadataUnique, 'ADHD', 'ADHD'))
+% disp(group_summary(MetadataUnique, 'insomnia', 'insomnia'))
+% 
+% 
+% function S = group_summary(MetadataUnique, GroupCode, GroupLabel)
+% InGroup = strcmp(MetadataUnique.Group, GroupCode);
+% Ages = MetadataUnique.Age(InGroup);
+% S = ['Of these, ', num2str(nnz(InGroup)), ' were diagnosed with ', GroupLabel, ' (', ...
+%     num2str(round(min(Ages))), '-', num2str(round(max(Ages))), ' years old, ', ...
+%     num2str(nnz(strcmp(MetadataUnique.Sex(InGroup), 'f'))), ' female).'];
+% end
+% 
+% 
+% function [Insomnia, AdultControls, ADHD, KidsControls] = matched_groups(Metadata)
+% % Split a subject-level metadata table into the four age/sex-matched
+% % groups used throughout the script: NIN insomnia vs adult controls,
+% % KISPI ADHD vs kids controls.
+% 
+% NIN = Metadata(strcmp(Metadata.Lab, 'NIN'), :);
+% [Insomnia, AdultControls] = match_participants(NIN, strcmp(NIN.Group, 'insomnia'), true, 1);
+% 
+% KISPI = Metadata(strcmp(Metadata.Lab, 'KISPI'), :);
+% [ADHD, KidsControls] = match_participants(KISPI, strcmp(KISPI.Group, 'ADHD'), true, 1);
+% end
+% 
+% 
 function StatTable = stat_table(Table1, Table2, VariablesToCompare, Stats, GroupNames, RoundTo, CheckIfNan)
 % Build a per-variable summary table. With Table2 empty, returns
 % [Variable, GroupNames{1}]. With Table2 provided, returns

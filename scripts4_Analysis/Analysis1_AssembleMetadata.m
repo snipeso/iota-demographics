@@ -23,14 +23,34 @@ CacheName = 'Metadata.mat';
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-Metadata = load_metadata(Paths.Metadata, Datasets);
-nRecordings = size(Metadata, 1);
 
+Metadata = readtable(Path);
+Metadata = Metadata(contains(Metadata.Dataset, Datasets.All), :); % select only required datasets
+
+Metadata = Metadata(:, 1:10); % this removes all the extra questions from the NIN dataset
+
+% keep track of which lab generated which dataset
+Labs = fieldnames(Datasets);
+Labs(contains(Labs, 'All')) = []; % this isn't needed for this script
+
+for LabIdx = 1:numel(Labs)
+    Indexes = ismember(Metadata.Dataset, Datasets.(Labs{LabIdx}));
+    Metadata.Lab(Indexes) = repmat(Labs(LabIdx), nnz(Indexes), 1); % might not be necessary to write this way, but its safe
+end
+
+%%% Add new columns
+
+% indexes for more reliable indexing of data matrices
+nRecordings = size(Metadata, 1);
+Metadata.RecordingIndex = transpose(1:nRecordings);
+
+% sleep stage info
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
     {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
     'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO'});
 Metadata.Exists = false(nRecordings, 1);
 
+%%% Check data and get sleep staging
 
 for RecordingIdx = 1:nRecordings
 

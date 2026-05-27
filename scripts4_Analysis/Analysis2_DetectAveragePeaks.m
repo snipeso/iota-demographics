@@ -34,7 +34,8 @@ CacheName = 'AverageStagePeaks.mat';
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-Metadata = load_metadata(Paths.Metadata, Datasets);
+load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata')
+
 nRecordings = size(Metadata, 1);
 
 AllPeriodicPeaks = table();
@@ -42,10 +43,6 @@ AllPeriodicPeaksWithHarmonics = table();
 
 MatchHarmonics = Metadata;
 MatchHarmonics = oscip.utils.setup_blank_columns(MatchHarmonics, {'Lower', 'Iota'}, ScoringLabels, {'Frequency', 'Amplitude'});
-MatchHarmonics = oscip.utils.setup_blank_columns(MatchHarmonics, {''}, {''}, ...
-    {'TST', 'SleepEfficiency', 'TIB', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', ...
-     'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO'});
-MatchHarmonics.Exists = false(nRecordings, 1);
 
 for RecordingIdx = 1:nRecordings
 
