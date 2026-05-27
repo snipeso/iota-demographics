@@ -51,20 +51,12 @@ for RecordingIdx = 1:nRecordings
 
     load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels')
 
-    if isempty(EpochPower);  continue;   end
-
     EpochLength = Parameters.EpochLengths.(Dataset);
 
     %%% overall night metrics
     HypnogramSummary = sprep.scoring.standard_hypnogram_parameters(Scoring, EpochLength);
     for Variable = fieldnames(HypnogramSummary)'
         MatchHarmonics.(Variable{1})(RecordingIdx) = HypnogramSummary.(Variable{1});
-    end
-
-    %%% exclude recording if not enough clean REM sleep
-    if nnz(Scoring(~all(Artefacts, 1))==1)*EpochLength/60 < Parameters.MinStageMinutes
-        warning('not enough rem')
-        continue
     end
 
     %%% clean up data
@@ -86,7 +78,7 @@ for RecordingIdx = 1:nRecordings
     PeriodicStagePower = squeeze(PeriodicStagePower);
 
     if all(isnan(PeriodicStagePower(5, :)), 'all')
-        warning('no REM spectra')
+        warning('no REM spectra') % just in case, but it really shouldn't get triggered
         continue
     end
 
@@ -103,7 +95,6 @@ for RecordingIdx = 1:nRecordings
     % extract dominant iota and lower-frequency peaks per stage for harmonic matching
     MatchHarmonics(RecordingIdx, :) = identify_harmonics(AllPeaks, ScoringLabels, Bands, MatchHarmonics(RecordingIdx, :));
 
-    MatchHarmonics.Exists(RecordingIdx) = true;
     disp(['Finished ', Filepath])
 end
 

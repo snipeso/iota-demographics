@@ -83,4 +83,7 @@ for RecordingIdx = 1:nRecordings
     disp(['Finished ', Filepath])
 end
 
-save(fullfile(CacheDir, CacheName), 'Metadata')
+
+MetadataFull = Metadata;
+Metadata(~Metadata.Exists, :) = [];
+save(fullfile(CacheDir, CacheName), 'Metadata', 'MetadataFull')

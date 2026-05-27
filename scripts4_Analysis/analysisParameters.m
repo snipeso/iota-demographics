@@ -27,7 +27,7 @@ Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Powe
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
 %%% analysis parameters
-Parameters.MinPeakProminance = .02;
+Parameters.MinPeakProminance = .01;
 Parameters.MinPeakDistance = 1;
 Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic (used in Analysis1_DetectAverageStagePeaks)
 Parameters.SplitBandwidthValue = 6;

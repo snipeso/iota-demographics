@@ -15,7 +15,6 @@ close all
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
-Datasets = Parameters.Datasets;
 Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
@@ -116,7 +115,7 @@ for RecordingIdx = 1:nRecordings
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), {''}, ScoringLabels, OffsetByStage, 'Offset');
 
     % periodic peaks
-    PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Bands);
+    PeaksByStageByBand = oscip.detect.peaks_by_band_by_stage(PeriodicStagePower, FrequenciesPeriodic, Bands, MinPeakProminance, MinPeakDistance);
     Metadata(RecordingIdx, :) = oscip.utils.fill_table_row(Metadata(RecordingIdx, :), ...
         BandLabels, ScoringLabels, PeaksByStageByBand, 'Peak');
 
