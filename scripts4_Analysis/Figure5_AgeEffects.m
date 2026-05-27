@@ -119,8 +119,8 @@ xlabel('Age (y)')
 
 %%% E) example spectra: narrowband vs broadband, young vs adult (cols 1-2)
 Color = select_band_colors({'Iota'});
-DullColor = chART.utils.dull_colors(Color, Parameters.DullFactor);
-Color = chART.utils.dull_colors(Color, Parameters.BrightFactor);
+DullColor = chART.utils.dull_colors(Color, 0.7);
+Color = chART.utils.dull_colors(Color, 1.5);
 
 Space = chART.sub_plot([], Grid, [2 1], [], true, 'E', PlotProps); axis off
 

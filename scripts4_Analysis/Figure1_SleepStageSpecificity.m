@@ -78,7 +78,6 @@ XLim = [2 45];
 CLims = [6 60];
 YLims = [0 25];
 SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
-AmplitudeColors = Parameters.AmplitudeColors;
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
@@ -151,8 +150,7 @@ for ScoringIdx = 1:nStages
         AmplitudesLower >= Amplitudes1;
     MU.IotaClass(isHarmonic) = categorical(1);
     
-    IotaColors = AmplitudeColors;
-    BarColors = [HarmonicColors; IotaColors];
+    BarColors = [HarmonicColors; select_band_colors({'Iota'}, numel(IotaBinLabels))];
     BarColors(2, :) = [.95 .95 .95];
     if isempty(LegendColors); LegendColors = BarColors; end
 
