@@ -35,7 +35,7 @@ CacheName = 'AllStagePeaksByBand.mat';
 % SourcePower = fullfile(Paths.Processed, 'ICASources');
 % CacheName = 'AllStagePeaksByBand_ICA.mat';
 
-toPlot = true;
+toPlot = false;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
@@ -96,11 +96,6 @@ for RecordingIdx = 1:nRecordings
     [PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power(...
         EpochPower, Frequencies, Scoring, ScoringIndexes, MinEpochs, ...
         Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, Parameters.FOOOF.MeanSmoothSpan);
-
-    if  all(isnan(PeriodicStagePower(:, 5, :)), 'all')
-        warning('no REM spectra')
-        continue
-    end
 
     AllPeriodicSpectra(RecordingIdx, :, :, :) = PeriodicStagePower;
 

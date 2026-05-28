@@ -1,5 +1,5 @@
-Analysis1_AssembleMetadata
-Analysis2_DetectAveragePeaks
+% Analysis1_AssembleMetadata
+% Analysis2_DetectAveragePeaks
 Analysis3_DetectMaxPeaksByBand
 Analysis4_PowerByCycles
 Analysis5_Topographies
