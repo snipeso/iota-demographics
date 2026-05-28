@@ -70,19 +70,19 @@ for RecordingIdx = 1:nRecordings
     if isempty(PeriodicPower);  continue;   end
 
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
-     EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
+    EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
 
     %%% per-epoch band power at individual peak frequency and channels
     isREM = Scoring == 1;
-    BandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, ...
+    CustomBandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, ...
         MetadataReference(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
 
     LogBandPowerByEpoch = average_custom_band_channels(EpochPower, Frequencies, ...
         MetadataReference(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
 
     %%% per-epoch standard band power averaged across all channels
-    StandardBandPower = oscip.average.power_bands(PeriodicPower, Bands, FrequenciesPeriodic);
-    StandardBandPowerByEpoch = squeeze(mean(StandardBandPower, 1, 'omitnan'))'; % (nBands x nEpochs)
+    PeriodicBandPower = oscip.average.power_bands(PeriodicPower, Bands, FrequenciesPeriodic);
+    PeriodicBandPowerByEpoch = squeeze(mean(PeriodicBandPower, 1, 'omitnan'))'; % (nBands x nEpochs)
 
     %%% sleep cycle detection
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
@@ -96,12 +96,12 @@ for RecordingIdx = 1:nRecordings
 
     if ~isempty(REMStarts)
         Metadata.MeanREMBoutDur(RecordingIdx) = mean((REMEnds-REMStarts)*EpochLength/60);
-                Metadata.Fragmentation(RecordingIdx) = numel(REMStarts)/numel(CycleStarts);
+        Metadata.Fragmentation(RecordingIdx) = numel(REMStarts)/numel(CycleStarts);
 
     end
 
     %%% loop through cycles and average band power within each REM bout
-    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, StandardBandPowerByEpoch, LogBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataReference(RecordingIdx, :));
+    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, CustomBandPowerByEpoch, PeriodicBandPowerByEpoch, LogBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataReference(RecordingIdx, :));
     AllCycleData = cat(1, AllCycleData, Cycles);
 
 
@@ -111,10 +111,10 @@ for RecordingIdx = 1:nRecordings
             Metadata.(['Trend_', BandLabels{BandIdx}])(RecordingIdx) = nan;
             continue
         end
-        CycleNums = double(Cycles.CycleIdx);
         BandPower = Cycles.(['CustomPower_', BandLabels{BandIdx}]);
-        Valid = ~isnan(CycleNums) & ~isnan(BandPower);
-        if sum(Valid) > 2
+        CycleNums = Cycles.CycleIdx;
+        Valid = Cycles.REMDur > Parameters.MinStageMinutes & ~isnan(BandPower);
+        if sum(Valid) > 1
             Fit = polyfit(CycleNums(Valid), BandPower(Valid), 1);
             Trend = Fit(1);
         else
@@ -126,7 +126,7 @@ for RecordingIdx = 1:nRecordings
     %%% optional timecourse plot
     if DrawPlots
         close all
-        plot_band_timecourses(Time, Scoring, BandPowerByEpoch, BandLabels, PlotColors, PlotProps, ...
+        plot_band_timecourses(Time, Scoring, CustomBandPowerByEpoch, BandLabels, PlotColors, PlotProps, ...
             CycleStarts, CycleEnds, ScoringIndexes, ScoringLabels)
         Parts = split(Filepath, '\');
         Core = extractBefore(Parts{end}, '.mat');
@@ -144,7 +144,7 @@ save(fullfile(CacheDir, CacheCycleName), 'AllCycleData', 'Metadata')
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
 
-function Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, BandPowerByEpoch, StandardBandPowerByEpoch, LogBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataRow)
+function Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, CustomBandPowerByEpoch, PeriodicBandPowerByEpoch, LogBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataRow)
 % Returns a table with one row per REM-containing cycle.
 
 Cycles = table();
@@ -173,9 +173,9 @@ for CycleIdx = 1:numel(CycleStarts)
     Row.REMFragmentationIndex = Row.NREMBouts/(Row.REMDur/60);
     Row.PrcntREM = nnz(REMCycleScores)/(REMEnds(end)- REMStarts(1)+1);
     for BandIdx = 1:numel(BandLabels)
-        Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(BandPowerByEpoch(BandIdx, Start:End), 'omitnan');
-        Row.(['PeriodicPower_', BandLabels{BandIdx}]) = mean(StandardBandPowerByEpoch(BandIdx, Start:End), 'omitnan');
-        Row.(['LogPower_', BandLabels{BandIdx}]) = mean(LogBandPowerByEpoch(BandIdx, Start:End), 'omitnan');
+        Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(CustomBandPowerByEpoch(BandIdx, REMCycleScores), 'omitnan');
+        Row.(['PeriodicPower_', BandLabels{BandIdx}]) = mean(PeriodicBandPowerByEpoch(BandIdx, REMCycleScores), 'omitnan');
+        Row.(['LogPower_', BandLabels{BandIdx}]) = mean(LogBandPowerByEpoch(BandIdx, REMCycleScores), 'omitnan');
     end
 
     Cycles = cat(1, Cycles, Row);
