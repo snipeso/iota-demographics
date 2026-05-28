@@ -26,14 +26,14 @@ ScoringIndexes = Parameters.Labels.ScoringIndexes;
 %%% cache
 SourcePower = Paths.SourcePower;
 CacheDir = Paths.Cache;
-CacheWholeNightName = 'AllStagePeaksByBand.mat';
-CacheName = 'Topographies.mat';
+CacheMetadataName = 'AllStagePeaksByBand.mat';
+CacheDestinationName = 'Topographies.mat';
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Setup
 
-load(fullfile(CacheDir, CacheWholeNightName), 'Metadata')
+load(fullfile(CacheDir, CacheMetadataName), 'Metadata')
 
 nRecordings = size(Metadata, 1);
 nStages = numel(ScoringIndexes);
@@ -84,10 +84,9 @@ for RecordingIdx = 1:nRecordings
         oscip.average.power_band_by_custom_stage(PeriodicPower, Scoring, ScoringIndexes, ...
         FrequenciesPeriodic, CustomBands, MinEpochs);
 
-    Metadata.Exists(RecordingIdx) = true;
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
-save(fullfile(CacheDir, CacheName), 'Metadata', 'Bands', 'BandLabels', ...
+save(fullfile(CacheDir, CacheDestinationName), 'Metadata', 'Bands', 'BandLabels', ...
     'ScoringLabels', 'ScoringIndexes', 'Chanlocs', ...
     'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
