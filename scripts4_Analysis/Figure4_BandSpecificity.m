@@ -25,9 +25,8 @@ SplitBandwidthValue = Parameters.SplitBandwidthValue;
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
-SmoothEpochs = 10;
 NaNThreshold = 0.7;
-
+SmoothEpochs= 1;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data

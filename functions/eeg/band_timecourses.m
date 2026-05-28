@@ -7,6 +7,11 @@ nBands = numel(BandLabels);
 
     AverageBandPower = nan(nBands, size(BandPower, 2));
     for BandIdx = 1:nBands
+
+        if isstruct(Channels)
         BandChannels = labels2indexes(Channels.(BandLabels{BandIdx}), Chanlocs);
+        else
+                BandChannels = labels2indexes(Channels, Chanlocs);
+        end
         AverageBandPower(BandIdx, :) = mean(BandPower(BandChannels, :, BandIdx), 1, 'omitnan');
     end
