@@ -15,37 +15,31 @@ close all
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
-Datasets = Parameters.Datasets;
-Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
-nBands = numel(BandLabels);
 
 PlotColors = select_band_colors(BandLabels);
 PlotProps = Parameters.PlotProps.Manuscript;
-
-MinPeakProminance = Parameters.MinPeakProminance;
-MinPeakDistance = Parameters.MinPeakDistance;
 
 DrawPlots = true;
 
 %%% cache
 SourcePower = Paths.SourcePower;
 CacheDir = Paths.Cache;
-CacheWholeNightName = 'AllStagePeaksByBand.mat';
-CacheCycleName = 'CyclePeriodicActivity.mat';
+CacheMetadataName = 'AllStagePeaksByBand.mat';
+CacheDestinationName = 'CyclePeriodicActivity.mat';
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Setup
 
-load(fullfile(CacheDir, CacheWholeNightName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands')
+load(fullfile(CacheDir, CacheMetadataName), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Chanlocs', 'Top10ChannelsREMBands')
 
 nRecordings = size(Metadata, 1);
 
-MetadataReference = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
+MetadataCycles = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
     {'NumCycles', 'CycleStart', 'CycleIdx', 'CycleDur', 'REMDur', 'MeanREMDur', 'PrcntREMCycle',  'PrcntREM', 'NREMBouts', 'REMFragmentationIndex'});
-MetadataReference = oscip.utils.setup_blank_columns(MetadataReference, BandLabels, {''}, {'CustomPower', 'PeriodicPower', 'LogPower'});
+MetadataCycles = oscip.utils.setup_blank_columns(MetadataCycles, BandLabels, {''}, {'CustomPower', 'PeriodicPower', 'LogPower'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, {''}, {''}, ...
     {'NumCycles', 'MeanCycleDur', 'MeanREMBoutDur', 'Fragmentation'});
 Metadata = oscip.utils.setup_blank_columns(Metadata, BandLabels, {''}, {'Trend'});
@@ -59,69 +53,49 @@ AllCycleData = table();
 for RecordingIdx = 1:nRecordings
 
     %%% load and clean data
-    [Filepath, Dataset] = filepath_from_metadata(SourcePower, MetadataReference, RecordingIdx);
+    [Filepath, Dataset] = filepath_from_metadata(SourcePower, MetadataCycles, RecordingIdx);
     EpochLength = Parameters.EpochLengths.(Dataset);
-
-    if ~exist(Filepath, 'file');  continue;   end
 
     load(Filepath, 'EpochPower', 'Frequencies', 'PeriodicPower', 'FrequenciesPeriodic', ...
         'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels', 'Time')
 
-    if isempty(PeriodicPower);  continue;   end
-
     PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
-    EpochPower = sprep.remove_artefacts(EpochPower, Artefacts);
+    EpochPower = sprep.remove_artefacts(EpochPower, Artefacts); % Not sure why this is included, maybe remove eventually to shrink script
 
-    %%% per-epoch band power at individual peak frequency and channels
-    isREM = Scoring == 1;
+    %%% Prepare power
     CustomBandPowerByEpoch = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, ...
-        MetadataReference(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
+        MetadataCycles(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
 
-    LogBandPowerByEpoch = average_custom_band_channels(EpochPower, Frequencies, ...
-        MetadataReference(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs);
+    PeriodicBandPower = squeeze(oscip.average.power_bands(mean(PeriodicPower, 1, 'omitnan'), Bands, FrequenciesPeriodic));
+    LogBandPower = squeeze(oscip.average.power_bands(mean(log(EpochPower), 1, 'omitnan'), Bands, Frequencies));
 
-    %%% per-epoch standard band power averaged across all channels
-    PeriodicBandPower = oscip.average.power_bands(PeriodicPower, Bands, FrequenciesPeriodic);
-    PeriodicBandPowerByEpoch = squeeze(mean(PeriodicBandPower, 1, 'omitnan'))'; % (nBands x nEpochs)
 
-    %%% sleep cycle detection
+    %%% Average across cycles
+
+    % detect cycles
     [CycleStarts, CycleEnds] = sprep.scoring.detect_sleep_cycles(Scoring, EpochLength);
 
-    %%% overall night metrics
+    % gather cycle metadata
     Metadata.NumCycles(RecordingIdx) = numel(CycleStarts);
-    if ~isempty(CycleStarts)
-        Metadata.MeanCycleDur(RecordingIdx) = mean((CycleEnds-CycleStarts+1)*EpochLength/60);
-    end
+    Metadata.MeanCycleDur(RecordingIdx) = mean((CycleEnds-CycleStarts+1)*EpochLength/60);
+
+    % gather REM bouts
+    isREM = Scoring == 1;
     [REMStarts, REMEnds] = sprep.utils.data2windows(isREM);
 
-    if ~isempty(REMStarts)
-        Metadata.MeanREMBoutDur(RecordingIdx) = mean((REMEnds-REMStarts)*EpochLength/60);
-        Metadata.Fragmentation(RecordingIdx) = numel(REMStarts)/numel(CycleStarts);
+    % REM metadata
+    Metadata.MeanREMBoutDur(RecordingIdx) = mean((REMEnds-REMStarts)*EpochLength/60);
+    Metadata.Fragmentation(RecordingIdx) = numel(REMStarts)/numel(CycleStarts);
 
-    end
 
-    %%% loop through cycles and average band power within each REM bout
-    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, CustomBandPowerByEpoch, PeriodicBandPowerByEpoch, LogBandPowerByEpoch, BandLabels, EpochLength, Time, MetadataReference(RecordingIdx, :));
+    % gather power per cycle
+    Cycles = assemble_cycle_data(CycleStarts, CycleEnds, isREM, CustomBandPowerByEpoch, PeriodicBandPower, LogBandPower, ...
+        BandLabels, EpochLength, Time, MetadataCycles(RecordingIdx, :));
     AllCycleData = cat(1, AllCycleData, Cycles);
 
+    % give a single number quantifying how power changes across REM
+    Metadata(RecordingIdx, :) = trend_across_cycles(Metadata(RecordingIdx, :), Cycles, BandLabels, Parameters.MinStageMinutes);
 
-    %%% save overall trend in cycles
-    for BandIdx = 1:numel(BandLabels)
-        if isempty(Cycles)
-            Metadata.(['Trend_', BandLabels{BandIdx}])(RecordingIdx) = nan;
-            continue
-        end
-        BandPower = Cycles.(['CustomPower_', BandLabels{BandIdx}]);
-        CycleNums = Cycles.CycleIdx;
-        Valid = Cycles.REMDur > Parameters.MinStageMinutes & ~isnan(BandPower);
-        if sum(Valid) > 1
-            Fit = polyfit(CycleNums(Valid), BandPower(Valid), 1);
-            Trend = Fit(1);
-        else
-            Trend = nan;
-        end
-        Metadata.(['Trend_', BandLabels{BandIdx}])(RecordingIdx) = Trend;
-    end
 
     %%% optional timecourse plot
     if DrawPlots
@@ -138,7 +112,7 @@ for RecordingIdx = 1:nRecordings
     disp(['Finished ', num2str(RecordingIdx), '/', num2str(nRecordings)])
 end
 
-save(fullfile(CacheDir, CacheCycleName), 'AllCycleData', 'Metadata')
+save(fullfile(CacheDir, CacheDestinationName), 'AllCycleData', 'Metadata')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -173,9 +147,9 @@ for CycleIdx = 1:numel(CycleStarts)
     Row.REMFragmentationIndex = Row.NREMBouts/(Row.REMDur/60);
     Row.PrcntREM = nnz(REMCycleScores)/(REMEnds(end)- REMStarts(1)+1);
     for BandIdx = 1:numel(BandLabels)
-        Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(CustomBandPowerByEpoch(BandIdx, REMCycleScores), 'omitnan');
-        Row.(['PeriodicPower_', BandLabels{BandIdx}]) = mean(PeriodicBandPowerByEpoch(BandIdx, REMCycleScores), 'omitnan');
-        Row.(['LogPower_', BandLabels{BandIdx}]) = mean(LogBandPowerByEpoch(BandIdx, REMCycleScores), 'omitnan');
+        Row.(['CustomPower_', BandLabels{BandIdx}]) = mean(CustomBandPowerByEpoch(REMCycleScores, BandIdx), 'omitnan');
+        Row.(['PeriodicPower_', BandLabels{BandIdx}]) = mean(PeriodicBandPowerByEpoch(REMCycleScores, BandIdx), 'omitnan');
+        Row.(['LogPower_', BandLabels{BandIdx}]) = mean(LogBandPowerByEpoch(REMCycleScores, BandIdx), 'omitnan');
     end
 
     Cycles = cat(1, Cycles, Row);
@@ -189,7 +163,7 @@ function BandPowerByEpoch = average_custom_band_channels(PeriodicPower, Frequenc
 
 nBands = numel(BandLabels);
 nEpochs = size(PeriodicPower, 2);
-BandPowerByEpoch = nan(nBands, nEpochs);
+BandPowerByEpoch = nan(nEpochs, nBands);
 
 for BandIdx = 1:nBands
     Frequency = MetadataRow.(['R_PeakFrequency_', BandLabels{BandIdx}]);
@@ -201,11 +175,10 @@ for BandIdx = 1:nBands
 
     Range = Frequency + [-Bandwidth, Bandwidth];
     RangeIndexes = sort(dsearchn(FrequenciesPeriodic', Range(:)));
-    Power = squeeze(mean(PeriodicPower(:, :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'));
-    Labels = Top10Channels(BandIdx, :);
-    Labels(isnan(Labels)) = [];
-    BandChannels = labels2indexes(Labels, Chanlocs);
-    BandPowerByEpoch(BandIdx, :) = mean(Power(BandChannels, :), 1, 'omitnan');
+    ChannelLabels = Top10Channels(BandIdx, :);
+    ChannelLabels(isnan(ChannelLabels)) = [];
+
+    BandPowerByEpoch(:, BandIdx) = mean(mean(PeriodicPower(labels2indexes(ChannelLabels, Chanlocs), :, RangeIndexes(1):RangeIndexes(2)), 3, 'omitnan'), 1, 'omitnan');
 end
 end
 
@@ -224,7 +197,7 @@ plot(Time, mat2gray(Scoring, [0 1]), 'Color',[.8 .8 .8], 'HandleVisibility','off
 for PlotIdx = 1:numel(BandLabels)
     BandIdx = strcmp(BandLabels, BandLabels{PlotIdx});
     if ~any(BandIdx); continue; end
-    plot(Time, smoothdata(BandPowerByEpoch(BandIdx, :), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
+    plot(Time, smoothdata(BandPowerByEpoch(:, BandIdx), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
         'Color', PlotColors(PlotIdx, :))
 end
 legend(BandLabels, 'Location','northwest')
@@ -237,4 +210,26 @@ sprep.plot.sleep_cycles(Scoring, Time, CycleStarts, CycleEnds, ScoringIndexes, S
 xlim([0, max(Time)])
 Ax2 = gca;
 linkaxes([Ax1, Ax2], 'x')
+end
+
+
+function MetadataRow = trend_across_cycles(MetadataRow, Cycles, BandLabels, MinMinutes)
+
+for BandIdx = 1:numel(BandLabels)
+    if isempty(Cycles)
+        MetadataRow.(['Trend_', BandLabels{BandIdx}]) = nan;
+        continue
+    end
+    BandPower = Cycles.(['CustomPower_', BandLabels{BandIdx}]);
+    CycleNums = Cycles.CycleIdx;
+    Valid = Cycles.REMDur > MinMinutes & ~isnan(BandPower);
+    if sum(Valid) > 1
+        Fit = polyfit(CycleNums(Valid), BandPower(Valid), 1);
+        Trend = Fit(1);
+    else
+        Trend = nan;
+    end
+    MetadataRow.(['Trend_', BandLabels{BandIdx}]) = Trend;
+end
+
 end
