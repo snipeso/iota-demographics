@@ -551,7 +551,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
         if isvector(Data); Data = reshape(Data, 1, []); end
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
-            plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
+            plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
                 'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
         end
     end
@@ -572,7 +572,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
         if isvector(Data); Data = reshape(Data, 1, []); end
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
-            plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
+            plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
                 'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
         end
     end
@@ -635,7 +635,7 @@ for BandIdx = 1:numel(BandLabels)
     end
 
     if ~isempty(Data)
-        plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), ...
+        plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
             'Color', [BandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', BandLabels{BandIdx})
     end
 end
@@ -708,4 +708,16 @@ STD = std(Data(:), 0, 'omitnan');
 zData = (Data - Mean)./STD;
 % zData = Data;
 
+end
+
+function Data = nan_masked_mean(Data, Threshold)
+% Smooths and averages across rows, then masks timepoints where > Threshold
+% fraction of rows are NaN.
+arguments
+Data 
+Threshold = 0.7
+end
+
+Data = mean(Data, 1, 'omitnan');
+Data(mean(isnan(Data), 1) > Threshold) = NaN;
 end

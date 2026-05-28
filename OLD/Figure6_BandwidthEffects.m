@@ -276,13 +276,13 @@ Grid = [1 2];
 chART.sub_plot([], Grid, [1, 1], [], true, '', PlotProps);
 hold on
 Data = squeeze(TransitionsIntoREM(:, BetaIdx, :));
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
 Mask = TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota<28;
 Data = squeeze(TransitionsIntoREM(Mask, IotaIdx, :));
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'slow')
+plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'slow')
 Mask = TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota>30;
 Data = squeeze(TransitionsIntoREM(Mask, IotaIdx, :));
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
+plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTime(1), TransitionTime(end)])
 ylim(TransitionYLim)
@@ -296,15 +296,15 @@ chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
 hold on
 Data = squeeze(TransitionsOutofREM(:, BetaIdx, :));
 if isvector(Data); Data = reshape(Data, 1, []); end
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
+plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), 'Color', BetaColor, 'LineWidth', 2, 'DisplayName', 'Beta')
 Mask = TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota<30;
 Data = squeeze(TransitionsOutofREM(Mask, IotaIdx, :));
 if isvector(Data); Data = reshape(Data, 1, []); end
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
+plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), 'Color', Color, 'LineWidth', 2, 'DisplayName', 'Narrowband')
 Mask = TransitionMetadata.Age<20 & TransitionMetadata.R_PeakFrequency_Iota>30;
 Data = squeeze(TransitionsOutofREM(Mask, IotaIdx, :));
 if isvector(Data); Data = reshape(Data, 1, []); end
-plot(TransitionTime, nan_masked_mean(Data, SmoothEpochs, NaNThreshold), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
+plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), 'Color', chART.color_picker(1, '', 'blue'), 'LineWidth', 2, 'DisplayName', 'fast')
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTime(1), TransitionTime(end)])
 ylim(TransitionYLim)
