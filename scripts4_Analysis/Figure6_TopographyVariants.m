@@ -11,6 +11,14 @@ MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 
 
+nExamples = 5;
+
+
+
+TypeTitles = {["Frontal"; "Bilateral"],  [ "Frontal"; "Unilateral"], ["Frontal"; "Central"], ...
+    ["Parietal"; "Bilateral"], ["Parietal"; "Unilateral"],  ["Quadripolar"], ["Pentapolar"], ...
+    ["Tripolar", "Up point"], ["Tripolar", "Down point"], ["Unclear"]};
+
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels','Chanlocs',  'CustomTopographies') % Try, might need to do custom, but then problem of multipeaks
 
 Chanlocs122 = Chanlocs;
@@ -23,24 +31,26 @@ Chanlocs90 = Chanlocs;
 %%% identify the most common topography types (filtered: only recordings
 %%% with R iota amplitude above threshold drive type proportions)
 MetadataUnique = unique_metadata(MetadataManual);
-MetadataAboveThresh = MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
+% MetadataAboveThresh = MetadataUnique(MetadataUnique.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
+MetadataAboveThresh = MetadataUnique;
 Types = tabulate(MetadataAboveThresh.TopoType);
 Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (undefined peak)
 Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
 % cap to 5 main types so it matches the hardcoded Titles / TypeColors below;
 % any extras get folded into OtherCode (11) by the remap on the next block.
-if size(Types, 1) > 5
-    Types = Types(1:5, :);
-end
-nExamples = size(Types, 1);
+ 
+Types = Types(1:nExamples, :);
+
+
 
 % remap any non-main, non-zero TopoType to 11 ("Other") so downstream panels
 % can treat it as a single category. Applied to the full unique table so
 % panel B's bar chart shows every category, including "No peak".
 OtherCode = 11;
 MetadataUnique.TopoType(~ismember(MetadataUnique.TopoType, Types(:,1)) & MetadataUnique.TopoType ~= 0) = OtherCode;
-MetadataMain = MetadataUnique(MetadataUnique.TopoType ~= 0 & MetadataUnique.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
+% MetadataMain = MetadataUnique(MetadataUnique.TopoType ~= 0 & MetadataUnique.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
+MetadataMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
 
 % Recompute the percentages shown on panel A relative to the full dataset
 % (above-threshold filter is only used to select which types are "common").
@@ -53,13 +63,8 @@ end
 % Shared categories / colors / labels for panels B (all 7), C and D (drop last).
 TypeCodes = [Types(:,1); OtherCode; 0];
 
-TypeColors = {chART.color_picker(1, '', 'red'); ...    % frontal left (and bilateral)
-    chART.color_picker(1, '', 'blue'); ...               % frontal right (and front unilateral)
-    chART.color_picker(1, '', 'green'); ...              % central
-    chART.color_picker(1, '', 'purple'); ...             % parietal left (and quadripolar)
-    chART.color_picker(1, '', 'orange'); ...             % parietal right (and unilateral)
-    chART.color_picker(1, '', 'yellow'); ...             % Other
-    [.9 .9 .9]};                                         % No peak
+TypeColors = [chART.color_picker(nExamples+1);        % Other
+    [.9 .9 .9]];                                         % No peak
 
 %%
 IotaIndex = 5;
@@ -67,7 +72,9 @@ REMIndex = 5;
 
 Grid = [4 nExamples];
 
-Titles = {["Frontal"; "Bilateral"], [ "Frontal"; "Unilateral"], ["Frontal"; "Central"], ["Quadripolar"], ["Parietal", "Unilateral"], "Other", "No peak"};
+% Pull labels straight from TypeTitles using the TopoType code, so they stay
+% aligned with the frequency-sorted Types; append Other + No peak to match TypeCodes.
+Titles = [reshape(TypeTitles(Types(:, 1)), 1, []), {"Other"}, {"No peak"}];
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 25;
@@ -82,7 +89,7 @@ for ExampleIdx = 1:nExamples
     chART.sub_plot([], Grid, [1, ExampleIdx], [], false, '', PlotProps);
     chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
         chART.plot.topo_corner_text([num2str(round(Types(ExampleIdx, 3))) '%'], PlotProps)
-    title(Titles{ExampleIdx})
+    title(Titles{ExampleIdx}, 'Color', TypeColors(ExampleIdx, :))
     CLim = clim;
 
         chART.sub_plot([], Grid, [1, ExampleIdx], [], false, '', PlotProps); axis off
@@ -100,32 +107,30 @@ chART.sub_plot([], Grid, [2 1], [], true, 'B', PlotProps);
 MetadataUnique.TopoTypeClass(MetadataUnique.TopoTypeClass == 0) = NaN;
 
 ClassLabels = cellfun(@(t) char(strjoin(string(t), ' ')), Titles, 'UniformOutput', false);
-ColorMat = vertcat(TypeColors{:});
 
-stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, ColorMat, PlotProps, Parameters.AgeBins);
+stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, TypeColors, PlotProps, Parameters.AgeBins);
 clc
 legend off
 
 
 %%% C: properties of topo categories
 chART.sub_plot([], Grid, [2 2], [], true, 'C', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps, Parameters.Stats)
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
 ylabel('Peak amplitude (pp)')
 
 chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps, Parameters.Stats)
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
 ylabel('Peak frequency (Hz)')
 
 chART.sub_plot([], Grid, [2 4], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps, Parameters.Stats)
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
 ylabel('Peak bandwidth (Hz)')
 
 
 %%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
 
 chART.sub_plot([], Grid, [2 5], [], true, 'D', PlotProps);
-plot_npeaks_stack(MetadataMain, 'TopoType', 'nPeaks', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1), PlotProps)
-ylim([0 50])
+plot_npeaks_stack(MetadataMain, 'TopoType', 'nPeaks', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps)
 
 %%% E-G (participant 1) and H-J (participant 2): two example participants
 % Two-row layout: row 3 = participant 1, row 4 = participant 2.
@@ -138,7 +143,7 @@ ChannelColors = [chART.color_picker(1, '', 'red'); ...    % frontal left
     chART.color_picker(1, '', 'purple'); ...              % parietal left
     chART.color_picker(1, '', 'green'); ...               % central
     chART.color_picker(1, '', 'blue'); ...              % parietal right
-    chART.color_picker(1, '', 'orange')];                   % frontal right
+    chART.color_picker(1, '', 'yellow')];                   % frontal right
 
 % --- Participant 1 (row 3) ---
 Participant1 = MetadataManual.Participant(ExampleIndexes(7));
@@ -411,7 +416,8 @@ end
 
 function plot_spectra_panel(SessionIdx, AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs, REMIndex, ExampleChannels, ChannelColors, FrequencyRange, PlotProps) % CLAUDETODO: remove frequency range
 % Plot every channel's periodic spectrum in pale gray, with selected
-% channels highlighted in their assigned colors.
+% channels highlighted in their assigned colors. % CLAUDETODO remove
+% FrequencyRange in function call
 Spectra = squeeze(AllPeriodicSpectra(SessionIdx, :, REMIndex, :));
 HighlightChannels = labels2indexes(ExampleChannels, Chanlocs);
 hold on
@@ -421,8 +427,8 @@ for ChannelIdx = 1:numel(HighlightChannels)
 end
 chART.set_axis_properties(PlotProps)
 ylim([-.1 1.1])
-xlabel('Periodc power (pp)')
-ylabel('Frequency (Hz)')
+ylabel('Periodc power (pp)')
+xlabel('Frequency (Hz)')
 
 Ax = gca;
 Ax.Units = 'centimeters';

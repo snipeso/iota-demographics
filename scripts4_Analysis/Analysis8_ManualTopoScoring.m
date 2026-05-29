@@ -21,12 +21,20 @@ function Analysis8_ManualTopoScoring()
 %%%   "Go to" field + Go button: jump to any recording by row number
 %%%   "Go to last scored" button: jump to the recording after the last one with a saved value
 %%%
+%%% VIEWING ORDER
+%%%   Recordings are presented in a randomized order to remove ordering bias.
+%%%   The random order is picked once and cached (regenerated only if the
+%%%   recording count changes). The MetadataManual output table stays in the
+%%%   original recording order — only the on-screen sequence is randomized.
+%%%   The x / x counter reflects the position within the random order.
+%%%
 %%% OUTPUT
 %%%   ManualTopoScoring.mat: cache file updated on every Enter/X
 %%%     MetadataManual  full Metadata table (from AllStagePeaksByBand.mat) with added columns:
 %%%       TopoType  category 1-10 (0 = not yet classified)
 %%%       nPeaks    2 if double peak flagged, else 0
-%%%   GuiCache.mat: saves last viewed recording index and example indexes per category
+%%%   GuiCache.mat: saves the random viewing order, the current position in it,
+%%%     the last viewed recording index, and example indexes per category
 
 clc
 close all
@@ -102,15 +110,38 @@ else
 end
 
 %%% load or init GUI cache
+%%% RandomOrder is the permutation that defines the on-screen sequence: the
+%%% k-th recording shown is RandomOrder(k). Position is the user's place in it.
+%%% CurrentIdx (= RandomOrder(Position)) is the actual data-array row, so all
+%%% indexing and the MetadataManual output table stay in original order.
 if exist(GUICachePath, 'file')
-    cache          = load(GUICachePath);
-    CurrentIdx     = cache.LastIndex;
-    ExampleIndexes = cache.ExampleIndexes;
+    cache = load(GUICachePath);
+    if isfield(cache, 'ExampleIndexes')
+        ExampleIndexes = cache.ExampleIndexes;
+    else
+        ExampleIndexes = zeros(1, 10);
+    end
+    hadRandomOrder = isfield(cache, 'RandomOrder') && numel(cache.RandomOrder) == nRecordings;
+    if hadRandomOrder
+        RandomOrder = cache.RandomOrder;
+    else
+        RandomOrder = randperm(nRecordings);
+    end
+    if isfield(cache, 'Position') && hadRandomOrder
+        Position = cache.Position;
+    elseif isfield(cache, 'LastIndex') && hadRandomOrder
+        Position = find(RandomOrder == cache.LastIndex, 1);
+        if isempty(Position); Position = 1; end
+    else
+        Position = 1;
+    end
 else
-    CurrentIdx     = 1;
+    RandomOrder    = randperm(nRecordings);
+    Position       = 1;
     ExampleIndexes = zeros(1, 10);
 end
-CurrentIdx = max(1, min(CurrentIdx, nRecordings));
+Position   = max(1, min(Position, nRecordings));
+CurrentIdx = RandomOrder(Position);
 
 %%% pending input state (cleared after each Enter/X)
 PendingCategory   = 0;    % 0 = none selected; 1-10 = category
@@ -255,8 +286,8 @@ plotRecording();
 
 
     function advance()
-    if CurrentIdx < nRecordings
-        CurrentIdx = CurrentIdx + 1;
+    if Position < nRecordings
+        Position = Position + 1;
     end
     plotRecording();
     end
@@ -270,20 +301,21 @@ plotRecording();
 
 
     function retreat()
-    if CurrentIdx > 1
-        CurrentIdx = CurrentIdx - 1;
+    if Position > 1
+        Position = Position - 1;
     end
-    while CurrentIdx > 1 && shouldSkip(CurrentIdx)
-        CurrentIdx = CurrentIdx - 1;
+    while Position > 1 && shouldSkip(RandomOrder(Position))
+        Position = Position - 1;
     end
     plotRecording();
     end
 
 
     function plotRecording()
-    while CurrentIdx < nRecordings && shouldSkip(CurrentIdx)
-        CurrentIdx = CurrentIdx + 1;
+    while Position < nRecordings && shouldSkip(RandomOrder(Position))
+        Position = Position + 1;
     end
+    CurrentIdx = RandomOrder(Position);
     saveGUICache();
     figure(Fig);
     if ismember('ParticipantOriginal', MetadataManual.Properties.VariableNames)
@@ -301,7 +333,7 @@ plotRecording();
         axes(AxMain); %#ok<LAXES>
         chART.plot.eeglab_topoplot(squeeze(CustomTopographies(CurrentIdx, :, 5, 5)), Chanlocs, [], [], [], 'Linear', PlotProps);
         axes(AxMain); %#ok<LAXES>
-        chART.plot.vertical_text(sprintf('%d / %d', CurrentIdx, nRecordings), 0.05, 0.5, PlotProps);
+        chART.plot.vertical_text(sprintf('%d / %d', Position, nRecordings), 0.05, 0.5, PlotProps);
         restoreTitle();
     catch ME
         disp(['Topo error: ', ME.message])
@@ -357,14 +389,15 @@ plotRecording();
     saved = MetadataManual.TopoType(CurrentIdx);
     set(StatusText, 'String', sprintf( ...
         'Rec %d/%d  |  Saved type: %d  |  Pending: cat=%s  dbl-peak=%s', ...
-        CurrentIdx, nRecordings, saved, catStr, dpStr));
+        Position, nRecordings, saved, catStr, dpStr));
     end
 
 
     function skipToIndex()
+    % "Go to" jumps to a position in the random viewing order (the x / x value)
     val = str2double(get(SkipField, 'String'));
     if ~isnan(val) && val >= 1 && val <= nRecordings
-        CurrentIdx        = round(val);
+        Position          = round(val);
         PendingCategory   = 0;
         PendingDoublePeak = false;
         plotRecording();
@@ -379,7 +412,9 @@ plotRecording();
         disp('No recordings scored yet.')
         return
     end
-    CurrentIdx        = min(max(scored) + 1, nRecordings);
+    % "last scored" = the furthest position in the random order that is scored
+    [~, scoredPositions] = ismember(scored, RandomOrder);
+    Position          = min(max(scoredPositions) + 1, nRecordings);
     PendingCategory   = 0;
     PendingDoublePeak = false;
     plotRecording();
@@ -389,7 +424,7 @@ plotRecording();
 
     function saveGUICache()
     LastIndex = CurrentIdx; %#ok<NASGU>
-    save(GUICachePath, 'LastIndex', 'ExampleIndexes', 'MetadataManual');
+    save(GUICachePath, 'LastIndex', 'Position', 'RandomOrder', 'ExampleIndexes', 'MetadataManual');
     end
 
 end
