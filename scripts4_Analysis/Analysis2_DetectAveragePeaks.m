@@ -36,17 +36,19 @@ CacheName = 'AverageStagePeaks.mat';
 
 load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata')
 
-nRecordings = size(Metadata, 1);
+[~, MetadataUnique] = adjust_metadata(Metadata, false);
 
-AllPeriodicPeaks = table();
+nRecordings = size(MetadataUnique, 1);
+
+AllPeriodicPeaksTable = table();
 AllPeriodicPeaksWithHarmonics = table();
 
-MatchHarmonics = Metadata;
+MatchHarmonics = MetadataUnique;
 MatchHarmonics = oscip.utils.setup_blank_columns(MatchHarmonics, {'Lower', 'Iota'}, ScoringLabels, {'Frequency', 'Amplitude'});
 
 for RecordingIdx = 1:nRecordings
 
-    [Filepath, Dataset] = filepath_from_metadata(SourcePower, Metadata, RecordingIdx);
+    [Filepath, Dataset] = filepath_from_metadata(SourcePower, MetadataUnique, RecordingIdx);
     if ~exist(Filepath, 'file');  continue;   end
 
     load(Filepath, 'EpochPower', 'Frequencies', 'Artefacts', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'ScoringLabels')
@@ -83,11 +85,11 @@ for RecordingIdx = 1:nRecordings
     end
 
     % peaks
-    AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, Metadata(RecordingIdx, :), ...
+    AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, MetadataUnique(RecordingIdx, :), ...
         MinPeakProminance, MinPeakDistance, HarmonicsRange);
-    AllPeriodicPeaks = cat(1, AllPeriodicPeaks, AllPeaks);
+    AllPeriodicPeaksTable = cat(1, AllPeriodicPeaksTable, AllPeaks);
 
-    AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, Metadata(RecordingIdx, :), ...
+    AllPeaks = oscip.detect.all_peaks(PeriodicStagePower, FrequenciesPeriodic, MetadataUnique(RecordingIdx, :), ...
         MinPeakProminance, MinPeakDistance, []);
     AllPeriodicPeaksWithHarmonics = cat(1, AllPeriodicPeaksWithHarmonics, AllPeaks);
 
@@ -102,10 +104,10 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Label stages based on original indices
 
-AllPeriodicPeaks = relabel_peak_stages(AllPeriodicPeaks, ScoringLabels, ScoringIndexes);
+AllPeriodicPeaksTable = relabel_peak_stages(AllPeriodicPeaksTable, ScoringLabels, ScoringIndexes);
 AllPeriodicPeaksWithHarmonics = relabel_peak_stages(AllPeriodicPeaksWithHarmonics, ScoringLabels, ScoringIndexes);
 
-save(fullfile(CacheDir, CacheName), 'AllPeriodicPeaks', 'ScoringLabels', 'ScoringIndexes', 'MatchHarmonics', 'AllPeriodicPeaksWithHarmonics')
+save(fullfile(CacheDir, CacheName), 'AllPeriodicPeaksTable', 'ScoringLabels', 'ScoringIndexes', 'MatchHarmonics', 'AllPeriodicPeaksWithHarmonics')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

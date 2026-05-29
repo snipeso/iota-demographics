@@ -24,14 +24,14 @@ SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 %%% Load data
 
 load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', ...
-    'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
+    'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaksTable') 
 
 [MatchHarmonics, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
 
 nStages = numel(ScoringIndexes);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Figure 3: all peaks by stage (harmonics excluded)
+%% Figure 1: all peaks by stage (harmonics excluded)
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 1;
@@ -44,8 +44,7 @@ SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithH
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 7])
 for ScoringIdx = 1:nStages
-    PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage == ScoringIndexes(ScoringIdx) & ...
-        AllPeriodicPeaks.Session == 1, :), 'Age', 'descend'); % sort so rarer adults render on top
+    PP = sortrows(AllPeriodicPeaksTable(AllPeriodicPeaksTable.Stage == ScoringIndexes(ScoringIdx), :), 'Age', 'descend'); % sort so rarer adults render on top
 
     chART.sub_plot([], Grid, [1, nStages-ScoringIdx+1], [], 1, '', PlotProps);
     plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
@@ -79,8 +78,7 @@ figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
 %%% A) all peaks including harmonics
 for ScoringIdx = 1:nStages
-    PP = sortrows(AllPeriodicPeaksWithHarmonics(AllPeriodicPeaksWithHarmonics.Stage == ScoringIndexes(ScoringIdx) & ...
-        AllPeriodicPeaksWithHarmonics.Session == 1, :), 'Age', 'descend');
+    PP = sortrows(AllPeriodicPeaksWithHarmonics(AllPeriodicPeaksWithHarmonics.Stage == ScoringIndexes(ScoringIdx), :), 'Age', 'descend');
     PlotProps.Scatter.Alpha = .3;
 
     Letter = ''; if ScoringIdx == nStages; Letter = 'A'; end
@@ -101,11 +99,9 @@ chART.set_axis_properties(PlotProps)
 for ScoringIdx = 1:nStages
     Letter = ''; if ScoringIdx == 1; Letter = 'B'; end
 
-
     chART.sub_plot([], Grid, [2, nStages - ScoringIdx+1], [], 1, Letter, PlotProps);
     plot_harmonics(MatchHarmonics, ScoringLabels{ScoringIdx}, ScoringLabels{ScoringIdx},  CLims, PlotProps)
     title(ScoringLabels{ScoringIdx})
-
 
     if ScoringIdx == 1; ylabel('Iota peak (Hz)'); end
 end
