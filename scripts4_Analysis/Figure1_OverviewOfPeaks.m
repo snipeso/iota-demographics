@@ -1,4 +1,4 @@
-% Figure 3: distribution of all detected periodic peaks across stages and age
+% Figure 1: distribution of all detected periodic peaks across stages and age
 % (main figure: harmonics excluded; suppl: harmonics included).
 % Suppl includes harmonic correlation plots, proportion of iota by age/stage,
 % and cross-stage frequency correlations.
@@ -26,14 +26,10 @@ SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', ...
     'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaks')
 
-% MatchHarmonics(~strcmp(MatchHarmonics.Group, 'HC'), :) = [];
-
 [MatchHarmonics, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
 
 nStages = numel(ScoringIndexes);
 
-% AllPeriodicPeaks(~strcmp(AllPeriodicPeaks.Group, 'HC'), :) = [];
-% AllPeriodicPeaksWithHarmonics(~strcmp(AllPeriodicPeaksWithHarmonics.Group, 'HC'), :) = [];
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 3: all peaks by stage (harmonics excluded)
 
@@ -47,14 +43,14 @@ YLims = [0 25];
 SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 7])
-for ScoringIdx = 1:numel(ScoringIndexes)
+for ScoringIdx = 1:nStages
     PP = sortrows(AllPeriodicPeaks(AllPeriodicPeaks.Stage == ScoringIndexes(ScoringIdx) & ...
         AllPeriodicPeaks.Session == 1, :), 'Age', 'descend'); % sort so rarer adults render on top
 
-    chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, '', PlotProps);
+    chART.sub_plot([], Grid, [1, nStages-ScoringIdx+1], [], 1, '', PlotProps);
     plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
-    if ScoringIdx > 1; ylabel(''); end
+    if ScoringIdx <nStages; ylabel(''); end
 end
 
 PlotProps.Colorbar.Location = 'west';
@@ -82,13 +78,13 @@ SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithH
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
 %%% A) all peaks including harmonics
-for ScoringIdx = 1:numel(ScoringIndexes)
+for ScoringIdx = 1:nStages
     PP = sortrows(AllPeriodicPeaksWithHarmonics(AllPeriodicPeaksWithHarmonics.Stage == ScoringIndexes(ScoringIdx) & ...
         AllPeriodicPeaksWithHarmonics.Session == 1, :), 'Age', 'descend');
     PlotProps.Scatter.Alpha = .3;
 
-    Letter = ''; if ScoringIdx == 1; Letter = 'A'; end
-    chART.sub_plot([], Grid, [1, ScoringIdx], [], 1, Letter, PlotProps);
+    Letter = ''; if ScoringIdx == nStages; Letter = 'A'; end
+    chART.sub_plot([], Grid, [1, nStages - ScoringIdx+1], [], 1, Letter, PlotProps);
     plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
     if ScoringIdx > 1; ylabel(''); end
@@ -102,24 +98,23 @@ chART.set_axis_properties(PlotProps)
 
 
 %%% B) harmonic correlations (lower-frequency peak vs iota peak)
-for ScoringIdx = 1:numel(ScoringIndexes)
+for ScoringIdx = 1:nStages
     Letter = ''; if ScoringIdx == 1; Letter = 'B'; end
 
 
-    chART.sub_plot([], Grid, [2, ScoringIdx], [], 1, Letter, PlotProps);
-     plot_harmonics(MatchHarmonics, ScoringLabels{ScoringIdx}, ScoringLabels{ScoringIdx},  CLims, PlotProps)
+    chART.sub_plot([], Grid, [2, nStages - ScoringIdx+1], [], 1, Letter, PlotProps);
+    plot_harmonics(MatchHarmonics, ScoringLabels{ScoringIdx}, ScoringLabels{ScoringIdx},  CLims, PlotProps)
     title(ScoringLabels{ScoringIdx})
 
-   
+
     if ScoringIdx == 1; ylabel('Iota peak (Hz)'); end
 end
 
 
-
 %%% C) N2 vs iota corr
 chART.sub_plot([], Grid, [2, nStages+1], [], true, 'C', PlotProps);
-     plot_harmonics(MatchHarmonics, 'N3', 'R',  CLims, PlotProps)
-     ylabel('R iota peak (Hz)')
+plot_harmonics(MatchHarmonics, 'N2', 'R',  CLims, PlotProps)
+ylabel('R iota peak (Hz)')
 
 %%% C) proportion of iota by amplitude class and age bin
 IotaThresholds = [-inf, -1, 0.1, 0.3, inf];
@@ -132,7 +127,7 @@ AgeBins = [0 12 20 30 55 70.1];
 LegendColors = [];
 
 for ScoringIdx = 1:nStages
-    Letter = ''; if ScoringIdx == 1; Letter = 'D'; end
+    Letter = ''; if ScoringIdx == nStages; Letter = 'D'; end
 
     MU = UniqueMatched;
     AmplitudeColumn = [ScoringLabels{ScoringIdx}, '_Amplitude_Iota'];
@@ -149,15 +144,15 @@ for ScoringIdx = 1:nStages
         abs(FrequenciesLower*3 - Frequencies1) <= HarmonicRange) & ...
         AmplitudesLower >= Amplitudes1;
     MU.IotaClass(isHarmonic) = categorical(1);
-    
+
     BarColors = [HarmonicColors; select_band_colors({'Iota'}, numel(IotaBinLabels))];
     BarColors(2, :) = [.95 .95 .95];
     if isempty(LegendColors); LegendColors = BarColors; end
 
-    chART.sub_plot([], Grid, [3, ScoringIdx], [], true, Letter, PlotProps);
+    chART.sub_plot([], Grid, [3, nStages - ScoringIdx+1], [], true, Letter, PlotProps);
     stacked_bars_by_age(MU, 'IotaClass', IotaClassLabels, BarColors, PlotProps, AgeBins)
     legend off
-        title(ScoringLabels{ScoringIdx})
+    title(ScoringLabels{ScoringIdx})
 
 end
 
@@ -177,7 +172,7 @@ set(legend, 'itemtokensize', [10 10], 'location', 'northwest', 'FontSize', PlotP
 %%% E) cross-stage iota frequency correlations (vs REM)
 TrendColor = [0 0 0];
 for ScoringIdx = 1:nStages-1
-    Letter = ''; if ScoringIdx == 1; Letter = 'E'; end
+    Letter = ''; if ScoringIdx == nStages-1; Letter = 'E'; end
 
     MU = UniqueMatched;
     C = MU.Age;
@@ -185,7 +180,7 @@ for ScoringIdx = 1:nStages-1
     Y = MU.([ScoringLabels{ScoringIdx}, '_Frequency_Iota']);
     S = mat2gray(MU.([ScoringLabels{ScoringIdx}, '_Amplitude_Iota']), [1 30]);
 
-    chART.sub_plot([], Grid, [4, ScoringIdx], [], true, Letter, PlotProps);
+    chART.sub_plot([], Grid, [4, nStages - ScoringIdx], [], true, Letter, PlotProps);
     hold on
     plot(Bands.Iota, Bands.Iota, 'Color', TrendColor, 'LineWidth', 1)
     scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
@@ -228,7 +223,7 @@ scatter(MetadataUnique_OG.R_PeakFrequency_Iota, UniqueMatched.R_Frequency_Iota, 
 chART.set_axis_properties(PlotProps)
 ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
- corner_corr(MetadataUnique_OG.R_PeakFrequency_Iota,  UniqueMatched.R_Frequency_Iota, PlotProps)
+corner_corr(MetadataUnique_OG.R_PeakFrequency_Iota,  UniqueMatched.R_Frequency_Iota, PlotProps)
 
 chART.save_figure('SupplFig_1-2_harmonics.svg', SupplResultsFolder, PlotProps)
 
@@ -259,46 +254,46 @@ set(gca, 'ycolor', YColor)
 Axes.Units = 'centimeters';
 Axes.Position(3) = Axes.Position(3) - 0.5;
 Axes.Position(1) = Axes.Position(1) - 0.2;
- corner_corr(AmplitudeMax, AmplitudeMean, PlotProps)
+corner_corr(AmplitudeMax, AmplitudeMean, PlotProps)
 
- %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
- %%% Functions
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Functions
 
 function plot_harmonics(MatchHarmonics, StageX, StageY, CLims, PlotProps)
 
 TrendColor = [0 0 0];
 
 
-    X = MatchHarmonics.([StageX, '_Frequency_Lower']);
-    Y = MatchHarmonics.([StageY, '_Frequency_Iota']);
-    S = chART.mat2gray(MatchHarmonics.([StageX, '_Amplitude_Lower']), [1 30]);
-    C = MatchHarmonics.Age;
- hold on
-    plot([8 13], [8 14]*3, 'Color', TrendColor, 'LineWidth', 1)
-    plot([12 20], [12 20]*2, 'Color', TrendColor, 'LineWidth', 1)
-    scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
-    xlim([8 20])
-    ylim([25 40])
-    xlabel(['Main ', StageX ' peak (Hz)'])
-    clim(CLims)
-    chART.set_axis_properties(PlotProps)
+X = MatchHarmonics.([StageX, '_Frequency_Lower']);
+Y = MatchHarmonics.([StageY, '_Frequency_Iota']);
+S = chART.mat2gray(MatchHarmonics.([StageX, '_Amplitude_Lower']), [1 30]);
+C = MatchHarmonics.Age;
+hold on
+plot([8 13], [8 14]*3, 'Color', TrendColor, 'LineWidth', 1)
+plot([12 20], [12 20]*2, 'Color', TrendColor, 'LineWidth', 1)
+scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
+xlim([8 20])
+ylim([25 40])
+xlabel(['Main ', StageX ' peak (Hz)'])
+clim(CLims)
+chART.set_axis_properties(PlotProps)
 
 end
 
 
 function corner_corr(X, Y, PlotProps)
-  Valid = ~isnan(X) & ~isnan(Y);
-    if numel(X(Valid)) > 2 && numel(unique(X(Valid))) > 1 && numel(unique(Y(Valid))) > 1
-        [R, p] = corr(X(Valid), Y(Valid), 'Rows', 'complete');
-        RString = replace(num2str(R, '%.2f'), '0.', '.');
-        if p < .001
-            pString = ' p<.001';
-        else
+Valid = ~isnan(X) & ~isnan(Y);
+if numel(X(Valid)) > 2 && numel(unique(X(Valid))) > 1 && numel(unique(Y(Valid))) > 1
+    [R, p] = corr(X(Valid), Y(Valid), 'Rows', 'complete');
+    RString = replace(num2str(R, '%.2f'), '0.', '.');
+    if p < .001
+        pString = ' p<.001';
+    else
         pString = [ ' p=', replace(num2str(p, '%.3f'), '0.', '.')];
-        end
-        XLims = xlim; YLimsCurrent = ylim;
-        text(XLims(1), YLimsCurrent(2), {[' R=', RString]; pString}, ...
-            'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
-            'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
     end
+    XLims = xlim; YLimsCurrent = ylim;
+    text(XLims(1), YLimsCurrent(2), {[' R=', RString]; pString}, ...
+        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
+        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
+end
 end
