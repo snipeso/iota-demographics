@@ -19,15 +19,16 @@ StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
-load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata')
+load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata', 'MetadataFull')
 
-
-Metadata_OG = adjust_metadata(Metadata, false); % this just removes the datasets not included in this study, like Providence, and epilepsy
+Metadata = adjust_metadata(Metadata, false); 
 
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, true, 'Sessions');
 
-
-[MetadataInsomnia, MetadataAdultControls, MetadataADHD, MetadataKidsControls] = matched_groups(MetadataUnique);
+[MatchedInsomnia, MatchedAdultControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
+[ MatchedADHD, MatchedKidsControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
+AllADHD = MetadataUnique(strcmp(MetadataUnique.Group, 'ADHD'), :);
+AllInsomnia = MetadataUnique(strcmp(MetadataUnique.Group, 'insomnia'), :);
 
 %% sleep macrostruture comparison
  % JUst for myself, a lot of glorious nothing
@@ -39,8 +40,8 @@ clc
 VariablesToCompare = {'Age', 'TST', 'SleepEfficiency', 'TimeN1', 'PercN1', 'TimeN2', 'PercN2', 'TimeN3', 'PercN3', 'TimeREM', 'PercREM', 'SOL', 'REMLat', 'WASO'};
 
 StatTableAll = stat_table(MetadataUnique, [], VariablesToCompare, Stats, {'All'}, RoundTo);
-StatTableADHD = stat_table(MetadataADHD, MetadataKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo);
-StatTableInsomnia = stat_table(MetadataInsomnia, MetadataAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo);
+StatTableADHD = stat_table(MatchedADHD, MatchedKidsControls, VariablesToCompare, Stats, {'ADHD', 'ADHD Controls'}, RoundTo);
+StatTableInsomnia = stat_table(MatchedInsomnia, MatchedAdultControls, VariablesToCompare, Stats, {'Insomnia', 'Insomnia Controls'}, RoundTo);
 
 SleepTable = [StatTableAll, StatTableADHD(:, 2:end), StatTableInsomnia(:, 2:end)];
 
@@ -116,30 +117,30 @@ writetable(SleepTable, fullfile(StatsResultsFolder, 'SleepParameters_Table.csv')
 % 
 % 
 % 
-% %% Totals
-% clc
+%% Totals
+clc
+
+disp(['Out of an initial ', num2str(size(MetadataFull, 1)), ' recordings, ',  ...
+    num2str(size(Metadata, 1)), ' had at least ', num2str(Parameters.MinStageMinutes), ' min of clean REM sleep and were included in the analysis.' ...
+    ' Recordings could be lost due to damaged/incomplete files, too many artefacts, or too little REM sleep.'])
+
+disp(' ')
+
+disp(['The final dataset included ', num2str(size(MetadataUnique, 1)), ' participants ', ...
+    num2str(round(min(MetadataUnique.Age))) ' to ',  num2str(round(max(MetadataUnique.Age))) ...
+    ' years old, ', num2str(nnz(strcmp(MetadataUnique.Sex, 'f'))), ' female.'])
+
+disp(group_summary(MetadataUnique, 'ADHD', 'ADHD'))
+disp(group_summary(MetadataUnique, 'insomnia', 'insomnia'))
+
 % 
-% disp(['Out of an initial ', num2str(size(Metadata_OG, 1)), ' recordings, ',  ...
-%     num2str(size(Metadata, 1)), ' had at least ', num2str(Parameters.MinStageMinutes), ' min of clean REM sleep and were included in the analysis.' ...
-%     ' Recordings could be lost due to damaged/incomplete files, too many artefacts, or too little REM sleep.'])
-% 
-% disp(' ')
-% 
-% disp(['The final dataset included ', num2str(size(MetadataUnique, 1)), ' participants ', ...
-%     num2str(round(min(MetadataUnique.Age))) ' to ',  num2str(round(max(MetadataUnique.Age))) ...
-%     ' years old, ', num2str(nnz(strcmp(MetadataUnique.Sex, 'f'))), ' female.'])
-% 
-% disp(group_summary(MetadataUnique, 'ADHD', 'ADHD'))
-% disp(group_summary(MetadataUnique, 'insomnia', 'insomnia'))
-% 
-% 
-% function S = group_summary(MetadataUnique, GroupCode, GroupLabel)
-% InGroup = strcmp(MetadataUnique.Group, GroupCode);
-% Ages = MetadataUnique.Age(InGroup);
-% S = ['Of these, ', num2str(nnz(InGroup)), ' were diagnosed with ', GroupLabel, ' (', ...
-%     num2str(round(min(Ages))), '-', num2str(round(max(Ages))), ' years old, ', ...
-%     num2str(nnz(strcmp(MetadataUnique.Sex(InGroup), 'f'))), ' female).'];
-% end
+function S = group_summary(MetadataUnique, GroupCode, GroupLabel)
+InGroup = strcmp(MetadataUnique.Group, GroupCode);
+Ages = MetadataUnique.Age(InGroup);
+S = ['Of these, ', num2str(nnz(InGroup)), ' were diagnosed with ', GroupLabel, ' (', ...
+    num2str(round(min(Ages))), '-', num2str(round(max(Ages))), ' years old, ', ...
+    num2str(nnz(strcmp(MetadataUnique.Sex(InGroup), 'f'))), ' female).'];
+end
 % 
 % 
 % function [Insomnia, AdultControls, ADHD, KidsControls] = matched_groups(Metadata)

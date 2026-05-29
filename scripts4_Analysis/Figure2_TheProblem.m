@@ -18,8 +18,6 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 Channels = Parameters.Channels;
 Bands = Parameters.Bands;
-PatchColor = select_band_colors({'Iota'});
-SpectraYLim = [-.05 1];
 ScoringLabels = Parameters.Labels.ScoringLabels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
@@ -33,6 +31,10 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.yPadding = 5;
 PlotProps.Axes.xPadding = 7;
 Grid = [4 5];
+SpectraYLim = [-.05 .75];
+PatchColor = select_band_colors({'Iota'});
+
+Channels.coreEEG = [123 27 36 104 70 83];
 
 Filename = {
     {'P083_BMSSL_Session1.mat', 'P083_BMSSL_Session2.mat'};
@@ -47,11 +49,11 @@ for FileIdx = 1:numel(Filename)
 
     [Filepath, SessionTitle] = extract_filepath(Filename{FileIdx}{1}, Paths);   if FileIdx ~= 1; SessionTitle = '';end;
     Space = chART.sub_plot([], Grid, [FileIdx 1], [1 2], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
-    Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, SessionTitle);
+    Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim);
     [Filepath, SessionTitle] = extract_filepath(Filename{FileIdx}{2}, Paths);   if FileIdx ~= 1; SessionTitle = '';end;
 
     Space = chART.sub_plot([], Grid, [FileIdx 3], [1 2], true, '', PlotProps);
-    [Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.Iota, Bands.Iota, PatchColor, SessionTitle);
+    [Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim);
 
     Space = chART.sub_plot([], Grid, [FileIdx 5], [], true, '', PlotProps);
     plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
@@ -68,6 +70,8 @@ chART.save_figure('Figure2_TheProblem.tif', MainResultsFolder, PlotProps)
 
 CacheDir = Paths.Cache;
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'AllPeriodicSpectra', 'FrequenciesPeriodic', 'Chanlocs')
+
+Metadata = adjust_metadata(Metadata);
 ChanlocsCore = Chanlocs; % coreEEG chanlocs from cache; don't let the loop overwrite this
 
 
@@ -108,7 +112,7 @@ for FileIdx = 1:numel(Filenames)
 
     % spectrogram (needs per-epoch data — loaded from file)
     Space = chART.sub_plot([], Grid, [FileIdx 1], [1 3], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
-    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, [], Titles{FileIdx});
+    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, [], Titles{FileIdx}, YLim);
     Ax = gca;
 
     % channel spectra
@@ -162,14 +166,14 @@ plot(Frequencies, squeeze(Spectra2(5, :)), 'LineWidth', 2, 'Color', ColorsREM(2,
 chART.set_axis_properties(PlotProps);
 xlabel('Frequency (Hz)')
 ylabel('Periodic power (pp)')
-legend({'N2 Night1', 'N2 Night2', 'REM Night1', 'REM Night2'})
+legend({'N2 Night1', 'N2 Night2', 'R Night1', 'R Night2'})
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 ylim(YLim)
 xlim([3 45])
 
 end
 
-function [StagePower, FrequenciesPeriodic] = plot_timecourse(Filepath, Space, PlotProps, Channels, IotaRange, PatchColor, Title)
+function [StagePower, FrequenciesPeriodic] = plot_timecourse(Filepath, Space, PlotProps, Channels, IotaRange, PatchColor, Title, CLim)
 
 PlotProps.Axes.yPadding = 5;
 load(Filepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time')
@@ -204,7 +208,7 @@ end
 
 %%% spectral hypnogram
 chART.sub_figure(Grid, [5 1], [4, 1], '', PlotProps, Space, false);
-oscip.plot.spectral_hypnogram(Power, FrequenciesPeriodic, Time, [-.2 1], [])
+oscip.plot.spectral_hypnogram(Power, FrequenciesPeriodic, Time, CLim, [])
 chART.set_axis_properties(PlotProps)
 colormap(flip(PlotProps.Color.Maps.Monochrome))
 xlabel('Time (h)')

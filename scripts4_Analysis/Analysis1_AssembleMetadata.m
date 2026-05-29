@@ -86,4 +86,5 @@ end
 
 MetadataFull = Metadata;
 Metadata(~Metadata.Exists, :) = [];
+Metadata.RecordingIndex = transpose(1:size(Metadata,1)); 
 save(fullfile(CacheDir, CacheName), 'Metadata', 'MetadataFull')
