@@ -14,6 +14,7 @@ Parameters = commonParameters();
 
 %%% locations
 
+Core = 'Z:\Fortuna\NIN_Processed';
 
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
 Parameters.Paths.Results = fullfile('D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB');
