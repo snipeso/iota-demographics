@@ -111,7 +111,7 @@ for ParticipantIdx = 1:nParticipants
         UpsampleFactor = EpochLength/NewEpochLength;
 
         BandPower = upsample_linear(BandPower, UpsampleFactor);
-        Scoring = upsample_linear(Scoring, UpsampleFactor)';
+        Scoring = repelem(Scoring, UpsampleFactor);
         TotEpochs = numel(Scoring);
 
         %%% Cut out transitions
