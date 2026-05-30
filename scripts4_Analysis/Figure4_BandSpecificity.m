@@ -8,7 +8,7 @@
 
 clear
 clc
-close all
+% close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -26,7 +26,7 @@ MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 NaNThreshold = 0.7;
-SmoothEpochs= 1;
+SmoothEpochs= 1; % CLAUDETODO remove here and where used
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
@@ -42,7 +42,7 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
     'IntoREMStagesByBout', ...
     'TransitionTime', 'UniqueMetadata', 'BandLabels', ...
-    'NewEpochLength', 'REMQuantiles', 'REMQuantilesMetadata')
+    'NewEpochLength', 'REMQuantiles', 'REMQuantilesMetadata', 'ScoringLabels')
 TransitionMetadata = UniqueMetadata;
 TransitionBandLabels = BandLabels;
 
@@ -53,9 +53,7 @@ AllCycleData = adjust_metadata(AllCycleData, false);
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process transition data (used in panel D and Suppl)
 
-TransitionMetadata.Indexes = transpose(1:size(TransitionMetadata, 1)); % TODO: figure out can use rwo RecordingIndex?
-OutofREMTransitionMetadata.Indexes = transpose(1:size(OutofREMTransitionMetadata, 1));
-
+% keep only some bands for transition analysis
 KeepBands = ~ismember(TransitionBandLabels, {'Delta', 'Alpha', 'Gamma'});
 TransitionBandLabels = TransitionBandLabels(KeepBands);
 TransitionsIntoREM = TransitionsIntoREM(:, KeepBands, :);
@@ -65,40 +63,22 @@ OutofREMTransitionsByBout = OutofREMTransitionsByBout(:, KeepBands, :);
 IntoREMTransitionsByBout  = IntoREMTransitionsByBout(:, KeepBands, :);
 nTransitionBands = numel(TransitionBandLabels);
 
+% for panels D & E, only use large amplitude peaks (it still works with
+% smaller ones, just the effect is less strong, surprise surprise)
 for BandIdx = 1:nTransitionBands
     BandName = TransitionBandLabels{BandIdx};
-    MetadataRM = TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
+    
+    TransitionsIntoREM(TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold, BandIdx, :) = nan;
+    TransitionsOutofREM(TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold, BandIdx, :) = nan;
 
-    RM = all(TransitionsIntoREM(:, BandIdx, :)==0, 3); % TODO figure out why there are zeros
-    RM = RM | MetadataRM;
-    TransitionsIntoREM(RM, BandIdx, :) = nan;
-    RM = all(TransitionsOutofREM(:, BandIdx, :)==0, 3);
-    RM = RM | MetadataRM;
-    TransitionsOutofREM(RM, BandIdx, :) = nan;
+    OutofREMTransitionsByBout(OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold, BandIdx, :) = nan;
+    IntoREMTransitionsByBout(IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold, BandIdx, :) = nan;
 
-    RM = all(OutofREMTransitionsByBout(:, BandIdx, :)==0, 3);
-    OutofREMAmplitudeRM = OutofREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    RM = RM | OutofREMAmplitudeRM;
-    OutofREMTransitionsByBout(RM, BandIdx, :) = nan;
+    REMQuantiles(REMQuantilesMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold, BandIdx, :) = nan;
 
-    RM = all(IntoREMTransitionsByBout(:, BandIdx, :)==0, 3);
-    IntoREMAmplitudeRM  = IntoREMTransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    RM = RM | IntoREMAmplitudeRM;
-    IntoREMTransitionsByBout(RM, BandIdx, :) = nan;
-
-    RM = REMQuantilesMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold;
-    REMQuantiles(RM, BandIdx, :) = nan;
+    AllCycleData.(['CustomPower_' BandName])(AllCycleData.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold) = nan;
 end
 
-[TransitionsIntoREM, ~, ~] = average_by_metadata(TransitionsIntoREM, TransitionMetadata, 'Participant');
-[TransitionsOutofREM, ~, ~] = average_by_metadata(TransitionsOutofREM, TransitionMetadata, 'Participant');
-
-
-%%% categorize pre/post-REM windows
-% Bins = [0 .001, 50 80 100];
-% REMCategoryLabels = {'0%', '<50%', '50-80%', '>80%'};
-% IntoREMTransitionMetadata.PreREMCategory = discretize(IntoREMTransitionMetadata.PreWindowREMPercent, Bins);
-% OutofREMTransitionMetadata.PostREMCategory = discretize(OutofREMTransitionMetadata.PostWindowREMPercent, Bins);
 
 Bins = [0 1, 40 70 90 100];
 REMCategoryLabels = {'0%', '<40%', '40-70%', '70-90%', '>90%'};
@@ -109,9 +89,6 @@ OutofREMTransitionMetadata.PostREMCategory = discretize(OutofREMTransitionMetada
 %%% Process cycle data (used in panel E)
 
 
-for BandIdx = 1:numel(BandLabels)
-    AllCycleData.(['CustomPower_' BandLabels{BandIdx}])(AllCycleData.(['R_PeakAmplitude_', BandLabels{BandIdx}]) < AmplitudeThreshold) = nan;
-end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 4
