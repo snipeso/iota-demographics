@@ -141,7 +141,7 @@ for ScoringIdx = 1:nStages
         AmplitudesLower >= Amplitudes1;
     MU.IotaClass(isHarmonic) = categorical(1);
 
-    BarColors = [HarmonicColors; select_band_colors({'Iota'}, numel(IotaBinLabels))];
+    BarColors = [HarmonicColors; flip(select_band_colors({'Iota'}, numel(IotaBinLabels)  ))];
     BarColors(2, :) = [.95 .95 .95];
     if isempty(LegendColors); LegendColors = BarColors; end
 
