@@ -15,6 +15,8 @@ StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, false, 'Sessions');
 
+load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
+AllCycleData = adjust_metadata(AllCycleData, false);
 
 %%%%%%%%%%%%%%%%%%%%
 %%% Section 3.1 Iota as a marker of REM sleep
@@ -48,3 +50,28 @@ fprintf('ICC across two sessions, N2 sigma peak frequency (reference):\n  %s\n',
 % CLAUDETODO: after all the text is displayed, save the command window text
 % as a txt in the stats folder.
 
+
+%% 
+
+
+disp('____Custom power vs REM duration by age_____')
+
+AllCycleData(AllCycleData.R_PeakAmplitude_Iota < AmplitudeThreshold, :) = [];
+
+
+Keep = AllCycleData.Age <=20;
+[r, p ] = corr(AllCycleData.REMDur(Keep), AllCycleData.CustomPower_Iota(Keep), 'Rows','complete');
+disp(['kid', num2str(r), ' ', num2str(p)])
+
+
+Keep = AllCycleData.Age >20 & AllCycleData.Age <=40;
+[r, p ] = corr(AllCycleData.REMDur(Keep), AllCycleData.CustomPower_Iota(Keep), 'Rows','complete');
+disp([ 'mid', num2str(r), ' ', num2str(p)])
+
+
+Keep = AllCycleData.Age >40;
+[r, p ] = corr(AllCycleData.REMDur(Keep), AllCycleData.CustomPower_Iota(Keep), 'Rows','complete');
+disp([ 'old' num2str(r), ' ', num2str(p)])
+
+% CLAUDETODO use your function to display the r and p values, make the
+% string nice, use better labels
