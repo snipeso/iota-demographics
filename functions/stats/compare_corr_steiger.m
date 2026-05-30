@@ -54,7 +54,7 @@ pBoth  = 2 * (1 - normcdf(abs(z)));
 switch Tail
     case 'right'; p = pRight; alternative = 'r12 > r13';
     case 'left';  p = pLeft;  alternative = 'r12 < r13';
-    case 'both';  p = pBoth;  alternative = 'r12 ~= r13';
+    case 'both';  p = pBoth;  alternative = 'r12 ~= r13'; %CLAUDETODO remove this alternative stuff, its just confusing. never allow for any tail but both
 end
 
 Result = struct( ...

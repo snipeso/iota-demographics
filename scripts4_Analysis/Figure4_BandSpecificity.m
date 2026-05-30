@@ -8,7 +8,7 @@
 
 clear
 clc
-% close all
+close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -25,8 +25,11 @@ SplitBandwidthValue = Parameters.SplitBandwidthValue;
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
-NaNThreshold = 0.7;
+NaNThreshold = 0.5;
 SmoothEpochs= 1; % CLAUDETODO remove here and where used
+
+PrcntREMBins = [0 1, 50 80 90 100];
+PrcntREMLabels = {'0%', '<50%', '50-80%', '80-90%', '>90%'};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
@@ -79,15 +82,8 @@ for BandIdx = 1:nTransitionBands
     AllCycleData.(['CustomPower_' BandName])(AllCycleData.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold) = nan;
 end
 
-
-Bins = [0 1, 40 70 90 100];
-REMCategoryLabels = {'0%', '<40%', '40-70%', '70-90%', '>90%'};
-IntoREMTransitionMetadata.PreREMCategory = discretize(IntoREMTransitionMetadata.PreWindowREMPercent, Bins);
-OutofREMTransitionMetadata.PostREMCategory = discretize(OutofREMTransitionMetadata.PostWindowREMPercent, Bins);
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Process cycle data (used in panel E)
-
+IntoREMTransitionMetadata.PreREMCategory = discretize(IntoREMTransitionMetadata.PreWindowREMPercent, PrcntREMBins);
+OutofREMTransitionMetadata.PostREMCategory = discretize(OutofREMTransitionMetadata.PostWindowREMPercent, PrcntREMBins);
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -101,9 +97,12 @@ TransitionBandColors = select_band_colors(TransitionBandLabels);
 
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
-%%% A) example spectra with custom band patches, B) band power timecourses
+%%% A) example spectra with custom band patches
 
 ExampleFile = 'P083_BMSSL_Session1.mat';
+
+% CLAUDETODO: from here until this comment %* move into a function at the
+% bottom of the script
 ExampleParts = split(extractBefore(ExampleFile, '.mat'), '_');
 ExampleFilepath = fullfile(Paths.Processed, "Specparam", ExampleParts{2}, ExampleFile);
 
@@ -138,6 +137,7 @@ end
 ExampleBandPower = band_timecourses(ExamplePeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, ExampleChannels);
 
 ExampleYLim = [-.07 1.1];
+%*
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 hold on
@@ -161,6 +161,8 @@ Ax.Position(4) = Ax.Position(4)-ShiftTopRow;
 %%% B) band power timecourses
 chART.sub_plot([], Grid, [1 2], [1 2], true, 'B', PlotProps);
 
+%%% CLAUDETODO: from here until %* move into a function called
+%%% plot_timecourse_example
 yyaxis right
 hold on
 ScoringColor = [.7 .7 .7 .3];
@@ -192,6 +194,7 @@ axis tight
 ylim(ExampleYLim)
 xlabel('Time (h)')
 ylabel('Periodic power (pp)')
+%*
 
 Ax = gca;
 Ax.Units = 'centimeters';
@@ -211,13 +214,12 @@ PlotPropsMini.Axes.xPadding = 5;
 for BandIdx = 1:nSummaryBands
     Band = SummaryBandLabels{BandIdx};
 
-
     Power = zscore_nans(Metadata{:, append(ScoringLabels, ['_Power_', Band])});
     PeriodicPower = zscore_nans(Metadata{:, append(ScoringLabels, ['_PeriodicPower_', Band])});
     PeriodicPeak = Metadata{:, append(ScoringLabels, ['_PeakAmplitude_', Band])};
 
     NoPeak = isnan(PeriodicPeak) & ~isnan(Metadata{:, append(ScoringLabels, ['_Power_', Band])});
-    PeriodicPeak(NoPeak) = 0;
+    PeriodicPeak(NoPeak) = 0; % make sure to mention in paper
     TooSmall = PeriodicPeak(:, 5) < AmplitudeThreshold;
     PeriodicPeak = zscore_nans(PeriodicPeak);
     MaxPeriodicPeak = PeriodicPeak;
@@ -244,7 +246,7 @@ end
 %%% D) transitions around REM onset and offset
 PlotProps.Axes.yPadding = 2;
 Grid = [3 6];
-TransitionYLim = [-1 1];
+TransitionYLim = [-1.2 .8];
 
 PlotPropsMini = PlotProps;
 PlotPropsMini.Axes.xPadding = 1;
@@ -262,22 +264,25 @@ title('Onset REM')
 legend('Location', 'southeast')
 set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize);
 
-chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true)
-plot_rem_transition(REMQuantiles, linspace(0, 1, size(REMQuantiles, 3)), TransitionBandColors, TransitionBandLabels, CustomBandLabels, 1, NaNThreshold, [-.5 .5], PlotProps)
-plot([1 1], [-.5 .5], 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true);
+YLimQuantiles = [-.8 .8];
+plot_rem_transition(REMQuantiles, linspace(0, 1, size(REMQuantiles, 3)), TransitionBandColors, TransitionBandLabels, CustomBandLabels, 1, NaNThreshold, YLimQuantiles, PlotProps)
+plot([1 1], YLimQuantiles, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 
 xlim([-.1  1.1])
 title('REM bout')
 xlabel('Normalized time')
 
-chART.sub_figure(MiniGrid, [1, 3], [], '', PlotPropsMini, SpaceD, true)
+chART.sub_figure(MiniGrid, [1, 3], [], '', PlotPropsMini, SpaceD, true);
 plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
 title('Offset REM')
 xlabel('Time (min)')
 
 
 %%% E) transitions into REM for beta and iota, split by prior REM%
-REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 1);
+%%% CLAUDETODO fix these comments titling the figures so tehy're in the
+%%% right place and match the letters and content
+REMColors = select_band_colors(TransitionBandLabels, numel(PrcntREMLabels) + 1);
 BetaIotaBandLabels = {'Beta', 'Iota'};
 TransitionYLimSplit = [-1 1];
 
@@ -289,9 +294,8 @@ PlotPropsMini.Text.TitleSize = PlotProps.Text.AxisSize;
 PlotPropsMini.Text.AxisSize = PlotPropsMini.Text.LegendSize;
 
 
-%%% F) iota power vs REM bout duration per cycle
-% PlotProps.Axes.xPadding = 15;
-% PlotProps.Axes.yPadding = 20;
+%%% E) iota power vs REM bout duration per cycle
+
 SpaceF = chART.sub_plot([], Grid, [3 5], [1 2], false, '', PlotProps);
 MiniGrid = [2 2];
 
@@ -314,191 +318,6 @@ plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColor
 title('Iota')
 chART.save_figure('Figure4_BandSpecificity.tif', MainResultsFolder, PlotProps)
 
-%% 3.1 Iota as a marker of REM sleep -- band specificity (Fig 4)
-% Stats matching the Fig 4 paragraphs in section 3.1 of the paper. Has
-% four sub-sections:
-%   (a) REM vs each non-REM stage, all bands * 3 metrics (Suppl Tables 1-3)
-%   (b) Sigmoid onset: does beta lead iota into REM?
-%   (c) Sigmoid offset: does beta lag iota out of REM?
-%   (d) Iota vs beta correlation with REM bout duration (Steiger's z)
-%   (e) Parametric effect of prior REM% on post-transition power, beta vs iota
-
-section_header('3.1 Iota as a marker of REM sleep -- band specificity (Fig 4)')
-
-
-%%% (a) REM vs each non-REM stage per band, per metric (Suppl Tables 1-3)
-% --- existing: paired t-tests across bands x non-REM stages, FDR-corrected
-% over all comparisons in the table. Writes a CSV per metric. Per-metric
-% results also stashed in StageStats for the sentence wrappers below.
-
-REMStageName = 'R';
-NonREMStages = ScoringLabels(~strcmp(ScoringLabels, REMStageName));
-StatsBands   = SummaryBandLabels; % {'Theta','Alpha','Sigma','Beta','Iota'}
-StatsMetrics = {'PeriodicPower', 'Power', 'PeakAmplitude'};
-
-MetadataUnique = unique_metadata(Metadata, 'Participant', true);
-StageStats = struct();
-
-for MetricIdx = 1:numel(StatsMetrics)
-    Metric = StatsMetrics{MetricIdx};
-    Pvals = nan(numel(StatsBands), numel(NonREMStages));
-    Tvals = nan(numel(StatsBands), numel(NonREMStages));
-    Dvals = nan(numel(StatsBands), numel(NonREMStages));
-    Nvals = zeros(numel(StatsBands), numel(NonREMStages));
-
-    for BandIdx = 1:numel(StatsBands)
-        Band = StatsBands{BandIdx};
-        REMData = MetadataUnique.([REMStageName, '_', Metric, '_', Band]);
-        for StageIdx = 1:numel(NonREMStages)
-            StageData = MetadataUnique.([NonREMStages{StageIdx}, '_', Metric, '_', Band]);
-            S = paired_ttest(StageData, REMData, Parameters.Stats);
-            if ~isfinite(S.t); continue; end
-            Pvals(BandIdx, StageIdx) = S.p;
-            Tvals(BandIdx, StageIdx) = S.t;
-            Dvals(BandIdx, StageIdx) = S.(Parameters.Stats.Paired.ES);
-            Nvals(BandIdx, StageIdx) = S.N;
-        end
-    end
-
-    [~, ~, ~, Padj] = fdr_bh(Pvals(:), Parameters.Stats.Alpha, Parameters.Stats.ttest.dep);
-    Padj = reshape(Padj, size(Pvals));
-
-    StageStats.(Metric) = struct('Tvals', Tvals, 'Padj', Padj, 'Dvals', Dvals, ...
-        'Nvals', Nvals, 'Bands', {StatsBands}, 'Stages', {NonREMStages});
-
-    StatsTable = table(StatsBands(:), 'VariableNames', {'Band'});
-    for StageIdx = 1:numel(NonREMStages)
-        Col = strings(numel(StatsBands), 1);
-        for BandIdx = 1:numel(StatsBands)
-            if isnan(Tvals(BandIdx, StageIdx))
-                Col(BandIdx) = "NA";
-            else
-                Col(BandIdx) = sprintf('t = %.2f; p = %.3g; d = %.2f; N = %d', ...
-                    Tvals(BandIdx, StageIdx), Padj(BandIdx, StageIdx), Dvals(BandIdx, StageIdx), Nvals(BandIdx, StageIdx));
-            end
-        end
-        StatsTable.(NonREMStages{StageIdx}) = Col;
-    end
-
-    CSVPath = fullfile(MainResultsFolder, ['Figure4_StatsTable_REMvsNonREM_', Metric, '.csv']);
-    writetable(StatsTable, CSVPath);
-    fprintf('Wrote %s\n', CSVPath);
-end
-
-% --- iota R-vs-other-stages sentence fragments (main text Fig 4C paragraph)
-fprintf('\nREM vs non-REM iota peak amplitude (FDR-corrected over Suppl Table 3):\n');
-PA = StageStats.PeakAmplitude;
-IotaIdx = find(strcmp(PA.Bands, 'Iota'));
-BetaIdx = find(strcmp(PA.Bands, 'Beta'));
-for StageIdx = 1:numel(PA.Stages)
-    Frag = ttest_fragment(PA.Tvals(IotaIdx, StageIdx), PA.Padj(IotaIdx, StageIdx), ...
-        PA.Dvals(IotaIdx, StageIdx), PA.Nvals(IotaIdx, StageIdx) - 1);
-    fprintf('  R vs %s: %s\n', PA.Stages{StageIdx}, Frag);
-end
-fprintf('Beta same comparison (for the "W vs R: t = -25.56" sentence):\n');
-WStageIdx = find(strcmp(PA.Stages, 'W'));
-fprintf('  R vs W (beta peak amplitude): %s\n', ttest_fragment(PA.Tvals(BetaIdx, WStageIdx), ...
-    PA.Padj(BetaIdx, WStageIdx), PA.Dvals(BetaIdx, WStageIdx), PA.Nvals(BetaIdx, WStageIdx) - 1));
-
-
-%%% (b)+(c) Sigmoid onset/offset: does beta lead/lag iota at REM transitions?
-% --- new (replaces "beta anticipates ... by X minutes (p=X)" TODOs in
-% paragraph 9 of section 3.1).
-SigmoidLoad = load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
-    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'BandLabels');
-SigOnsetCol = 3; % parameterize_transitions returns [Min Max Onset Speed RMSE]
-BetaIdxSig = find(strcmp(SigmoidLoad.BandLabels, 'Beta'));
-IotaIdxSig = find(strcmp(SigmoidLoad.BandLabels, 'Iota'));
-
-for TransitionLabel = {'IntoREM', 'OutofREM'}
-    TLabel = TransitionLabel{1};
-    SigArr = SigmoidLoad.(['Sigmoids', TLabel]);
-    OnsetBeta = SigArr(:, BetaIdxSig, SigOnsetCol);
-    OnsetIota = SigArr(:, IotaIdxSig, SigOnsetCol);
-    S = paired_ttest(OnsetIota, OnsetBeta, Parameters.Stats);
-    fprintf('\nSigmoid midpoint, beta minus iota (%s): mean diff = %s min; %s\n', ...
-        TLabel, t_string(S.mean_diff, 2), ...
-        ttest_fragment(S.t, S.p, S.(Parameters.Stats.Paired.ES), S.df));
-end
-
-
-%%% (d) REM bout duration correlation: iota vs beta (Steiger's z)
-% --- new (replaces "the difference statistically significant (p=X)" TODO
-% in the Fig 4F paragraph).
-%
-% Two reportable contexts:
-%   (i)  Per-panel correlations matching Fig 4F (pairwise-complete, like
-%        plot_scatter does -- bouts where the BAND in question is finite).
-%        Iota and beta panels use DIFFERENT subsamples because CustomPower
-%        is nan'd above when that band's peak amplitude < AmplitudeThreshold.
-%   (ii) Common-subset correlations on the bouts where BOTH bands are finite.
-%        Steiger's z REQUIRES this paired form (dependent correlations on
-%        the same observations); reporting it on (i) would be invalid.
-RemDur  = AllCycleData.REMDur;
-IotaPow = AllCycleData.CustomPower_Iota;
-BetaPow = AllCycleData.CustomPower_Beta;
-
-% (i) per-panel pairwise (matches Fig 4F)
-ValidIota = isfinite(RemDur) & isfinite(IotaPow);
-ValidBeta = isfinite(RemDur) & isfinite(BetaPow);
-[rIotaFig, pIotaFig] = corr(RemDur(ValidIota), IotaPow(ValidIota));
-[rBetaFig, pBetaFig] = corr(RemDur(ValidBeta), BetaPow(ValidBeta));
-nIotaFig = nnz(ValidIota);
-nBetaFig = nnz(ValidBeta);
-
-% (ii) common subset for Steiger's z
-Both = isfinite(RemDur) & isfinite(IotaPow) & isfinite(BetaPow);
-[rIotaC, pIotaC] = corr(RemDur(Both), IotaPow(Both));
-[rBetaC, pBetaC] = corr(RemDur(Both), BetaPow(Both));
-[rIB,    pIB]    = corr(IotaPow(Both), BetaPow(Both));
-nCommon = nnz(Both);
-
-SteigerOut = compare_corr_steiger(rIotaC, rBetaC, rIB, nCommon);
-
-fprintf('\nREM bout duration correlations as in Fig 4F (pairwise-complete, separate subsamples):\n');
-fprintf('  Iota: %s\n', corr_fragment(rIotaFig, pIotaFig, nIotaFig));
-fprintf('  Beta: %s\n', corr_fragment(rBetaFig, pBetaFig, nBetaFig));
-fprintf('Common-subset correlations (bouts where both iota and beta are above amplitude threshold; N = %d):\n', nCommon);
-fprintf('  Iota: %s\n', corr_fragment(rIotaC, pIotaC, nCommon));
-fprintf('  Beta: %s\n', corr_fragment(rBetaC, pBetaC, nCommon));
-fprintf('  Iota vs Beta (Steiger''s z, dependent r): %s (%s)\n', ...
-    steigers_z_fragment(SteigerOut), sig_phrase(SteigerOut.p));
-
-
-%%% (e) Parametric effect of prior REM% on power at REM onset, beta vs iota
-% --- new (replaces the "beta unaffected by prior REM% / iota
-% parametrically modulated" sentence in Fig 4E paragraph). Fits an LME
-% with Band * PreREMPercent + (1|Participant); the Band:PreREMPercent
-% interaction tells us whether the slope differs.
-% Note: IntoREMTransitionsByBout was filtered by KeepBands above, so use
-% TransitionBandLabels (not the SigmoidLoad.BandLabels indices) here.
-BetaIdxByBout = find(strcmp(TransitionBandLabels, 'Beta'));
-IotaIdxByBout = find(strcmp(TransitionBandLabels, 'Iota'));
-PostWindow = TransitionTime >= 0 & TransitionTime <= 5; % first 5 min post-transition
-
-BetaPostPower = squeeze(mean(IntoREMTransitionsByBout(:, BetaIdxByBout, PostWindow), 3, 'omitnan'));
-IotaPostPower = squeeze(mean(IntoREMTransitionsByBout(:, IotaIdxByBout, PostWindow), 3, 'omitnan'));
-
-LMETable = [ ...
-    table(BetaPostPower, repmat({'Beta'}, numel(BetaPostPower), 1), ...
-    IntoREMTransitionMetadata.PreWindowREMPercent, ...
-    IntoREMTransitionMetadata.Participant, ...
-    'VariableNames', {'PostPower', 'Band', 'PreREMPercent', 'Participant'}); ...
-    table(IotaPostPower, repmat({'Iota'}, numel(IotaPostPower), 1), ...
-    IntoREMTransitionMetadata.PreWindowREMPercent, ...
-    IntoREMTransitionMetadata.Participant, ...
-    'VariableNames', {'PostPower', 'Band', 'PreREMPercent', 'Participant'})];
-LMETable = LMETable(isfinite(LMETable.PostPower) & isfinite(LMETable.PreREMPercent), :);
-LMETable.Band        = categorical(LMETable.Band, {'Beta', 'Iota'});
-LMETable.Participant = categorical(LMETable.Participant);
-
-REMpctLME = fitlme(LMETable, 'PostPower ~ Band * PreREMPercent + (1|Participant)');
-fprintf('\nLME: PostPower ~ Band * PreREMPercent + (1|Participant), bouts pooled across participants\n');
-fprintf('  Band (Iota vs Beta): %s\n', lme_term_fragment(REMpctLME, 'Band_Iota'));
-fprintf('  PreREMPercent (across both bands): %s\n', lme_term_fragment(REMpctLME, 'PreREMPercent'));
-fprintf('  Band:PreREMPercent (slope diff Iota - Beta): %s\n', ...
-    lme_term_fragment(REMpctLME, 'Band_Iota:PreREMPercent'));
-fprintf('    -- slope for iota is steeper than for beta if the interaction is positive and significant.\n');
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 4-1: transitions by subsequent/prior REM%
@@ -507,7 +326,7 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 30;
 PlotProps.Axes.xPadding = 10;
 PlotProps.Axes.yPadding = 5;
-REMColors = select_band_colors(TransitionBandLabels, numel(REMCategoryLabels) + 1);
+REMColors = select_band_colors(TransitionBandLabels, numel(PrcntREMLabels) + 1);
 MiniGrid = [numel(TransitionBandLabels), 2];
 YLim = [-1 1];
 
@@ -520,21 +339,21 @@ SpaceA = chART.sub_plot([], [1, 2], [1, 1], [], false, '', PlotProps);
 for BandIdx = 1:numel(TransitionBandLabels)
 
     %%% into-REM: prior REM% (column 1)
-    chART.sub_figure(MiniGrid, [BandIdx, 1], [], '', PlotProps, SpaceA, true)
+    chART.sub_figure(MiniGrid, [BandIdx, 1], [], '', PlotProps, SpaceA, true);
     hold on
-    for BinIdx = numel(REMCategoryLabels):-1:1
+    for BinIdx = numel(PrcntREMLabels):-1:1
         KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
         Data = squeeze(IntoREMTransitionsByBout(KeepBin, BandIdx, :));
         if isvector(Data); Data = reshape(Data, 1, []); end
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
             plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
-                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
+                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', PrcntREMLabels{BinIdx})
         end
     end
     chART.set_axis_properties(PlotProps)
     xlim([TransitionTime(1), TransitionTime(end)])
-    chART.plot.vertical_text(TransitionBandLabels{BandIdx}, .3, .5, PlotProps)
+    chART.plot.vertical_text(TransitionBandLabels{BandIdx}, .3, .5, PlotProps);
     if BandIdx == 1; title('Into REM'); legend('Location', 'southeast'); set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize); end
     if BandIdx == numel(TransitionBandLabels); xlabel('Time (min)'); end
     plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
@@ -543,14 +362,14 @@ for BandIdx = 1:numel(TransitionBandLabels)
     %%% out-of-REM: subsequent REM% (column 2)
     chART.sub_figure(MiniGrid, [BandIdx, 2], [], '', PlotProps, SpaceA, true);
     hold on
-    for BinIdx = numel(REMCategoryLabels):-1:1
+    for BinIdx = numel(PrcntREMLabels):-1:1
         KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
         Data = squeeze(OutofREMTransitionsByBout(KeepBin, BandIdx, :));
         if isvector(Data); Data = reshape(Data, 1, []); end
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
             plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
-                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', REMCategoryLabels{BinIdx})
+                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', PrcntREMLabels{BinIdx})
         end
     end
     chART.set_axis_properties(PlotProps)
@@ -565,28 +384,30 @@ end
 %%% Panel B: stage proportions by prior/subsequent REM% bin
 chART.sub_plot([], [1, 2], [1, 2], [], true, 'B', PlotProps); axis off;
 SpaceB = chART.sub_plot([], [1, 2], [1, 2], [], false, '', PlotProps);
-MiniGrid = [numel(REMCategoryLabels), 2];
+MiniGrid = [numel(PrcntREMLabels), 2];
 
-for BinIdx = 1:numel(REMCategoryLabels)
+nCategories = numel(PrcntREMLabels);
+
+
+for BinIdx = 1:nCategories
 
     %%% into-REM stages (column 1)
-    chART.sub_figure(MiniGrid, [BinIdx, 1], [], '', PlotProps, SpaceB, true);
+    chART.sub_figure(MiniGrid, [nCategories-BinIdx+1, 1], [], '', PlotProps, SpaceB, true);
     KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
     plot_stacked_bar_stages(IntoREMStagesByBout(KeepBin, :, :), NewEpochLength, 'before', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
-    ylabel(REMCategoryLabels{BinIdx}, 'FontWeight','bold', 'FontSize',PlotProps.Text.TitleSize)
-    if BinIdx == 1; title('Into REM'); legend('Location', 'northwest'); set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize); end
-    if BinIdx ~= numel(REMCategoryLabels); xlabel(''); end
+    ylabel(PrcntREMLabels{BinIdx}, 'FontWeight','bold', 'FontSize',PlotProps.Text.TitleSize)
+    if BinIdx == nCategories; title('Into REM'); legend('Location', 'northwest'); set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize); end
+    if BinIdx ~=1; xlabel(''); end
 
     %%% out-of-REM stages (column 2)
-    chART.sub_figure(MiniGrid, [BinIdx, 2], [], '', PlotProps, SpaceB, true);
+    chART.sub_figure(MiniGrid, [nCategories-BinIdx+1, 2], [], '', PlotProps, SpaceB, true);
     KeepBin = OutofREMTransitionMetadata.PostREMCategory == BinIdx;
     plot_stacked_bar_stages(OutofREMStagesByBout(KeepBin, :, :), NewEpochLength, 'after', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
-    if BinIdx == 1; title('Out of REM'); end
-    if BinIdx ~= numel(REMCategoryLabels); xlabel(''); end
+    if BinIdx == nCategories; title('Out of REM'); end
+    if BinIdx ~= numel(PrcntREMLabels); xlabel(''); end
     ylabel('')
-
 end
 
 chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', SupplResultsFolder, PlotProps)
@@ -596,14 +417,12 @@ chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', SupplResultsFolder, Plo
 %%% functions
 % %suggested function: move to functions/plot_scatter.m
 
-function plot_rem_transition(TransitionData, TransitionTime, BandColors, BandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, YLim, PlotProps)
+function plot_rem_transition(TransitionData, TransitionTime, BandColors, BandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, YLim, PlotProps) % CLAUDETODO: remove unnecessary inputs to function
 hold on
 for BandIdx = 1:numel(BandLabels)
     Data = squeeze(TransitionData(:, BandIdx, :));
-    if isvector(Data); Data = reshape(Data, 1, []); end
-    Data = Data(any(~isnan(Data), 2), :);
 
-    if BandIdx == numel(CustomBandLabels)
+    if strcmp(BandLabels{BandIdx}, 'Iota') % exception for iota, so more visibile
         Width = 3;
         Transparancy = 1;
     else
@@ -611,14 +430,12 @@ for BandIdx = 1:numel(BandLabels)
         Transparancy = 0.75;
     end
 
-    if ~isempty(Data)
         plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
             'Color', [BandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', BandLabels{BandIdx})
-    end
+    
 end
 chART.set_axis_properties(PlotProps)
-% xlim([TransitionTime(1), TransitionTime(end)])
-xlim([-4 4])
+xlim([TransitionTime(1), TransitionTime(end)])
 ylim(YLim)
 plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 end
@@ -661,7 +478,8 @@ Lines = lsline;
 set(Lines, 'Color', 'k')
 axis tight
 XLim = xlim;
-YLim = ylim;
+YLim = [0 1.4];
+ylim(YLim)
 RText = regexprep(sprintf('%.2f', R), '^(-?)0\.', '$1.');
 if p < .001
     PText = 'p < .001';
@@ -687,14 +505,16 @@ zData = (Data - Mean)./STD;
 
 end
 
-function Data = nan_masked_mean(Data, Threshold)
+function MeanData = nan_masked_mean(Data, Threshold)
 % Smooths and averages across rows, then masks timepoints where > Threshold
-% fraction of rows are NaN.
+% fraction of rows are NaN. Actually not used in practice because I
+% interpolate missing timepoints now
 arguments
 Data 
-Threshold = 0.7
+Threshold = 0.5
 end
 
-Data = mean(Data, 1, 'omitnan');
-Data(mean(isnan(Data), 1) > Threshold) = NaN;
+Data(all(isnan(Data), 2), :) = [];
+MeanData = mean(Data, 1, 'omitnan');
+MeanData(mean(isnan(Data), 1) > Threshold) = NaN;
 end
