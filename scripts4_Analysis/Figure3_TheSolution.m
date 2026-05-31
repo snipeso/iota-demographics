@@ -127,7 +127,6 @@ AmplitudeColors = [[.8 .8 .8]; flip(chART.color_picker([1, nIotaBins], '', 'pink
     MetadataNight1, MetadataNight2, StageName, BandName, BandRange, IotaThresholds);
 
 NightMeasures = {'PeakFrequency', 'PeakAmplitude', 'PeakBandwidth'};
-NightTitles = {'Frequency', 'Amplitude', 'Bandwidth'}; % TODOCLAUDE REMOVE
 NightXLabels = {'Night 1 frequency (Hz)', 'Night 1 amplitude (pp)', 'Night 1 bandwidth (Hz)'};
 NightYLabels = {'Night 2 frequency (Hz)', 'Night 2 amplitude (pp)', 'Night 2 bandwidth (Hz)'};
 

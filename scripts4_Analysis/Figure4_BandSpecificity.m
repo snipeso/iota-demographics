@@ -45,7 +45,7 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
     'IntoREMStagesByBout', ...
     'TransitionTime', 'UniqueMetadata', 'BandLabels', ...
-    'NewEpochLength', 'REMQuantiles', 'REMQuantilesMetadata', 'ScoringLabels')
+    'NewEpochLength', 'REMQuantiles', 'REMQuantilesMetadata')
 TransitionMetadata = UniqueMetadata;
 TransitionBandLabels = BandLabels;
 
@@ -282,7 +282,6 @@ xlabel('Time (min)')
 %%% E) transitions into REM for beta and iota, split by prior REM%
 %%% CLAUDETODO fix these comments titling the figures so tehy're in the
 %%% right place and match the letters and content
-REMColors = select_band_colors(TransitionBandLabels, numel(PrcntREMLabels) + 1);
 BetaIotaBandLabels = {'Beta', 'Iota'};
 TransitionYLimSplit = [-1 1];
 

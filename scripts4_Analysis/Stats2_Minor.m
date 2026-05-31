@@ -81,6 +81,31 @@ fprintf('  R vs W (beta peak amplitude): %s\n', ttest_fragment(PA.Tvals(BetaIdx,
     PA.Padj(BetaIdx, WStageIdx), PA.Dvals(BetaIdx, WStageIdx), PA.Nvals(BetaIdx, WStageIdx) - 1));
 
 
+%% Basic Age effects
+
+AmplitudeThreshold = Parameters.AmplitudeThreshold;
+
+BWMask = ~isnan(MetadataUnique.R_PeakBandwidth_Iota) & ...
+    MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
+BWBins = [0 20 40 80];
+BWBinIdx = discretize(MetadataUnique.Age, BWBins);
+
+fprintf('\nProportion narrowband (BW < %.1f Hz) by age bin, peaks >= %.1f pp:\n', ...
+    SplitBandwidthValue, AmplitudeThreshold);
+nBins = numel(BWBins) - 1;
+NarrowCounts = zeros(nBins, 1); TotalCounts = zeros(nBins, 1);
+for BinIdx = 1:nBins
+    InBin = BWBinIdx == BinIdx & BWMask;
+    TotalCounts(BinIdx) = nnz(InBin);
+    NarrowCounts(BinIdx) = nnz(InBin & MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue);
+    fprintf('  %.0f-%.0f y.o.: narrow = %s / %s (%s)\n', BWBins(BinIdx), BWBins(BinIdx+1), ...
+        n_string(NarrowCounts(BinIdx)), n_string(TotalCounts(BinIdx)), ...
+        pct_string(NarrowCounts(BinIdx)/max(TotalCounts(BinIdx),1)));
+end
+
+% CLAUDETODO: do a unpaired ttest comparing kids and older adults
+% bandwidth, and provide effect size 
+
 %% 
 disp(' ')
 
@@ -150,6 +175,15 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
         ttest_fragment(S.t, S.p, S.(Parameters.Stats.Paired.ES), S.df)); %CLAUDETODO print also the mean and standard devition of beta and iota midpoints
 end
 
+
+%%% Beta vs iota sigmoid onset time difference shrinks with age (Fig 5G)
+OnsetDiffInto = SigmoidData.SigmoidsIntoREM(:, 5, 3) - SigmoidData.SigmoidsIntoREM(:, 4, 3);
+Valid = isfinite(OnsetDiffInto) & isfinite(UniqueMetadata.Age);
+[rOnsetDiff, p] = corr(OnsetDiffInto(Valid), UniqueMetadata.Age(Valid));
+fprintf('\nIota-minus-beta sigmoid onset diff (into REM) vs age:\n');
+fprintf('  %s\n', corr_fragment(rOnsetDiff, p, nnz(Valid)));
+
+
 function StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLabels, Destination, StatsParameters)
 
 REMStageName = 'R';
@@ -207,3 +241,6 @@ for MetricIdx = 1:numel(StatsMetrics)
     writetable(StatsTable, CSVPath);
 end
 end
+
+%% Topography
+

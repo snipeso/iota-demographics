@@ -27,7 +27,10 @@ Metadata = adjust_metadata(Metadata, false);
 
 
 % CLAUDETODO: display sample size of metadata, metadataunique, and the
-% patient groups. provide their age ranges as well
+% patient groups. provide their age ranges as well.
+% CLAUDETODO: also display percent of left, rigt and
+% undetermined/unavailable
+% handedness)
 
 [MatchedInsomnia, MatchedAdultControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
 [ MatchedADHD, MatchedKidsControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
