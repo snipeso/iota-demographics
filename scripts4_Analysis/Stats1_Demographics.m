@@ -26,11 +26,36 @@ Metadata = adjust_metadata(Metadata, false);
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, true, 'Sessions');
 
 
-% CLAUDETODO: display sample size of metadata, metadataunique, and the
-% patient groups. provide their age ranges as well.
-% CLAUDETODO: also display percent of left, rigt and
-% undetermined/unavailable
-% handedness)
+%%% Sample sizes, age ranges, and handedness
+section_header('Dataset composition')
+
+fprintf('Recordings (Metadata):         N = %s\n', n_string(height(Metadata)));
+fprintf('Participants (MetadataUnique): N = %s, age %s-%s years (mean %s)\n', ...
+    n_string(height(MetadataUnique)), n_string(min(MetadataUnique.Age)), ...
+    n_string(max(MetadataUnique.Age)), t_string(mean(MetadataUnique.Age, 'omitnan'), 1));
+
+% patient groups
+GroupSpecs = {{'ADHD', 'ADHD'}, {'insomnia', 'insomnia'}};
+for SpecIdx = 1:numel(GroupSpecs)
+    Code = GroupSpecs{SpecIdx}{1};
+    Label = GroupSpecs{SpecIdx}{2};
+    InGroup = strcmp(MetadataUnique.Group, Code);
+    Ages = MetadataUnique.Age(InGroup);
+    fprintf('  %s: N = %s, age %s-%s years\n', Label, n_string(nnz(InGroup)), ...
+        n_string(min(Ages)), n_string(max(Ages)));
+end
+
+% handedness (participant-level): left, right, undetermined/unavailable
+Handedness = MetadataUnique.Handedness;
+nTotal  = numel(Handedness);
+isLeft  = strcmp(Handedness, 'l');
+isRight = strcmp(Handedness, 'r');
+isOther = ~isLeft & ~isRight;
+fprintf('Handedness: left %s (%s), right %s (%s), undetermined/unavailable %s (%s)\n', ...
+    n_string(nnz(isLeft)),  pct_string(nnz(isLeft)/nTotal), ...
+    n_string(nnz(isRight)), pct_string(nnz(isRight)/nTotal), ...
+    n_string(nnz(isOther)), pct_string(nnz(isOther)/nTotal));
+
 
 [MatchedInsomnia, MatchedAdultControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
 [ MatchedADHD, MatchedKidsControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);

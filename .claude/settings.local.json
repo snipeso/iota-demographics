@@ -17,7 +17,8 @@
       "Bash(cp \"/mnt/z/Data/Twins/Metadata/filelist_Twins.xls\" /tmp/filelist_Twins.xls)",
       "Bash(python3 -c ' *)",
       "Bash(awk -F'_' '{print $1}')",
-      "Bash(awk -F'_' '{print $3}')"
+      "Bash(awk -F'_' '{print $3}')",
+      "Bash(awk '/^function quality_check_topography/{f=1} f' scripts4_Analysis/Figure5_AgeEffects.m)"
     ]
   }
 }

@@ -1,4 +1,9 @@
-function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim, TryPolyFit)
+function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim)
+% Scatter of YColumn vs XColumn, marker size split by SizeColumn into the
+% bins given by SizeEdges, colored by ColorColumn. A linear correlation is
+% fit and drawn per size bin (solid if p < .05, dashed otherwise) and the R
+% value is annotated on the right edge and printed to the command window.
+
 arguments
     Metadata table
     XColumn (1, :) char
@@ -8,7 +13,6 @@ arguments
     PlotProps struct
     SizeEdges (1, :) double = [-inf, inf]
     CLim (1, :) double = []
-    TryPolyFit (1, 1) logical = false
 end
 
 X = Metadata.(XColumn);
@@ -67,49 +71,9 @@ for BinIdx = 1:nBins
 
     NGroup = numel(XGroup);
 
-    if TryPolyFit
-        BestDegree = 1;
-        BestAdjR2 = -inf;
-        for Degree = 1:2
-            if NGroup <= Degree + 1; continue; end
-            FitTmp = polyfit(XGroup, YGroup, Degree);
-            YFitTmp = polyval(FitTmp, XGroup);
-            SS_res_tmp = sum((YGroup - YFitTmp).^2);
-            SS_tot_tmp = sum((YGroup - mean(YGroup)).^2);
-            if SS_tot_tmp == 0; continue; end
-            R2tmp = 1 - SS_res_tmp / SS_tot_tmp;
-            AdjR2 = 1 - (1 - R2tmp) * (NGroup - 1) / (NGroup - Degree - 1);
-            if AdjR2 > BestAdjR2
-                BestAdjR2 = AdjR2;
-                BestDegree = Degree;
-            end
-        end
-        FitDegree = BestDegree;
-    else
-        FitDegree = 1;
-    end
-
-    Fit = polyfit(XGroup, YGroup, FitDegree);
-
-    if FitDegree == 1
-        [RValue, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
-        XFit = XLim;
-        RLabel = 'R';
-    else
-        YFitGroup = polyval(Fit, XGroup);
-        SS_res = sum((YGroup - YFitGroup).^2);
-        SS_tot = sum((YGroup - mean(YGroup)).^2);
-        RValue = 1 - SS_res / SS_tot;
-        if SS_tot > 0 && NGroup > FitDegree + 1
-            F = ((SS_tot - SS_res) / FitDegree) / (SS_res / (NGroup - FitDegree - 1));
-            PGroup = 1 - fcdf(F, FitDegree, NGroup - FitDegree - 1);
-        else
-            PGroup = 1;
-        end
-        XFit = linspace(XLim(1), XLim(2), 100);
-        RLabel = 'R^2';
-    end
-
+    [RValue, PGroup] = corr(XGroup, YGroup, 'Rows', 'complete');
+    Fit = polyfit(XGroup, YGroup, 1);
+    XFit = XLim;
     YFit = polyval(Fit, XFit);
 
     if PGroup < .05
@@ -120,18 +84,16 @@ for BinIdx = 1:nBins
 
     plot(XFit, YFit, 'Color', LineColor, 'LineWidth', LineWidths(BinIdx), 'LineStyle', LineStyle)
 
-    Rstr = num2str(RValue, '%.2f');
-    Rstr = replace(Rstr, '0.', '.');
-    Rstr = replace(Rstr, '-0.', '-.');
     YText = min(max(YFit(end), YLim(1)), YLim(2));
-    text(XText, YText, [RLabel, '=', Rstr], ...
+    text(XText, YText, ['R=', r_string(RValue)], ...
         'FontName', PlotProps.Text.FontName, ...
         'FontSize', PlotProps.Text.AxisSize, ...
         'HorizontalAlignment', 'left', ...
         'VerticalAlignment', 'middle', ...
         'Color', LineColor)
 
-    fprintf('Size bin %d [%.3g, %.3g]: %s = %.3f, p = %.3g, N = %d\n', ...
-        BinIdx, SizeEdges(BinIdx), SizeEdges(BinIdx + 1), RLabel, RValue, PGroup, NGroup)
+    fprintf('Size bin %d [%.3g, %.3g]: R = %s, p %s, N = %d\n', ...
+        BinIdx, SizeEdges(BinIdx), SizeEdges(BinIdx + 1), ...
+        r_string(RValue), p_relation_string(PGroup), NGroup)
 end
 end

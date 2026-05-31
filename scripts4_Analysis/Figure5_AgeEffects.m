@@ -18,7 +18,7 @@ Bands = Parameters.Bands;
 Channels = Parameters.Channels;
 
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
-SplitBandwidthValue = Parameters.SplitBandwidthValue; % TODO see if actually used
+SplitBandwidthValue = Parameters.SplitBandwidthValue;
 IotaThresholds = [-inf .1 .3 .5 inf];
 IotaBinLabels = { 'No peak', '< 0.1 pp', '0.1-0.3 pp', '0.3-0.5 pp', '> 0.5 pp'};
 SizeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaBinLabels)-1], '', 'pink'))];
@@ -47,7 +47,7 @@ load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
     'ScoringLabels', 'Chanlocs', 'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
 
 load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
-    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata') % CLAUDETODO: go through all the scripts, and check whether any variables get loaded in but never called, and then remove them
+    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata')
 
 % cycle-level data for the 3.2.1 LME
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
@@ -208,9 +208,8 @@ A.Position(1) = A.Position(1)-1;
 %%% G) topographies by age group (REM iota, custom bands) (col 4)
 BandIdx = find(ismember(BandLabels, {'Iota'}));
 StageIdx = 5;
-nBands = numel(BandIndexes);
 nAges = numel(AgeGroupLabels);
-MiniGrid = [nAges, nBands];
+MiniGrid = [nAges,  1];
 
 PlotPropsMini = PlotProps;
 PlotPropsMini.Colorbar.Location = 'eastoutside';
@@ -266,8 +265,6 @@ nIotaBins = numel(IotaThresholds) - 1;
 AgeBins_suppl = Parameters.AgeBins;
 SupplGrid = [nStages, nBands_local];
 
-BandColorNames = struct('Theta', 'olive', 'Alpha', 'brown', 'Sigma', 'teal', 'Beta', 'orange', 'Iota', 'pink');
-
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 5.5*nStages])
 
 for StageIdx = 1:nStages
@@ -276,7 +273,7 @@ for StageIdx = 1:nStages
         StageName = ScoringLabels{StageIdx};
         AmplitudeCol = [StageName, '_PeakAmplitude_', BandName];
 
-        BandColors = flip(chART.color_picker([1, nIotaBins], '', BandColorNames.(BandName))); % CLAUDETODO: use the function select_band_colors()
+        BandColors = flip(select_band_colors({BandName}, nIotaBins));
         SizeColors = [[.8 .8 .8]; BandColors];
 
         AmpClass = nan(height(MetadataUnique), 1);
@@ -320,7 +317,7 @@ for MeasureIdx = 1:numel(Measures)
                 [ScoringLabels{StageIdx}, Measures{MeasureIdx}, BandLabels_local{BandIdx}], ...
                 [ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels_local{BandIdx}], ...
                 [ScoringLabels{StageIdx}, '_PeakFrequency_', BandLabels_local{BandIdx}], ...
-                PlotProps, SupplSizeThresholds, Bands.(BandLabels_local{BandIdx}), true) % CLAUDETODO: simplify this function, just make it always do a linear correlation and provide the R value. no longer polynomial fits. keep the split by amplitude 
+                PlotProps, SupplSizeThresholds, Bands.(BandLabels_local{BandIdx}))
             xlim([3 70])
             if StageIdx == 1; title(BandLabels_local{BandIdx}); end
             if BandIdx == 1
@@ -396,8 +393,29 @@ end
 
 chART.save_figure('SupplFig5-10_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
 
-% CLAUDETODO: do another quality check, same as above, but for handednes (match_participants(MetadataUnique, strcmp(MetadataUnique.Handedness, 'l'), true, 2);)
-% and matched insomnia and adhd
+
+%%% Same quality check, but split by handedness and by matched patient
+%%% group: if the REM iota topography is unaffected by these factors, each
+%%% pair of maps should look alike. Groups are age/sex-matched via
+%%% match_participants (2 right-handers per left-hander; 1 control per
+%%% patient).
+QCBandIdx = strcmp(BandLabels, 'Iota');
+QCStageIdx = 5;
+
+[LeftHanded, RightHanded] = match_participants(MetadataUnique, strcmp(MetadataUnique.Handedness, 'l'), true, 2);
+quality_check_topography(LeftHanded, RightHanded, 'Left-handed', 'Right-handed (matched)', ...
+    CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'Handedness')
+chART.save_figure('SupplFig5-11_HandednessTopography.tif', SupplResultsFolder, PlotProps)
+
+[Insomnia, InsomniaControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
+quality_check_topography(Insomnia, InsomniaControls, 'Insomnia', 'Controls (matched)', ...
+    CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'Insomnia')
+chART.save_figure('SupplFig5-12_InsomniaTopography.tif', SupplResultsFolder, PlotProps)
+
+[ADHD, ADHDControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
+quality_check_topography(ADHD, ADHDControls, 'ADHD', 'Controls (matched)', ...
+    CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'ADHD')
+chART.save_figure('SupplFig5-13_ADHDTopography.tif', SupplResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% 3.2 Age effects on REM sleep iota (Fig 5)
@@ -472,6 +490,34 @@ for DatasetIdx = 1:numel(ModelDatasetGroups)
     mixed_model_topography(ModelsByDataset{DatasetIdx}, 'Estimate', ...
         ModelDatasetCoefs{DatasetIdx}, Chanlocs, [], PlotPropsModel, '\beta');
     title(ModelDatasetLabels{DatasetIdx}, 'FontSize', PlotPropsModel.Text.TitleSize)
+end
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Local functions
+
+function quality_check_topography(GroupA, GroupB, LabelA, LabelB, CustomTopographies, Chanlocs, StageIdx, BandIdx, PlotProps, FigureTitle)
+% Plot the mean topography of one band/stage for two (matched) participant
+% groups side by side, as a visual quality check that the groups don't
+% differ. Each subtable must carry a RecordingIndex column indexing
+% CustomTopographies. N counts participants with a full (non-NaN) map.
+
+Groups = {GroupA, GroupB};
+Labels = {LabelA, LabelB};
+
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 10])
+for GroupIdx = 1:2
+    Data = squeeze(CustomTopographies(Groups{GroupIdx}.RecordingIndex, :, StageIdx, BandIdx));
+    N = nnz(all(~isnan(Data), 2));
+    Data = squeeze(mean(Data, 1, 'omitnan'));
+
+    chART.sub_plot([], [2 2], [1 GroupIdx], [], false, '', PlotProps);
+    chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
+    colormap(gca, PlotProps.Color.Maps.Linear)
+    chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
+    title(Labels{GroupIdx})
+end
+sgtitle(FigureTitle)
 end
 
 

@@ -147,7 +147,7 @@ for MeasureIdx = 1:numel(NightMeasures)
         SamePeakRange = [];
     end
     plot_night_consistency(X, Y, MeanIotaAmp, IotaThresholds, NightShadeColors, IotaBinLabels, ...
-        NightTitles{MeasureIdx}, NightXLabels{MeasureIdx}, NightYLabels{MeasureIdx}, PlotProps, SamePeakRange)
+        NightXLabels{MeasureIdx}, NightYLabels{MeasureIdx}, PlotProps, SamePeakRange)
     if MeasureIdx == 2
         legend
         set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
@@ -290,7 +290,7 @@ end
 end
 
 
-function plot_night_consistency(X, Y, Amplitudes, AmplitudeThresholds, BinColors, BinLabels, Title, XLabel, YLabel, PlotProps, SamePeakRange) % CLAUDETODO remove Title from function and call of function
+function plot_night_consistency(X, Y, Amplitudes, AmplitudeThresholds, BinColors, BinLabels, XLabel, YLabel, PlotProps, SamePeakRange)
 % Scatter of night 1 vs night 2 values for a single peak metric, colored by
 % per-participant mean iota amplitude bin. Adds identity line and a
 % corner-correlation annotation (computed across all valid points).
@@ -328,15 +328,11 @@ chART.set_axis_properties(PlotProps)
 xlabel(XLabel)
 ylabel(YLabel)
 
-if nnz(Valid) > 2 && numel(unique(X(Valid))) > 1 && numel(unique(Y(Valid))) > 1 % CLAUDETODO: instead of calling X(Valid) each time, just remove rows in X and Y that aren't valid immediately
-    [R, p] = corr(X(Valid), Y(Valid), 'Rows', 'complete');
-    RStr = regexprep(sprintf('%.2f', R), '^(-?)0\.', '$1.');
-    if p < .001
-        PStr = 'p<.001';
-    else
-        PStr = ['p=', regexprep(sprintf('%.3f', p), '^0\.', '.')]; % CLAUDETODO: you have a dedicated function for creating p-strings, inside functions/stats_disp I think
-    end
-    text(Lims(1)+.05*diff(Lims), Lims(2), {['R=', RStr]; PStr}, ...
+Xv = X(Valid);
+Yv = Y(Valid);
+if numel(Xv) > 2 && numel(unique(Xv)) > 1 && numel(unique(Yv)) > 1
+    [R, p] = corr(Xv, Yv, 'Rows', 'complete');
+    text(Lims(1)+.05*diff(Lims), Lims(2), {['R=', r_string(R)]; ['p ', p_relation_string(p)]}, ...
         'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
         'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
 end

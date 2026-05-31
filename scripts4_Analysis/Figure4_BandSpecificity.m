@@ -26,7 +26,6 @@ MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 NaNThreshold = 0.5;
-SmoothEpochs= 1; % CLAUDETODO remove here and where used
 
 PrcntREMBins = [0 1, 50 80 90 100];
 PrcntREMLabels = {'0%', '<50%', '50-80%', '80-90%', '>90%'};
@@ -101,54 +100,19 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
 ExampleFile = 'P083_BMSSL_Session1.mat';
 
-% CLAUDETODO: from here until this comment %* move into a function at the
-% bottom of the script
-ExampleParts = split(extractBefore(ExampleFile, '.mat'), '_');
-ExampleFilepath = fullfile(Paths.Processed, "Specparam", ExampleParts{2}, ExampleFile);
-
-load(ExampleFilepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', ...
-    'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time', 'ScoringLabels')
-ExamplePeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
-
-RowIdx = strcmp(Metadata.Participant, ExampleParts{1}) & ...
-    Metadata.Session == str2double(extractAfter(ExampleParts{3}, 'Session'));
-
-CustomBands_AllStages = oscip.utils.bandtable2struct(Metadata(RowIdx, :), Bands, ScoringLabels, []);
-CustomBands = struct();
-CustomBands.Theta = CustomBands_AllStages(5).Theta;
-CustomBands.Sigma = CustomBands_AllStages(2).Sigma;
-CustomBands.Beta  = CustomBands_AllStages(5).Beta;
-CustomBands.Iota  = CustomBands_AllStages(5).Iota;
-CustomBandLabels = fieldnames(CustomBands);
-CustomBandColors = select_band_colors(CustomBandLabels);
-
-ExampleStagePower = oscip.average.stages(ExamplePeriodicPower, Scoring, ScoringIndexes, 10);
-ExampleStagePower = squeeze(mean( ...
-    ExampleStagePower(labels2indexes(Channels.coreEEG, Chanlocs), :, :), 1, 'omitnan'));
-
-Top10Example = squeeze(Top10ChannelsREMBands(RowIdx, :, :));
-ExampleChannels = struct();
-for BandIdx = 1:numel(CustomBandLabels)
-    BandRow = find(strcmp(BandLabels, CustomBandLabels{BandIdx}));
-    Labels = Top10Example(BandRow, :);
-    Labels(isnan(Labels)) = [];
-    ExampleChannels.(CustomBandLabels{BandIdx}) = Labels;
-end
-ExampleBandPower = band_timecourses(ExamplePeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, ExampleChannels);
-
-ExampleYLim = [-.07 1.1];
-%*
+Ex = gather_example_data(ExampleFile, Paths, Metadata, Bands, Channels, Top10ChannelsREMBands, BandLabels);
+ScoringLabels = Ex.ScoringLabels; % kept in scope for panels C and D below
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 hold on
-for BandIdx = 1:numel(CustomBandLabels)
-    Range = CustomBands.(CustomBandLabels{BandIdx});
+for BandIdx = 1:numel(Ex.CustomBandLabels)
+    Range = Ex.CustomBands.(Ex.CustomBandLabels{BandIdx});
     patch([Range(1), Range(2), Range(2), Range(1)], ...
-        [ExampleYLim(1), ExampleYLim(1), ExampleYLim(2), ExampleYLim(2)], ...
-        CustomBandColors(BandIdx, :), 'EdgeColor', 'none', 'FaceAlpha', .1, 'HandleVisibility', 'off');
+        [Ex.YLim(1), Ex.YLim(1), Ex.YLim(2), Ex.YLim(2)], ...
+        Ex.CustomBandColors(BandIdx, :), 'EdgeColor', 'none', 'FaceAlpha', .1, 'HandleVisibility', 'off');
 end
-plot_spectra_sessions(ExampleStagePower, FrequenciesPeriodic, ScoringLabels, ScoringIndexes, PlotProps)
-ylim(ExampleYLim)
+plot_spectra_sessions(Ex.StagePower, Ex.FrequenciesPeriodic, Ex.ScoringLabels, Ex.ScoringIndexes, PlotProps)
+ylim(Ex.YLim)
 xlim(Parameters.FOOOF.FrequencyRange)
 
 ShiftTopRow = .3;
@@ -160,41 +124,7 @@ Ax.Position(4) = Ax.Position(4)-ShiftTopRow;
 
 %%% B) band power timecourses
 chART.sub_plot([], Grid, [1 2], [1 2], true, 'B', PlotProps);
-
-%%% CLAUDETODO: from here until %* move into a function called
-%%% plot_timecourse_example
-yyaxis right
-hold on
-ScoringColor = [.7 .7 .7 .3];
-plot(Time, Scoring, 'Color', ScoringColor)
-chART.set_axis_properties(PlotProps)
-yticks(ScoringIndexes)
-yticklabels(ScoringLabels)
-set(gca, 'ycolor', ScoringColor(1:3))
-ylim([-3.1 1.2])
-
-yyaxis left
-hold on
-set(gca, 'YColor', 'k')
-for BandIdx = 1:numel(CustomBandLabels)
-    Band = smoothdata(ExampleBandPower(BandIdx, :), 'movmedian', 30, 'omitnan');
-    Band = smoothdata(Band, 'loess', 50, 'omitnan');
-    if BandIdx == numel(CustomBandLabels)
-        Width = 3;
-        Transparancy = 1;
-    else
-        Width = 2;
-        Transparancy = 0.75;
-    end
-    plot(Time, Band, '-', 'LineWidth', Width, 'Color', [CustomBandColors(BandIdx, :), Transparancy]);
-end
-legend(CustomBandLabels)
-set(legend, 'itemtokensize', [10 10], 'location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
-axis tight
-ylim(ExampleYLim)
-xlabel('Time (h)')
-ylabel('Periodic power (pp)')
-%*
+plot_timecourse_example(Ex, PlotProps)
 
 Ax = gca;
 Ax.Units = 'centimeters';
@@ -257,7 +187,7 @@ SpaceD = chART.sub_plot([], Grid, [3 1], [1 4], false, '', PlotProps);
 MiniGrid = [1 3];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceD, true);
-plot_rem_transition(TransitionsIntoREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
+plot_rem_transition(TransitionsIntoREM, TransitionTime, TransitionBandColors, TransitionBandLabels, NaNThreshold, TransitionYLim, PlotProps)
 ylabel('z-scored power')
 xlabel('Time (min)')
 title('Onset REM')
@@ -266,7 +196,7 @@ set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize);
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true);
 YLimQuantiles = [-.8 .8];
-plot_rem_transition(REMQuantiles, linspace(0, 1, size(REMQuantiles, 3)), TransitionBandColors, TransitionBandLabels, CustomBandLabels, 1, NaNThreshold, YLimQuantiles, PlotProps)
+plot_rem_transition(REMQuantiles, linspace(0, 1, size(REMQuantiles, 3)), TransitionBandColors, TransitionBandLabels, NaNThreshold, YLimQuantiles, PlotProps)
 plot([1 1], YLimQuantiles, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
 
 xlim([-.1  1.1])
@@ -274,46 +204,36 @@ title('REM bout')
 xlabel('Normalized time')
 
 chART.sub_figure(MiniGrid, [1, 3], [], '', PlotPropsMini, SpaceD, true);
-plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, TransitionYLim, PlotProps)
+plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, NaNThreshold, TransitionYLim, PlotProps)
 title('Offset REM')
 xlabel('Time (min)')
 
 
-%%% E) transitions into REM for beta and iota, split by prior REM%
-%%% CLAUDETODO fix these comments titling the figures so tehy're in the
-%%% right place and match the letters and content
-BetaIotaBandLabels = {'Beta', 'Iota'};
-TransitionYLimSplit = [-1 1];
-
+%%% E) band power vs REM bout duration per cycle (one scatter per band)
 chART.sub_plot([], Grid, [3 5], [], true, 'E', PlotProps); axis off;
 
-SpaceE = chART.sub_plot([], Grid, [3 5], [1 2], false, '', PlotProps);axis off;
-MiniGridE = [2 1];
 PlotPropsMini.Text.TitleSize = PlotProps.Text.AxisSize;
 PlotPropsMini.Text.AxisSize = PlotPropsMini.Text.LegendSize;
-
-
-%%% E) iota power vs REM bout duration per cycle
 
 SpaceF = chART.sub_plot([], Grid, [3 5], [1 2], false, '', PlotProps);
 MiniGrid = [2 2];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceF, true);
-plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, CustomBandColors(1, :), PlotPropsMini)
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, select_band_colors({'Theta'}), PlotPropsMini)
 title('Theta')
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceF, true);
-plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma, CustomBandColors(2, :), PlotPropsMini)
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma,select_band_colors({'Sigma'}), PlotPropsMini)
 title('Sigma')
 
 chART.sub_figure(MiniGrid, [2, 1], [], '', PlotPropsMini, SpaceF, true);
-plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, CustomBandColors(3, :), PlotPropsMini)
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, select_band_colors({'Beta'}), PlotPropsMini)
 title('Beta')
 xlabel('REM duration (min)')
 ylabel('Periodic power (pp)')
 
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotPropsMini, SpaceF, true);
-plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, CustomBandColors(4, :), PlotPropsMini)
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, select_band_colors({'Iota'}), PlotPropsMini)
 title('Iota')
 chART.save_figure('Figure4_BandSpecificity.tif', MainResultsFolder, PlotProps)
 
@@ -416,7 +336,96 @@ chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', SupplResultsFolder, Plo
 %%% functions
 % %suggested function: move to functions/plot_scatter.m
 
-function plot_rem_transition(TransitionData, TransitionTime, BandColors, BandLabels, CustomBandLabels, SmoothEpochs, NaNThreshold, YLim, PlotProps) % CLAUDETODO: remove unnecessary inputs to function
+function Ex = gather_example_data(ExampleFile, Paths, Metadata, Bands, Channels, Top10ChannelsREMBands, BandLabels)
+% Load and prepare the single-recording example used in panels A and B:
+% stage-averaged periodic spectra, custom band ranges/colors, and the
+% per-band power timecourse. Everything is bundled into the struct Ex.
+
+ExampleParts = split(extractBefore(ExampleFile, '.mat'), '_');
+ExampleFilepath = fullfile(Paths.Processed, "Specparam", ExampleParts{2}, ExampleFile);
+
+load(ExampleFilepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', ...
+    'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time', 'ScoringLabels')
+ExamplePeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
+
+RowIdx = strcmp(Metadata.Participant, ExampleParts{1}) & ...
+    Metadata.Session == str2double(extractAfter(ExampleParts{3}, 'Session'));
+
+CustomBands_AllStages = oscip.utils.bandtable2struct(Metadata(RowIdx, :), Bands, ScoringLabels, []);
+CustomBands = struct();
+CustomBands.Theta = CustomBands_AllStages(5).Theta;
+CustomBands.Sigma = CustomBands_AllStages(2).Sigma;
+CustomBands.Beta  = CustomBands_AllStages(5).Beta;
+CustomBands.Iota  = CustomBands_AllStages(5).Iota;
+CustomBandLabels = fieldnames(CustomBands);
+
+StagePower = oscip.average.stages(ExamplePeriodicPower, Scoring, ScoringIndexes, 10);
+StagePower = squeeze(mean( ...
+    StagePower(labels2indexes(Channels.coreEEG, Chanlocs), :, :), 1, 'omitnan'));
+
+Top10Example = squeeze(Top10ChannelsREMBands(RowIdx, :, :));
+ExampleChannels = struct();
+for BandIdx = 1:numel(CustomBandLabels)
+    BandRow = find(strcmp(BandLabels, CustomBandLabels{BandIdx}));
+    Labels = Top10Example(BandRow, :);
+    Labels(isnan(Labels)) = [];
+    ExampleChannels.(CustomBandLabels{BandIdx}) = Labels;
+end
+
+Ex.CustomBands         = CustomBands;
+Ex.CustomBandLabels    = CustomBandLabels;
+Ex.CustomBandColors    = select_band_colors(CustomBandLabels);
+Ex.StagePower          = StagePower;
+Ex.FrequenciesPeriodic = FrequenciesPeriodic;
+Ex.ScoringLabels       = ScoringLabels;
+Ex.ScoringIndexes      = ScoringIndexes;
+Ex.BandPower           = band_timecourses(ExamplePeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, ExampleChannels);
+Ex.Scoring             = Scoring;
+Ex.Time                = Time;
+Ex.YLim                = [-.07 1.1];
+end
+
+
+function plot_timecourse_example(Ex, PlotProps)
+% Panel B: per-band periodic power timecourse (left axis) across the night,
+% with the hypnogram on the right axis. Ex is the struct from
+% gather_example_data.
+
+yyaxis right
+hold on
+ScoringColor = [.7 .7 .7 .3];
+plot(Ex.Time, Ex.Scoring, 'Color', ScoringColor)
+chART.set_axis_properties(PlotProps)
+yticks(Ex.ScoringIndexes)
+yticklabels(Ex.ScoringLabels)
+set(gca, 'ycolor', ScoringColor(1:3))
+ylim([-3.1 1.2])
+
+yyaxis left
+hold on
+set(gca, 'YColor', 'k')
+for BandIdx = 1:numel(Ex.CustomBandLabels)
+    Band = smoothdata(Ex.BandPower(BandIdx, :), 'movmedian', 30, 'omitnan');
+    Band = smoothdata(Band, 'loess', 50, 'omitnan');
+    if BandIdx == numel(Ex.CustomBandLabels)
+        Width = 3;
+        Transparancy = 1;
+    else
+        Width = 2;
+        Transparancy = 0.75;
+    end
+    plot(Ex.Time, Band, '-', 'LineWidth', Width, 'Color', [Ex.CustomBandColors(BandIdx, :), Transparancy]);
+end
+legend(Ex.CustomBandLabels)
+set(legend, 'itemtokensize', [10 10], 'location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
+axis tight
+ylim(Ex.YLim)
+xlabel('Time (h)')
+ylabel('Periodic power (pp)')
+end
+
+
+function plot_rem_transition(TransitionData, TransitionTime, BandColors, BandLabels, NaNThreshold, YLim, PlotProps)
 hold on
 for BandIdx = 1:numel(BandLabels)
     Data = squeeze(TransitionData(:, BandIdx, :));

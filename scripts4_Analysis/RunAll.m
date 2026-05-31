@@ -11,10 +11,12 @@ Analysis7_TransitionSigmoids
 
 %% Figures
 
-Figure1_SleepStageSpecificity
+Figure1_OverviewOfPeaks
 Figure2_TheProblem
 Figure3_TheSolution
 Figure4_BandSpecificity
+
+%%
 Figure5_AgeEffects
 Figure6_BandwidthEffects
 

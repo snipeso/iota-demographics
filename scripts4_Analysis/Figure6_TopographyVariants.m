@@ -182,7 +182,7 @@ Ax = gca; Ax.Units = 'centimeters'; Ax.Position(2) = Ax.Position(2) - Shift;
 
 SpaceSpectra = chART.sub_plot([], Grid, [4 3], [2 1], false, '', PlotProps);
 chART.sub_figure(MiniGridSpectra, [1 1], [], '', PlotProps, SpaceSpectra, true); 
-plot_spectra_panel(Indexes1(HighlightNight1), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels1, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+plot_spectra_panel(Indexes1(HighlightNight1), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels1, ChannelColors, PlotProps)
 xlim([20 35])
 Ax = gca; Ax.Units = 'centimeters'; Ax.Position(2) = Ax.Position(2) - Shift;
 
@@ -212,7 +212,7 @@ chART.sub_figure(MiniGridTopo, [2 2], [], '', PlotProps, SpaceTopo, false);
 plot_topo_panel(Indexes2(2), CustomTopographies, Chanlocs122, REMIndex, IotaIndex, 'Night 2', Highlights2{2}, Colors2{2}, PlotProps)
 
 chART.sub_figure(MiniGridSpectra, [2 1], [], '', PlotProps, SpaceSpectra, true); 
-plot_spectra_panel(Indexes2(HighlightNight2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels2, ChannelColors, Parameters.FOOOF.FrequencyRange, PlotProps)
+plot_spectra_panel(Indexes2(HighlightNight2), AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs90, REMIndex, ExampleChannels2, ChannelColors, PlotProps)
 ylim([-.1 .35])
 xlim([25 40])
 
@@ -414,10 +414,9 @@ end
 end
 
 
-function plot_spectra_panel(SessionIdx, AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs, REMIndex, ExampleChannels, ChannelColors, FrequencyRange, PlotProps) % CLAUDETODO: remove frequency range
+function plot_spectra_panel(SessionIdx, AllPeriodicSpectra, FrequenciesPeriodic, Chanlocs, REMIndex, ExampleChannels, ChannelColors, PlotProps)
 % Plot every channel's periodic spectrum in pale gray, with selected
-% channels highlighted in their assigned colors. % CLAUDETODO remove
-% FrequencyRange in function call
+% channels highlighted in their assigned colors.
 Spectra = squeeze(AllPeriodicSpectra(SessionIdx, :, REMIndex, :));
 HighlightChannels = labels2indexes(ExampleChannels, Chanlocs);
 hold on

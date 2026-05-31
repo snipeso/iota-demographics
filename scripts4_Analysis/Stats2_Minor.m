@@ -13,6 +13,13 @@ BandLabels = fieldnames(Bands);
 
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
+% Capture everything printed below into a txt file in the stats folder.
+% diary keeps logging across the clc calls in the cells, so the file holds
+% the full results text even though the command window gets cleared.
+DiaryFile = fullfile(StatsResultsFolder, 'Stats2_Minor_output.txt');
+if isfile(DiaryFile); delete(DiaryFile); end
+diary(DiaryFile)
+
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, false, 'Sessions');
 
@@ -25,7 +32,7 @@ for BandIdx = 1:numel(BandLabels)
     AllCycleDataAboveThreshold.(['CustomPower_' BandName])(AllCycleDataAboveThreshold.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold) = nan;
 end
 
-SigmoidData = load(fullfile(CacheDir, 'TransitionSigmoids.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM'); % TODO select those above threshold?
+SigmoidData = load(fullfile(CacheDir, 'TransitionSigmoids.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata'); % TODO select those above threshold?
 
 %%%%%%%%%%%%%%%%%%%%
 %%% Section 3.1 Iota as a marker of REM sleep
@@ -57,9 +64,6 @@ SigmaMatrix(any(isnan(SigmaMatrix), 2), :) = [];
 FragICCSigma = icc_fragment(iccSigma, [lowSigma, upSigma]);
 fprintf('ICC across two sessions, REM iota peak frequency:\n  %s\n', FragICCIota);
 fprintf('ICC across two sessions, N2 sigma peak frequency (reference):\n  %s\n', FragICCSigma);
-
-% CLAUDETODO: after all the text is displayed, save the command window text
-% as a txt in the stats folder.
 
 
 %%% REM vs other stages iota peak amplitude
@@ -103,8 +107,17 @@ for BinIdx = 1:nBins
         pct_string(NarrowCounts(BinIdx)/max(TotalCounts(BinIdx),1)));
 end
 
-% CLAUDETODO: do a unpaired ttest comparing kids and older adults
-% bandwidth, and provide effect size 
+% Unpaired t-test: iota bandwidth in children vs older adults
+% (above-threshold peaks only, same BWMask as the proportions above).
+KidsMask  = MetadataUnique.Age <  20 & BWMask;
+OlderMask = MetadataUnique.Age >= 40 & BWMask;
+SBW = unpaired_ttest(MetadataUnique.R_PeakBandwidth_Iota(KidsMask), ...
+    MetadataUnique.R_PeakBandwidth_Iota(OlderMask), Stats);
+fprintf('\nIota bandwidth, children (<20 y) vs older adults (>=40 y):\n');
+fprintf('  children %s Hz (N = %s) vs older adults %s Hz (N = %s); %s\n', ...
+    mean_sd_string(SBW.mean1, SBW.std1), n_string(SBW.N(2)), ...
+    mean_sd_string(SBW.mean2, SBW.std2), n_string(SBW.N(1)), ...
+    ttest_fragment(SBW.t, SBW.p, SBW.cohenD, SBW.df));
 
 %% 
 disp(' ')
@@ -136,23 +149,18 @@ disp(' ')
 
 disp('____Custom power vs REM duration by age_____')
 
-
-Keep = AllCycleDataAboveThreshold.Age <=20;
-[r, p ] = corr(AllCycleDataAboveThreshold.REMDur(Keep), AllCycleDataAboveThreshold.CustomPower_Iota(Keep), 'Rows','complete');
-disp(['kid', num2str(r), ' ', num2str(p)])
-
-
-Keep = AllCycleDataAboveThreshold.Age >20 & AllCycleDataAboveThreshold.Age <=40;
-[r, p ] = corr(AllCycleDataAboveThreshold.REMDur(Keep), AllCycleDataAboveThreshold.CustomPower_Iota(Keep), 'Rows','complete');
-disp([ 'mid', num2str(r), ' ', num2str(p)])
-
-
-Keep = AllCycleDataAboveThreshold.Age >40;
-[r, p ] = corr(AllCycleDataAboveThreshold.REMDur(Keep), AllCycleDataAboveThreshold.CustomPower_Iota(Keep), 'Rows','complete');
-disp([ 'old' num2str(r), ' ', num2str(p)])
-
-% CLAUDETODO use your function to display the r and p values, make the
-% string nice, use better labels
+AgeGroupEdges  = {[-inf 20], [20 40], [40 inf]};
+AgeGroupLabels = {'children (<=20 y)', 'adults (20-40 y)', 'older adults (>40 y)'};
+for GroupIdx = 1:numel(AgeGroupEdges)
+    Edges = AgeGroupEdges{GroupIdx};
+    Keep = AllCycleDataAboveThreshold.Age > Edges(1) & AllCycleDataAboveThreshold.Age <= Edges(2);
+    RemDurG  = AllCycleDataAboveThreshold.REMDur(Keep);
+    IotaPowG = AllCycleDataAboveThreshold.CustomPower_Iota(Keep);
+    ValidG = isfinite(RemDurG) & isfinite(IotaPowG);
+    [r, p] = corr(RemDurG(ValidG), IotaPowG(ValidG));
+    fprintf('  Iota power vs REM duration, %s: %s\n', ...
+        AgeGroupLabels{GroupIdx}, corr_fragment(r, p, nnz(ValidG)));
+end
 
 %%
 disp(' ')
@@ -170,18 +178,21 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
     OnsetBeta = SigArr(:, BetaIdx, SigOnsetCol);
     OnsetIota = SigArr(:, IotaIdx, SigOnsetCol);
     S = paired_ttest(OnsetIota, OnsetBeta, Parameters.Stats);
-    fprintf('\nSigmoid midpoint, beta minus iota (%s): mean diff = %s min; %s\n', ...
-        TLabel, t_string(S.mean_diff, 2), ...
-        ttest_fragment(S.t, S.p, S.(Parameters.Stats.Paired.ES), S.df)); %CLAUDETODO print also the mean and standard devition of beta and iota midpoints
+    fprintf('\nSigmoid midpoint (%s): iota %s min, beta %s min; beta-minus-iota mean diff = %s min; %s\n', ...
+        TLabel, mean_sd_string(S.mean1, S.std1), mean_sd_string(S.mean2, S.std2), ...
+        t_string(S.mean_diff, 2), ...
+        ttest_fragment(S.t, S.p, S.(Parameters.Stats.Paired.ES), S.df));
 end
 
 
 %%% Beta vs iota sigmoid onset time difference shrinks with age (Fig 5G)
 OnsetDiffInto = SigmoidData.SigmoidsIntoREM(:, 5, 3) - SigmoidData.SigmoidsIntoREM(:, 4, 3);
-Valid = isfinite(OnsetDiffInto) & isfinite(UniqueMetadata.Age);
-[rOnsetDiff, p] = corr(OnsetDiffInto(Valid), UniqueMetadata.Age(Valid));
+Valid = isfinite(OnsetDiffInto) & isfinite(SigmoidData.UniqueMetadata.Age);
+[rOnsetDiff, p] = corr(OnsetDiffInto(Valid), SigmoidData.UniqueMetadata.Age(Valid));
 fprintf('\nIota-minus-beta sigmoid onset diff (into REM) vs age:\n');
 fprintf('  %s\n', corr_fragment(rOnsetDiff, p, nnz(Valid)));
+
+diary off
 
 
 function StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLabels, Destination, StatsParameters)
