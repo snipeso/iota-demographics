@@ -15,11 +15,11 @@ Figure1_OverviewOfPeaks
 Figure2_TheProblem
 Figure3_TheSolution
 Figure4_BandSpecificity
+Figure5_AgeEffects
+%%
+Figure6_TopographyVariants
 
 %%
-Figure5_AgeEffects
-Figure6_BandwidthEffects
-
 Stats1_Demographics
 Stats2_Minor
 Stats3_MixedModels

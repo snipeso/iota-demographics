@@ -10,7 +10,8 @@ CacheDir = Paths.Cache;
 Stats = Parameters.Stats;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
-
+AmplitudeThreshold = Parameters.AmplitudeThreshold;
+SplitBandwidthValue = Parameters.SplitBandwidthValue;
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
 % Capture everything printed below into a txt file in the stats folder.
