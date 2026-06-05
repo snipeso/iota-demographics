@@ -53,6 +53,18 @@ ValidWR = isfinite(WFreq) & isfinite(RFreq);
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('Wake vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 
+%%% individuals with higher frequency iota in REM disappear in wake
+[t, p] = ttest(WFreq-RFreq);
+% CLAUDETODO: print result
+
+
+ [r, p] = corr(MetadataUnique.R_PeakFrequency_Iota, MetadataUnique.R_PeakAmplitude_Iota, 'rows', 'complete');
+ % CLAUDETODO: print result
+
+UpperIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35 & ~isnan(MetadataUnique.W_PeriodicPower_Iota)));
+LowerIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota < 35 & ~isnan(MetadataUnique.W_PeriodicPower_Iota)));
+% CLAUDETODO: run a chi-squared test, and print results
+
 %%% ICC of all data
 IotaMatrix = [MetadataNight1.R_PeakFrequency_Iota, MetadataNight2.R_PeakFrequency_Iota];
 IotaMatrix(any(isnan(IotaMatrix), 2), :) = [];
@@ -84,6 +96,12 @@ fprintf('Beta same comparison (for the "W vs R: t = -25.56" sentence):\n');
 WStageIdx = find(strcmp(PA.Stages, 'W'));
 fprintf('  R vs W (beta peak amplitude): %s\n', ttest_fragment(PA.Tvals(BetaIdx, WStageIdx), ...
     PA.Padj(BetaIdx, WStageIdx), PA.Dvals(BetaIdx, WStageIdx), PA.Nvals(BetaIdx, WStageIdx) - 1));
+
+
+%% wake vs REM iota
+
+
+
 
 
 %% Basic Age effects
