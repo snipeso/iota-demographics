@@ -252,6 +252,36 @@ Axes.Position(3) = Axes.Position(3) - 0.5;
 Axes.Position(1) = Axes.Position(1) - 0.2;
 corner_corr(AmplitudeMax, AmplitudeMean, PlotProps)
 
+
+%% spontaneous edges of iota band in wakefulness and REM sleep
+toPlot = true;
+
+PlotProps = Parameters.PlotProps.Manuscript;
+
+% REM
+figure('Units','centimeters','Position',[0 0 25, 8]) % figure just for quality check
+subplot(1, 3, 1)
+Data =  AllPeriodicPeaksTable.Frequency(AllPeriodicPeaksTable.Stage==1);
+[MaxFrequency, Edges] =  find_eeg_band(Data, 30, toPlot);
+title(['REM iota: ', num2str(MaxFrequency), ' Hz [', num2str(Edges(1)), '-', num2str(Edges(2)), ' Hz]']) 
+
+
+% wake iota
+subplot(1, 3, 2)
+Data =  AllPeriodicPeaksTable.Frequency(AllPeriodicPeaksTable.Stage==0);
+[MaxFrequency, Edges] =  find_eeg_band(Data, 30, toPlot);
+title(['Wake iota: ', num2str(MaxFrequency), ' Hz [', num2str(Edges(1)), '-', num2str(Edges(2)), ' Hz]']) 
+
+
+
+% wake alpha for reference
+subplot(1, 3, 3)
+Data =  AllPeriodicPeaksTable.Frequency(AllPeriodicPeaksTable.Stage==0);
+[MaxFrequency, Edges] =  find_eeg_band(Data, 10, toPlot);
+title(['Wake alpha: ', num2str(MaxFrequency), ' Hz [', num2str(Edges(1)), '-', num2str(Edges(2)), ' Hz]']) 
+
+chART.save_figure('SupplStat_BandEdges.svg', SupplResultsFolder, PlotProps)
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Functions
 
@@ -292,4 +322,111 @@ if numel(X(Valid)) > 2 && numel(unique(X(Valid))) > 1 && numel(unique(Y(Valid)))
         'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
         'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
 end
+end
+
+
+function [x, y] = smooth_distribution(data, toPlot)
+
+
+data = data(:);                 % your samples as a column vector
+data = data(~isnan(data));             % remove NaNs
+[y, x] = ksdensity(data);       % nonparametric smooth density estimate
+
+if toPlot
+histogram(data, 'Normalization', 'pdf')
+hold on
+plot(x, y, 'LineWidth', 2)
+hold off
+xlabel('Value')
+ylabel('Density')
+end
+end
+
+function [MaxFrequency, Edges] = find_distribution_edges(Distribution, Frequencies, StartingFrequency, DefaultPercentOfPeak)
+arguments
+    Distribution
+    Frequencies
+    StartingFrequency
+    DefaultPercentOfPeak = .05;
+end
+
+%%% find clost peak to target
+[pks, locs] = findpeaks(Distribution, Frequencies);
+
+MaxIdx = dsearchn(locs(:), StartingFrequency);
+MaxFrequency = locs(MaxIdx);
+MaxAmplitude = pks(MaxIdx);
+MaxIdx = dsearchn(Frequencies(:), MaxFrequency); % location in the whole frequency array
+
+%%% find local minima around that peak
+
+% before
+[pks, locs] = findpeaks(-Distribution(1:MaxIdx-1), Frequencies(1:MaxIdx-1)); % find local minima
+
+if isempty(locs) % use X% of the peak amplitude if there is no peak
+    warning('There are no local minima before the peak')
+    MinIdx = find(Distribution(1:MaxIdx-1) < MaxAmplitude*DefaultPercentOfPeak, 1, 'last');
+    if isempty(MinIdx)
+        warning('There is no minimum below threshold')
+        MinStart = Frequencies(1);
+    else
+        MinStart = Frequencies(MinIdx);
+    end
+else
+    MinStart = locs(end);
+end
+
+% after
+AfterFreqs = Frequencies(MaxIdx+1:end);
+AfterDistribution = Distribution(MaxIdx+1:end);
+[pks, locs] = findpeaks(-AfterDistribution, AfterFreqs); % find local minima
+
+if isempty(locs) % use X% of the peak amplitude if there is no peak
+    warning('There are no local minima after the peak')
+    MinIdx = find(AfterDistribution < MaxAmplitude*DefaultPercentOfPeak, 1, 'first');
+    if isempty(MinIdx)
+        warning('There is no minimum below threshold')
+        MinEnd = AfterFreqs(end);
+    else
+        MinEnd = AfterFreqs(MinIdx);
+    end
+else
+    MinEnd = locs(1);
+end
+
+Edges = [MinStart, MinEnd];
+
+MaxFrequency = round(MaxFrequency);
+Edges = round(Edges);
+end
+
+function [MaxFrequency, Edges] = find_normal_edges(data, toPlot)
+
+pd = fitdist(data, 'Normal');
+
+MaxFrequency = pd.mu;
+Sigma = pd.sigma;
+lower2sigma = MaxFrequency - 2*Sigma;
+upper2sigma = MaxFrequency + 2*Sigma;
+
+Edges = round([lower2sigma, upper2sigma]);
+MaxFrequency = round(MaxFrequency);
+
+if toPlot
+    [f, xi] = ksdensity(data);
+    yy = normpdf(xi, MaxFrequency, Sigma);
+hold on
+plot(xi, yy, ':', 'LineWidth', 2)
+end
+xlim([0 50])
+end
+
+function [MaxFrequency, Edges] = find_eeg_band(Data, TargetFrequency, toPlot)
+
+ [Freqs, Distribution] = smooth_distribution(Data, toPlot);
+ [MaxFrequency, Edges] = find_distribution_edges(Distribution, Freqs, TargetFrequency, .05);
+
+ DataIota = Data(Data>Edges(1) & Data<Edges(2));
+ [MaxFrequency, Edges] = find_normal_edges(DataIota, toPlot);
+
 end
