@@ -54,16 +54,36 @@ FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('Wake vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 
 %%% individuals with higher frequency iota in REM disappear in wake
-[t, p] = ttest(WFreq-RFreq);
-% CLAUDETODO: print result
+SWR = paired_ttest(RFreq(ValidWR), WFreq(ValidWR), Stats);
+fprintf('Paired t-test, wake vs REM iota peak frequency (within-subject):\n');
+fprintf('  REM %s Hz vs wake %s Hz; wake-minus-REM mean diff = %s Hz; %s\n', ...
+    mean_sd_string(SWR.mean1, SWR.std1), mean_sd_string(SWR.mean2, SWR.std2), ...
+    t_string(SWR.mean_diff), ttest_fragment(SWR.t, SWR.p, SWR.(Stats.Paired.ES), SWR.df));
+22-1
 
+ValidRFA = isfinite(MetadataUnique.R_PeakFrequency_Iota) & isfinite(MetadataUnique.R_PeakAmplitude_Iota);
+[rRFA, pRFA] = corr(MetadataUnique.R_PeakFrequency_Iota, MetadataUnique.R_PeakAmplitude_Iota, 'rows', 'complete');
+fprintf('REM iota peak frequency vs peak amplitude correlation (between-subjects):\n  %s\n', ...
+    corr_fragment(rRFA, pRFA, nnz(ValidRFA)));
 
- [r, p] = corr(MetadataUnique.R_PeakFrequency_Iota, MetadataUnique.R_PeakAmplitude_Iota, 'rows', 'complete');
- % CLAUDETODO: print result
-
+%%% wake iota peak presence by REM iota band: do upper-band (>= 35 Hz) REM
+%%% iota peaks lose their wake counterpart more often than lower-band ones?
+%%% Restricted to subjects with measurable wake iota periodic power.
 UpperIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35 & ~isnan(MetadataUnique.W_PeriodicPower_Iota)));
 LowerIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota < 35 & ~isnan(MetadataUnique.W_PeriodicPower_Iota)));
-% CLAUDETODO: run a chi-squared test, and print results
+
+REMBandGroup = [ones(numel(UpperIotaInREM), 1); 2*ones(numel(LowerIotaInREM), 1)];
+WakePeakMissing = [UpperIotaInREM(:); LowerIotaInREM(:)];
+[ChiTbl, chi2WP, pWP] = crosstab(REMBandGroup, WakePeakMissing);
+ORWP = NaN;
+if all(size(ChiTbl) == [2 2])
+    ORWP = (ChiTbl(1, 2) * ChiTbl(2, 1)) / (ChiTbl(1, 1) * ChiTbl(2, 2));
+end
+fprintf('\nWake iota peak absent by REM iota band (upper >= 35 Hz vs lower < 35 Hz):\n');
+fprintf('  upper: %s absent / %s; lower: %s absent / %s\n', ...
+    n_string(nnz(UpperIotaInREM)), n_string(numel(UpperIotaInREM)), ...
+    n_string(nnz(LowerIotaInREM)), n_string(numel(LowerIotaInREM)));
+fprintf('  chi2 = %s, p %s, OR = %s\n', t_string(chi2WP), p_relation_string(pWP), t_string(ORWP));
 
 %%% ICC of all data
 IotaMatrix = [MetadataNight1.R_PeakFrequency_Iota, MetadataNight2.R_PeakFrequency_Iota];
