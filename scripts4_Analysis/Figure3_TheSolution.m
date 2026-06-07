@@ -41,7 +41,6 @@ Grid = [2, 4];
 
 %%% amplitude bins for panels D-E (fewer bins than default for clarity)
 
-
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 14])
 
 %%% A) peak property illustration on an example spectrum
@@ -157,6 +156,14 @@ end
 %%% F) count of participants with matching vs non-matching peaks per bin (col 4 of row 2)
 chART.sub_plot([], Grid, [2, 4], [], true, 'F', PlotProps);
 plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2, IotaBinLabels, PlotProps);
+
+% CLAUDETODO move this analysis to Stats2_Minor, basic peak properties.
+% also include percentage in string, not just actual numbers
+disp([ num2str(nnz((isnan(Frequencies1) & ~isnan(Frequencies2))|(~isnan(Frequencies1) & isnan(Frequencies2)) )) '/' num2str(numel(Frequencies2)) ' is missing one peak in one night'])
+
+% incldue in stats_minor (I thought it should have already been there). Use
+% stats pri
+disp(['Mean iota peak amplitude: ', num2str(mean())])
 
 %%% G) pie chart of participants by amplitude category (col 5 of row 2)
 MetadataUnique = MetadataUnique;

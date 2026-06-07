@@ -40,6 +40,19 @@ SigmoidData = load(fullfile(CacheDir, 'TransitionSigmoids.mat'), 'SigmoidsIntoRE
 clc
 section_header('3.1 Iota as a marker of REM sleep')
 
+%% comparison with previous proportions
+
+load(fullfile(CacheDir, 'AverageStagePeaks.mat'),  'MatchHarmonics') 
+disp(' ')
+disp('____proprotions in wake REM compared to previous method_____')
+MatchHarmonics.R_Frequency_Iota(MatchHarmonics.R_Frequency_Iota > 35) = nan; % TODO, add a bandwidth requirement, needs to save bandwdith in MatchHarmonics
+MatchHarmonics.W_Frequency_Iota(MatchHarmonics.W_Frequency_Iota > 35) = nan;
+
+HasPeak = ~isnan(MatchHarmonics.R_Frequency_Iota(MatchHarmonics.Age <= 14 & ~isnan(MetadataUnique.R_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below 
+disp(['Proportion REM iota < 14 y/o: ', num2str(nnz(HasPeak)/numel(HasPeak))])
+
+HasPeak = ~isnan(MatchHarmonics.W_Frequency_Iota(MatchHarmonics.Age <= 14 &  ~isnan(MetadataUnique.W_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below 
+disp(['Proportion wake iota < 14 y/o: ', num2str(nnz(HasPeak)/numel(HasPeak))])
 
 %% 
 disp(' ')
@@ -59,7 +72,7 @@ fprintf('Paired t-test, wake vs REM iota peak frequency (within-subject):\n');
 fprintf('  REM %s Hz vs wake %s Hz; wake-minus-REM mean diff = %s Hz; %s\n', ...
     mean_sd_string(SWR.mean1, SWR.std1), mean_sd_string(SWR.mean2, SWR.std2), ...
     t_string(SWR.mean_diff), ttest_fragment(SWR.t, SWR.p, SWR.(Stats.Paired.ES), SWR.df));
-22-1
+
 
 ValidRFA = isfinite(MetadataUnique.R_PeakFrequency_Iota) & isfinite(MetadataUnique.R_PeakAmplitude_Iota);
 [rRFA, pRFA] = corr(MetadataUnique.R_PeakFrequency_Iota, MetadataUnique.R_PeakAmplitude_Iota, 'rows', 'complete');
@@ -84,6 +97,12 @@ fprintf('  upper: %s absent / %s; lower: %s absent / %s\n', ...
     n_string(nnz(UpperIotaInREM)), n_string(numel(UpperIotaInREM)), ...
     n_string(nnz(LowerIotaInREM)), n_string(numel(LowerIotaInREM)));
 fprintf('  chi2 = %s, p %s, OR = %s\n', t_string(chi2WP), p_relation_string(pWP), t_string(ORWP));
+
+%%% wake peak frequency for those with an upper-band (>= 35 Hz) REM iota peak
+UpperWFreq = MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35);
+UpperWFreq = UpperWFreq(isfinite(UpperWFreq));
+fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s Hz (N = %s)\n', ...
+    mean_sd_string(mean(UpperWFreq), std(UpperWFreq)), n_string(numel(UpperWFreq)));
 
 %%% ICC of all data
 IotaMatrix = [MetadataNight1.R_PeakFrequency_Iota, MetadataNight2.R_PeakFrequency_Iota];
