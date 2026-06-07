@@ -117,6 +117,24 @@ FragICCSigma = icc_fragment(iccSigma, [lowSigma, upSigma]);
 fprintf('ICC across two sessions, REM iota peak frequency:\n  %s\n', FragICCIota);
 fprintf('ICC across two sessions, N2 sigma peak frequency (reference):\n  %s\n', FragICCSigma);
 
+%%% REM iota peak amplitude for peaks detected in only one of the two nights
+%%% (the night-to-night mismatches behind Fig 3F). A peak counts as detected
+%%% when its REM iota peak frequency is finite; for each participant with a
+%%% peak in exactly one session, take the amplitude from the night it appeared.
+RFreqN1 = MetadataNight1.R_PeakFrequency_Iota;
+RFreqN2 = MetadataNight2.R_PeakFrequency_Iota;
+OnlyNight1 = isfinite(RFreqN1) & isnan(RFreqN2);
+OnlyNight2 = isnan(RFreqN1) & isfinite(RFreqN2);
+SinglePeakAmps = [MetadataNight1.R_PeakAmplitude_Iota(OnlyNight1); ...
+    MetadataNight2.R_PeakAmplitude_Iota(OnlyNight2)];
+SinglePeakAmps = SinglePeakAmps(isfinite(SinglePeakAmps));
+nMismatch = nnz(OnlyNight1 | OnlyNight2);
+nPairs = nnz(isfinite(RFreqN1) | isfinite(RFreqN2));
+fprintf('\nREM iota peak amplitude for peaks detected in only one of two nights (Fig 3F):\n');
+fprintf('  %s pp (N = %s peaks; %s/%s = %s%% of participants miss a peak in one night)\n', ...
+    mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), n_string(numel(SinglePeakAmps)), ...
+    n_string(nMismatch), n_string(nPairs), num2str(round(100 * nMismatch / nPairs, 1)));
+
 
 %%% REM vs other stages iota peak amplitude
 StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLabels, StatsResultsFolder, Parameters.Stats);

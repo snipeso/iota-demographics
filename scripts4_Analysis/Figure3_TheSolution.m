@@ -106,7 +106,7 @@ for ExampleIdx = 1:numel(ExampleFiles)
 
     Channel =  Metadata.R_PeakChannel_Iota(RowIdx);
     Peak =  Metadata.R_PeakAmplitude_Iota(RowIdx);
-    plot(FrequenciesPeriodic, squeeze(AllPeriodicSpectra(RecIdx, Channel, 5, :)), 'Color', IotaPinks(ExampleIdx, :), 'LineWidth', 2, 'DisplayName',[num2str(round(Peak, 2)), 'pp'])
+    plot(FrequenciesPeriodic, squeeze(AllPeriodicSpectra(RecIdx, Channel, 5, :)), 'Color', IotaPinks(ExampleIdx, :), 'LineWidth', 2, 'DisplayName',[num2str(round(Peak, 2)), ' pp'])
 
 end
 chART.set_axis_properties(PlotProps)
@@ -157,13 +157,8 @@ end
 chART.sub_plot([], Grid, [2, 4], [], true, 'F', PlotProps);
 plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2, IotaBinLabels, PlotProps);
 
-% CLAUDETODO move this analysis to Stats2_Minor, basic peak properties.
-% also include percentage in string, not just actual numbers
-disp([ num2str(nnz((isnan(Frequencies1) & ~isnan(Frequencies2))|(~isnan(Frequencies1) & isnan(Frequencies2)) )) '/' num2str(numel(Frequencies2)) ' is missing one peak in one night'])
-
-% incldue in stats_minor (I thought it should have already been there). Use
-% stats pri
-disp(['Mean iota peak amplitude: ', num2str(mean())])
+% Counts and amplitude of peaks detected in only one night now live in
+% Stats2_Minor.m (inter-session reliability section).
 
 %%% G) pie chart of participants by amplitude category (col 5 of row 2)
 MetadataUnique = MetadataUnique;
@@ -339,7 +334,7 @@ Xv = X(Valid);
 Yv = Y(Valid);
 if numel(Xv) > 2 && numel(unique(Xv)) > 1 && numel(unique(Yv)) > 1
     [R, p] = corr(Xv, Yv, 'Rows', 'complete');
-    text(Lims(1)+.05*diff(Lims), Lims(2), {['R=', r_string(R)]; ['p ', p_relation_string(p)]}, ...
+    text(Lims(1)+.05*diff(Lims), Lims(2), {['R = ', r_string(R)]; ['p ', p_relation_string(p)]}, ...
         'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
         'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
 end
