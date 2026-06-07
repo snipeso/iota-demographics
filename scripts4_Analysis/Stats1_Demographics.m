@@ -292,13 +292,14 @@ end
 
 function S = assemble_string(t, p, d, df)
 % Compose a t-test fragment: "t = 2.34, p = .032, d = .18". df is only
-% included if finite (caller passes NaN to omit it).
+% included if finite (caller passes NaN to omit it) -- it is shown only when
+% it differs from the expected sample-based value (e.g. Welch correction).
 
 if ~isfinite(p)
     S = '';
     return
 end
-S = ttest_fragment(t, p, d, df);
+S = ttest_fragment(t, p, d, [], df);
 end
 
 
