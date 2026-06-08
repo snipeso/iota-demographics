@@ -283,7 +283,7 @@ for MeasureIdx = 1:numel(Measures)
         Out = compare_corr_fisher(rMZ(MeasureIdx), nMZpair(MeasureIdx), ...
                                   rDZ(MeasureIdx), nDZpair(MeasureIdx));
         fprintf('  %s: %s (%s)\n', MeasureTitles{MeasureIdx}, ...
-            fisher_z_fragment(Out), sig_phrase(Out.p));
+            stat_fragment(Out), sig_phrase(Out.p));
     else
         fprintf('  %s: insufficient data\n', MeasureTitles{MeasureIdx});
     end

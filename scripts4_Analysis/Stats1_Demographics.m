@@ -291,15 +291,17 @@ end
 
 
 function S = assemble_string(t, p, d, df)
-% Compose a t-test fragment: "t = 2.34, p = .032, d = .18". df is only
-% included if finite (caller passes NaN to omit it) -- it is shown only when
-% it differs from the expected sample-based value (e.g. Welch correction).
+% Compose an unpaired t-test fragment: "t_unpaired = 2.34, p = .032, d = .18".
+% df is included only when finite (caller passes NaN to omit it) -- shown only
+% when it differs from the expected sample-based value (e.g. Welch correction).
+% Per-group N is reported in the table's header row, not in this fragment.
 
 if ~isfinite(p)
     S = '';
     return
 end
-S = ttest_fragment(t, p, d, [], df);
+S = stat_fragment(struct('StatID', 't_unpaired', 't', t, 'p', p, 'd', d, 'N', [NaN; NaN]), ...
+    'df', df);
 end
 
 

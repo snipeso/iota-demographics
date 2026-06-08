@@ -1,6 +1,12 @@
 function S = corr_fragment(r, p, N)
 % Compose a Pearson correlation fragment: "R = .63, p < .001, N = 312".
 % Drop the N field by passing [] or NaN.
+%
+% The statistic is labelled with a plain "R" because Pearson's r is the only
+% correlation used in this project. If a second kind of correlation is ever
+% added (e.g. Spearman), give each a distinct id here -- "R_spearman" vs a
+% Pearson "R" -- so the test stays inferable from the printed text, mirroring
+% the t_paired / t_unpaired / z_steiger / z_fisher ids used in stat_fragment.
 
 arguments
     r (1,1) double

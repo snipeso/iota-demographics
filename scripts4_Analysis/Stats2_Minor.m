@@ -54,11 +54,20 @@ disp(['Proportion REM iota < 14 y/o: ', num2str(nnz(HasPeak)/numel(HasPeak))])
 HasPeak = ~isnan(MatchHarmonics.W_Frequency_Iota(MatchHarmonics.Age <= 14 &  ~isnan(MetadataUnique.W_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below 
 disp(['Proportion wake iota < 14 y/o: ', num2str(nnz(HasPeak)/numel(HasPeak))])
 
-%% 
+%% proportions of broadband
 disp(' ')
 disp('____basic peak properties_____')
 
-%%% correlate wake and rem iota peak
+BandwidthLimit = Parameters.SplitBandwidthValue;
+
+%%% proportion of bandwidths by age
+NarrowYoung = MetadataUnique.Age <= 20 & MetadataUnique.R_PeakBandwidth_Iota <= BandwidthLimit;
+NarrowMid = MetadataUnique.Age > 20 & MetadataUnique.Age < 40 & MetadataUnique.R_PeakBandwidth_Iota <= BandwidthLimit;
+NarrowOld = MetadataUnique.Age > 20 & MetadataUnique.Age > 40 & MetadataUnique.R_PeakBandwidth_Iota <= BandwidthLimit;
+
+disp([]) % CLAUDETODO: display proportion of narrow young / young population, do the same for NarrowYoung & MetadataUnique.R_PeakAmplitude > AmplitudeThreshold etc, and provide a chisquared test as appropriate 
+
+%% correlate wake and rem iota peak
 WFreq = MetadataUnique.W_PeakFrequency_Iota;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
 ValidWR = isfinite(WFreq) & isfinite(RFreq);
@@ -86,7 +95,7 @@ SWR = paired_ttest(RFreq(ValidWR), WFreq(ValidWR), Stats);
 fprintf('Paired t-test, wake vs REM iota peak frequency (within-subject):\n');
 fprintf('  REM %s Hz vs wake %s Hz; wake-minus-REM mean diff = %s Hz; %s\n', ...
     mean_sd_string(SWR.mean1, SWR.std1), mean_sd_string(SWR.mean2, SWR.std2), ...
-    t_string(SWR.mean_diff), ttest_fragment(SWR.t, SWR.p, SWR.(Stats.Paired.ES), SWR.N));
+    t_string(SWR.mean_diff), stat_fragment(SWR));
 
 
 ValidRFA = isfinite(MetadataUnique.R_PeakFrequency_Iota) & isfinite(MetadataUnique.R_PeakAmplitude_Iota);
@@ -165,14 +174,16 @@ PA = StageStats.PeakAmplitude;
 IotaIdx = find(strcmp(PA.Bands, 'Iota'));
 BetaIdx = find(strcmp(PA.Bands, 'Beta'));
 for StageIdx = 1:numel(PA.Stages)
-    Frag = ttest_fragment(PA.Tvals(IotaIdx, StageIdx), PA.Padj(IotaIdx, StageIdx), ...
-        PA.Dvals(IotaIdx, StageIdx), PA.Nvals(IotaIdx, StageIdx));
+    Frag = stat_fragment(struct('StatID', 't_paired', 't', PA.Tvals(IotaIdx, StageIdx), ...
+        'p', PA.Padj(IotaIdx, StageIdx), 'd', PA.Dvals(IotaIdx, StageIdx), ...
+        'N', PA.Nvals(IotaIdx, StageIdx)));
     fprintf('  R vs %s: %s\n', PA.Stages{StageIdx}, Frag);
 end
 fprintf('Beta same comparison (for the "W vs R: t = -25.56" sentence):\n');
 WStageIdx = find(strcmp(PA.Stages, 'W'));
-fprintf('  R vs W (beta peak amplitude): %s\n', ttest_fragment(PA.Tvals(BetaIdx, WStageIdx), ...
-    PA.Padj(BetaIdx, WStageIdx), PA.Dvals(BetaIdx, WStageIdx), PA.Nvals(BetaIdx, WStageIdx)));
+fprintf('  R vs W (beta peak amplitude): %s\n', stat_fragment(struct('StatID', 't_paired', ...
+    't', PA.Tvals(BetaIdx, WStageIdx), 'p', PA.Padj(BetaIdx, WStageIdx), ...
+    'd', PA.Dvals(BetaIdx, WStageIdx), 'N', PA.Nvals(BetaIdx, WStageIdx))));
 
 
 %% wake vs REM iota
@@ -213,7 +224,7 @@ fprintf('\nIota bandwidth, children (<20 y) vs older adults (>=40 y):\n');
 fprintf('  children %s Hz (N = %s) vs older adults %s Hz (N = %s); %s\n', ...
     mean_sd_string(SBW.mean1, SBW.std1), n_string(SBW.N(2)), ...
     mean_sd_string(SBW.mean2, SBW.std2), n_string(SBW.N(1)), ...
-    ttest_fragment(SBW.t, SBW.p, SBW.cohenD));
+    stat_fragment(SBW));
 
 %% 
 disp(' ')
@@ -277,7 +288,7 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
     fprintf('\nSigmoid midpoint (%s): iota %s min, beta %s min; beta-minus-iota mean diff = %s min; %s\n', ...
         TLabel, mean_sd_string(S.mean1, S.std1), mean_sd_string(S.mean2, S.std2), ...
         t_string(S.mean_diff, 2), ...
-        ttest_fragment(S.t, S.p, S.(Parameters.Stats.Paired.ES), S.N));
+        stat_fragment(S));
 end
 
 
@@ -337,8 +348,9 @@ for MetricIdx = 1:numel(StatsMetrics)
             if isnan(Tvals(BandIdx, StageIdx))
                 Col(BandIdx) = "NA";
             else
-                Col(BandIdx) = ttest_fragment(Tvals(BandIdx, StageIdx), pFDR(BandIdx, StageIdx), ...
-                    Dvals(BandIdx, StageIdx), Nvals(BandIdx, StageIdx));
+                Col(BandIdx) = stat_fragment(struct('StatID', 't_paired', ...
+                    't', Tvals(BandIdx, StageIdx), 'p', pFDR(BandIdx, StageIdx), ...
+                    'd', Dvals(BandIdx, StageIdx), 'N', Nvals(BandIdx, StageIdx)));
             end
         end
         StatsTable.(NonREMStages{StageIdx}) = Col;

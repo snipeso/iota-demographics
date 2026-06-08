@@ -58,6 +58,7 @@ switch Tail
 end
 
 Result = struct();
+Result.StatID = 'z_fisher';
 Result.r1 = r1;
 Result.n1 = n1;
 Result.r2 = r2;

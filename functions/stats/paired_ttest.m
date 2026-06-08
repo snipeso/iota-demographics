@@ -64,6 +64,8 @@ if isempty(Data2) && numel(Dims1) == 2 % A
     G = hedgesG(Data1, StatsP);
     Stats.hedgesg = G.hedgesg;
     Stats.hedgesgCI = G.hedgesgCI;
+    Stats.d = G.hedgesg; % canonical effect-size field read by stat_fragment
+    Stats.StatID = 't_paired';
 
 elseif isempty(Data2) && numel(Dims1) == 3 % B
     Stats = struct();
@@ -94,6 +96,8 @@ elseif numel(Dims1) == 2 && numel(Dims2) == 2 % C
     stats =  hedgesG(Data1, Data2, StatsP);
     Stats.(StatsP.Paired.ES) = stats.(StatsP.Paired.ES);
     Stats.([StatsP.Paired.ES, 'CI']) = stats.([StatsP.Paired.ES, 'CI']);
+    Stats.d = stats.(StatsP.Paired.ES); % canonical effect-size field read by stat_fragment
+    Stats.StatID = 't_paired';
 
 
 elseif numel(Dims1) == 2 && numel(Dims2) == 3 % D
@@ -131,6 +135,8 @@ elseif numel(Dims1) == 2 && numel(Dims2) == 3 % D
     stats =  hedgesG(Data1, Data2, StatsP);
     Stats.(StatsP.Paired.ES) = stats.(StatsP.Paired.ES);
     Stats.([StatsP.Paired.ES, 'CI']) = stats.([StatsP.Paired.ES, 'CI']);
+    Stats.d = stats.(StatsP.Paired.ES); % canonical effect-size field read by stat_fragment
+    Stats.StatID = 't_paired';
 
 
 
