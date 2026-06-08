@@ -66,6 +66,21 @@ ValidWR = isfinite(WFreq) & isfinite(RFreq);
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('Wake vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 
+WFreq = MetadataUnique.W_PeakFrequency_Alpha;
+RFreq = MetadataUnique.R_PeakFrequency_Iota;
+ValidWR = isfinite(WFreq) & isfinite(RFreq);
+[rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
+FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
+fprintf('Wake alpha vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
+
+WFreq = MetadataUnique.N2_PeakFrequency_Sigma;
+RFreq = MetadataUnique.R_PeakFrequency_Iota;
+ValidWR = isfinite(WFreq) & isfinite(RFreq);
+[rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
+FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
+fprintf('N2 sigma vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
+
+
 %%% individuals with higher frequency iota in REM disappear in wake
 SWR = paired_ttest(RFreq(ValidWR), WFreq(ValidWR), Stats);
 fprintf('Paired t-test, wake vs REM iota peak frequency (within-subject):\n');
@@ -104,7 +119,12 @@ UpperWFreq = UpperWFreq(isfinite(UpperWFreq));
 fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s Hz (N = %s)\n', ...
     mean_sd_string(mean(UpperWFreq), std(UpperWFreq)), n_string(numel(UpperWFreq)));
 
-%%% ICC of all data
+UpperRAmp = MetadataUnique.R_PeakAmplitude_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35 & ~isnan(MetadataUnique.W_PeriodicPower_Theta));
+UpperRAmp = UpperRAmp(isfinite(UpperRAmp));
+fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s pp (N = %s)\n', ...
+    mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)));
+
+%% ICC of all data
 IotaMatrix = [MetadataNight1.R_PeakFrequency_Iota, MetadataNight2.R_PeakFrequency_Iota];
 IotaMatrix(any(isnan(IotaMatrix), 2), :) = [];
 [iccIota, lowIota, upIota] = ICC(IotaMatrix, 'A-1', .05);

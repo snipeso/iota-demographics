@@ -35,6 +35,10 @@ SigmaIdx = find(strcmp(BandLabels, 'Sigma'), 1);
 [SigmoidsOutofREM(:, SigmaIdx, :), ModelsOutofREM(:, SigmaIdx, :)] = parameterize_transitions(TransitionsOutofREM(:, SigmaIdx, :), TransitionsOutofREM(:, SigmaIdx, :), TransitionTime, RMSEThreshold, 'increase');
 clc
 
+%CLAUDETODO: move this code into Analysis6, so that all the transition
+%procesing is done togrther. save all the cache data into the same cache
+%file.
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Save
 

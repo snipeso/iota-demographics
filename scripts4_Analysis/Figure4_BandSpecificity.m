@@ -159,17 +159,18 @@ for BandIdx = 1:nSummaryBands
 
     chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotPropsMini);
     chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak, MaxPeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotPropsMini, SummaryColors(:, :, BandIdx));
+    Children = get(gca, 'Children');
+     Children(1).LineStyle = ':';
     title(Band)
-    ylim([-2.5 3])
+    ylim([-1.8 3.2])
     if BandIdx == 1
         ylabel('z-scores')
     end
     if BandIdx ~= 1
         legend off
     else
-        set(legend, 'itemtokensize', [10 10], 'location', 'northeast', 'FontSize', PlotPropsMini.Text.LegendSize)
+        set(legend, 'itemtokensize', [15 15], 'location', 'northeast', 'FontSize', PlotPropsMini.Text.LegendSize)
     end
-    add_peak_count_bar(Metadata, Band, ScoringLabels, [.6 .6 .6], BandIdx == nSummaryBands, PlotPropsMini);
 end
 
 

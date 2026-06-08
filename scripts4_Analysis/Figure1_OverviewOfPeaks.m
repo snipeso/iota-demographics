@@ -221,7 +221,6 @@ ylabel('Mean channel peak (Hz)')
 xlabel('Max channel peak (Hz)')
 corner_corr(MetadataUnique_OG.R_PeakFrequency_Iota,  UniqueMatched.R_Frequency_Iota, PlotProps)
 
-chART.save_figure('SupplFig_1-2_harmonics.svg', SupplResultsFolder, PlotProps)
 
 % NOTE: most high-amplitude missing peaks are at 25 Hz (flipping into beta)
 % or are consumed by an equally large broadband beta peak in the average.
@@ -252,6 +251,7 @@ Axes.Position(3) = Axes.Position(3) - 0.5;
 Axes.Position(1) = Axes.Position(1) - 0.2;
 corner_corr(AmplitudeMax, AmplitudeMean, PlotProps)
 
+chART.save_figure('SupplFig_1-2_harmonics.svg', SupplResultsFolder, PlotProps)
 
 %% spontaneous edges of iota band in wakefulness and REM sleep
 toPlot = true;
@@ -271,7 +271,6 @@ subplot(1, 3, 2)
 Data =  AllPeriodicPeaksTable.Frequency(AllPeriodicPeaksTable.Stage==0);
 [MaxFrequency, Edges] =  find_eeg_band(Data, 30, toPlot);
 title(['Wake iota: ', num2str(MaxFrequency), ' Hz [', num2str(Edges(1)), '-', num2str(Edges(2)), ' Hz]']) 
-
 
 
 % wake alpha for reference

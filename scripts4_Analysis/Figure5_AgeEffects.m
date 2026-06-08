@@ -82,6 +82,7 @@ MetadataUnique.IotaClass = AmpClass+1;
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 stacked_bars_by_age(MetadataUnique, 'IotaClass', IotaBinLabels, SizeColors, PlotProps, AgeBins)
 set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize, 'itemtokensize', [5 5], 'position', [ 0.1743    0.7324    0.0653    0.0917])
+title('Prevalence of REM iota')
 
 %%% A) peak properties vs age
 SizeThresholds = [-inf 0.3 inf];
