@@ -60,12 +60,36 @@ disp('____basic peak properties_____')
 
 BandwidthLimit = Parameters.SplitBandwidthValue;
 
-%%% proportion of bandwidths by age
-NarrowYoung = MetadataUnique.Age <= 20 & MetadataUnique.R_PeakBandwidth_Iota <= BandwidthLimit;
-NarrowMid = MetadataUnique.Age > 20 & MetadataUnique.Age < 40 & MetadataUnique.R_PeakBandwidth_Iota <= BandwidthLimit;
-NarrowOld = MetadataUnique.Age > 20 & MetadataUnique.Age > 40 & MetadataUnique.R_PeakBandwidth_Iota <= BandwidthLimit;
+%%% proportion of narrowband peaks by age group, with a chi-squared test of
+%%% narrow-vs-broad across age groups. Reported once for all detected peaks
+%%% and once restricted to above-threshold peaks.
+AgeGroupEdges = [0 20 40 inf];                   % young <=20, mid (20,40), old >=40
+AgeGroupLabels = {'<=20 y', '20-40 y', '>=40 y'};
+AgeGroup = discretize(MetadataUnique.Age, AgeGroupEdges); % 1/2/3 (NaN if age missing)
 
-disp([]) % CLAUDETODO: display proportion of narrow young / young population, do the same for NarrowYoung & MetadataUnique.R_PeakAmplitude > AmplitudeThreshold etc, and provide a chisquared test as appropriate 
+HasPeak = ~isnan(MetadataUnique.R_PeakBandwidth_Iota);
+IsNarrow = MetadataUnique.R_PeakBandwidth_Iota < BandwidthLimit;
+AboveThreshold = MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
+
+PeakSets = {'all detected peaks', HasPeak; ...
+    sprintf('peaks >= %.1f pp', AmplitudeThreshold), HasPeak & AboveThreshold};
+
+for SetIdx = 1:size(PeakSets, 1)
+    InSet = PeakSets{SetIdx, 2} & ~isnan(AgeGroup);
+    fprintf('\nProportion narrowband (BW < %.1f Hz) by age group, %s:\n', ...
+        BandwidthLimit, PeakSets{SetIdx, 1});
+    for GroupIdx = 1:numel(AgeGroupLabels)
+        InGroup = InSet & AgeGroup == GroupIdx;
+        nNarrow = nnz(InGroup & IsNarrow);
+        nTotal = nnz(InGroup);
+        fprintf('  %s: narrow = %s / %s (%s)\n', AgeGroupLabels{GroupIdx}, ...
+            n_string(nNarrow), n_string(nTotal), pct_string(nNarrow / max(nTotal, 1)));
+    end
+    [ChiTbl, chi2BW, pBW] = crosstab(AgeGroup(InSet), IsNarrow(InSet));
+    dfBW = (size(ChiTbl, 1) - 1) * (size(ChiTbl, 2) - 1);
+    fprintf('  chi2 = %s (df = %s), p %s; N = %s\n', ...
+        num_string(chi2BW), n_string(dfBW), p_relation_string(pBW), n_string(nnz(InSet)));
+end
 
 %% correlate wake and rem iota peak
 WFreq = MetadataUnique.W_PeakFrequency_Iota;
@@ -95,7 +119,7 @@ SWR = paired_ttest(RFreq(ValidWR), WFreq(ValidWR), Stats);
 fprintf('Paired t-test, wake vs REM iota peak frequency (within-subject):\n');
 fprintf('  REM %s Hz vs wake %s Hz; wake-minus-REM mean diff = %s Hz; %s\n', ...
     mean_sd_string(SWR.mean1, SWR.std1), mean_sd_string(SWR.mean2, SWR.std2), ...
-    t_string(SWR.mean_diff), stat_fragment(SWR));
+    num_string(SWR.mean_diff), stat_fragment(SWR));
 
 
 ValidRFA = isfinite(MetadataUnique.R_PeakFrequency_Iota) & isfinite(MetadataUnique.R_PeakAmplitude_Iota);
@@ -120,7 +144,7 @@ fprintf('\nWake iota peak absent by REM iota band (upper >= 35 Hz vs lower < 35 
 fprintf('  upper: %s absent / %s; lower: %s absent / %s\n', ...
     n_string(nnz(UpperIotaInREM)), n_string(numel(UpperIotaInREM)), ...
     n_string(nnz(LowerIotaInREM)), n_string(numel(LowerIotaInREM)));
-fprintf('  chi2 = %s, p %s, OR = %s\n', t_string(chi2WP), p_relation_string(pWP), t_string(ORWP));
+fprintf('  chi2 = %s, p %s, OR = %s\n', num_string(chi2WP), p_relation_string(pWP), num_string(ORWP));
 
 %%% wake peak frequency for those with an upper-band (>= 35 Hz) REM iota peak
 UpperWFreq = MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35);
@@ -287,7 +311,7 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
     S = paired_ttest(OnsetIota, OnsetBeta, Parameters.Stats);
     fprintf('\nSigmoid midpoint (%s): iota %s min, beta %s min; beta-minus-iota mean diff = %s min; %s\n', ...
         TLabel, mean_sd_string(S.mean1, S.std1), mean_sd_string(S.mean2, S.std2), ...
-        t_string(S.mean_diff, 2), ...
+        num_string(S.mean_diff, 2), ...
         stat_fragment(S));
 end
 
@@ -328,7 +352,7 @@ for MetricIdx = 1:numel(StatsMetrics)
             if ~isfinite(S.t); continue; end
             Pvals(BandIdx, StageIdx) = S.p;
             Tvals(BandIdx, StageIdx) = S.t;
-            Dvals(BandIdx, StageIdx) = S.(StatsParameters.Paired.ES);
+            Dvals(BandIdx, StageIdx) = S.d;
             Nvals(BandIdx, StageIdx) = S.N;
         end
     end

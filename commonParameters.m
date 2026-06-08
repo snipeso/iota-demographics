@@ -124,7 +124,6 @@ Stats.ttest.dep = 'pdep'; % use 'dep' for ERPs, pdep for power
 Stats.UnpairedVartype = 'equal'; % 'equal' or 'unequal'; passed to ttest2 for unpaired t-tests
 Stats.Alpha = .05;
 Stats.Trend = .1;
-Stats.Paired.ES = 'hedgesg';
 Parameters.Stats = Stats;
 
 

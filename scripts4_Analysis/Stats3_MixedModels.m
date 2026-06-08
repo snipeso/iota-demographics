@@ -51,13 +51,13 @@ pAge   = GLMHas.Coefficients.pValue(strcmp(GLMHas.Coefficients.Row, 'Age'));
 ORperYr = exp(bAge);
 fprintf('\nLogistic regression: %s (binomial)\n', Model);
 fprintf('  Odds ratio per year of age = %s, %s, N = %s\n', ...
-    t_string(ORperYr, 3), ['p ', p_relation_string(pAge)], n_string(GLMHas.NumObservations));
+    num_string(ORperYr, 3), ['p ', p_relation_string(pAge)], n_string(GLMHas.NumObservations));
 
 disp(GLMHas) % full model into the txt file
 
 Summary{end+1} = '== Iota peak prevalence (whole sample) ==';
 Summary{end+1} = sprintf('%s (binomial logistic): odds ratio per year of age = %s, p %s, N = %s.', ...
-    Model, t_string(ORperYr, 3), p_relation_string(pAge), n_string(GLMHas.NumObservations));
+    Model, num_string(ORperYr, 3), p_relation_string(pAge), n_string(GLMHas.NumObservations));
 
 
 %% REM quality effect on cycle band power (beta and iota)
@@ -254,12 +254,12 @@ try
     fprintf('\nTopography type ~ Age (N = %s, %d categories):\n', ...
         n_string(numel(TopoAge)), nCats);
     fprintf('  Likelihood-ratio test of Age: chi2(%d) = %s, p %s\n', ...
-        LRdf, t_string(LRstat), p_relation_string(LRp));
+        LRdf, num_string(LRstat), p_relation_string(LRp));
 
     Summary{end+1} = '== Topography type vs age ==';
     Summary{end+1} = sprintf(['Topography type depended on age (multinomial logistic, ' ...
         'likelihood-ratio test: chi2(%d) = %s, p %s, N = %s); the effect %s.'], ...
-        LRdf, t_string(LRstat), p_relation_string(LRp), n_string(numel(TopoAge)), sig_phrase(LRp));
+        LRdf, num_string(LRstat), p_relation_string(LRp), n_string(numel(TopoAge)), sig_phrase(LRp));
 catch ME
     fprintf('  Topography-type model failed (%s)\n', ME.message);
     Summary{end+1} = '== Topography type vs age ==';

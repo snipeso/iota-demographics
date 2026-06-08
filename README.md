@@ -97,8 +97,14 @@ and emits a consistent set of fields per test.
 | `R` | Pearson correlation | `corr` + `corr_fragment.m` | `R = r, p, N` |
 
 Notes:
-- `d` is the effect size stored in the t-test struct's canonical `d` field
-  (Hedges' g for paired tests, Cohen's d for unpaired); see `stat_fragment.m`.
+- `d` is Cohen's d, computed by the basic `cohenD.m` (no Hedges' g / bias
+  correction, no MES toolbox) and stored in the t-test struct's canonical `d`
+  field. Two standard forms are used:
+  - **Paired** (`d_z`): mean of the difference scores over their SD,
+    `d = mean(x - y) / std(x - y)`.
+  - **Unpaired** (`d_s`): mean difference over the pooled SD,
+    `d = (mean1 - mean2) / s_pooled`, where
+    `s_pooled = sqrt(((n1-1)·s1² + (n2-1)·s2²) / (n1 + n2 - 2))`.
 - Degrees of freedom are not printed by default — `N` is reported instead,
   since df only adds information when it departs from the sample size (e.g. a
   Welch-corrected unpaired test, where `stat_fragment` can append `df`).

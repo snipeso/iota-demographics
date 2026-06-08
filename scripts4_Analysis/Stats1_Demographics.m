@@ -32,7 +32,7 @@ section_header('Dataset composition')
 fprintf('Recordings (Metadata):         N = %s\n', n_string(height(Metadata)));
 fprintf('Participants (MetadataUnique): N = %s, age %s-%s years (mean %s)\n', ...
     n_string(height(MetadataUnique)), n_string(min(MetadataUnique.Age)), ...
-    n_string(max(MetadataUnique.Age)), t_string(mean(MetadataUnique.Age, 'omitnan'), 1));
+    n_string(max(MetadataUnique.Age)), num_string(mean(MetadataUnique.Age, 'omitnan'), 1));
 
 % patient groups
 GroupSpecs = {{'ADHD', 'ADHD'}, {'insomnia', 'insomnia'}};
@@ -330,5 +330,5 @@ if ~isfinite(p)
     S = '';
     return
 end
-S = ['chi2 = ', t_string(chi2), ', p ', p_relation_string(p), ', OR = ', t_string(OR)];
+S = ['chi2 = ', num_string(chi2), ', p ', p_relation_string(p), ', OR = ', num_string(OR)];
 end

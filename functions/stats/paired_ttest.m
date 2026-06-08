@@ -11,6 +11,9 @@ function Stats = paired_ttest(Data1, Data2, StatsP)
 % D) Data1 = P x T, Data2 = P x S x T: t-tests done between Data1 and every S
 % of Data 2. Results in a S x T matrix. Used in SpaghettiOs.
 % from Lapse-Causes
+%
+% Effect size is the basic paired Cohen's d (d_z = mean(diff)/std(diff)),
+% computed by cohenD with isPaired = true, stored in Stats.d (and Stats.cohenD).
 
 Dims1 = size(Data1);
 Dims2 = size(Data2);
@@ -20,6 +23,7 @@ if isempty(Data2) && numel(Dims1) == 2 % A
 
     pValues = nan(Dims1(2));
     tValues = nan(Dims1(2));
+    dValues = nan(Dims1(2));
     CI = nan(Dims1(2), Dims1(2), 2);
     df = nan(Dims1(2));
     N = df;
@@ -32,6 +36,7 @@ if isempty(Data2) && numel(Dims1) == 2 % A
             df(Indx1, Indx2) = stats.df;
             CI(Indx1, Indx2, :) = ci;
             N(Indx1, Indx2) = totN(Data1(:, Indx1), Data1(:, Indx2));
+            dValues(Indx1, Indx2) = cohenD(Data1(:, Indx1), Data1(:, Indx2), true);
         end
     end
 
@@ -60,11 +65,9 @@ if isempty(Data2) && numel(Dims1) == 2 % A
     FDR(Indexes_long) = pValues_fdr;
     Stats.p_fdr = FDR;
 
-    % get effect sizes
-    G = hedgesG(Data1, StatsP);
-    Stats.hedgesg = G.hedgesg;
-    Stats.hedgesgCI = G.hedgesgCI;
-    Stats.d = G.hedgesg; % canonical effect-size field read by stat_fragment
+    % effect size: paired Cohen's d
+    Stats.cohenD = dValues;
+    Stats.d = dValues; % canonical effect-size field read by stat_fragment
     Stats.StatID = 't_paired';
 
 elseif isempty(Data2) && numel(Dims1) == 3 % B
@@ -93,10 +96,9 @@ elseif numel(Dims1) == 2 && numel(Dims2) == 2 % C
     Stats.mean2 = mean(Data2, 1, 'omitnan')';
     Stats.std2 = std(Data2, 0, 1, 'omitnan')';
 
-    stats =  hedgesG(Data1, Data2, StatsP);
-    Stats.(StatsP.Paired.ES) = stats.(StatsP.Paired.ES);
-    Stats.([StatsP.Paired.ES, 'CI']) = stats.([StatsP.Paired.ES, 'CI']);
-    Stats.d = stats.(StatsP.Paired.ES); % canonical effect-size field read by stat_fragment
+    % effect size: paired Cohen's d (sign matches t, i.e. Data2 - Data1)
+    Stats.cohenD = cohenD(Data2, Data1, true)';
+    Stats.d = Stats.cohenD; % canonical effect-size field read by stat_fragment
     Stats.StatID = 't_paired';
 
 
@@ -105,6 +107,7 @@ elseif numel(Dims1) == 2 && numel(Dims2) == 3 % D
     % get all p-values
     p = nan(Dims2(2), Dims2(3));
     t_values = p;
+    dValues = p;
     df = p;
     N = p;
     CI = nan(Dims2(2), Dims2(3), 2);
@@ -117,6 +120,7 @@ elseif numel(Dims1) == 2 && numel(Dims2) == 3 % D
             df(Indx_S, Indx_T) = stats.df;
             N(Indx_S, Indx_T) = totN(D(:), BL(:));
             t_values(Indx_S, Indx_T) = stats.tstat;
+            dValues(Indx_S, Indx_T) = cohenD(D(:), BL(:), true);
         end
     end
 
@@ -132,10 +136,9 @@ elseif numel(Dims1) == 2 && numel(Dims2) == 3 % D
     Stats.df = df;
     Stats.N = N;
 
-    stats =  hedgesG(Data1, Data2, StatsP);
-    Stats.(StatsP.Paired.ES) = stats.(StatsP.Paired.ES);
-    Stats.([StatsP.Paired.ES, 'CI']) = stats.([StatsP.Paired.ES, 'CI']);
-    Stats.d = stats.(StatsP.Paired.ES); % canonical effect-size field read by stat_fragment
+    % effect size: paired Cohen's d
+    Stats.cohenD = dValues;
+    Stats.d = dValues; % canonical effect-size field read by stat_fragment
     Stats.StatID = 't_paired';
 
 

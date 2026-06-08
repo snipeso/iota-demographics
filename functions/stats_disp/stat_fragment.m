@@ -42,7 +42,7 @@ if ~isempty(opts.p); p = opts.p; end
 
 switch Stats.StatID
     case {'t_paired', 't_unpaired'}
-        Parts = {[Stats.StatID, ' = ', t_string(Stats.t)], ['p ', p_relation_string(p)]};
+        Parts = {[Stats.StatID, ' = ', num_string(Stats.t)], ['p ', p_relation_string(p)]};
         if isfield(Stats, 'd') && isfinite(Stats.d)
             Parts{end+1} = ['d = ', d_string(Stats.d)];
         end
@@ -54,7 +54,7 @@ switch Stats.StatID
         end
 
     case {'z_steiger', 'z_fisher'}
-        Parts = {[Stats.StatID, ' = ', t_string(Stats.z)], ['p ', p_relation_string(p)]};
+        Parts = {[Stats.StatID, ' = ', num_string(Stats.z)], ['p ', p_relation_string(p)]};
 
     otherwise
         error('stat_fragment:unknownStatID', ...
