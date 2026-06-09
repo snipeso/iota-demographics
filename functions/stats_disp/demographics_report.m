@@ -1,9 +1,10 @@
 function Paragraphs = demographics_report(Models)
 % Build the manuscript paragraphs describing the demographic effects on the
 % iota peak measures, one paragraph per factor:
-%   1) sex      -- both datasets (Zurich/KISPI sentence, then Amsterdam/NIN)
-%   2) ADHD     -- Zurich only
-%   3) insomnia -- Amsterdam only
+%   1) age      -- both datasets (Zurich/KISPI sentence, then Amsterdam/NIN)
+%   2) sex      -- both datasets (Zurich/KISPI sentence, then Amsterdam/NIN)
+%   3) ADHD     -- Zurich only
+%   4) insomnia -- Amsterdam only
 % Within each factor x dataset, the SIGNIFICANT measures are listed first (with
 % their stats), then the non-significant ones, always in the order: prevalence,
 % frequency, amplitude, bandwidth. The wording adapts to which measures come
@@ -23,22 +24,30 @@ ShortName = {'prevalence', 'frequency', 'amplitude', 'bandwidth'};
 Zurich    = 'the Zurich children''s dataset';
 Amsterdam = 'the Amsterdam adult dataset';
 
-% 1) sex: present in both datasets -> two sentences in one paragraph
-Sex = struct('Coef', 'Sex_m', 'Factor', 'sex', ...
-    'Contrast', 'females vs males', 'MentionDataset', true);
+% 1) age: continuous, present in both datasets -> two sentences in one
+% paragraph. No contrast label (continuous predictor).
+Age = struct('Coef', 'Age', 'Factor', 'age', ...
+    'Contrast', '', 'MentionDataset', true);
 Paragraphs{1} = [ ...
+    factor_sentence(Models.KISPI, Age, Zurich,    Measures, LongName, ShortName), ' ', ...
+    factor_sentence(Models.NIN,   Age, Amsterdam, Measures, LongName, ShortName)];
+
+% 2) sex: present in both datasets -> two sentences in one paragraph
+Sex = struct('Coef', 'Sex_m', 'Factor', 'sex', ...
+    'Contrast', 'female as reference', 'MentionDataset', true);
+Paragraphs{2} = [ ...
     factor_sentence(Models.KISPI, Sex, Zurich,    Measures, LongName, ShortName), ' ', ...
     factor_sentence(Models.NIN,   Sex, Amsterdam, Measures, LongName, ShortName)];
 
-% 2) ADHD: Zurich only
+% 3) ADHD: Zurich only
 ADHD = struct('Coef', 'Group_ADHD', 'Factor', 'ADHD', ...
     'Contrast', 'controls vs ADHD', 'MentionDataset', false);
-Paragraphs{2} = factor_sentence(Models.KISPI, ADHD, Zurich, Measures, LongName, ShortName);
+Paragraphs{3} = factor_sentence(Models.KISPI, ADHD, Zurich, Measures, LongName, ShortName);
 
-% 3) insomnia: Amsterdam only
+% 4) insomnia: Amsterdam only
 Insomnia = struct('Coef', 'Group_insomnia', 'Factor', 'insomnia', ...
     'Contrast', 'controls vs insomnia', 'MentionDataset', false);
-Paragraphs{3} = factor_sentence(Models.NIN, Insomnia, Amsterdam, Measures, LongName, ShortName);
+Paragraphs{4} = factor_sentence(Models.NIN, Insomnia, Amsterdam, Measures, LongName, ShortName);
 end
 
 

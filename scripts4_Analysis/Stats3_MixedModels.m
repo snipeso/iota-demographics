@@ -14,9 +14,10 @@ Stats = Parameters.Stats;
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
 % Capture the whole run (full model printouts under clear headers) into one
-% txt file. Concise, copy-paste-ready fragments are also collected in
+% markdown file. Concise, copy-paste-ready fragments are also collected in
 % Summary and reprinted to a freshly cleared command window at the very end.
-DiaryFile = fullfile(StatsResultsFolder, 'Stats3_MixedModels_output.txt');
+% (Command-window markup is stripped from the file after diary off, below.)
+DiaryFile = fullfile(StatsResultsFolder, 'Stats3_MixedModels_output.md');
 if isfile(DiaryFile); delete(DiaryFile); end
 diary(DiaryFile)
 Summary = {};
@@ -76,11 +77,13 @@ CycleBands = {'Beta', 'Iota'};
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 KISPININDatasets = [Parameters.Datasets.KISPI, Parameters.Datasets.NIN];
 
-FixedMain = 'Lab + Age + Bandwidth + CycleIdx + REMDur + PrcntREM';
-CandidateInteractions = {'CycleIdx:Bandwidth', 'REMDur:Bandwidth', 'PrcntREM:Bandwidth'};
+FixedMain = 'Lab + Age + Bandwidth + CycleIdx + REMDur';
+CandidateInteractions = {'CycleIdx:Bandwidth', 'REMDur:Bandwidth'};
 RandomEffects = '(1|Participant) + (1|Participant:RecordingIndex)';
 
 Summary{end+1} = '== Cycle band power (combined LME, narrow/broad Bandwidth interactions) ==';
+
+CyclePowerModels = struct(); % store fitted models for the manuscript paragraph
 
 for BandIdx = 1:numel(CycleBands)
     Band = CycleBands{BandIdx};
@@ -89,13 +92,8 @@ for BandIdx = 1:numel(CycleBands)
     % combined table: valid power, drop first cycle, KISPI + Amsterdam only,
     % and a defined iota bandwidth (needed for the narrow/broad split)
     Keep = isfinite(AllCycleData.(PowerCol)) & AllCycleData.CycleIdx ~= 1 & ...
-        ismember(AllCycleData.Dataset, KISPININDatasets) & ...
         isfinite(AllCycleData.R_PeakBandwidth_Iota);
     Tbl = AllCycleData(Keep, :);
-    if height(Tbl) < 20
-        fprintf('%s: too few bouts (N = %d), skipping.\n', Band, height(Tbl));
-        continue
-    end
 
     % categorical predictors
     Tbl.Participant    = categorical(Tbl.Participant);
@@ -117,6 +115,7 @@ for BandIdx = 1:numel(CycleBands)
     fprintf('  %s\n', Selected.Log{:});
     fprintf('Final model: %s\n', Selected.Formula);
     disp(Selected.Model) % final model saved into the txt file
+    CyclePowerModels.(Band) = Selected.Model; % for the manuscript paragraph
 
     % concise final-model description + betas/p for the end-of-script summary
     Summary{end+1} = sprintf('Final best model, %s cycle power: %s', Band, Selected.Formula); %#ok<SAGROW>
@@ -127,6 +126,16 @@ for BandIdx = 1:numel(CycleBands)
             lme_term_fragment(Selected.Model, Coefs.Name{CoefIdx})); %#ok<SAGROW>
     end
 end
+
+%%% Manuscript paragraph: bandwidth / sleep-cycle / REM-duration effects on
+% iota cycle power. Auto-assembled (see functions/stats_disp/cycle_power_report.m)
+% from the backward-selected Iota model so it can be pasted straight into the
+% article and regenerated whenever the numbers (or selected model) change.
+section_header('Iota cycle power -- manuscript paragraph')
+CyclePowerParagraph = cycle_power_report(CyclePowerModels.Iota);
+fprintf('%s\n\n', CyclePowerParagraph);
+Summary{end+1} = '== Iota cycle power (manuscript paragraph) ==';
+Summary{end+1} = CyclePowerParagraph;
 
 
 %%  Group and age effects on main peak properties
@@ -316,6 +325,16 @@ end
 section_header('SUMMARY (copy-paste ready)')
 for LineIdx = 1:numel(Summary); disp(Summary{LineIdx}); end
 diary off
+
+% disp() of model objects embeds command-window markup (<strong>...</strong>
+% for bold, <a href="matlab:...">...</a> for hyperlinks) that plain/markdown
+% readers show verbatim. Strip it so the saved file is clean markdown.
+Raw = fileread(DiaryFile);
+Raw = regexprep(Raw, '</?strong>', '**');         % bold -> markdown bold
+Raw = regexprep(Raw, '<a [^>]*>|</a>', '');       % drop hyperlink tags
+FID = fopen(DiaryFile, 'w');
+fwrite(FID, Raw);
+fclose(FID);
 
 clc
 section_header('SUMMARY (copy-paste ready)')
