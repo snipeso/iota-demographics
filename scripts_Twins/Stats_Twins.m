@@ -22,9 +22,8 @@ ZygIdxs = {MZRows, DZRows};
 
 %%
 
-% Measures      = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
 MeasureTitles = {'Frequency', 'Amplitude', 'Bandwidth'};
-Measures      = {'N2_PeakFrequency_Sigma', 'N2_PeakAmplitude_Sigma', 'N2_PeakBandwidth_Sigma'};
+Measures      = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

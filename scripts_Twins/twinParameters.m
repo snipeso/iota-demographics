@@ -11,7 +11,7 @@ Parameters = commonParameters();
 Paths = struct();
 
 % Core = 'D:\Data\Twins\';
-Core = 'Z:\Data\Twins';
+Core = 'Z:\LSM - F\Twins';
 % Core = '/Users/sophia/Documents/Data/Twins/';
 Paths.Core = Core;
 Paths.Power = fullfile(Core, 'Raw', 'spectra');

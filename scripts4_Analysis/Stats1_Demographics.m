@@ -165,7 +165,37 @@ disp(['The final dataset included ', num2str(size(MetadataUnique, 1)), ' partici
 disp(group_summary(MetadataUnique, 'ADHD', 'ADHD'))
 disp(group_summary(MetadataUnique, 'insomnia', 'insomnia'))
 
-% 
+
+%% Per-dataset overview table
+% One row per dataset (Dataset column), participant-level (MetadataUnique).
+
+Datasets = unique(MetadataUnique.Dataset, 'stable');
+nDatasets = numel(Datasets);
+
+Rows = cell(nDatasets, 7);
+for DatasetIdx = 1:nDatasets
+    InDataset = strcmp(MetadataUnique.Dataset, Datasets{DatasetIdx});
+    Sub = MetadataUnique(InDataset, :);
+
+    Lab = Sub.Lab{1};
+    N = height(Sub);
+    AgeRange = sprintf('%g-%g', round(min(Sub.Age)), round(max(Sub.Age)));
+    GroupLabel = dataset_group_label(Sub.Group);
+    PctFemale = sprintf('%.0f', 100*nnz(strcmp(Sub.Sex, 'f'))/N);
+
+    Rows(DatasetIdx, :) = {Datasets{DatasetIdx}, Lab, N, AgeRange, GroupLabel, PctFemale, ''};
+end
+
+DatasetTable = cell2table(Rows, 'VariableNames', ...
+    {'Dataset', 'Lab', 'N', 'AgeRange', 'Group', 'PercFemale', 'Reference'});
+
+% sort by lab then dataset for a readable layout
+DatasetTable = sortrows(DatasetTable, {'Lab', 'Dataset'});
+
+disp(DatasetTable)
+writetable(DatasetTable, fullfile(StatsResultsFolder, 'DatasetOverview_Table.csv'))
+
+%
 function S = group_summary(MetadataUnique, GroupCode, GroupLabel)
 InGroup = strcmp(MetadataUnique.Group, GroupCode);
 Ages = MetadataUnique.Age(InGroup);
@@ -173,7 +203,31 @@ S = ['Of these, ', num2str(nnz(InGroup)), ' were diagnosed with ', GroupLabel, '
     num2str(round(min(Ages))), '-', num2str(round(max(Ages))), ' years old, ', ...
     num2str(nnz(strcmp(MetadataUnique.Sex(InGroup), 'f'))), ' female).'];
 end
-% 
+
+
+function Label = dataset_group_label(Groups)
+% Describe the group composition of a dataset. Pure controls/patients give
+% a single word ('controls', 'adhd', 'insomnia'); a mix of controls and one
+% patient type gives 'controls/<patients> (X% patients)'.
+
+Display = containers.Map({'HC', 'ADHD', 'insomnia'}, {'controls', 'adhd', 'insomnia'});
+
+Present = unique(Groups, 'stable');
+IsPatient = ~strcmp(Present, 'HC');
+
+if ~any(IsPatient) || all(IsPatient)
+    % all controls, or all (one or more) patient types: list them
+    Names = cellfun(@(g) Display(g), Present, 'UniformOutput', false);
+    Label = strjoin(Names, '/');
+    return
+end
+
+% controls plus patient type(s)
+PatientNames = cellfun(@(g) Display(g), Present(IsPatient), 'UniformOutput', false);
+PctPatients = 100*nnz(~strcmp(Groups, 'HC'))/numel(Groups);
+Label = sprintf('controls/%s (%.0f%% patients)', strjoin(PatientNames, '/'), PctPatients);
+end
+%
 % 
 % function [Insomnia, AdultControls, ADHD, KidsControls] = matched_groups(Metadata)
 % % Split a subject-level metadata table into the four age/sex-matched

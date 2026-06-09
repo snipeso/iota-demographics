@@ -16,7 +16,7 @@ AmplitudeThreshold = Parameters.AmplitudeThreshold;
 
 nExamples = 5;
 
-TypeTitles = {["Frontal"; "Bilateral"],  [ "Frontal"; "Unilateral"], ["Frontal"; "Central"], ...
+TypeTitles = {["Frontal"; "Bilateral"],  [ "Frontal"; "Unilateral"], ["Frontal"; "Midline"], ...
     ["Parietal"; "Bilateral"], ["Parietal"; "Unilateral"],  ["Quadripolar"], ["Pentapolar"], ...
     ["Tripolar", "Up point"], ["Tripolar", "Down point"], ["Unclear"]};
 
@@ -42,7 +42,8 @@ Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (
 Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
 
- 
+ disp(['Max lowest peak of removed types: ', num2str(ceil(Types(nExamples+1, 3))), '%'])
+
 Types = Types(1:nExamples, :);
 
 % remap any non-main, non-zero TopoType to 11 ("Other") so downstream panels
@@ -114,13 +115,15 @@ legend off
 
 
 %%% C: properties of topo categories
+
 chART.sub_plot([], Grid, [2 2], [], true, 'C', PlotProps);
+plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
+ylabel('Peak frequency (Hz)')
+
+chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
 plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
 ylabel('Peak amplitude (pp)')
 
-chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
-ylabel('Peak frequency (Hz)')
 
 chART.sub_plot([], Grid, [2 4], [], true, '', PlotProps);
 plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
