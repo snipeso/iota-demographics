@@ -383,7 +383,7 @@ diary off
 
 % disp() of model objects embeds command-window markup (<strong>, hyperlinks)
 % that plain-text readers show verbatim; strip it so the saved file is clean.
-strip_diary_markup(DiaryFile)
+remove_console_markup(DiaryFile)
 
 clc
 section_header('SUMMARY (copy-paste ready)')

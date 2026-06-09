@@ -170,6 +170,20 @@ FragICCSigma = icc_fragment(iccSigma, [lowSigma, upSigma]);
 fprintf('ICC across two sessions, REM iota peak frequency:\n  %s\n', FragICCIota);
 fprintf('ICC across two sessions, N2 sigma peak frequency (reference):\n  %s\n', FragICCSigma);
 
+%%% ICC of topography type across matched sessions (manual scoring, Figure 6).
+% Load the manual topography scoring, pair each participant's two sessions with
+% match_sessions, and assess test-retest reliability of the topography type.
+% Drop 0 (no iota peak) and 10 (undefined peak) in either session, matching the
+% topography-vs-age analysis in Stats3.
+load(fullfile(CacheDir, 'GuiCache.mat'), 'MetadataManual')
+[ManualSession1, ManualSession2] = match_sessions(MetadataManual);
+TopoMatrix = [ManualSession1.TopoType, ManualSession2.TopoType];
+TopoMatrix(any(isnan(TopoMatrix), 2) | any(ismember(TopoMatrix, [0 10]), 2), :) = [];
+[iccTopo, lowTopo, upTopo] = ICC(TopoMatrix, 'A-1', .05);
+FragICCTopo = icc_fragment(iccTopo, [lowTopo, upTopo]);
+fprintf('ICC across two sessions, manual topography type:\n  %s (N = %s pairs)\n', ...
+    FragICCTopo, n_string(size(TopoMatrix, 1)));
+
 %%% REM iota peak amplitude for peaks detected in only one of the two nights
 %%% (the night-to-night mismatches behind Fig 3F). A peak counts as detected
 %%% when its REM iota peak frequency is finite; for each participant with a
@@ -210,10 +224,84 @@ fprintf('  R vs W (beta peak amplitude): %s\n', stat_fragment(struct('StatID', '
     'd', PA.Dvals(BetaIdx, WStageIdx), 'N', PA.Nvals(BetaIdx, WStageIdx))));
 
 
-%% wake vs REM iota
+%% topography correlations 
 
+load(fullfile(CacheDir, 'Topographies.mat'), 'CustomTopographies')
 
+IotaTopographies = squeeze(CustomTopographies(:, :, 5, 5));
+IotaNight1 =  squeeze(CustomTopographies(MetadataNight1.RecordingIndex, :, 5, 5));
+IotaNight2 =  squeeze(CustomTopographies(MetadataNight2.RecordingIndex, :, 5, 5));
 
+%%% Within- vs between-subject iota topography similarity across the two
+%%% recording nights, tested with a permutation test. This adapts the
+%%% twin-pair topography analysis in scripts_Twins/Stats_Twins.m, using one
+%%% person's two nights in place of a twin pair.
+%%%
+%%% Setup. For every ordered pair of subjects we take the spatial
+%%% (across-channel) Pearson correlation between subject i's night-1 iota
+%%% topography and subject j's night-2 topography, giving an N x N matrix.
+%%% Its diagonal is the matched, within-subject similarity (same person, two
+%%% nights); the off-diagonal entries are between-subject similarities
+%%% (one person's night against a different person's night). Correlations are
+%%% Fisher z-transformed (atanh) before averaging because r is bounded and
+%%% non-normal; means are transformed back to r (tanh) for reporting.
+%%%
+%%% Test. The statistic is the mean within-subject correlation (the diagonal,
+%%% in Fisher-z space). Under the null hypothesis a person's two nights are no
+%%% more alike than two different people's nights, so night-2 identity is
+%%% exchangeable across subjects. We build the null distribution by randomly
+%%% permuting the night-2 subject labels nPerm times and, for each
+%%% permutation, taking the mean correlation along the permuted (shuffled)
+%%% pairing. The one-sided permutation p-value is the proportion of permuted
+%%% means at least as large as the observed within-subject mean, using the
+%%% standard (count + 1) / (nPerm + 1) estimator. Each permutation is a
+%%% derangement (no subject matched to itself), so the null is purely
+%%% between-subject, as is standard in identifiability analyses. We also report a permutation
+%%% z-score, z = (observed - mean(null)) / std(null): how many null standard
+%%% deviations the observed within-subject similarity sits above chance. The
+%%% RNG is seeded so the permutation result is reproducible.
+
+nSubjects = size(IotaNight1, 1);
+TopoZ = nan(nSubjects);   % Fisher z-transformed across-channel correlations
+for ii = 1:nSubjects
+    for jj = 1:nSubjects
+        TopoZ(ii, jj) = atanh(corr(IotaNight1(ii, :)', IotaNight2(jj, :)', 'Rows', 'complete'));
+    end
+end
+
+OnDiag = logical(eye(nSubjects));
+WithinZ  = TopoZ(OnDiag);    % same person, night 1 vs night 2 (matched)
+BetweenZ = TopoZ(~OnDiag);   % different people, night 1 vs night 2 (randomised)
+WithinZ  = WithinZ(isfinite(WithinZ));
+BetweenZ = BetweenZ(isfinite(BetweenZ));
+
+ObservedZ = mean(WithinZ);   % test statistic, Fisher-z space
+
+rng(0, 'twister');           % seed so the permutation result is reproducible
+nPerm = 10000;
+NullMeans = nan(nPerm, 1);
+for PermIdx = 1:nPerm
+    % derangement: match each night-1 topography to a different person's
+    % night-2 (reject any shuffle leaving someone matched to themselves)
+    Perm = randperm(nSubjects);
+    while any(Perm == 1:nSubjects)
+        Perm = randperm(nSubjects);
+    end
+    PermZ = TopoZ(sub2ind([nSubjects, nSubjects], (1:nSubjects)', Perm'));
+    NullMeans(PermIdx) = mean(PermZ(isfinite(PermZ)));
+end
+
+pPerm = (sum(NullMeans >= ObservedZ) + 1) / (nPerm + 1);
+zPerm = (ObservedZ - mean(NullMeans)) / std(NullMeans);
+PermStats = struct('StatID', 'z_perm', 'z', zPerm, 'p', pPerm);
+
+section_header('Topography correlations: within- vs between-subject (two nights, permutation test)')
+fprintf('  Within-subject (same person, two nights) iota topography correlation: R = %s (N = %s).\n', ...
+    r_string(tanh(ObservedZ)), n_string(numel(WithinZ)));
+fprintf('  Between-subject (randomised pairs) iota topography correlation: R = %s (N = %s).\n', ...
+    r_string(tanh(mean(BetweenZ))), n_string(numel(BetweenZ)));
+fprintf('  Within > between (one-sided, %s permutations): %s\n', ...
+    n_string(nPerm), stat_fragment(PermStats));
 
 
 %% Basic Age effects
@@ -327,7 +415,7 @@ diary off
 
 % disp() of model objects embeds command-window markup (<strong>, hyperlinks)
 % that plain-text readers show verbatim; strip it so the saved file is clean.
-strip_diary_markup(DiaryFile)
+remove_console_markup(DiaryFile)
 
 
 function StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLabels, Destination, StatsParameters)

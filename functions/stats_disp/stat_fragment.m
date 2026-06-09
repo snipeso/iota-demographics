@@ -11,6 +11,7 @@ function S = stat_fragment(Stats, opts)
 %                alongside the per-group descriptives by the caller)
 %   z_steiger  : "z_steiger = 2.34, p = .019"
 %   z_fisher   : "z_fisher = 1.98, p = .048"
+%   z_perm     : "z_perm = 3.45, p < .001"   (permutation z, empirical p)
 %
 % N is shown inside the fragment only when it is a single pooled value (the
 % paired case); unpaired tests carry a per-group [n1; n2] and report those
@@ -53,7 +54,7 @@ switch Stats.StatID
             Parts{end+1} = ['df = ', n_string(opts.df)];
         end
 
-    case {'z_steiger', 'z_fisher'}
+    case {'z_steiger', 'z_fisher', 'z_perm'}
         Parts = {[Stats.StatID, ' = ', num_string(Stats.z)], ['p ', p_relation_string(p)]};
 
     otherwise
