@@ -14,10 +14,10 @@ Stats = Parameters.Stats;
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
 % Capture the whole run (full model printouts under clear headers) into one
-% markdown file. Concise, copy-paste-ready fragments are also collected in
+% txt file. Concise, copy-paste-ready fragments are also collected in
 % Summary and reprinted to a freshly cleared command window at the very end.
 % (Command-window markup is stripped from the file after diary off, below.)
-DiaryFile = fullfile(StatsResultsFolder, 'Stats3_MixedModels_output.md');
+DiaryFile = fullfile(StatsResultsFolder, 'Stats3_MixedModels_output.txt');
 if isfile(DiaryFile); delete(DiaryFile); end
 diary(DiaryFile)
 Summary = {};
@@ -136,6 +136,61 @@ CyclePowerParagraph = cycle_power_report(CyclePowerModels.Iota);
 fprintf('%s\n\n', CyclePowerParagraph);
 Summary{end+1} = '== Iota cycle power (manuscript paragraph) ==';
 Summary{end+1} = CyclePowerParagraph;
+
+
+%% Cycle iota power correlations vs REM duration and sleep cycle, by bandwidth
+% Pearson correlations between custom iota power and the two within-recording
+% predictors of the LME above (REM duration, sleep cycle index), computed
+% separately for narrow- and broad-bandwidth recordings. The first sleep cycle
+% is dropped and a defined iota bandwidth is required, matching the cycle-power
+% LME. Each correlation is reported first for high-amplitude peaks (iota
+% amplitude >= AmplitudeThreshold), then for the whole dataset.
+section_header('Cycle iota power correlations (by bandwidth)')
+
+AmplitudeThreshold  = Parameters.AmplitudeThreshold;
+CorrPredictors      = {'REMDur', 'CycleIdx'};
+CorrPredictorLabels = {'REM duration', 'sleep cycle'};
+
+% combined table: valid iota power, drop the first cycle, defined iota bandwidth
+% [MetadataNarrow, MetadataBroad] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota <=6, false, 2);
+% 
+% CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & AllCycleData.CycleIdx ~= 1 & ...
+%     isfinite(AllCycleData.R_PeakBandwidth_Iota) & ismember(AllCycleData.Participant, [MetadataNarrow.Participant; MetadataBroad.Participant]);
+
+
+CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & AllCycleData.CycleIdx ~= 1 & ...
+    isfinite(AllCycleData.R_PeakBandwidth_Iota);
+
+CorrTbl   = AllCycleData(CorrKeep, :);
+IotaPower = CorrTbl.CustomPower_Iota;
+IsNarrow  = CorrTbl.R_PeakBandwidth_Iota <= SplitBandwidthValue;
+LargeAmp  = CorrTbl.R_PeakAmplitude_Iota >= AmplitudeThreshold;
+
+BandwidthMasks = {IsNarrow, ~IsNarrow};
+BandwidthNames = {'narrow', 'broad'};
+
+for PredIdx = 1:numel(CorrPredictors)
+    Predictor = CorrTbl.(CorrPredictors{PredIdx});
+    fprintf('\n%s x iota cycle power:\n', CorrPredictorLabels{PredIdx});
+    for BWIdx = 1:numel(BandwidthMasks)
+        InBand   = BandwidthMasks{BWIdx};
+        ValidAll = InBand & isfinite(Predictor) & isfinite(IotaPower);
+        [rAll, pAll] = corr(Predictor(ValidAll), IotaPower(ValidAll));
+
+        ValidBig = ValidAll & LargeAmp;
+        if nnz(ValidBig) > 3
+            [rBig, pBig] = corr(Predictor(ValidBig), IotaPower(ValidBig));
+            FragBig = corr_fragment(rBig, pBig, nnz(ValidBig));
+        else
+            FragBig = '(too few high-amplitude peaks)';
+        end
+
+        fprintf('  %-6s bandwidth -- amp >= %.1f pp:  %s\n', ...
+            BandwidthNames{BWIdx}, AmplitudeThreshold, FragBig);
+        fprintf('  %-6s bandwidth -- whole dataset:  %s\n', ...
+            BandwidthNames{BWIdx}, corr_fragment(rAll, pAll, nnz(ValidAll)));
+    end
+end
 
 
 %%  Group and age effects on main peak properties
@@ -326,15 +381,9 @@ section_header('SUMMARY (copy-paste ready)')
 for LineIdx = 1:numel(Summary); disp(Summary{LineIdx}); end
 diary off
 
-% disp() of model objects embeds command-window markup (<strong>...</strong>
-% for bold, <a href="matlab:...">...</a> for hyperlinks) that plain/markdown
-% readers show verbatim. Strip it so the saved file is clean markdown.
-Raw = fileread(DiaryFile);
-Raw = regexprep(Raw, '</?strong>', '**');         % bold -> markdown bold
-Raw = regexprep(Raw, '<a [^>]*>|</a>', '');       % drop hyperlink tags
-FID = fopen(DiaryFile, 'w');
-fwrite(FID, Raw);
-fclose(FID);
+% disp() of model objects embeds command-window markup (<strong>, hyperlinks)
+% that plain-text readers show verbatim; strip it so the saved file is clean.
+strip_diary_markup(DiaryFile)
 
 clc
 section_header('SUMMARY (copy-paste ready)')

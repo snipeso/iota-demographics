@@ -325,6 +325,10 @@ fprintf('  %s\n', corr_fragment(rOnsetDiff, p, nnz(Valid)));
 
 diary off
 
+% disp() of model objects embeds command-window markup (<strong>, hyperlinks)
+% that plain-text readers show verbatim; strip it so the saved file is clean.
+strip_diary_markup(DiaryFile)
+
 
 function StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLabels, Destination, StatsParameters)
 
