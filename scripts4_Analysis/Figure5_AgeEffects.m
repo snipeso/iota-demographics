@@ -34,13 +34,6 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes'
 
 ChanlocsCore = Chanlocs;
 
-[Metadata, MetadataUnique] = adjust_metadata(Metadata, false);
-
-MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
-MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue) = 1;
-MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota > SplitBandwidthValue) = 2;
-MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
-AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
 
 
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
@@ -50,9 +43,16 @@ load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
     'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata')
 
 % cycle-level data for the 3.2.1 LME
-load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
+load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata')
 AllCycleData = adjust_metadata(AllCycleData, false);
 
+[Metadata, MetadataUnique] = adjust_metadata(Metadata, false);
+
+MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
+MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue) = 1;
+MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota > SplitBandwidthValue) = 2;
+MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
+AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 5
@@ -167,40 +167,46 @@ A.Position(1) = A.Position(1)-.5;
 
 
 %%% F) sigmoid onset/offset times vs age (col 3)
+XLim = [4 77];
+chART.sub_plot([], Grid, [3, 3], [], -.8, 'H', PlotProps); axis off;
 
 chART.sub_plot([], Grid, [2, 3], [], -.8, 'F', PlotProps);
+
 hold on
-plot([3 70], [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
 scatter(UniqueMetadata.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), mat2gray(UniqueMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', .4)
 scatter(UniqueMetadata.Age, SigmoidsIntoREM(:,  strcmp(BandLabels, 'Iota'), 3), mat2gray(UniqueMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', .7)
 chART.set_axis_properties(PlotProps)
 h = lsline; h(1).Color = Iota; h(2).Color = Beta;
 h(1).LineWidth = 2; h(2).LineWidth = 2;
-xlim([3 70])
+xlim(XLim)
 ylim([-4 4])
 xlabel('Age (y)')
 ylabel('Onset (min)')
-title('Into REM')
 A = gca;
 A.Units = 'centimeters';
 A.Position(3) = A.Position(3) + 1;
 A.Position(1) = A.Position(1)-1;
+plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
 
-chART.sub_plot([], Grid, [3, 3], [], true, '', PlotProps);
-hold on
-plot([3 70], [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-scatter(UniqueMetadata.Age, SigmoidsOutofREM(:, strcmp(BandLabels, 'Beta'), 3), mat2gray(UniqueMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', .4)
-scatter(UniqueMetadata.Age, SigmoidsOutofREM(:, strcmp(BandLabels, 'Iota'), 3), mat2gray(UniqueMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', .7)
-chART.set_axis_properties(PlotProps)
-h = lsline; h(1).Color = Iota; h(2).Color = Beta;
-h(1).LineWidth = 2; h(2).LineWidth = 2;
-xlim([3 70])
-ylim([-4 4])
-xlabel('Age (y)')
-ylabel('Offset (min)')
 legend({'Beta', 'Iota'})
 set(legend, 'location', 'southeast', 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
-title('Out of REM')
+
+chART.sub_plot([], Grid, [3, 3], [], true, '', PlotProps);
+
+hold on
+ plot_scatterplot_band(MetadataUnique, 'Age', 'Trend_Iota', ...
+'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
+ Children = get(gca, 'Children');
+  Children(1).Position(2) = -.04;
+ xlim(XLim)
+AxA4 = gca;
+colormap(AxA4, Colormap)
+legend off
+ylabel(["Overnight trend"; "(pp/cycle)"])
+xlabel('Age (y)')
+plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+
+
 A = gca;
 A.Units = 'centimeters';
 A.Position(3) = A.Position(3) + 1;
@@ -235,7 +241,6 @@ for AgeIdx = 1:nAges
     colormap(Axes, PlotPropsMini.Color.Maps.Linear)
     chART.plot.topo_corner_text(['N=', num2str(N)], PlotPropsMini)
     xlim([-.55 .65])
-    if AgeIdx == 1; title(BandLabel); end
     chART.plot.vertical_text(AgeGroupLabels{AgeIdx}, .2, .5, PlotPropsMini);
 
     % get max channels:
@@ -246,6 +251,8 @@ end
 colormap(AxA1, Colormap)
 colormap(AxA2, Colormap)
 colormap(AxA3, Colormap)
+colormap(AxA4, Colormap)
+
 
 
 chART.save_figure('Figure5_AgeEffects.tif', MainResultsFolder, PlotProps)

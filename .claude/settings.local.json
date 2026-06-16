@@ -20,7 +20,9 @@
       "Bash(awk -F'_' '{print $3}')",
       "Bash(awk '/^function quality_check_topography/{f=1} f' scripts4_Analysis/Figure5_AgeEffects.m)",
       "Bash(head -n 323 scripts4_Analysis/Stats3_MixedModels.m)",
-      "Bash(mv /tmp/s3.m scripts4_Analysis/Stats3_MixedModels.m)"
+      "Bash(mv /tmp/s3.m scripts4_Analysis/Stats3_MixedModels.m)",
+      "Bash(find / -iname \"compute_power_on_epochs*\")",
+      "Bash(find / -type d -iname \"*oscip*\")"
     ]
   }
 }

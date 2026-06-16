@@ -16,6 +16,28 @@ Stats = Parameters.Stats;
 
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
+% Map internal dataset names to public (anonymized) names. Datasets shared
+% with the children-wake repo reuse its year-based codes (see
+% children-wake/Analysis/PolishData.m), switched here to a 'Zurich <year>'
+% style. Datasets not used in that study keep their original name as a
+% placeholder so they're visible in the table until a code is assigned.
+DatasetNames = struct();
+DatasetNames.SleepLearning = 'Zurich 2008';
+DatasetNames.ADHD          = 'Zurich 2010';
+DatasetNames.BMSAdults     = 'Zurich 2016';
+DatasetNames.BMS           = 'Zurich 2017';
+DatasetNames.BMSSL         = 'Zurich 2019';
+% not used in children-wake -- placeholders (original names) to recode later
+DatasetNames.BMSSLmemo     = 'BMSSLmemo';
+DatasetNames.EPISL         = 'EPISL';
+DatasetNames.EmoReact      = 'EmoReact';
+DatasetNames.Rebound       = 'Rebound';
+DatasetNames.Synhom        = 'Synhom';
+DatasetNames.ercp          = 'ercp';
+DatasetNames.ssmd          = 'ssmd';
+DatasetNames.vici          = 'vici';
+DatasetNames.wrap          = 'wrap';
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
@@ -177,20 +199,32 @@ for DatasetIdx = 1:nDatasets
     InDataset = strcmp(MetadataUnique.Dataset, Datasets{DatasetIdx});
     Sub = MetadataUnique(InDataset, :);
 
-    Lab = Sub.Lab{1};
+    PublicName = DatasetNames.(Datasets{DatasetIdx});
     N = height(Sub);
+    MeanNights = sprintf('%.1f', nnz(strcmp(Metadata.Dataset, Datasets{DatasetIdx}))/N);
     AgeRange = sprintf('%g-%g', round(min(Sub.Age)), round(max(Sub.Age)));
     GroupLabel = dataset_group_label(Sub.Group);
     PctFemale = sprintf('%.0f', 100*nnz(strcmp(Sub.Sex, 'f'))/N);
 
-    Rows(DatasetIdx, :) = {Datasets{DatasetIdx}, Lab, N, AgeRange, GroupLabel, PctFemale, ''};
+    Rows(DatasetIdx, :) = {PublicName, N, MeanNights, AgeRange, GroupLabel, PctFemale, ''};
 end
 
 DatasetTable = cell2table(Rows, 'VariableNames', ...
-    {'Dataset', 'Lab', 'N', 'AgeRange', 'Group', 'PercFemale', 'Reference'});
+    {'Dataset', 'N', 'MeanNights', 'AgeRange', 'Group', 'PercFemale', 'Reference'});
 
-% sort by lab then dataset for a readable layout
-DatasetTable = sortrows(DatasetTable, {'Lab', 'Dataset'});
+% sort by dataset name for a readable layout
+DatasetTable = sortrows(DatasetTable, 'Dataset');
+
+% append a Total row summarizing across all datasets
+N = height(MetadataUnique);
+MeanNights = sprintf('%.1f', height(Metadata)/N);
+AgeRange = sprintf('%g-%g', round(min(MetadataUnique.Age)), round(max(MetadataUnique.Age)));
+PctFemale = sprintf('%.0f', 100*nnz(strcmp(MetadataUnique.Sex, 'f'))/N);
+GroupBreakdown = sprintf('%.0f%% controls, %.0f%% adhd, %.0f%% insomnia', ...
+    100*nnz(strcmp(MetadataUnique.Group, 'HC'))/N, ...
+    100*nnz(strcmp(MetadataUnique.Group, 'ADHD'))/N, ...
+    100*nnz(strcmp(MetadataUnique.Group, 'insomnia'))/N);
+DatasetTable = [DatasetTable; {'Total', N, MeanNights, AgeRange, GroupBreakdown, PctFemale, ''}];
 
 disp(DatasetTable)
 writetable(DatasetTable, fullfile(StatsResultsFolder, 'DatasetOverview_Table.csv'))
