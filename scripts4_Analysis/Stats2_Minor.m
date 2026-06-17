@@ -24,6 +24,8 @@ diary(DiaryFile)
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, false, 'Sessions');
 
+[MetadataM, MetadataF] = match_participants(MetadataUnique(~isnan(MetadataUnique.R_PeakAmplitude_Iota), :), strcmp(MetadataUnique.Sex(~isnan(MetadataUnique.R_PeakAmplitude_Iota)), 'm'), false, 2);
+
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 AllCycleData = adjust_metadata(AllCycleData, false);
 AllCycleDataAboveThreshold = AllCycleData;
@@ -410,6 +412,31 @@ Valid = isfinite(OnsetDiffInto) & isfinite(SigmoidData.UniqueMetadata.Age);
 [rOnsetDiff, p] = corr(OnsetDiffInto(Valid), SigmoidData.UniqueMetadata.Age(Valid));
 fprintf('\nIota-minus-beta sigmoid onset diff (into REM) vs age:\n');
 fprintf('  %s\n', corr_fragment(rOnsetDiff, p, nnz(Valid)));
+
+%% Sex differences in peak amplitude
+disp(' ')
+disp('____Peak amplitude: male vs female (age-matched, unpaired)_____')
+
+% Match males to females by age (sex ignored in the matcher, so the patient
+% group is males and the control group the age-matched females).
+
+AmpMeasures = { ...
+    'R_PeakAmplitude_Iota',   'REM iota'; ...
+    'N2_PeakAmplitude_Sigma', 'N2 sigma'; ...
+    'W_PeakAmplitude_Alpha',  'wake alpha'};
+
+for MeasureIdx = 1:size(AmpMeasures, 1)
+    Col = AmpMeasures{MeasureIdx, 1};
+    Label = AmpMeasures{MeasureIdx, 2};
+    MaleData = MetadataM.(Col);
+    FemaleData = MetadataF.(Col);
+    SSex = unpaired_ttest(MaleData, FemaleData, Stats);
+    fprintf('\n%s peak amplitude, male vs female:\n', Label);
+    fprintf('  male %s pp (N = %s) vs female %s pp (N = %s); %s\n', ...
+        mean_sd_string(SSex.mean1, SSex.std1), n_string(SSex.N(2)), ...
+        mean_sd_string(SSex.mean2, SSex.std2), n_string(SSex.N(1)), ...
+        stat_fragment(SSex));
+end
 
 diary off
 

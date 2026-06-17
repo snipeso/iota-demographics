@@ -382,26 +382,35 @@ PlotProps.Colorbar.Location = 'southoutside';
 BandwidthGroupLabels = {'Narrowband', 'Broadband'};
 BandIdx = strcmp(BandLabels, 'Iota');
 StageIdx = 5;
-
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 10])
+Labs = {'KISPI', 'NIN'};
+LabLabels = {'Zurich', 'Amsterdam'};
+Grid = [2 2];
+figure('Units', 'centimeters', 'Position', [0 0 10 10])
 for GroupIdx = 1:2
-    Rows =  MetadataUnique.Bandwidth == GroupIdx & strcmp(MetadataUnique.Lab, 'KISPI');
+    for LabIdx = 1:2
+    Rows =  MetadataUnique.Bandwidth == GroupIdx & strcmp(MetadataUnique.Lab, Labs{LabIdx}) & MetadataUnique.Age >= 20 & MetadataUnique.Age <= 40;
     Data = squeeze(CustomTopographies(MetadataUnique.RecordingIndex(Rows), :, StageIdx, BandIdx));
-    N = nnz(all(~isnan(Data), 2));
+    N = nnz(~all(isnan(Data), 2));
 
     Data = squeeze(mean(Data, 1, 'omitnan'));
 
-    chART.sub_plot([], [2 2], [1 GroupIdx], [], false, '', PlotProps);
-    chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
+    chART.sub_plot([], Grid, [LabIdx GroupIdx], [], false, '', PlotProps);
+    chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], '', 'Linear', PlotProps)
     colormap(gca, PlotProps.Color.Maps.Linear)
     chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
+    if GroupIdx==1
+    chART.plot.vertical_text(LabLabels{LabIdx}, .1, .5, PlotProps)
+    end
+    if LabIdx==1
     title(BandwidthGroupLabels{GroupIdx})
+    end
+    end
 end
 % Note: the frontal edge artifacts are due to net geometry, not a real signal.
 
 chART.save_figure('SupplFig5-10_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
 
-
+%%
 %%% Same quality check, but split by handedness and by matched patient
 %%% group: if the REM iota topography is unaffected by these factors, each
 %%% pair of maps should look alike. Groups are age/sex-matched via
