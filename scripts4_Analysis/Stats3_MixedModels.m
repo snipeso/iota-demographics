@@ -195,7 +195,7 @@ end
 
 %%  Group and age effects on main peak properties
 
-load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
+load(fullfile(CacheDir, 'Transitions.mat'), ...
     'SigmoidsIntoREM', 'UniqueMetadata')
 
 BandLabels = fieldnames(Parameters.Bands);

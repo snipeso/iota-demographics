@@ -35,7 +35,7 @@ for BandIdx = 1:numel(BandLabels)
     AllCycleDataAboveThreshold.(['CustomPower_' BandName])(AllCycleDataAboveThreshold.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold) = nan;
 end
 
-SigmoidData = load(fullfile(CacheDir, 'TransitionSigmoids.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata'); % TODO select those above threshold?
+SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata'); % TODO select those above threshold?
 
 %%%%%%%%%%%%%%%%%%%%
 %%% Section 3.1 Iota as a marker of REM sleep

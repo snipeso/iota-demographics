@@ -2,8 +2,10 @@
 % Power is z-scored within each session before concatenating bouts. Bouts are
 % averaged per participant before saving in the main transition arrays. Also
 % saves all individual out-of-REM bouts with metadata (for split analyses).
+% Finally fits sigmoids to the participant-averaged transitions (moved here
+% from Analysis7) so all transition processing and outputs live in one place.
 % Inputs:  Specparam mat files; AllStagePeaksByBand.mat
-% Outputs: Transitions.mat
+% Outputs: Transitions.mat (transitions, stages, by-bout data, and sigmoids)
 
 clear
 clc
@@ -179,6 +181,25 @@ for ParticipantIdx = 1:nParticipants
     disp(['Finished ', num2str(ParticipantIdx), '/', num2str(nParticipants)])
 end
 
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Parameterize transitions with sigmoids (moved here from Analysis7)
+% Fit sigmoids to the smoothed participant-averaged transitions, so all the
+% transition processing happens together and everything lands in one cache
+% file. Onset/offset times are used in Figure 5 and Figure 6.
+
+RMSEThreshold = 1;
+SigmaIdx = find(strcmp(BandLabels, 'Sigma'), 1);
+
+%%% Beta and Iota increase into REM, decrease out of REM
+[SigmoidsIntoREM,  ModelsIntoREM]  = parameterize_transitions(TransitionsIntoREM, TransitionsIntoREM, TransitionTime, RMSEThreshold, 'increase');
+[SigmoidsOutofREM, ModelsOutofREM] = parameterize_transitions(TransitionsOutofREM, TransitionsOutofREM, TransitionTime, RMSEThreshold, 'decrease');
+
+%%% Sigma is NREM-specific: decreases into REM, increases out of REM
+[SigmoidsIntoREM(:, SigmaIdx, :),  ModelsIntoREM(:, SigmaIdx, :)]  = parameterize_transitions(TransitionsIntoREM( :, SigmaIdx, :), TransitionsIntoREM( :, SigmaIdx, :), TransitionTime, RMSEThreshold, 'decrease');
+[SigmoidsOutofREM(:, SigmaIdx, :), ModelsOutofREM(:, SigmaIdx, :)] = parameterize_transitions(TransitionsOutofREM(:, SigmaIdx, :), TransitionsOutofREM(:, SigmaIdx, :), TransitionTime, RMSEThreshold, 'increase');
+
+
 save(fullfile(CacheDir, CacheTransitions), ...
     'TransitionsIntoREM', 'TransitionsOutofREM', ...
     'StagesIntoREM', 'StagesOutofREM', ...
@@ -186,6 +207,7 @@ save(fullfile(CacheDir, CacheTransitions), ...
     'OutofREMStagesByBout', ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
     'IntoREMStagesByBout', ...
+    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'ModelsIntoREM', 'ModelsOutofREM', ...
     'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'UniqueMetadata', 'Chanlocs', ...
     'ScoringLabels', 'ScoringIndexes', 'NewEpochLength', 'REMQuantiles', 'REMQuantilesMetadata')
 

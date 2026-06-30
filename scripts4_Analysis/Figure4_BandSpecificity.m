@@ -69,7 +69,7 @@ nTransitionBands = numel(TransitionBandLabels);
 % smaller ones, just the effect is less strong, surprise surprise)
 for BandIdx = 1:nTransitionBands
     BandName = TransitionBandLabels{BandIdx};
-    
+
     TransitionsIntoREM(TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold, BandIdx, :) = nan;
     TransitionsOutofREM(TransitionMetadata.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold, BandIdx, :) = nan;
 

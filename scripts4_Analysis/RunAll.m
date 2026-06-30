@@ -4,7 +4,7 @@ Analysis3_DetectMaxPeaksByBand
 Analysis4_PowerByCycles
 Analysis5_Topographies
 Analysis6_Transitions
-Analysis7_TransitionSigmoids
+% Analysis7_TransitionSigmoids  % merged into Analysis6
 
 % TODO MANUALLY: 
 % Analysis8_ManualTopoScoring

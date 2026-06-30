@@ -35,11 +35,10 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes'
 ChanlocsCore = Chanlocs;
 
 
-
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
     'ScoringLabels', 'Chanlocs', 'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
 
-load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
+load(fullfile(CacheDir, 'Transitions.mat'), ...
     'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata')
 
 % cycle-level data for the 3.2.1 LME
@@ -508,6 +507,28 @@ for DatasetIdx = 1:numel(ModelDatasetGroups)
         ModelDatasetCoefs{DatasetIdx}, Chanlocs, [], PlotPropsModel, '\beta');
     title(ModelDatasetLabels{DatasetIdx}, 'FontSize', PlotPropsModel.Text.TitleSize)
 end
+
+
+%%
+
+Color = select_band_colors({'Iota'});
+DullColor = chART.utils.dull_colors(Color, 0.7);
+Color = chART.utils.dull_colors(Color, 1.5);
+
+PlotProps = Parameters.PlotProps.Manuscript;
+figure('Units','centimeters','Position',[0 0 6 6])
+hold on
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age<=20), 1:1:20, 'FaceColor', Color, 'EdgeColor','none',  'FaceAlpha', .7)
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>40), 1:1:20, 'FaceColor', DullColor, 'EdgeColor','none', 'FaceAlpha', .7)
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>20 & MetadataUnique.Age<=40), 1:1:20, 'FaceColor', 'none', 'EdgeColor','k')
+
+chART.set_axis_properties(PlotProps)
+ylabel('# recordings')
+ylim([0 85])
+xlabel('Bandwidth (Hz)')
+legend({'Kids',  'Older adults', 'Young adults'})
+set(legend, 'itemtokensize', [10 10])
+chART.save_figure('HistogramBandwidths.tif', SupplResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
