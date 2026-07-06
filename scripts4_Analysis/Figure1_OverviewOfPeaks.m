@@ -98,7 +98,7 @@ chART.save_figure('SupplFig3-1_TheData.tif', SupplResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl Figure 3-2
+%% Suppl Figure 1-2
 
 clc
 PlotProps = Parameters.PlotProps.Manuscript;
