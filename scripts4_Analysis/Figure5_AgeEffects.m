@@ -60,12 +60,13 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 20;
 PlotProps.Axes.yPadding = 20;
 PlotProps.Figure.Padding = 20;
+PlotProps.Scatter.Alpha = .3;
 Grid = [3 4];
-MainFigureCLim = [25 30];
+MainFigureCLim = [20 22];
 
 % age-frequency colormap: beta-yellow to iota-pink gradient
-Beta = chART.utils.dull_colors(chART.color_picker(1, '', 'yellow'), 1.3);
-Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.3);
+Beta = chART.utils.dull_colors([238 185 116]/255, 1.3);
+Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.2);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
@@ -172,10 +173,16 @@ chART.sub_plot([], Grid, [3, 3], [], -.8, 'H', PlotProps); axis off;
 chART.sub_plot([], Grid, [2, 3], [], -.8, 'F', PlotProps);
 
 hold on
-scatter(UniqueMetadata.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), mat2gray(UniqueMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', .4)
-scatter(UniqueMetadata.Age, SigmoidsIntoREM(:,  strcmp(BandLabels, 'Iota'), 3), mat2gray(UniqueMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', .7)
+ScatIota = scatter(UniqueMetadata.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), ...
+    mat2gray(UniqueMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha-.1, 'HandleVisibility','on')
+ScatBeta = scatter(UniqueMetadata.Age, SigmoidsIntoREM(:,  strcmp(BandLabels, 'Iota'), 3), ...
+    mat2gray(UniqueMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha, 'HandleVisibility','on')
 chART.set_axis_properties(PlotProps)
+ScatIota.Annotation.LegendInformation.IconDisplayStyle = 'off';
+ScatBeta.Annotation.LegendInformation.IconDisplayStyle = 'off';
+
 h = lsline; h(1).Color = Iota; h(2).Color = Beta;
+h(1).HandleVisibility ='on';h(2).HandleVisibility ='on';
 h(1).LineWidth = 2; h(2).LineWidth = 2;
 xlim(XLim)
 ylim([-4 4])
@@ -187,7 +194,7 @@ A.Position(3) = A.Position(3) + 1;
 A.Position(1) = A.Position(1)-1;
 plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
 
-legend({'Beta', 'Iota'})
+legend({'Iota', 'Beta'})
 set(legend, 'location', 'southeast', 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 chART.sub_plot([], Grid, [3, 3], [], true, '', PlotProps);

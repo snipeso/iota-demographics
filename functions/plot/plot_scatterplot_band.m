@@ -29,7 +29,7 @@ SizeClass = ceil(nMarkerSizes * Classes / nBins);
 SizeClass = min(max(SizeClass, 1), nMarkerSizes);
 SizeClass(isnan(SizeClass)) = 1;
 
-scatter(X, Y, MarkerSizes(SizeClass), Color, 'filled', 'MarkerFaceAlpha', .6)
+scatter(X, Y, MarkerSizes(SizeClass), Color, 'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
 chART.set_axis_properties(PlotProps)
 
 ValidY = Y(isfinite(Y));
