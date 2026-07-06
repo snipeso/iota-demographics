@@ -23,8 +23,6 @@ TypeTitles = {["Frontal"; "Bilateral"],  [ "Frontal"; "Unilateral"], ["Frontal";
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prep dara
 
-
-
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels','Chanlocs',  'CustomTopographies') % Try, might need to do custom, but then problem of multipeaks
 
 Chanlocs122 = Chanlocs;
@@ -224,6 +222,79 @@ plot_timecourse_panel(MetadataManual(Indexes2(HighlightNight2), :), Paths, Param
 
 
 chART.save_figure('Figure7_TopoVariants.tif', MainResultsFolder, PlotProps)
+
+
+%% Example Topo Consistency
+
+figure('Units','centimeters','Position',[0 0 25 9])
+PlotPropsExample = PlotProps;
+PlotPropsExample.Figure.Padding = 50;
+PlotPropsExample.Axes.yPadding = 0;
+Grid = [2 5];
+
+
+
+% 1 spot
+Participant1 = MetadataManual.Participant(ExampleIndexes(2));
+Indexes = find(strcmp(MetadataManual.Participant, Participant1));
+
+chART.sub_plot([], Grid, [1 1], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+title(["Frontal"; "Lateralized"])
+chART.plot.vertical_text('Night 1', .15, .5, PlotProps)
+
+chART.sub_plot([], Grid, [2 1], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+chART.plot.vertical_text('Night 2', .15, .5, PlotProps)
+
+
+% 2 spots
+Indexes = find(strcmp(MetadataManual.Participant, 'P260'));
+
+chART.sub_plot([], Grid, [1 2], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+title(["Frontal"; "Bipolar"])
+
+chART.sub_plot([], Grid, [2 2], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+
+
+% 3 spots
+
+Indexes = find(strcmp(MetadataManual.Participant, 'P046'));
+
+chART.sub_plot([], Grid, [1 3], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+title(["Parietal"; "Lateralized"])
+
+chART.sub_plot([], Grid, [2 3], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+
+
+% 4 spots
+Indexes = find(strcmp(MetadataManual.Participant, 'P094'));
+
+chART.sub_plot([], Grid, [1 4], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+title("Quadripolar")
+
+chART.sub_plot([], Grid, [2 4], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+
+
+
+% 5 spots
+Participant1 = MetadataManual.Participant(ExampleIndexes(7));
+Indexes = find(strcmp(MetadataManual.Participant, Participant1));
+
+chART.sub_plot([], Grid, [1 5], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+title('Pentapolar')
+
+chART.sub_plot([], Grid, [2 5], [], false, '', PlotPropsExample);
+chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
+
+chART.save_figure('Figure_TopoVariants.tif', check_folder(fullfile(Paths.Results, 'Presentations')), PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
