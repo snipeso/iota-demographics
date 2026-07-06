@@ -61,7 +61,44 @@ chART.save_figure('Figure1_AllStagesPeaks.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl Figure 3-1
+%% Suppl Figure 1-1
+
+PlotProps = Parameters.PlotProps.Manuscript;
+Grid = [1 1];
+
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/3 7])
+chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps);
+
+DemoEdges = 7:1:71;
+DemoCenters = DemoEdges(1:end-1) + diff(DemoEdges)/2;
+DemoMasks = { ...
+    strcmp(UniqueMatched.Lab, 'KISPI') & strcmp(UniqueMatched.Group, 'HC'); ...
+    strcmp(UniqueMatched.Lab, 'NIN')   & strcmp(UniqueMatched.Group, 'HC'); ...
+    strcmp(UniqueMatched.Lab, 'KISPI') & strcmp(UniqueMatched.Group, 'ADHD'); ...
+    strcmp(UniqueMatched.Lab, 'NIN')   & strcmp(UniqueMatched.Group, 'insomnia')};
+DemoLabels = {'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'insomnia'};
+DemoColors = [0.4 .4 .4; .2 .2 .2; chART.color_picker(1, '', 'red'); chART.color_picker(1, '', 'yellow')];
+
+DemoCounts = zeros(numel(DemoCenters), numel(DemoMasks));
+for GroupIdx = 1:numel(DemoMasks)
+    DemoCounts(:, GroupIdx) = histcounts(UniqueMatched.Age(DemoMasks{GroupIdx}), DemoEdges);
+end
+
+Bars = bar(DemoCenters, DemoCounts, 'stacked', 'EdgeColor', 'none', 'BarWidth', 1);
+for GroupIdx = 1:numel(Bars)
+    Bars(GroupIdx).FaceColor = DemoColors(GroupIdx, :);
+end
+chART.set_axis_properties(PlotProps)
+legend(DemoLabels)
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
+xlabel('Age (y)')
+ylabel('# participants')
+chART.save_figure('SupplFig3-1_TheData.tif', SupplResultsFolder, PlotProps)
+
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Suppl Figure 3-2
 
 clc
 PlotProps = Parameters.PlotProps.Manuscript;
