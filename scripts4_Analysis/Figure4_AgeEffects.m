@@ -261,7 +261,7 @@ colormap(AxA4, Colormap)
 
 
 
-chART.save_figure('Figure5_AgeEffects.tif', MainResultsFolder, PlotProps)
+chART.save_figure('Figure4_AgeEffects.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -309,7 +309,7 @@ end
 legend(IotaBinLabels)
 set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
 
-chART.save_figure('SupplFig5-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFig4-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl Figure 5-2 to 4: peak properties by age, all bands and stages
@@ -414,7 +414,7 @@ for GroupIdx = 1:2
 end
 % Note: the frontal edge artifacts are due to net geometry, not a real signal.
 
-chART.save_figure('SupplFig5-10_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFig4-10_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
 
 %%
 %%% Same quality check, but split by handedness and by matched patient
@@ -428,17 +428,17 @@ QCStageIdx = 5;
 [LeftHanded, RightHanded] = match_participants(MetadataUnique, strcmp(MetadataUnique.Handedness, 'l'), true, 2);
 quality_check_topography(LeftHanded, RightHanded, 'Left-handed', 'Right-handed (matched)', ...
     CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'Handedness')
-chART.save_figure('SupplFig5-11_HandednessTopography.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFig4-11_HandednessTopography.tif', SupplResultsFolder, PlotProps)
 
 [Insomnia, InsomniaControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
 quality_check_topography(Insomnia, InsomniaControls, 'Insomnia', 'Controls (matched)', ...
     CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'Insomnia')
-chART.save_figure('SupplFig5-12_InsomniaTopography.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFig4-12_InsomniaTopography.tif', SupplResultsFolder, PlotProps)
 
 [ADHD, ADHDControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
 quality_check_topography(ADHD, ADHDControls, 'ADHD', 'Controls (matched)', ...
     CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'ADHD')
-chART.save_figure('SupplFig5-13_ADHDTopography.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFig4-13_ADHDTopography.tif', SupplResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% 3.2 Age effects on REM sleep iota (Fig 5)

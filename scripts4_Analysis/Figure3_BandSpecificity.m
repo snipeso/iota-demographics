@@ -236,7 +236,7 @@ ylabel('Periodic power (pp)')
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, select_band_colors({'Iota'}), PlotPropsMini)
 title('Iota')
-chART.save_figure('Figure4_BandSpecificity.tif', MainResultsFolder, PlotProps)
+chART.save_figure('Figure3_BandSpecificity.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -330,7 +330,7 @@ for BinIdx = 1:nCategories
     ylabel('')
 end
 
-chART.save_figure('SupplFigure 4-1TransitionsByREM.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFigure 3-1TransitionsByREM.tif', SupplResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

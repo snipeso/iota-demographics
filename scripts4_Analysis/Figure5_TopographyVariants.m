@@ -221,7 +221,7 @@ chART.sub_figure(MiniGridSpectra, [2 1], [], '', PlotProps, SpaceTimecourse, tru
 plot_timecourse_panel(MetadataManual(Indexes2(HighlightNight2), :), Paths, Parameters, REMIndex, ExampleChannels2, ChannelColors, PlotProps)
 
 
-chART.save_figure('Figure7_TopoVariants.tif', MainResultsFolder, PlotProps)
+chART.save_figure('Figure5_TopoVariants.tif', MainResultsFolder, PlotProps)
 
 
 %% Example Topo Consistency

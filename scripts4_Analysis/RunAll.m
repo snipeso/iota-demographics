@@ -12,14 +12,11 @@ Analysis6_Transitions
 %% Figures
 
 Figure1_OverviewOfPeaks
-Figure2_TheProblem
-Figure3_TheSolution
-Figure4_BandSpecificity
-Figure5_AgeEffects
-%%
-Figure6_TopographyVariants
+Figure2_NightConsistency
+Figure3_BandSpecificity
+Figure4_AgeEffects
+Figure5_TopographyVariants
 
-%%
 Stats1_Demographics
 Stats2_Minor
 Stats3_MixedModels

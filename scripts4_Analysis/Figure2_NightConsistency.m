@@ -127,7 +127,7 @@ end
 
 
 
-chART.save_figure('Figure3_TheSolution.tif', MainResultsFolder, PlotProps)
+chART.save_figure('Figure2_NightConsistency.tif', MainResultsFolder, PlotProps)
 
 
 
