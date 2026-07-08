@@ -21,7 +21,9 @@ Parameters.Paths.Results = fullfile('D:\Dropbox\Research\Publications and Presen
 Parameters.Paths.SourcePower = fullfile(Core, 'Processed', 'Specparam');
 Parameters.Paths.SourceEEG = fullfile(Core, 'Preprocessed', 'Specparam', 'MAT');
 Parameters.Paths.Core = Core;
+Parameters.Paths.MetadataFolder = fullfile(Core, 'Metadata');
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata', 'AllMetadata.csv');
+
 Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Power'));
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

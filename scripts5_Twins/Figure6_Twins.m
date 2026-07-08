@@ -122,7 +122,7 @@ Space = chART.sub_plot([], Grid, [3, 3], [1, 2], true, 'E', PlotProps); axis off
 Space = chART.sub_plot([], Grid, [3, 3], [1, 2], false, '', PlotProps); axis off
 plot_topo_pairs(TopoIdxs{2}, PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
 
-chART.save_figure('Figure7_TwinIota.tif', ResultsFolder, PlotProps)
+chART.save_figure('Figure6_TwinIota.tif', ResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

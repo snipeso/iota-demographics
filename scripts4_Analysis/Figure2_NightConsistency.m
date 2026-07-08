@@ -41,6 +41,16 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'AllPeriodicSpec
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%
+%%% claudetodo: move this somewhere more fitting
+clc
+disp(['W alpha: ', mean_sd_string(mean(Metadata.W_PeakAmplitude_Alpha, 'omitnan'), std(Metadata.W_PeakAmplitude_Alpha, 'omitnan')), ' pp'])
+disp(['N2 sigma: ', mean_sd_string(mean(Metadata.N2_PeakAmplitude_Sigma, 'omitnan'), std(Metadata.N2_PeakAmplitude_Sigma, 'omitnan')), ' pp'])
+disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'), std(Metadata.R_PeakAmplitude_Iota, 'omitnan')), ' pp'])
+
+
 %% Figure 2
 
 PlotProps = Parameters.PlotProps.Manuscript;
@@ -102,8 +112,8 @@ MeanIotaAmp = mean([MetadataNight1.([StageName, '_PeakAmplitude_', BandName]), .
     MetadataNight2.([StageName, '_PeakAmplitude_', BandName])], 2, 'omitnan');
 
 AmpColors = cat(3, flip(chART.color_picker([1, nIotaBins], '', 'pink')), ...
-    flip(chART.color_picker([1, nIotaBins], '', 'brown')), ...
-    flip(chART.color_picker([1, nIotaBins], '', 'teal')));
+    flip(chART.color_picker([1, nIotaBins], '', 'olive')), ...
+    flip(chART.color_picker([1, nIotaBins], '', 'orange')));
 
 Letters = PlotProps.Indexes.Letters(2+[1:3]);
 for MeasureIdx = 1:numel(NightMeasures)
@@ -112,13 +122,8 @@ for MeasureIdx = 1:numel(NightMeasures)
     Col = [StageName, '_', NightMeasures{MeasureIdx}, '_', BandName];
     X = MetadataNight1.(Col);
     Y = MetadataNight2.(Col);
-    if MeasureIdx == 1
-        SamePeakRange = BandRange; % only meaningful for the frequency panel
-    else
-        SamePeakRange = [];
-    end
     plot_night_consistency(X, Y, MeanIotaAmp, IotaThresholds, AmpColors(:, :, MeasureIdx), IotaBinLabels, ...
-        NightXLabels{MeasureIdx}, NightYLabels{MeasureIdx}, PlotProps, SamePeakRange)
+        NightXLabels{MeasureIdx}, NightYLabels{MeasureIdx}, PlotProps, [])
     % if MeasureIdx == 2
     legend
     set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
@@ -616,8 +621,8 @@ function plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak
 % Draws panel A: all-channel REM spectra with annotated iota peak
 % properties5
 
-AmplitudeColor = chART.color_picker(1, '', 'brown');
-BandwidthColor = chART.color_picker(1, '', 'teal');
+AmplitudeColor = chART.color_picker(1, '', 'olive');
+BandwidthColor = chART.color_picker(1, '', 'orange');
 PeakColor      = chART.color_picker(1, '', 'pink');
 
 hold on
@@ -628,7 +633,7 @@ plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(IotaPeak(5), 5, :)), 'LineW
 plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
 plot([IotaPeak(1)-IotaPeak(3)/2, IotaPeak(1)+IotaPeak(3)/2], [IotaPeak(2) IotaPeak(2)]/2, 'Color', BandwidthColor, 'LineStyle', '-', 'LineWidth', 2)
 scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled')
-text(IotaPeak(1)-.05, IotaPeak(2)+.12, 'Peak frequency', ...
+text(IotaPeak(1)-.05, IotaPeak(2)+.12, 'Frequency', ...
     'Color', PeakColor, 'FontName', PlotProps.Text.FontName, ...
     'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'right')
 text(IotaPeak(1)+2, IotaPeak(2)*3/4, 'Amplitude', ...

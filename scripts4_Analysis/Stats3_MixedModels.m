@@ -201,9 +201,9 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
 BandLabels = fieldnames(Parameters.Bands);
 section_header('Group and age effects on peak properties')
 
-PeakMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
+PeakMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota', 'TimeREM'};
 PeakMeasureLabels = PeakMeasures;
-PeakMeasureKeys = {'Frequency', 'Amplitude', 'Bandwidth'}; % struct keys for stored models
+PeakMeasureKeys = {'Frequency', 'Amplitude', 'Bandwidth', 'REMTime'}; % struct keys for stored models
 DemoFormulaBase = ' ~ Age + Sex + Group + (1|Participant)';
 DatasetGroupCoef = {'Group_ADHD', 'Group_insomnia'}; % match the non-HC group per dataset
 

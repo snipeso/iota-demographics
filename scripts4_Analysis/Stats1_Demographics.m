@@ -16,6 +16,8 @@ Stats = Parameters.Stats;
 
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
+
+
 % Map internal dataset names to public (anonymized) names. Datasets shared
 % with the children-wake repo reuse its year-based codes (see
 % children-wake/Analysis/PolishData.m), switched here to a 'Zurich <year>'
@@ -46,6 +48,11 @@ load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata', 'MetadataFull')
 Metadata = adjust_metadata(Metadata, false); 
 
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, true, 'Sessions');
+
+[MatchedInsomnia, MatchedAdultControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
+[ MatchedADHD, MatchedKidsControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
+AllADHD = MetadataUnique(strcmp(MetadataUnique.Group, 'ADHD'), :);
+AllInsomnia = MetadataUnique(strcmp(MetadataUnique.Group, 'insomnia'), :);
 
 
 %%% Sample sizes, age ranges, and handedness
@@ -78,11 +85,6 @@ fprintf('Handedness: left %s (%s), right %s (%s), undetermined/unavailable %s (%
     n_string(nnz(isRight)), pct_string(nnz(isRight)/nTotal), ...
     n_string(nnz(isOther)), pct_string(nnz(isOther)/nTotal));
 
-
-[MatchedInsomnia, MatchedAdultControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
-[ MatchedADHD, MatchedKidsControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
-AllADHD = MetadataUnique(strcmp(MetadataUnique.Group, 'ADHD'), :);
-AllInsomnia = MetadataUnique(strcmp(MetadataUnique.Group, 'insomnia'), :);
 
 %% sleep macrostruture comparison
  % JUst for myself, a lot of glorious nothing
@@ -190,6 +192,13 @@ disp(group_summary(MetadataUnique, 'insomnia', 'insomnia'))
 
 %% Per-dataset overview table
 % One row per dataset (Dataset column), participant-level (MetadataUnique).
+
+ ParticipantUnique = extractBefore(strcat(MetadataFull.ParticipantUnique, '_', MetadataFull.Participant), '_');
+numel(unique(ParticipantUnique(strcmp(MetadataFull.Lab, 'NIN'))))
+numel(unique(ParticipantUnique(strcmp(MetadataFull.Lab, 'KISPI'))))
+
+
+%CLAUDETODO: print the raw numbers of participants
 
 Datasets = unique(MetadataUnique.Dataset, 'stable');
 nDatasets = numel(Datasets);
