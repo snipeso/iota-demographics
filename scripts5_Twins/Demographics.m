@@ -22,6 +22,14 @@ Groups      = {'MZ', 'DZ'};
 ZygCodes    = [1,    2];
 nGroups     = numel(Groups);
 
+Ages = readtable(fullfile(Parameters.Paths.Metadata, "AgeOverview.xlsx"));
+
+% save ages
+nPairs = size(Metadata, 1);
+Metadata.Age = nan(nPairs, 1);
+for PairIdx = 1:nPairs
+    Metadata.Age(PairIdx) = Ages.Time1DecAge(Ages.ID==str2double(Metadata.ID{PairIdx}));
+end
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Demographics table: n, sex
