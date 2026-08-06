@@ -417,6 +417,7 @@ end
 chART.save_figure('SupplFig4-10_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
 
 %%
+%%% UNUSED: these matched-group topography QCs are not reported in V2.2.
 %%% Same quality check, but split by handedness and by matched patient
 %%% group: if the REM iota topography is unaffected by these factors, each
 %%% pair of maps should look alike. Groups are age/sex-matched via
@@ -472,6 +473,7 @@ for MeasureIdx = 1:numel(AgeMeasures)
 end
 
 
+%%  UNUSED: exploratory channel-wise group models are not reported in V2.2.
 %%  quality check: see if topography sees anything main model didnt
 % Channel-wise LME of REM iota custom-band power on group, controlling for
 % age and sex. Fits run once per dataset (KISPI -> ADHD, NIN -> insomnia)

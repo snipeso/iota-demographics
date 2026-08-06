@@ -1,3 +1,4 @@
+% UNUSED: exploratory peak-detection scratch script; not part of the V2.2 analysis.
 clear
 clc
 % close all

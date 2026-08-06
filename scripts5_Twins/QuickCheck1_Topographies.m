@@ -1,3 +1,4 @@
+% UNUSED: visual QC export only; it does not generate a V2.2 result or statistic.
 clear
 clc
 close all

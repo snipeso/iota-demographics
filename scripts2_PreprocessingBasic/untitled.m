@@ -1,3 +1,4 @@
+% UNUSED: incomplete metadata/session-label scratch script; not part of the V2.2 pipeline.
 clear
 clc
 close all
