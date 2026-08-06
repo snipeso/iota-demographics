@@ -35,7 +35,7 @@ Chanlocs90 = Chanlocs;
 %%% identify the most common topography types (filtered: only recordings
 %%% with R iota amplitude above threshold drive type proportions)
 MetadataUnique = unique_metadata(MetadataManual);
-Types = tabulate(MetadataUnique.TopoType);
+Types = tabulate(MetadataUnique.TopoType(MetadataUnique.TopoType~=0));
 Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (undefined peak)
 Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
@@ -53,7 +53,7 @@ MetadataMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
 
 % Recompute the percentages shown on panel A relative to the full dataset
 % (above-threshold filter is only used to select which types are "common").
-FullTypes = tabulate(MetadataUnique.TopoType);
+FullTypes = tabulate(MetadataUnique.TopoType(MetadataUnique.TopoType~=0));
 for ExampleIdx = 1:size(Types, 1)
     Match = FullTypes(:, 1) == Types(ExampleIdx, 1);
     Types(ExampleIdx, 2:3) = FullTypes(Match, 2:3);

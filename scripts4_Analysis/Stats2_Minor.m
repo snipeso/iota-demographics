@@ -108,10 +108,10 @@ ValidWR = isfinite(WFreq) & isfinite(RFreq);
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('Wake alpha vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 
-WFreq = MetadataUnique.N2_PeakFrequency_Sigma;
+N2Freq = MetadataUnique.N2_PeakFrequency_Sigma;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
-ValidWR = isfinite(WFreq) & isfinite(RFreq);
-[rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
+ValidWR = isfinite(N2Freq) & isfinite(RFreq);
+[rWR, pWR] = corr(N2Freq(ValidWR), RFreq(ValidWR));
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('N2 sigma vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 

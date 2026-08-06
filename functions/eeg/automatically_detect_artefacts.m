@@ -32,7 +32,7 @@ KeepTime.ArtefactsDisconnected = toc(E);
 F = tic;
 EEG_arti = sprep.eeg.zero_artefacts(EEG_arti, ArtefactsBig);
 
-% artefact detection based on average reference
+EEG_arti = sprep.eeg.reref(EEG_arti, []);
 
 if exist("MuscleThresholds", 'var')
     ArtefactsMuscle = sprep.detect.muscle_bursts(EEG_arti, [20 45], MuscleThresholds);
