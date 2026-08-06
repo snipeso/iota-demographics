@@ -51,7 +51,7 @@ Parameters.FOOOF.zResidualThreshold = 10; % how many z-scores away from the corr
 Parameters.FOOOF.peak_width_limits = [.5 20];
 
 
-Parameters.FOOOF.RangeExponents = [0.5 4];
+Parameters.FOOOF.RangeExponents = [0.5 4.5];
 Parameters.FOOOF.RangeOffsets = [-1 5];
 
 
