@@ -34,7 +34,7 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Demographics table: n, sex
 
-DemoVars = {'n', 'Female / Male'};
+DemoVars = {'n', 'Female / Male', 'age'};
 DemoData = cell(numel(DemoVars), nGroups);
 
 for g = 1:nGroups
@@ -49,6 +49,7 @@ for g = 1:nGroups
     end
     DemoData{1, g} = num2str(sum(Rows));
     DemoData{2, g} = [num2str(nF), ' / ', num2str(nM)];
+    DemoData{3, g} = [num2str(round(mean(Metadata.Age(Rows)), 1)), '+-' num2str(round(std(Metadata.Age(Rows)), 1))];
 end
 
 DemoTable = array2table(DemoData, ...
