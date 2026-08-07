@@ -188,7 +188,7 @@ end
 % transition processing happens together and everything lands in one cache
 % file. Onset/offset times are used in Figure 5 and Figure 6.
 
-RMSEThreshold = 1;
+RMSEThreshold = 1; % decided late not to actually use this, so set to harmless 1
 SigmaIdx = find(strcmp(BandLabels, 'Sigma'), 1);
 
 %%% Beta and Iota increase into REM, decrease out of REM

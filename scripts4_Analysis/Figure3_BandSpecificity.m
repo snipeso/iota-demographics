@@ -504,13 +504,12 @@ end
 
 
 function zData = zscore_nans(Data)
+% NOTE THIS zscores across all peak values of all participants within a
+% band
 
-% Mean = mean(Data, 2, 'omitnan');
-% STD = std(Data, 0, 2, 'omitnan');
 Mean = mean(Data(:), 'omitnan');
 STD = std(Data(:), 0, 'omitnan');
 zData = (Data - Mean)./STD;
-% zData = Data;
 
 end
 

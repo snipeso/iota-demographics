@@ -192,21 +192,50 @@ Each numbered item below states the manuscript or analysis action required, foll
 
     Replace “within 1 Hz” with “within 0.5 Hz.”
 
-11. **Change the transition sampling interval to 5 seconds and the 10-minute padding description to 120 five-second samples per side.**
+11. **Make two edits in Methods → Analysis → REM band transitions: change the resampling resolution to 5 seconds and change the sigmoid-padding count to 120 five-second samples per side.**
 
-    `scripts3_Analysis/Analysis6_Transitions.m:26`:
+    First, replace:
+
+    > “First, the custom band timecourses described above were smoothed with a moving mean of 1 minute, then up-sampled to 10 s epochs, so that all data had the same temporal resolution.”
+
+    with:
+
+    > “First, the custom-band time courses described above were smoothed with a 1-minute moving mean and then linearly upsampled to a common 5-second resolution.”
+
+    The target resolution is set in `scripts4_Analysis/Analysis6_Transitions.m:26`:
 
     ```matlab
-    NewEpochLength = 5;
+    NewEpochLength = 5;   % seconds
     ```
 
-    Consequently, the 10-minute padding is 120 samples, not 60. See line 109:
+    and linear interpolation is applied at lines 112–116:
 
     ```matlab
-    Time = -Parameters.Padding : NewEpochLength : Parameters.Padding;
+    UpsampleFactor = EpochLength/NewEpochLength;
+    BandPower = upsample_linear(BandPower, UpsampleFactor);
     ```
 
-    Replace the description of 10-second upsampling and “60 × 10-second epochs” with 5-second sampling and 120 five-second samples on each side.
+    Second, replace:
+
+    > “The data was padded before and after the transition by 10 min (60 × 10 s epochs).”
+
+    with:
+
+    > “For sigmoid fitting, the transition time series was padded by 10 minutes on each side (120 five-second samples per side).”
+
+    The transition window contains 120 five-second samples in `scripts4_Analysis/Analysis6_Transitions.m:43`:
+
+    ```matlab
+    TransitionTime = (-WindowMinutes*60:NewEpochLength:WindowMinutes*60);
+    TransitionTime = (TransitionTime(1:end-1) + NewEpochLength/2)./60;
+    ```
+
+    The sigmoid function uses the number of samples in that 10-minute transition window as the number of samples added to each side in `functions/eeg/parameterize_transitions.m:14`:
+
+    ```matlab
+    Npad = numel(Time);  % 120 samples
+    Data_pad = [repmat(StartValue,Npad,1); Data(:); repmat(EndValue,Npad,1)];
+    ```
 
 12. **Rewrite transition artifact rejection as a band-specific exclusion rule.**
 
@@ -512,22 +541,22 @@ Each numbered item below states the manuscript or analysis action required, foll
 
     Add the cycle definition, exclusion of cycle 1, model-selection procedure, and slope inclusion criteria.
 
-29. **Choose whether a bandwidth of exactly 6 Hz is narrow, broad, or excluded, then use that convention consistently in the text and analyses.**
+29. **Regenerate Figure 4 after assigning bandwidths of exactly 6 Hz to the narrow group.**
 
-    The figure uses strict inequalities in `scripts5_Figures/Figure4_AgeEffects.m:51`:
+    Figure 4 now assigns bandwidths at or below the configured 6-Hz boundary to the narrow group in `scripts4_Analysis/Figure4_AgeEffects.m:51`:
 
     ```matlab
-    IsNarrow = Bandwidth < 6;
-    IsBroad = Bandwidth > 6;
+    MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota <= SplitBandwidthValue) = 1;
+    MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota > SplitBandwidthValue) = 2;
     ```
 
-    The cycle model includes exactly 6 Hz in the narrow category in `scripts4_Analysis/Stats3_MixedModels.m:103`:
+    The cycle model uses the same classification in `scripts4_Analysis/Stats3_MixedModels.m:103`:
 
     ```matlab
     IsNarrow = Bandwidth <= 6;
     ```
 
-    Choose one convention and state it consistently. The current manuscript’s “≤6 Hz” matches the mixed model but not the figure classification.
+    Regenerate Figure 4 so its narrow/broad groups reflect the corrected boundary. The manuscript’s “≤6 Hz” definition now matches both analysis paths.
 
 30. **Document and verify the calculation behind the reported age-stratum counts, or remove those exact counts.**
 

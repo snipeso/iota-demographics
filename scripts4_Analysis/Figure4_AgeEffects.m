@@ -48,7 +48,7 @@ AllCycleData = adjust_metadata(AllCycleData, false);
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, false);
 
 MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
-MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue) = 1;
+MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota <= SplitBandwidthValue) = 1;
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota > SplitBandwidthValue) = 2;
 MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
 AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
