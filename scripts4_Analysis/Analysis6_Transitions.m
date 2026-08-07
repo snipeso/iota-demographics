@@ -326,7 +326,7 @@ Gaps = isnan(BandPower);
 BandPower = smoothdata(BandPower, 2, 'movmean', SmoothEpochs);
 BandPower(Gaps) = nan;
 
-BandPower = fillmissing(BandPower, 'linear', 2, 'MaxGap', SmoothEpochs);
+BandPower = fillmissing(BandPower, 'linear', 2, 'MaxGap', SmoothEpochs*2);
 end
 
 function ResampledMatrix = upsample_linear(Matrix, UpsampleFactor)

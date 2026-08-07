@@ -134,13 +134,13 @@ chART.set_axis_properties(PlotProps)
 
 %%% B) harmonic correlations (lower-frequency peak vs iota peak)
 for ScoringIdx = 1:nStages
-    Letter = ''; if ScoringIdx == 1; Letter = 'B'; end
+    Letter = ''; if ScoringIdx == nStages; Letter = 'B'; end
 
     chART.sub_plot([], Grid, [2, nStages - ScoringIdx+1], [], 1, Letter, PlotProps);
     plot_harmonics(MatchHarmonics, ScoringLabels{ScoringIdx}, ScoringLabels{ScoringIdx},  CLims, PlotProps)
     title(ScoringLabels{ScoringIdx})
 
-    if ScoringIdx == 1; ylabel('Iota peak (Hz)'); end
+    if ScoringIdx == nStages; ylabel('Iota peak (Hz)'); end
 end
 
 

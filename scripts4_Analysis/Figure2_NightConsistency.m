@@ -54,7 +54,7 @@ disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'),
 %% Figure 2
 
 PlotProps = Parameters.PlotProps.Manuscript;
-
+YLims = [0 1.5];
 
 SpectraYLim = [-.05 .75];
 
@@ -87,17 +87,17 @@ Space = chART.sub_plot([], Grid, [1 3], [1 2], true, '', PlotProps);
 [Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim);
 
 
-%%% C) peak property illustration on an example spectrum
+%%% B) peak property illustration on an example spectrum
 RecIdx = strcmp(Metadata.Dataset, 'BMSSL') & strcmp(Metadata.Participant, 'P083') & Metadata.Session==1;
 
 [PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(RecIdx, AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);
 
 chART.sub_plot([], Grid, [2, 1], [], true, 'B', PlotProps);
 plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, Parameters, PlotProps);
+ylim(YLims)
 
 
-
-%%% E) night-to-night consistency: frequency, amplitude, bandwidth (cols 1-3 of row 2)
+%%% C-E) night-to-night consistency: frequency, amplitude, bandwidth (cols 1-3 of row 2)
 StageName= 'R';
 BandName = 'Iota';
 [Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequency_consistency_data( ...
@@ -124,10 +124,11 @@ for MeasureIdx = 1:numel(NightMeasures)
     Y = MetadataNight2.(Col);
     plot_night_consistency(X, Y, MeanIotaAmp, IotaThresholds, AmpColors(:, :, MeasureIdx), IotaBinLabels, ...
         NightXLabels{MeasureIdx}, NightYLabels{MeasureIdx}, PlotProps, [])
-    % if MeasureIdx == 2
+    if MeasureIdx == 2
+        ylim(YLims)
+    end
     legend
     set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
-    % end
 end
 
 
@@ -264,7 +265,7 @@ Titles = {
     'NREM "iota" as sigma harmonic';
     'N2 iota';
     '?';
-    '?'
+    'Likely muscle or ocular artefact'
     };
 StageIndexes = [2 2 2 2 1 1];
 
@@ -310,7 +311,7 @@ for FileIdx = 1:numel(Filenames)
     chART.plot.eeglab_topoplot(Topography, ChanlcsFig, [], [], [], 'Linear', PlotProps);
 end
 
-chART.save_figure('SupplFig1-1_NREMiota.tif', SupplResultsFolder, PlotProps)
+chART.save_figure('SupplFig2-2_NREMiota.tif', SupplResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions

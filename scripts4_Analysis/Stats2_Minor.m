@@ -403,6 +403,7 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
     MidpointBeta = SigArr(:, BetaIdx, SigMidpointCol);
     MidpointIota = SigArr(:, IotaIdx, SigMidpointCol);
     ValidPair = PairAboveThreshold & isfinite(MidpointBeta) & isfinite(MidpointIota);
+    ValidPair = isfinite(MidpointBeta) & isfinite(MidpointIota);
     S = paired_ttest(MidpointIota(ValidPair), MidpointBeta(ValidPair), Parameters.Stats);
     fprintf('\nSigmoid midpoint (%s): iota %s min, beta %s min; beta-minus-iota mean diff = %s min; %s\n', ...
         TLabel, mean_sd_string(S.mean1, S.std1), mean_sd_string(S.mean2, S.std2), ...
