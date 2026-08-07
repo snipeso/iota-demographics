@@ -35,7 +35,7 @@ for BandIdx = 1:numel(BandLabels)
     AllCycleDataAboveThreshold.(['CustomPower_' BandName])(AllCycleDataAboveThreshold.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold) = nan;
 end
 
-SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata'); % TODO select those above threshold?
+SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata');
 
 %%%%%%%%%%%%%%%%%%%%
 %%% Section 3.1 Iota as a marker of REM sleep
@@ -198,11 +198,12 @@ SinglePeakAmps = [MetadataNight1.R_PeakAmplitude_Iota(OnlyNight1); ...
     MetadataNight2.R_PeakAmplitude_Iota(OnlyNight2)];
 SinglePeakAmps = SinglePeakAmps(isfinite(SinglePeakAmps));
 nMismatch = nnz(OnlyNight1 | OnlyNight2);
-nPairs = nnz(isfinite(RFreqN1) | isfinite(RFreqN2));
+nRepeatedParticipants = numel(RFreqN1);
 fprintf('\nREM iota peak amplitude for peaks detected in only one of two nights (Fig 3F):\n');
-fprintf('  %s pp (N = %s peaks; %s/%s = %s%% of participants miss a peak in one night)\n', ...
+fprintf('  %s pp (N = %s peaks; %s/%s = %s%% of participants have a peak in only one night)\n', ...
     mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), n_string(numel(SinglePeakAmps)), ...
-    n_string(nMismatch), n_string(nPairs), num2str(round(100 * nMismatch / nPairs, 1)));
+    n_string(nMismatch), n_string(nRepeatedParticipants), ...
+    num2str(round(100 * nMismatch / nRepeatedParticipants, 1)));
 
 
 %%% REM vs other stages iota peak amplitude
@@ -389,16 +390,20 @@ disp(' ')
 disp('____Transitions_____')
 
 
-SigOnsetCol = 3; % parameterize_transitions returns [Min Max Onset Speed RMSE]
-BetaIdx = 4;
-IotaIdx = 5;
+SigMidpointCol = 3; % parameterize_transitions returns [Min Max x50 Speed RMSE]
+BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
+IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
+PairAboveThreshold = ...
+    SigmoidData.UniqueMetadata.R_PeakAmplitude_Beta >= AmplitudeThreshold & ...
+    SigmoidData.UniqueMetadata.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 
 for TransitionLabel = {'IntoREM', 'OutofREM'}
     TLabel = TransitionLabel{1};
     SigArr = SigmoidData.(['Sigmoids', TLabel]);
-    OnsetBeta = SigArr(:, BetaIdx, SigOnsetCol);
-    OnsetIota = SigArr(:, IotaIdx, SigOnsetCol);
-    S = paired_ttest(OnsetIota, OnsetBeta, Parameters.Stats);
+    MidpointBeta = SigArr(:, BetaIdx, SigMidpointCol);
+    MidpointIota = SigArr(:, IotaIdx, SigMidpointCol);
+    ValidPair = PairAboveThreshold & isfinite(MidpointBeta) & isfinite(MidpointIota);
+    S = paired_ttest(MidpointIota(ValidPair), MidpointBeta(ValidPair), Parameters.Stats);
     fprintf('\nSigmoid midpoint (%s): iota %s min, beta %s min; beta-minus-iota mean diff = %s min; %s\n', ...
         TLabel, mean_sd_string(S.mean1, S.std1), mean_sd_string(S.mean2, S.std2), ...
         num_string(S.mean_diff, 2), ...
@@ -406,12 +411,14 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
 end
 
 
-%%% Beta vs iota sigmoid onset time difference shrinks with age (Fig 5G)
-OnsetDiffInto = SigmoidData.SigmoidsIntoREM(:, 5, 3) - SigmoidData.SigmoidsIntoREM(:, 4, 3);
-Valid = isfinite(OnsetDiffInto) & isfinite(SigmoidData.UniqueMetadata.Age);
-[rOnsetDiff, p] = corr(OnsetDiffInto(Valid), SigmoidData.UniqueMetadata.Age(Valid));
-fprintf('\nIota-minus-beta sigmoid onset diff (into REM) vs age:\n');
-fprintf('  %s\n', corr_fragment(rOnsetDiff, p, nnz(Valid)));
+%%% Beta vs iota sigmoid midpoint difference shrinks with age (Fig 5G)
+MidpointDiffInto = SigmoidData.SigmoidsIntoREM(:, IotaIdx, SigMidpointCol) - ...
+    SigmoidData.SigmoidsIntoREM(:, BetaIdx, SigMidpointCol);
+Valid = PairAboveThreshold & isfinite(MidpointDiffInto) & ...
+    isfinite(SigmoidData.UniqueMetadata.Age);
+[rMidpointDiff, p] = corr(MidpointDiffInto(Valid), SigmoidData.UniqueMetadata.Age(Valid));
+fprintf('\nIota-minus-beta sigmoid midpoint diff (into REM) vs age:\n');
+fprintf('  %s\n', corr_fragment(rMidpointDiff, p, nnz(Valid)));
 
 %% Sex differences in peak amplitude
 disp(' ')

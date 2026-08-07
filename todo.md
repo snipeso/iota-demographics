@@ -618,12 +618,18 @@ Each numbered item below states the manuscript or analysis action required, foll
 
     State that age-related changes in the probability of each visual topographic class were tested using binomial logistic regression.
 
-34. **Verify the denominator for the one-session peak-loss result and report either the full repeated sample or the peak-positive repeated subset consistently.**
+34. **Rerun `Stats2_Minor.m` and confirm that the one-session peak result remains 49/313 (15.7%) after correcting its denominator.**
 
-    The code denominator includes only repeated participants with a peak on at least one night in `scripts4_Analysis/Stats2_Minor.m:201`:
+    The denominator now includes the full repeated-participant sample in `scripts4_Analysis/Stats2_Minor.m:201`:
 
     ```matlab
-    nPairs = nnz(PeakNight1 | PeakNight2);
+    nRepeatedParticipants = numel(RFreqN1);
     ```
 
-    That is not necessarily all 313 repeated participants. Therefore, the manuscript’s “49/313” is not the proportion calculated by this code block. Confirm whether 313 is intentionally the full repeated sample or whether the denominator should be the peak-positive repeated subset.
+    The printed percentage is now calculated as:
+
+    ```matlab
+    100 * nMismatch / nRepeatedParticipants
+    ```
+
+    Rerun the statistics to verify the manuscript's exact numerator, denominator, and percentage.
