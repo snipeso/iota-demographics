@@ -160,7 +160,16 @@ for BandIdx = 1:nSummaryBands
     chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotPropsMini);
     chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak, MaxPeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotPropsMini, SummaryColors(:, :, BandIdx));
     Children = get(gca, 'Children');
-     Children(1).LineStyle = ':';
+    ThresholdSeries = Children(1);
+    ThresholdSeries.LineStyle = ':';
+    ThresholdSeries.Marker = 'o';
+    ThresholdSeries.MarkerFaceColor = 'none';
+    ThresholdSeries.MarkerEdgeColor = ThresholdSeries.Color;
+    % ErrorBar.LineStyle affects only the connecting line. Its Bar property
+    % controls the error-bar stems and caps in MATLAB versions that expose it.
+    if isprop(ThresholdSeries, 'Bar')
+        ThresholdSeries.Bar.LineStyle = 'dotted';
+    end
     title(Band)
     ylim([-1.8 3.2])
     if BandIdx == 1

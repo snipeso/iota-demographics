@@ -1,21 +1,15 @@
 function Result = fit_twin_ace(MZData, DZData)
 % Fit the univariate ACE model used in the Tarokh OpenMx example, together
-% with the reduced AE, CE, and E models.
+% with the reduced AE and CE models.
 
-ModelNames = {'ACE', 'AE', 'CE', 'E'};
-ActiveComponents = {[1 2 3], [1 3], [2 3], 3};
+StartParameters = start_parameters(MZData, DZData);
+Fits.ACE = fit_model(MZData, DZData, 'ACE', [1 2 3], StartParameters);
+Fits.AE = fit_model(MZData, DZData, 'AE', [1 3], ...
+    [Fits.ACE.Mean, Fits.ACE.Paths([1 3])]);
+Fits.CE = fit_model(MZData, DZData, 'CE', [2 3], ...
+    [Fits.ACE.Mean, Fits.ACE.Paths([2 3])]);
 
-for ModelIdx = 1:numel(ModelNames)
-    ModelName = ModelNames{ModelIdx};
-    Fits.(ModelName) = fit_model(MZData, DZData, ModelName, ...
-        ActiveComponents{ModelIdx}); %#ok<AGROW>
-end
-
-Tests.ACE_AE = compare_models(Fits.ACE, Fits.AE);
-Tests.ACE_CE = compare_models(Fits.ACE, Fits.CE);
-Tests.ACE_E = compare_models(Fits.ACE, Fits.E);
-Tests.AE_E = compare_models(Fits.AE, Fits.E);
-Tests.CE_E = compare_models(Fits.CE, Fits.E);
+ModelNames = {'ACE', 'AE', 'CE'};
 
 AIC = cellfun(@(ModelName) Fits.(ModelName).AIC, ModelNames);
 Converged = cellfun(@(ModelName) Fits.(ModelName).Converged, ModelNames);
@@ -26,31 +20,13 @@ end
 [~, BestModelIdx] = min(AIC);
 BestModel = ModelNames{BestModelIdx};
 
-if strcmp(BestModel, 'AE')
-    GeneticTest = Tests.AE_E;
-else
-    GeneticTest = Tests.ACE_CE;
-end
-
 Result.Fits = Fits;
-Result.Tests = Tests;
 Result.BestModel = BestModel;
 Result.BestFit = Fits.(BestModel);
-Result.GeneticTest = GeneticTest;
 Result.N = [nnz(any(isfinite(MZData), 2)), nnz(any(isfinite(DZData), 2))];
 end
 
-function Fit = fit_model(MZData, DZData, ModelName, ActiveComponents)
-ObservedValues = [MZData(:); DZData(:)];
-ObservedValues = ObservedValues(isfinite(ObservedValues));
-StartMean = mean(ObservedValues);
-StartVariance = var(ObservedValues);
-if ~isfinite(StartVariance) || StartVariance <= 0
-    error('fit_twin_ace:NoVariance', 'ACE models require variable observations.')
-end
-StartParameters = [StartMean, ...
-    repmat(log(StartVariance / numel(ActiveComponents)), 1, numel(ActiveComponents))];
-
+function Fit = fit_model(MZData, DZData, ModelName, ActiveComponents, StartParameters)
 Options = optimset('Display', 'off', 'MaxIter', 20000, ...
     'MaxFunEvals', 50000, 'TolX', 1e-8, 'TolFun', 1e-8);
 [Parameters, NLL, ExitFlag] = fminsearch( ...
@@ -58,9 +34,12 @@ Options = optimset('Display', 'off', 'MaxIter', 20000, ...
     StartParameters, Options);
 
 Components = zeros(1, 3);
-Components(ActiveComponents) = exp(Parameters(2:end));
+Paths = zeros(1, 3);
+Paths(ActiveComponents) = Parameters(2:end);
+Components(ActiveComponents) = Paths(ActiveComponents).^2;
 Fit.Name = ModelName;
 Fit.Mean = Parameters(1);
+Fit.Paths = Paths;
 Fit.Components = Components;
 Fit.Proportions = Components / sum(Components);
 Fit.Deviance = 2 * NLL;
@@ -73,14 +52,14 @@ end
 end
 
 function NLL = model_nll(Parameters, MZData, DZData, ActiveComponents)
-if any(~isfinite(Parameters)) || any(abs(Parameters(2:end)) > 30)
+if any(~isfinite(Parameters))
     NLL = 1e100;
     return
 end
 
 Mean = Parameters(1);
 Components = zeros(1, 3);
-Components(ActiveComponents) = exp(Parameters(2:end));
+Components(ActiveComponents) = Parameters(2:end).^2;
 A = Components(1);
 C = Components(2);
 E = Components(3);
@@ -91,6 +70,34 @@ DZCovariance = [Variance, .5*A+C; .5*A+C, Variance];
 NLL = group_nll(MZData, Mean, MZCovariance) + ...
     group_nll(DZData, Mean, DZCovariance);
 if ~isfinite(NLL); NLL = 1e100; end
+end
+
+function StartParameters = start_parameters(MZData, DZData)
+ObservedValues = [MZData(:); DZData(:)];
+ObservedValues = ObservedValues(isfinite(ObservedValues));
+StartMean = mean(ObservedValues);
+StartVariance = var(ObservedValues);
+if ~isfinite(StartVariance) || StartVariance <= 0
+    error('fit_twin_ace:NoVariance', 'ACE models require variable observations.')
+end
+
+MZComplete = MZData(all(isfinite(MZData), 2), :);
+DZComplete = DZData(all(isfinite(DZData), 2), :);
+if size(MZComplete, 1) > 1 && size(DZComplete, 1) > 1
+    MZCovariance = cov(MZComplete);
+    DZCovariance = cov(DZComplete);
+    StartComponents = [2*(MZCovariance(1, 2)-DZCovariance(1, 2)), ...
+        2*DZCovariance(1, 2)-MZCovariance(1, 2), ...
+        MZCovariance(2, 2)-MZCovariance(1, 2)];
+else
+    StartComponents = nan(1, 3);
+end
+
+% These are the Falconer-derived starts used by the OpenMx script. A small
+% positive fallback is used only when its square-root start is invalid.
+FallbackVariance = StartVariance / 3;
+StartComponents(~isfinite(StartComponents) | StartComponents <= 0) = FallbackVariance;
+StartParameters = [StartMean, sqrt(StartComponents)];
 end
 
 function NLL = group_nll(Data, Mean, Covariance)
@@ -115,10 +122,4 @@ if any(SingleTwinRows)
     Variance = Covariance(1, 1);
     NLL = NLL + .5 * sum(log(2*pi*Variance) + (SingleValues-Mean).^2/Variance);
 end
-end
-
-function Test = compare_models(FullModel, ReducedModel)
-Test.LR = max(0, ReducedModel.Deviance - FullModel.Deviance);
-Test.df = FullModel.nParameters - ReducedModel.nParameters;
-Test.p = chi2cdf(Test.LR, Test.df, 'upper');
 end
