@@ -187,7 +187,7 @@ h(1).LineWidth = 2; h(2).LineWidth = 2;
 xlim(XLim)
 ylim([-4 4])
 xlabel('Age (y)')
-ylabel('Onset (min)')
+ylabel('Rise into REM midpoint (min)')
 A = gca;
 A.Units = 'centimeters';
 A.Position(3) = A.Position(3) + 1;
