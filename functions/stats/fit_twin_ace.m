@@ -24,12 +24,17 @@ Result.Fits = Fits;
 Result.BestModel = BestModel;
 Result.BestFit = Fits.(BestModel);
 Result.N = [nnz(any(isfinite(MZData), 2)), nnz(any(isfinite(DZData), 2))];
+Result.NComplete = [nnz(all(isfinite(MZData), 2)), ...
+    nnz(all(isfinite(DZData), 2))];
+Result.NSingleton = [nnz(xor(isfinite(MZData(:, 1)), isfinite(MZData(:, 2)))), ...
+    nnz(xor(isfinite(DZData(:, 1)), isfinite(DZData(:, 2))))];
+Result.NObservations = [nnz(isfinite(MZData)), nnz(isfinite(DZData))];
 end
 
 function Fit = fit_model(MZData, DZData, ModelName, ActiveComponents, StartParameters)
 Options = optimset('Display', 'off', 'MaxIter', 20000, ...
     'MaxFunEvals', 50000, 'TolX', 1e-8, 'TolFun', 1e-8);
-[Parameters, NLL, ExitFlag] = fminsearch( ...
+[Parameters, NLL, ExitFlag, OptimizerOutput] = fminsearch( ...
     @(Parameters) model_nll(Parameters, MZData, DZData, ActiveComponents), ...
     StartParameters, Options);
 
@@ -43,9 +48,19 @@ Fit.Paths = Paths;
 Fit.Components = Components;
 Fit.Proportions = Components / sum(Components);
 Fit.Deviance = 2 * NLL;
+Fit.LogLikelihood = -NLL;
 Fit.nParameters = numel(Parameters);
 Fit.AIC = Fit.Deviance + 2 * Fit.nParameters;
 Fit.Converged = ExitFlag > 0;
+Fit.ExitFlag = ExitFlag;
+Fit.Iterations = OptimizerOutput.iterations;
+Fit.FunctionEvaluations = OptimizerOutput.funcCount;
+Fit.OptimizerMessage = OptimizerOutput.message;
+Fit.TotalVariance = sum(Components);
+Fit.ExpectedMZCovariance = Components(1) + Components(2);
+Fit.ExpectedDZCovariance = .5*Components(1) + Components(2);
+Fit.ImpliedMZCorrelation = Fit.ExpectedMZCovariance / Fit.TotalVariance;
+Fit.ImpliedDZCorrelation = Fit.ExpectedDZCovariance / Fit.TotalVariance;
 if ~Fit.Converged
     warning('fit_twin_ace:NotConverged', '%s model did not converge.', ModelName)
 end
