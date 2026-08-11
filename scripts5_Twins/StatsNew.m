@@ -136,10 +136,9 @@ UnrelatedR = UnrelatedR(isfinite(UnrelatedR));
 
 MZZ = fisher_z(MZR);
 DZZ = fisher_z(DZR);
-UnrelatedZ = fisher_z(UnrelatedR);
-rMZ = tanh(mean(MZZ));
-rDZ = tanh(mean(DZZ));
-rUnrelated = tanh(mean(UnrelatedZ));
+rMZ = mean(MZR);
+rDZ = mean(DZR);
+rUnrelated = mean(UnrelatedR);
 sdMZ = std(MZR);
 sdDZ = std(DZR);
 sdUnrelated = std(UnrelatedR);
@@ -153,8 +152,7 @@ SupportsTopographicHeritability = rMZ > rDZ && pMZDZ < Alpha;
 
 fprintf(['MZ: mean R = %s +- %s, N = %s pairs; ' ...
     'DZ: mean R = %s +- %s, N = %s pairs; ' ...
-    'unrelated: mean R = %s +- %s, N = %s pairs. Means were calculated in ' ...
-    'Fisher-z space and transformed back to R.\n'], ...
+    'unrelated: mean R = %s +- %s, N = %s pairs.\n'], ...
     r_string(rMZ), r_string(sdMZ), n_string(numel(MZR)), ...
     r_string(rDZ), r_string(sdDZ), n_string(numel(DZR)), ...
     r_string(rUnrelated), r_string(sdUnrelated), n_string(numel(UnrelatedR)))
@@ -197,10 +195,9 @@ remove_console_markup(DiaryFile)
 
 function Result = calculate_twin_icc(Data, Alpha)
 Data = Data(all(isfinite(Data), 2), :);
-[ICCValue, LowerCI, UpperCI, FValue, DF1, DF2, PValue] = ...
-    ICC(Data, '1-1', Alpha);
-Result = struct('ICC', ICCValue, 'CI', [LowerCI, UpperCI], 'F', FValue, ...
-    'df', [DF1, DF2], 'p', PValue, 'N', size(Data, 1));
+[ICCValue, LowerCI, UpperCI] = ICC(Data, '1-1', Alpha);
+Result = struct('ICC', ICCValue, 'CI', [LowerCI, UpperCI], ...
+    'N', size(Data, 1));
 end
 
 function Result = calculate_pair_correlation(Data)
@@ -215,10 +212,8 @@ Result = struct('R', R, 'p', P, 'N', size(Data, 1));
 end
 
 function print_icc(GroupName, Result)
-fprintf('%s: ICC(1,1) = %s, 95%% CI %s, F(%s, %s) = %s, p %s, N = %s pairs.\n', ...
-    GroupName, r_string(Result.ICC), ci_string(Result.CI), ...
-    n_string(Result.df(1)), n_string(Result.df(2)), num_string(Result.F), ...
-    p_relation_string(Result.p), n_string(Result.N))
+fprintf('%s: ICC(1,1) = %s, 95%% CI %s, N = %s pairs.\n', ...
+    GroupName, r_string(Result.ICC), ci_string(Result.CI), n_string(Result.N))
 end
 
 function print_ace(Result)
@@ -262,18 +257,14 @@ else
 end
 
 Text = sprintf([ ...
-    'REM iota %s showed an ICC(1,1) of %s in MZ twins (95%% CI %s), ' ...
-    'F(%s, %s) = %s, p %s, N = %s pairs, and %s in DZ twins ' ...
-    '(95%% CI %s), F(%s, %s) = %s, p %s, N = %s pairs. The %s model ' ...
+    'REM iota %s showed an ICC(1,1) of %s in MZ twins (95%% CI %s; ' ...
+    'N = %s pairs) and %s in DZ twins (95%% CI %s; N = %s pairs). ' ...
+    'The %s model ' ...
     'had the lowest AIC (%s; N = %s MZ pairs and %s DZ pairs), with ' ...
     'A = %s, C = %s, and E = %s. %s'], ...
     Result.Name, r_string(Result.MZICC.ICC), ci_string(Result.MZICC.CI), ...
-    n_string(Result.MZICC.df(1)), n_string(Result.MZICC.df(2)), ...
-    num_string(Result.MZICC.F), p_relation_string(Result.MZICC.p), ...
     n_string(Result.MZICC.N), r_string(Result.DZICC.ICC), ...
-    ci_string(Result.DZICC.CI), n_string(Result.DZICC.df(1)), ...
-    n_string(Result.DZICC.df(2)), num_string(Result.DZICC.F), ...
-    p_relation_string(Result.DZICC.p), n_string(Result.DZICC.N), ...
+    ci_string(Result.DZICC.CI), n_string(Result.DZICC.N), ...
     ACE.BestModel, num_string(ACE.BestFit.AIC), n_string(ACE.N(1)), ...
     n_string(ACE.N(2)), r_string(Components(1)), ...
     r_string(Components(2)), r_string(Components(3)), Conclusion);
@@ -314,29 +305,34 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% METHODS TEXT
 %{
-REM iota peak heritability was assessed using structural equation models
-based on the Tarokh OpenMx example script. For peak-amplitude analyses,
-amplitudes were set to 0 when REM data were available but no iota peak was
-detected. Peak-frequency and bandwidth analyses were restricted to pairs
-in which both twins had a detected peak. ICC(1,1) was calculated separately
-for MZ and DZ twins. For the descriptive comparison shown in Figure 6B,
-Pearson correlations were also calculated between twin 1 and twin 2 peak
-frequencies, using pairs in which both twins had a detected peak. Variance
-was partitioned into additive genetic (A), shared environmental (C), and
-unique environmental and measurement-error (E) components. ACE, AE, and CE
-models were fitted by maximum likelihood, and the model with the lowest AIC
-was selected.
+Within-pair similarity of REM iota peak frequency, amplitude, and bandwidth
+was quantified separately in monozygotic (MZ) and dizygotic (DZ) twins using
+a one-way random-effects, single-measure intraclass correlation coefficient
+[ICC(1,1)]. ICCs were used as descriptive measures that could be compared
+with night-to-night consistency and were reported with 95% confidence
+intervals. For Figure 6B, Pearson correlations between twin 1 and twin 2 peak
+frequencies were also calculated. Frequency and bandwidth analyses were
+restricted to pairs in which both twins had a detected peak. For amplitude
+analyses, amplitude was set to 0 when REM data were available but no iota
+peak was detected.
 
-REM iota topographies were calculated over each participant's custom
-iota-frequency band, and only participants with a detected iota peak were
-included. Pearson correlations were calculated across channels for each
-twin and unrelated pair. R-values were Fisher-z transformed prior to
-averaging and analysis, and MZ and DZ correlations were compared using a
-two-sided Welch's t-test. Mean R-values were back-transformed and reported
-as mean +- SD, with SD calculated from the raw pairwise R-values. Unrelated
-pairs were formed from peak-positive participants after listed sibling
-pairs had been excluded and were reported for qualitative comparison only.
-Topographic heritability was estimated using Falconer's formula,
-h2 = 2(rMZ-rDZ), and
-shared environmental contributions were estimated as c2 = 2rDZ-rMZ.
+Heritability of the peak variables was assessed independently using
+structural equation models based on the Tarokh OpenMx example script. Raw
+twin-pair measurements, rather than ICC estimates, were entered into the
+models. Variance was partitioned into additive genetic (A), shared
+environmental (C), and unique environmental and measurement-error (E)
+components. ACE, AE, and CE models were fitted by maximum likelihood, and
+the model with the lowest AIC was selected to determine whether a model
+retaining a genetic component best explained the twin covariance.
+
+Topographies were calculated over each participant's custom iota-frequency
+band, and only participants with a detected peak were included. Spatial
+similarity was quantified as the Pearson correlation across channels within
+each twin pair. The heritability of iota topographies was first evaluated by
+comparing the correlations within MZ and DZ twins using a two-sided Welch's
+t-test. For this test, R-values were Fisher-z transformed. Heritability was
+further quantified using Falconer's estimate, h2 = 2(rMZ-rDZ), with shared
+environmental contributions estimated as c2 = 2rDZ-rMZ. Correlations among
+unrelated peak-positive participants were reported for qualitative
+comparison only.
 %}
