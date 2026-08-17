@@ -55,6 +55,10 @@ Run order within each folder is documented in its own README and in the `RunAll.
 
 `commonParameters.m` calls `check_packages({'eeglab', 'chART', 'cycy', 'oscip'})` at startup — make sure these are on the path.
 
+## External code
+
+This code used the external MATLAB functions Intraclass Correlation Coefficient (ICC; Salarian, 2026) and SSankey (Liu / slandarer, 2026), obtained from MATLAB Central File Exchange and distributed under the BSD 2-Clause and BSD 3-Clause licenses, respectively. Following MATLAB Central's recommended citation format, the corresponding references are: Arash Salarian (2026). *Intraclass Correlation Coefficient (ICC)* (https://www.mathworks.com/matlabcentral/fileexchange/22099-intraclass-correlation-coefficient-icc), MATLAB Central File Exchange. Retrieved August 11, 2026; and Zhaoxu Liu / slandarer (2026). *sankey plot* (https://www.mathworks.com/matlabcentral/fileexchange/128679-sankey-plot), MATLAB Central File Exchange. Retrieved August 11, 2026. The complete license notices are provided in [`license_ICC.txt`](functions/external/license_ICC.txt) and [`license_SSankey.txt`](functions/external/license_SSankey.txt).
+
 ## Datasets
 
 **KISPI** (Zurich children's hospital, 20 s epochs, 50 Hz line noise; configured in `commonParameters.m`)
