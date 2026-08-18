@@ -6,10 +6,10 @@ end
 
 ColorStruct = struct();
 ColorStruct.Delta = chART.color_picker(Size, '', 'orange');
-ColorStruct.Theta = chART.color_picker(Size, '', 'olive');
+ColorStruct.Theta = chART.color_picker(Size, '', 'green');
 ColorStruct.Alpha = chART.color_picker(Size, '', 'brown');
-ColorStruct.Sigma = chART.color_picker(Size, '', 'teal');
-ColorStruct.Beta = chART.color_picker(Size, '', 'orange');
+ColorStruct.Sigma = chART.color_picker(Size, '', 'blue');
+ColorStruct.Beta = chART.color_picker(Size, '', 'yellow');
 ColorStruct.Iota = chART.color_picker(Size, '', 'pink');
 
 PossibleColors = fieldnames(ColorStruct);

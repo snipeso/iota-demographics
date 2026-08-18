@@ -20,7 +20,7 @@ Paths.Assembled = check_folder(fullfile(Core, 'Raw', 'assembled'));
 Paths.Specparam = check_folder(fullfile(Core, 'Processed', 'Specparam'));
 Paths.Metadata = fullfile(Core, 'Metadata');
 Paths.Cache = check_folder(fullfile(Core, 'Cache'));
-Paths.Results = 'D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB\Twins';
+Paths.Results = 'D:\Dropbox\Research\Publications and Presentations\Sleep\Conferences\26-08 SSSSC Zurich\MATLAB';
 Parameters.Paths = Paths;
 
 Parameters.EpochLength = 30;

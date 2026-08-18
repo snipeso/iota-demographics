@@ -21,7 +21,7 @@ AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 IotaThresholds = [-inf .1 .3 .5 inf];
 IotaBinLabels = { 'No peak', '< 0.1 pp', '0.1-0.3 pp', '0.3-0.5 pp', '> 0.5 pp'};
-SizeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaBinLabels)-1], '', 'pink'))];
+SizeColors = [[.8 .8 .8]; flip(chART.color_picker([1, numel(IotaBinLabels)-1], '', 'orange'))];
 
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
@@ -66,12 +66,15 @@ MainFigureCLim = [20 22];
 
 % age-frequency colormap: beta-yellow to iota-pink gradient
 Beta = chART.utils.dull_colors([238 185 116]/255, 1.3);
-Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.2);
+Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'orange'), 1.2);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
+
 
 %%% A: proportion of peaks by age
+
+%%
+PlotProps = Parameters.PlotProps.Manuscript;
 
 AgeBins = Parameters.AgeBins;
 
@@ -79,23 +82,72 @@ AmpClass = discretize(MetadataUnique.R_PeakAmplitude_Iota, IotaThresholds);
 AmpClass(isnan(AmpClass)) = 0;
 MetadataUnique.IotaClass = AmpClass+1;
 
-chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
+figure('Units','centimeters', 'Position',[0 0 7 5])
 stacked_bars_by_age(MetadataUnique, 'IotaClass', IotaBinLabels, SizeColors, PlotProps, AgeBins)
 set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize, 'itemtokensize', [5 5], 'position', [ 0.1743    0.7324    0.0653    0.0917])
 title('Prevalence of REM iota')
+xlim([-.2 10])
+set(legend, 'location', 'east')
+
+chART.save_figure('Prevalence.svg', MainResultsFolder, PlotProps)
+%%
 
 %%% A) peak properties vs age
 SizeThresholds = [-inf 0.3 inf];
-chART.sub_plot([], Grid, [1 2], [], true, 'B', PlotProps);
+figure('Units','centimeters', 'Position',[0 0 5.5 4.5])
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakFrequency_Iota', ...
     'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
 xlim([3 70])
 AxA1 = gca;
+Colormap = chART.utils.custom_gradient(Beta, chART.color_picker(1, '', 'pink'), 255);
+
 colormap(AxA1, Colormap)
-title('Frequency')
 ylabel('Frequency (Hz)')
 xlabel('Age (y)')
+axis square
+chART.save_figure('Frequency.svg', MainResultsFolder, PlotProps)
 
+
+%%
+
+SizeThresholds = [-inf 0.3 inf];
+figure('Units','centimeters', 'Position',[0 0 5.5 4.5])
+plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
+xlim([3 70])
+AxA1 = gca;
+Colormap = chART.utils.custom_gradient(Beta, chART.color_picker(1, '', 'olive'), 255);
+
+colormap(AxA1, Colormap)
+ylabel('Amplitude (pp)')
+xlabel('Age (y)')
+axis square
+chART.save_figure('Amplitude.svg', MainResultsFolder, PlotProps)
+
+
+%%
+
+SizeThresholds = [-inf 0.3 inf];
+figure('Units','centimeters', 'Position',[0 0 5.5 4.5])
+plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakBandwidth_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
+xlim([3 70])
+AxA1 = gca;
+Colormap = chART.utils.custom_gradient(Beta, chART.color_picker(1, '', 'orange'), 255);
+
+colormap(AxA1, Colormap)
+ylabel('Bandwidth (Hz)')
+xlabel('Age (y)')
+axis square
+ylim([0.5 17])
+chART.save_figure('Bandwidth.svg', MainResultsFolder, PlotProps)
+
+
+
+
+
+
+%%
 chART.sub_plot([], Grid, [1 3], [], true, 'C', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', ...
     'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
@@ -120,51 +172,49 @@ xlabel('Age (y)')
 
 % NOTE: consider age-matched t-test for frequency differences
 
+%%
 %%% E) example spectra: narrowband vs broadband, young vs adult (cols 1-2)
-Color = select_band_colors({'Iota'});
+
+Color = chART.color_picker(1, '', 'orange');
 DullColor = chART.utils.dull_colors(Color, 0.7);
-Color = chART.utils.dull_colors(Color, 1.5);
+Color = chART.utils.dull_colors(Color, 1.1);
+Grid = [2 2]
 
-Space = chART.sub_plot([], Grid, [2 1], [], true, 'E', PlotProps); axis off
-
-chART.sub_plot([], Grid, [2, 1], [], true, '', PlotProps);
+figure('Units','centimeters','Position',[0 0 4.5 4.5])
 RowMask = strcmp(Metadata.Dataset, 'ADHD') & strcmp(Metadata.Participant, 'P003') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
-A = gca;
-A.Units = 'centimeters';
-A.Position(4) = A.Position(4) - .3;
-A.Position(1) = A.Position(1)+.5;
 
 ylabel('Periodic power (pp)')
-chART.plot.vertical_text('Narrowband', .4, .5, PlotProps)
+xlabel('Frequency (Hz)')
+chART.save_figure('Kid.svg', MainResultsFolder, PlotProps)
 
-chART.sub_plot([], Grid, [3, 1], [], true, '', PlotProps);
+
+figure('Units','centimeters','Position',[0 0 4.5 4.5])
 RowMask = strcmp(Metadata.Dataset, 'ercp') & strcmp(Metadata.Participant, 'ercp1062') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
 ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
-chART.plot.vertical_text('Broadband', .4, .5, PlotProps)
-A = gca;
-A.Units = 'centimeters';
-A.Position(1) = A.Position(1)+.5;
+chART.save_figure('Old.svg', MainResultsFolder, PlotProps)
 
-chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
-A = gca;
-A.Units = 'centimeters';
-A.Position(4) = A.Position(4) - .3;
-A.Position(1) = A.Position(1)-.5;
+%%
+figure('Units','centimeters','Position',[0 0 4.5 4.5])
 
 RowMask = strcmp(Metadata.Dataset, 'EPISL') & strcmp(Metadata.Participant, 'P188') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
+ylabel('Periodic power (pp)')
+xlabel('Frequency (Hz)')
+chART.save_figure('YA.svg', MainResultsFolder, PlotProps)
 
-chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
+
+figure('Units','centimeters','Position',[0 0 4.5 4.5])
 RowMask = strcmp(Metadata.Dataset, 'Rebound') & strcmp(Metadata.Participant, 'P236') & Metadata.Session==2;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
+ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
-A = gca;
-A.Units = 'centimeters';
-A.Position(1) = A.Position(1)-.5;
+chART.save_figure('YAOld.svg', MainResultsFolder, PlotProps)
 
+
+%%
 
 %%% F) sigmoid onset/offset times vs age (col 3)
 XLim = [4 77];

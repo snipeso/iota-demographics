@@ -22,7 +22,7 @@ Color = Metadata.(ColorColumn);
 
 Classes = discretize(SizeData, SizeEdges);
 nBins = numel(SizeEdges) - 1;
-MarkerSizes = [3 10 40];
+MarkerSizes = [1 5 40];
 nMarkerSizes = numel(MarkerSizes);
 
 SizeClass = ceil(nMarkerSizes * Classes / nBins);

@@ -121,7 +121,7 @@ Ax.Units = 'centimeters';
 Ax.Position(2) = Ax.Position(2)+ShiftTopRow;
 Ax.Position(4) = Ax.Position(4)-ShiftTopRow;
 
-%%
+
 %%% B) band power timecourses
 figure('Units','centimeters', 'Position',[0 0 10 4.5])
 plot_timecourse_example(Ex, PlotProps)
@@ -135,8 +135,8 @@ SummaryColors = flip(select_band_colors(SummaryBandLabels, 4));
 SummaryLegend = {'Log power', 'Periodic power', 'Peak amplitude', 'R peak > 0.3 pp'};
 Grid = [3 nSummaryBands];
 
-PlotPropsMini = PlotProps;
-PlotPropsMini.Axes.xPadding = 5;
+PlotProps = PlotProps;
+PlotProps.Axes.xPadding = 5;
 
 for BandIdx = 1:nSummaryBands
     Band = SummaryBandLabels{BandIdx};
@@ -154,7 +154,7 @@ for BandIdx = 1:nSummaryBands
 
     Letter = ''; if BandIdx == 1; Letter = 'C'; end
 
-    chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak, MaxPeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotPropsMini, SummaryColors(:, :, BandIdx));
+    chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak, MaxPeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotProps, SummaryColors(:, :, BandIdx));
     Children = get(gca, 'Children');
     ThresholdSeries = Children(1);
     ThresholdSeries.LineStyle = ':';
@@ -174,7 +174,7 @@ for BandIdx = 1:nSummaryBands
     if BandIdx ~= 1
         legend off
     else
-        set(legend, 'itemtokensize', [15 15], 'location', 'northeast', 'FontSize', PlotPropsMini.Text.LegendSize)
+        set(legend, 'itemtokensize', [15 15], 'location', 'northeast', 'FontSize', PlotProps.Text.LegendSize)
     end
 end
 
@@ -184,15 +184,15 @@ PlotProps.Axes.yPadding = 2;
 Grid = [3 6];
 TransitionYLim = [-1.2 .8];
 
-PlotPropsMini = PlotProps;
-PlotPropsMini.Axes.xPadding = 1;
-PlotPropsMini.Axes.yPadding = 1;
+PlotProps = PlotProps;
+PlotProps.Axes.xPadding = 1;
+PlotProps.Axes.yPadding = 1;
 
 MiniGrid = [1 3];
 
 %%
 
-figure('Units','centimeters', 'Position',[0 0 4.5 4.5])
+figure('Units','centimeters', 'Position',[0 0 4.6 4.5])
 
 plot_rem_transition(TransitionsIntoREM, TransitionTime, TransitionBandColors, TransitionBandLabels, NaNThreshold, TransitionYLim, PlotProps)
 ylabel('z-scored power')
@@ -200,7 +200,7 @@ xlabel('Time (min)')
 title('Onset REM')
 legend('Location', 'southeast')
 set(legend, 'ItemTokenSize', [6 6], 'FontSize', PlotProps.Text.LegendSize);
-xlim([-5 7])
+xlim([-5 9])
 chART.save_figure('IntoREM.svg', MainResultsFolder, PlotProps)
 
 
@@ -219,39 +219,35 @@ chART.save_figure('REM.svg', MainResultsFolder, PlotProps)
 
 %%
 
-chART.sub_figure(MiniGrid, [1, 3], [], '', PlotPropsMini, SpaceD, true);
-plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, NaNThreshold, TransitionYLim, PlotProps)
-title('Offset REM')
-xlabel('Time (min)')
+figure('Units','centimeters', 'Position',[0 0 7 7])
 
-
-%%% E) band power vs REM bout duration per cycle (one scatter per band)
-chART.sub_plot([], Grid, [3 5], [], true, 'E', PlotProps); axis off;
-
-PlotPropsMini.Text.TitleSize = PlotProps.Text.AxisSize;
-PlotPropsMini.Text.AxisSize = PlotPropsMini.Text.LegendSize;
-
-SpaceF = chART.sub_plot([], Grid, [3 5], [1 2], false, '', PlotProps);
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 1;
+PlotProps.Axes.yPadding = 1;
 MiniGrid = [2 2];
 
-chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceF, true);
-plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, select_band_colors({'Theta'}), PlotPropsMini)
+chART.sub_plot([], MiniGrid, [1,1], [], true, '', PlotProps);
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, select_band_colors({'Theta'}), PlotProps)
 title('Theta')
+axis square
 
-chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceF, true);
-plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma,select_band_colors({'Sigma'}), PlotPropsMini)
+chART.sub_plot([], MiniGrid, [1,2], [], true, '', PlotProps);
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma,select_band_colors({'Sigma'}), PlotProps)
 title('Sigma')
+axis square
 
-chART.sub_figure(MiniGrid, [2, 1], [], '', PlotPropsMini, SpaceF, true);
-plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, select_band_colors({'Beta'}), PlotPropsMini)
+chART.sub_plot([], MiniGrid, [2,1], [], true, '', PlotProps);
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, select_band_colors({'Beta'}), PlotProps)
 title('Beta')
+axis square
 xlabel('REM duration (min)')
 ylabel('Periodic power (pp)')
 
-chART.sub_figure(MiniGrid, [2, 2], [], '', PlotPropsMini, SpaceF, true);
-plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, select_band_colors({'Iota'}), PlotPropsMini)
+chART.sub_plot([], MiniGrid, [2,2], [], true, '', PlotProps);
+plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, select_band_colors({'Iota'}), PlotProps)
 title('Iota')
-chART.save_figure('Figure3_BandSpecificity.tif', MainResultsFolder, PlotProps)
+axis square
+chART.save_figure('CorrREM.svg', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
