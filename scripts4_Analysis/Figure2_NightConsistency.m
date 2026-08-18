@@ -91,12 +91,15 @@ Space = chART.sub_plot([], Grid, [1 3], [1 2], true, '', PlotProps);
 RecIdx = strcmp(Metadata.Dataset, 'BMSSL') & strcmp(Metadata.Participant, 'P083') & Metadata.Session==1;
 
 [PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(RecIdx, AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);
-
-chART.sub_plot([], Grid, [2, 1], [], true, 'B', PlotProps);
+%%
+figure('Units','centimeters', 'Position',[0 0 4.5 5])
 plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, Parameters, PlotProps);
 ylim(YLims)
+xlim([9 53])
+chART.save_figure('Method.svg', MainResultsFolder, PlotProps)
 
 
+%%
 %%% C-E) night-to-night consistency: frequency, amplitude, bandwidth (cols 1-3 of row 2)
 StageName= 'R';
 BandName = 'Iota';
@@ -118,7 +121,7 @@ AmpColors = cat(3, flip(chART.color_picker([1, nIotaBins], '', 'pink')), ...
 Letters = PlotProps.Indexes.Letters(2+[1:3]);
 for MeasureIdx = 1:numel(NightMeasures)
     Letter = Letters{MeasureIdx};
-    chART.sub_plot([], Grid, [2, MeasureIdx+1], [], true, Letter, PlotProps);
+figure('Units','centimeters', 'Position',[0 0 4.5 5.5])
     Col = [StageName, '_', NightMeasures{MeasureIdx}, '_', BandName];
     X = MetadataNight1.(Col);
     Y = MetadataNight2.(Col);
@@ -129,6 +132,8 @@ for MeasureIdx = 1:numel(NightMeasures)
     end
     legend
     set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
+    chART.save_figure(['Corr_',NightXLabels{MeasureIdx}, '.svg'], MainResultsFolder, PlotProps)
+
 end
 
 

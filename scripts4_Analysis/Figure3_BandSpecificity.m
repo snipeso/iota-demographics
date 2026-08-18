@@ -121,15 +121,12 @@ Ax.Units = 'centimeters';
 Ax.Position(2) = Ax.Position(2)+ShiftTopRow;
 Ax.Position(4) = Ax.Position(4)-ShiftTopRow;
 
-
+%%
 %%% B) band power timecourses
-chART.sub_plot([], Grid, [1 2], [1 2], true, 'B', PlotProps);
+figure('Units','centimeters', 'Position',[0 0 10 4.5])
 plot_timecourse_example(Ex, PlotProps)
-
-Ax = gca;
-Ax.Units = 'centimeters';
-Ax.Position(2) = Ax.Position(2)+ShiftTopRow;
-Ax.Position(4) = Ax.Position(4)-ShiftTopRow;
+chART.save_figure('Timecourse.svg', MainResultsFolder, PlotProps)
+%%
 
 %%% C) power vs periodic power vs peak amplitude by stage
 SummaryBandLabels = {'Theta', 'Alpha', 'Sigma', 'Beta', 'Iota'};
@@ -157,7 +154,6 @@ for BandIdx = 1:nSummaryBands
 
     Letter = ''; if BandIdx == 1; Letter = 'C'; end
 
-    chART.sub_plot([], Grid, [2 BandIdx], [], true, Letter, PlotPropsMini);
     chART.plot.average_rows(cat(3, Power, PeriodicPower, PeriodicPeak, MaxPeriodicPeak), ScoringLabels, SummaryLegend, 'IQ', PlotPropsMini, SummaryColors(:, :, BandIdx));
     Children = get(gca, 'Children');
     ThresholdSeries = Children(1);
@@ -192,19 +188,26 @@ PlotPropsMini = PlotProps;
 PlotPropsMini.Axes.xPadding = 1;
 PlotPropsMini.Axes.yPadding = 1;
 
-chART.sub_plot([], Grid, [3 1], [1 4], true, 'D', PlotProps); axis off;
-SpaceD = chART.sub_plot([], Grid, [3 1], [1 4], false, '', PlotProps);
 MiniGrid = [1 3];
 
-chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceD, true);
+%%
+
+figure('Units','centimeters', 'Position',[0 0 4.5 4.5])
+
 plot_rem_transition(TransitionsIntoREM, TransitionTime, TransitionBandColors, TransitionBandLabels, NaNThreshold, TransitionYLim, PlotProps)
 ylabel('z-scored power')
 xlabel('Time (min)')
 title('Onset REM')
 legend('Location', 'southeast')
-set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize);
+set(legend, 'ItemTokenSize', [6 6], 'FontSize', PlotProps.Text.LegendSize);
+xlim([-5 7])
+chART.save_figure('IntoREM.svg', MainResultsFolder, PlotProps)
 
-chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true);
+
+%%
+
+figure('Units','centimeters', 'Position',[0 0 3.5 4.5])
+
 YLimQuantiles = [-.8 .8];
 plot_rem_transition(REMQuantiles, linspace(0, 1, size(REMQuantiles, 3)), TransitionBandColors, TransitionBandLabels, NaNThreshold, YLimQuantiles, PlotProps)
 plot([1 1], YLimQuantiles, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
@@ -212,6 +215,9 @@ plot([1 1], YLimQuantiles, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibil
 xlim([-.1  1.1])
 title('REM bout')
 xlabel('Normalized time')
+chART.save_figure('REM.svg', MainResultsFolder, PlotProps)
+
+%%
 
 chART.sub_figure(MiniGrid, [1, 3], [], '', PlotPropsMini, SpaceD, true);
 plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, NaNThreshold, TransitionYLim, PlotProps)
