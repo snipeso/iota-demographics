@@ -374,6 +374,106 @@ catch ME
 end
 
 
+%% NIN patient cohorts versus pooled healthy controls
+% Preserve each patient's dataset, but use one common category for controls.
+% The original Dataset and Group columns remain available for other analyses.
+Metadata.DatasetPatients = cellstr(string(Metadata.Dataset));
+Metadata.DatasetPatients(strcmp(Metadata.Group, 'HC')) = {'HC'};
+
+NINTbl = Metadata(ismember(Metadata.Dataset, Parameters.Datasets.NIN), :);
+NINTbl.HasIota = double(~isnan(NINTbl.R_PeakFrequency_Iota));
+NoPeak = ~logical(NINTbl.HasIota);
+NINTbl.R_PeakAmplitude_Iota(NoPeak) = nan;
+NINTbl.R_PeakBandwidth_Iota(NoPeak) = nan;
+
+% Explicit ordering makes pooled controls the reference for every cohort.
+NINTbl.DatasetPatients = removecats(categorical(NINTbl.DatasetPatients, ...
+    [{'HC'}, Parameters.Datasets.NIN]));
+NINTbl.Participant = removecats(categorical(NINTbl.Participant));
+NINTbl.Sex = removecats(categorical(NINTbl.Sex));
+NINTbl.Age = NINTbl.Age - mean(NINTbl.Age, 'omitnan');
+
+section_header('NIN patient cohorts versus pooled controls')
+fprintf('\nNIN recordings by DatasetPatients (HC pools controls across cohorts):\n');
+disp(table(categories(NINTbl.DatasetPatients), countcats(NINTbl.DatasetPatients), ...
+    'VariableNames', {'DatasetPatients', 'Recordings'}))
+Summary{end+1} = '== NIN patient cohorts versus pooled controls ==';
+
+NINFormulaBase = ' ~ Age + DatasetPatients + Sex + (1|Participant)';
+NINMeasures = {'HasIota', 'R_PeakAmplitude_Iota', ...
+    'R_PeakFrequency_Iota', 'R_PeakBandwidth_Iota', 'N2_Exponent'};
+NINLabels = {'Prevalence', 'Amplitude', 'Frequency', 'Bandwidth', 'Slope'};
+NINModels = struct();
+
+for MeasureIdx = 1:numel(NINMeasures)
+    Formula = [NINMeasures{MeasureIdx}, NINFormulaBase];
+    try
+        if strcmp(NINMeasures{MeasureIdx}, 'HasIota')
+            NINModel = fitglme(NINTbl, Formula, 'Distribution', 'Binomial');
+        else
+            NINModel = fitlme(NINTbl, Formula);
+        end
+    catch ME
+        fprintf('  %s: model failed (%s)\n', NINLabels{MeasureIdx}, ME.message);
+        Summary{end+1} = sprintf('  %s: model failed (%s)', ...
+            NINLabels{MeasureIdx}, ME.message); %#ok<SAGROW>
+        continue
+    end
+
+    fprintf('\n  %s (%s):\n', NINLabels{MeasureIdx}, Formula);
+    disp(NINModel)
+    NINModels.(NINLabels{MeasureIdx}) = NINModel;
+    Summary{end+1} = sprintf('  %s -- %s', NINLabels{MeasureIdx}, Formula); %#ok<SAGROW>
+    Coefs = NINModel.Coefficients;
+    for CoefIdx = 1:numel(Coefs.Name)
+        if strcmp(Coefs.Name{CoefIdx}, '(Intercept)'); continue; end
+        Summary{end+1} = sprintf('    %s: %s', Coefs.Name{CoefIdx}, ...
+            lme_term_fragment(NINModel, Coefs.Name{CoefIdx})); %#ok<SAGROW>
+    end
+end
+
+% Plain-language cohort contrasts, with HC as the reference. Prevalence is
+% reported as an odds ratio; the other coefficients are mean differences.
+section_header('NIN patient cohorts -- results in words')
+Summary{end+1} = ' NIN patient cohort interpretation (adjusted for age and sex):';
+for DatasetIdx = 1:numel(Parameters.Datasets.NIN)
+    Cohort = Parameters.Datasets.NIN{DatasetIdx};
+    CoefName = ['DatasetPatients_', Cohort];
+    for MeasureIdx = 1:numel(NINLabels)
+        Label = NINLabels{MeasureIdx};
+        if ~isfield(NINModels, Label); continue; end
+        Coefs = NINModels.(Label).Coefficients;
+        RowIdx = strcmp(Coefs.Name, CoefName);
+        if ~any(RowIdx); continue; end
+
+        Estimate = Coefs.Estimate(RowIdx);
+        PValue = Coefs.pValue(RowIdx);
+        if strcmp(Label, 'Prevalence')
+            Effect = sprintf('odds ratio = %s, p %s', ...
+                num_string(exp(Estimate), 2), p_relation_string(PValue));
+            MeasureText = 'iota peak prevalence';
+        else
+            Effect = sprintf('estimated difference = %s, p %s', ...
+                num_string(Estimate, 3), p_relation_string(PValue));
+            MeasureText = ['iota peak ', lower(Label)];
+        end
+
+        if PValue < 0.05
+            if Estimate > 0; Direction = 'higher'; else; Direction = 'lower'; end
+            Sentence = sprintf(['Compared with pooled NIN controls, %s patients had %s %s ' ...
+                'after adjustment for age and sex (%s).'], ...
+                Cohort, Direction, MeasureText, Effect);
+        else
+            Sentence = sprintf(['Compared with pooled NIN controls, %s patients showed no clear ' ...
+                'difference in %s after adjustment for age and sex (%s).'], ...
+                Cohort, MeasureText, Effect);
+        end
+        fprintf('%s\n', Sentence);
+        Summary{end+1} = Sentence; %#ok<SAGROW>
+    end
+end
+
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Summary: append to the txt file, then show on a clean command window
 
