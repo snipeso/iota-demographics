@@ -54,7 +54,7 @@ Parameters.ArtefactLabels = {'Muscle', 'Big', 'Flat', 'Unplugged'};
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% ICA
 
-Parameters.RunICA = true;
+Parameters.RunICA = false;
 Parameters.ICA.HighPassFilter = 2;
 Parameters.ICA.Stopband = 1;
 Parameters.ICA.ArtefactTypes = {'Eye', 'Heart', 'Muscle'};
