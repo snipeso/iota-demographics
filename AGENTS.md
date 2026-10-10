@@ -5,6 +5,7 @@
 - Put new MATLAB helper functions in `functions/gpt`. Parameter functions are the exception: put them alongside the analysis scripts, following the existing repository structure. Put every new analysis, preparation, figure, runner script, and `sourcelocParameters.m` in `scripts5_SourceLoc`. Do not put local functions inside scripts. Do not use the existing `scripts6_SourceLoc` or `scripts5_Twins` for this work.
 - Match the surrounding MATLAB code closely: inspect comparable scripts before editing; use its section separators, `%%% Parameters` / `%%% Run` organization, structures, capitalization, naming logic, loops, comments, and save conventions.
 - Above all prioritize human-legible code. Use descriptive variable and function names; avoid shortcuts, cryptic abbreviations, dense expressions, unnecessary abstractions, and stylistic rewrites of unrelated code.
+- Avoid generic result containers such as `Info`. Follow comparable existing functions: return explicitly named results, keep eligibility checks in the script, and put recording metrics in Metadata.
 - Reuse existing functions from this repository, `../sleep-prep`, and `../eeg-oscillations` wherever suitable. Inspect implementations and verify assumptions rather than inventing duplicate helpers or trusting unfinished end-to-end scripts.
 - Prefer EEGLAB for preparation and cleaning. Use FieldTrip where the requested distributed source method has no suitable EEGLAB equivalent. Use the user's `oscip` MATLAB FOOOF implementation and spectral conventions after reconstruction.
 - Target MATLAB on Windows, although development/inspection is on macOS. Centralize configurable data/toolbox/model paths; use `fullfile`, not separator-dependent string parsing. Never assume local Windows data drives are mounted on the Mac.
@@ -25,6 +26,7 @@ As of 2026-10-10, the user authorized implementation after the planning discussi
 
 - Participant selection belongs at the start of Prep1. Later scripts simply loop over available per-recording files in the selected ICA/NoICA branch. Do not create a separate selection/eligibility cache, cohort ID, or file-discovery wrapper.
 - Use existing scripts2 artifact detections as in scripts4. Follow scripts3 ICA preparation logic; preserve correct boundaries/sample provenance and source-compatible rank/reference handling.
+- Load EEG, scoring and artifact variables explicitly in the preparation script, following the existing scripts' direct `load(File, 'Variable', ...)` style. Pass loaded variables into selection/cleaning helpers rather than hiding artifact-file loading inside them.
 - `scripts5_SourceLoc/sourcelocParameters.m` defines `Parameters.RunICA`; keep ICA/NoICA outputs in separate branches and use distinct filename labels when scripts are implemented.
 - Primary output/brain maps/top-ten rankings are average periodic-spectrum power within the existing scalp REM custom bands. Do not require new parcel peak detection or reproduce channel-style peak selection.
 

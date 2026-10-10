@@ -23,3 +23,7 @@ Stern2026 is primary reference, Snipes2022 contextual, Manyukhina supporting PSD
 ## Latest user correction
 
 Avoid unnecessary orchestration and hidden control flags. Put user settings at script tops or in parameters. Computed intermediate results belong in their loops. Keep file discovery, skips and per-recording saves as simple as the existing repository. Do not reintroduce removed selection caches or reuse flags.
+
+Prep1 explicitly loads EEG/Scoring and AllArtefacts/ArtefactLabels/Chanlocs in both recording loops, using the same direct load style as existing scripts. sourceLocREMSelection receives these loaded variables and performs no file loading.
+
+Removed the generic Info result structure. sourceLocREMSelection returns CleanREMMinutes, MontageChanlocs and RemovedChannels explicitly alongside EEG, Artefacts and OriginalEpochs. Prep1 checks duration directly and writes duration metrics into Metadata; saves MontageChanlocs, RemovedChannels and EpochLength as named variables. Prep2 reads Input.MontageChanlocs. Earlier clean files containing Info must be regenerated with Prep1 Refresh=true before using the revised Prep2.

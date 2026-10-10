@@ -41,13 +41,15 @@ for RecordingIdx = 1:height(Metadata)
     try
         [EEGFile, Dataset] = filepath_from_metadata(Paths.UncleanEEG, Metadata, RecordingIdx);
         ArtefactFile = filepath_from_metadata(Paths.Artefacts, Metadata, RecordingIdx);
-        Input = load(EEGFile, 'EEG', 'Scoring');
-        [~, ~, ~, Info] = sourceLocREMSelection(Input.EEG, Input.Scoring, ...
-            ArtefactFile, Dataset, Parameters);
-        Metadata.AvailableCleanREMMinutes(RecordingIdx) = Info.AvailableCleanREMMinutes;
-        Metadata.RetainedREMMinutes(RecordingIdx) = Info.RetainedREMMinutes;
-        Metadata.EnoughCleanREM(RecordingIdx) = Info.EnoughCleanREM;
-        if ~Info.EnoughCleanREM
+        load(EEGFile, 'EEG', 'Scoring')
+        load(ArtefactFile, 'AllArtefacts', 'ArtefactLabels', 'Chanlocs')
+        [~, ~, OriginalEpochs, CleanREMMinutes] = sourceLocREMSelection(EEG, Scoring, ...
+            AllArtefacts, ArtefactLabels, Chanlocs, Dataset, Parameters);
+        EpochLength = Parameters.EpochLengths.(Dataset);
+        Metadata.AvailableCleanREMMinutes(RecordingIdx) = CleanREMMinutes;
+        Metadata.RetainedREMMinutes(RecordingIdx) = numel(OriginalEpochs)*EpochLength/60;
+        Metadata.EnoughCleanREM(RecordingIdx) = CleanREMMinutes >= Parameters.REM.MinMinutes;
+        if ~Metadata.EnoughCleanREM(RecordingIdx)
             disp(['Not enough clean REM: ', EEGFile])
             continue
         end
@@ -78,18 +80,25 @@ for RecordingIdx = 1:nRecordings
     end
 
     try
-        Input = load(EEGFile, 'EEG', 'Scoring');
-        [EEG, Artefacts, OriginalEpochs, Info] = sourceLocREMSelection( ...
-            Input.EEG, Input.Scoring, ArtefactFile, Dataset, Parameters);
-        assert(Info.EnoughCleanREM, 'Recording no longer has enough clean REM.')
+        load(EEGFile, 'EEG', 'Scoring')
+        load(ArtefactFile, 'AllArtefacts', 'ArtefactLabels', 'Chanlocs')
+        [EEG, Artefacts, OriginalEpochs, CleanREMMinutes, MontageChanlocs, RemovedChannels] = sourceLocREMSelection( ...
+            EEG, Scoring, AllArtefacts, ArtefactLabels, Chanlocs, Dataset, Parameters);
+        assert(CleanREMMinutes >= Parameters.REM.MinMinutes, ...
+            'Recording no longer has enough clean REM.')
+        EpochLength = Parameters.EpochLengths.(Dataset);
+        Metadata.AvailableCleanREMMinutes = CleanREMMinutes;
+        Metadata.RetainedREMMinutes = numel(OriginalEpochs)*EpochLength/60;
+        Metadata.EnoughCleanREM = true;
         CustomBands = oscip.utils.bandtable2struct(Metadata, Parameters.Bands, ...
             {Parameters.CustomBands.ScoringLabel}, []);
         [REMEEG, Cleaning] = sourceLocCleanREM(EEG, Artefacts, OriginalEpochs, Dataset, Parameters);
-        OriginalSamples = [(OriginalEpochs(:)-1)*round(Info.EpochLength*REMEEG.srate)+1, ...
-            OriginalEpochs(:)*round(Info.EpochLength*REMEEG.srate)];
+        OriginalSamples = [(OriginalEpochs(:)-1)*round(EpochLength*REMEEG.srate)+1, ...
+            OriginalEpochs(:)*round(EpochLength*REMEEG.srate)];
         ProcessingLabel = Parameters.ProcessingLabel;
         save(DestinationFile, 'REMEEG', 'Metadata', 'CustomBands', 'OriginalEpochs', ...
-            'OriginalSamples', 'Cleaning', 'Info', 'Parameters', ...
+            'OriginalSamples', 'Cleaning', 'MontageChanlocs', 'RemovedChannels', ...
+            'EpochLength', 'Parameters', ...
             'ProcessingLabel', 'EEGFile', 'ArtefactFile', '-v7.3')
         disp(['Finished ', Filename])
     catch RecordingError

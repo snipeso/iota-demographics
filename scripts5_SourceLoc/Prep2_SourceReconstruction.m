@@ -35,7 +35,7 @@ for FileIdx = 1:numel(Files)
         'The clean file belongs to a different processing branch.')
 
     REMEEG = Input.REMEEG;
-    [Geometry, HeadModel, Electrodes] = sourcelocGeometry(REMEEG, Parameters, Input.Info.MontageChanlocs);
+    [Geometry, HeadModel, Electrodes] = sourcelocGeometry(REMEEG, Parameters, Input.MontageChanlocs);
     Figure = figure('Visible', 'off');
     ft_plot_headmodel(HeadModel, 'facealpha', 0.15)
     hold on
