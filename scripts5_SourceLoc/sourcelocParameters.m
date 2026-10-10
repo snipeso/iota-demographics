@@ -1,6 +1,6 @@
 function Parameters = sourcelocParameters()
 % Parameters for the REM source localization pilot. Snipes, 2026.
-% Check the Windows data paths before running the analysis scripts.
+% Input folders checked on the Windows network drive on 2026-10-10.
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -18,8 +18,8 @@ Parameters = commonParameters();
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Locations
 
-Core = 'D:\Data\KISPISleep';
-MetadataCore = 'Z:\Fortuna\NIN_Processed';
+Core = 'Z:\HBN - E\KISPISleep'; % KISPI EEG, scoring, and scripts2 artifact masks.
+MetadataCore = 'Z:\Fortuna\NIN_Processed'; % Combined scripts4 peak metadata, including KISPI.
 
 Parameters.Paths.UncleanEEG = fullfile(Core, 'Preprocessed', 'Specparam', 'MAT');
 Parameters.Paths.Artefacts = fullfile(Core, 'Final', 'Artefacts');

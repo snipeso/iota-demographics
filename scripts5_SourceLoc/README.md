@@ -6,7 +6,16 @@ The five scripts and parameter function are implemented as an initial draft. MAT
 
 Load EEGLAB, ICLabel, firfilt, FieldTrip, sleep-prep, eeg-oscillations, chART and cycy using their normal setup procedures. Add full Windows-compatible SPM12 for its original `spm_mesh_inflate` and mesh helper/MEX dependencies, or supply a matched inflated surface. Do not recursively add every FieldTrip/SPM subfolder.
 
-Edit `scripts5_SourceLoc/sourcelocParameters.m` and confirm the Windows paths for peak-enriched scripts4 metadata, KISPI original EEG, scripts2 artifact files, and output root. Defaults follow existing project paths but have not been checked on the Windows machine. Set `Parameters.RunICA` to true or false; each version has its own output tree and filename suffix. NoICA skips decomposition/component removal but retains artifact-based preparation, filtering, interpolation and referencing.
+Input folders were checked on the Windows network drive on 2026-10-10. `scripts5_SourceLoc/sourcelocParameters.m` deliberately uses two roots:
+
+- KISPI EEG/scoring: `Z:\HBN - E\KISPISleep\Preprocessed\Specparam\MAT`.
+- KISPI scripts2 masks: `Z:\HBN - E\KISPISleep\Final\Artefacts`.
+- Combined scripts4 peak metadata: `Z:\Fortuna\NIN_Processed\Cache\Demographics_Power\AllStagePeaksByBand.mat`. This file exists in Fortuna and is absent from the corresponding HBN cache path.
+- New source products: `Z:\HBN - E\KISPISleep\Processed\SourceLoc`, with separate ICA/NoICA branches.
+
+All 510 EEG MAT filenames across the ten configured KISPI datasets have matching artifact MAT filenames under HBN. Fortuna's artifact directory contains only NIN datasets; its EEG directory contains only ADHD and EPISL from KISPI, alongside NIN. Use HBN for KISPI recording inputs and Fortuna for the combined analysis metadata. This check verifies folder/file availability, not MAT contents or eligibility of individual recordings. The output folder will be created by the scripts when run.
+
+Set `Parameters.RunICA` to true or false; each version has its own output tree and filename suffix. NoICA skips decomposition/component removal but retains artifact-based preparation, filtering, interpolation and referencing.
 
 Set `Source.ElectrodeUnit` to the actual unit of EEG.chanlocs XYZ (`mm`, `cm`, or `m`). The presence of XYZ alone does not establish physical units. Existing loading code refers to `chans129.loc` and `StandardChanlocs128.mat`; inspect the actual location file/header. Normalized EEGLAB plotting coordinates need explicit scaling/alignment rather than being treated as MNI positions. Missing XYZ must be resolved before modeling. **Cz is excluded permanently**, with no reconstruction/reintroduction.
 

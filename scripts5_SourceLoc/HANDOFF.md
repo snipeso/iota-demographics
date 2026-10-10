@@ -1,5 +1,9 @@
 # Source-localization handoff — 2026-10-10
 
+## Windows path verification — 2026-10-10
+
+The network drive is now accessible from Windows. SourceLoc's current input split is correct: EEG/scoring and detailed scripts2 masks use `Z:\HBN - E\KISPISleep`; scripts4 peak metadata uses `Z:\Fortuna\NIN_Processed\Cache\Demographics_Power\AllStagePeaksByBand.mat`. The metadata file exists only in Fortuna of these two cache locations. All 510 EEG MAT filenames across the ten configured KISPI datasets have matching HBN artifact MAT filenames. Fortuna has only NIN artifact folders and only ADHD/EPISL KISPI EEG folders. Preserve the user's HBN Core edit; no input-path correction was needed. Source products remain under HBN `Processed\SourceLoc`. Folder/filename checks did not inspect MAT contents or run MATLAB; earlier Mac execution limitations below describe the original implementation session.
+
 ## Current implementation
 
 Five scripts: Prep1_CleanREMSleep, Prep2_SourceReconstruction, Analysis1_SourcePower, Analysis2_SourceOscip, Figure9_SourceMaps. The parameter function sourcelocParameters lives alongside them in scripts5_SourceLoc; all helper functions live in functions/gpt. Root AGENTS.md governs style and current user decisions.

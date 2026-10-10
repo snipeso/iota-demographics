@@ -2,6 +2,8 @@
 
 Planning date: 2026-10-10. Implementation authorized and scripts drafted after user clarification. No data processing or MATLAB execution has been possible here. The latest implementation notes below supersede earlier proposed defaults.
 
+Windows path check (2026-10-10): actual network folders confirm KISPI EEG/scoring and scripts2 masks under `Z:\HBN - E\KISPISleep`, and combined peak metadata under `Z:\Fortuna\NIN_Processed\Cache\Demographics_Power\AllStagePeaksByBand.mat` (absent from HBN's corresponding cache). All 510 KISPI EEG MAT filenames have matching HBN artifact filenames. Keep these separate roots and write new source products under HBN `Processed\SourceLoc`. This supersedes earlier statements that Windows paths were unverified; MAT contents, recording eligibility, and MATLAB execution remain unverified.
+
 ## Scientific aim and recommendation
 
 Locate broad cortical regions with prominent REM periodic spectral peaks, especially iota, in ten distinct adult KISPI participants selected for strong scalp iota, using each participant's strongest eligible recording. Reconstruct broadband source activity using a template EEG model and one LCMV filter per recording, calculate power at each source, aggregate linear spectra into anatomical parcels, average over clean REM epochs, then apply the existing MATLAB `oscip` FOOOF workflow to each parcel and summarize periodic spectra in the scalp-defined custom bands. Preserve full spectra throughout; custom bands constrain band summaries and peak selection, not the broadband inverse or FOOOF input.
