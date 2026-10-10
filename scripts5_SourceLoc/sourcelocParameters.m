@@ -23,8 +23,9 @@ MetadataCore = 'Z:\Fortuna\NIN_Processed';
 
 Parameters.Paths.UncleanEEG = fullfile(Core, 'Preprocessed', 'Specparam', 'MAT');
 Parameters.Paths.Artefacts = fullfile(Core, 'Final', 'Artefacts');
-Parameters.Paths.Metadata = fullfile(MetadataCore, 'Cache', ...
-    'Demographics_Power', 'AllStagePeaksByBand.mat');
+Parameters.Paths.MetadataFolder = fullfile(MetadataCore, 'Metadata');
+Parameters.Paths.Metadata = fullfile(MetadataCore, 'Metadata', 'AllMetadata.csv');
+Parameters.Paths.Cache = fullfile(MetadataCore, 'Cache', 'Demographics_Power');
 Parameters.Paths.SourceLoc = fullfile(Core, 'Processed', 'SourceLoc');
 
 % Template assets supplied with FieldTrip; replace these paths if needed.

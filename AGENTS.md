@@ -4,6 +4,7 @@
 
 - Put new MATLAB helper functions in `functions/gpt`. Parameter functions are the exception: put them alongside the analysis scripts, following the existing repository structure. Put every new analysis, preparation, figure, runner script, and `sourcelocParameters.m` in `scripts5_SourceLoc`. Do not put local functions inside scripts. Do not use the existing `scripts6_SourceLoc` or `scripts5_Twins` for this work.
 - Match the surrounding MATLAB code closely: inspect comparable scripts before editing; use its section separators, `%%% Parameters` / `%%% Run` organization, structures, capitalization, naming logic, loops, comments, and save conventions.
+- Keep Metadata and Cache as parallel folders, following existing parameter files. Paths.Metadata identifies the original metadata file; cached analysis tables are loaded by filename from Paths.Cache. Do not use Paths.Metadata to identify a file under Cache.
 - Above all prioritize human-legible code. Use descriptive variable and function names; avoid shortcuts, cryptic abbreviations, dense expressions, unnecessary abstractions, and stylistic rewrites of unrelated code.
 - Avoid generic result containers such as `Info`. Follow comparable existing functions: return explicitly named results, keep eligibility checks in the script, and put recording metrics in Metadata.
 - Avoid `try/catch`. Use explicit checks for expected conditions such as insufficient REM; let unexpected errors stop execution with their original MATLAB traceback instead of catching them and continuing.
