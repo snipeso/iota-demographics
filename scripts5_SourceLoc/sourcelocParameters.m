@@ -47,24 +47,34 @@ Parameters.Paths.ReferenceCode = '';
 
 Parameters.Selection.Lab = 'KISPI';
 Parameters.Selection.AgeRange = [18 30];
-Parameters.Selection.MinIotaAmplitude = 0.3;
-Parameters.Selection.MaxIotaBandwidth = 6; % Hz; strict upper limit.
-Parameters.Selection.MaxParticipants = 10;
-Parameters.Selection.MinREMMinutes = 20; % Keep the same REM-selected cohort for stage comparisons.
+Parameters.Selection.MinPeakAmplitude = 0.3; % Peak in the selected stage and band.
+Parameters.Selection.MaxPeakBandwidth = 6; % Hz; strict upper limit for the selected peak.
+Parameters.Selection.MaxParticipants = 3;
 
 %%% stage and frequency target (wake alpha quality check)
 Parameters.SleepStage = 'W'; % W, R, N1, N2 or N3.
-Parameters.TargetBand = 'Alpha';
-Parameters.UseCustomBand = false; % true: scalp peak +/- half bandwidth for this stage.
+switch Parameters.SleepStage
+    case 'W'
+        Parameters.Stage.MinMinutes = 10;
+        Parameters.TargetBand = 'Alpha';
+        Parameters.UseCustomBand = false;
+    case 'R'
+        Parameters.Stage.MinMinutes = 20;
+        Parameters.TargetBand = 'Iota';
+        Parameters.UseCustomBand = true;
+    case {'N1', 'N2', 'N3'}
+        Parameters.Stage.MinMinutes = 20;
+        Parameters.TargetBand = 'Alpha'; % Adjustable NREM target.
+        Parameters.UseCustomBand = false;
+    otherwise
+        error('SleepStage must be W, R, N1, N2 or N3.')
+end
+% Custom bands use the selected stage's scalp peak +/- half bandwidth.
 Parameters.TargetFrequencyRange = Parameters.Bands.(Parameters.TargetBand); % Fixed band; Alpha = [8 12] Hz.
 Parameters.Stage.ScoringIndex = Parameters.Labels.ScoringIndexes(strcmp(Parameters.Labels.ScoringLabels, Parameters.SleepStage));
-Parameters.Stage.MinMinutes = 20;
 Parameters.Stage.MaxMinutes = 30;
 Parameters.Stage.MaxBadChannelsPerEpoch = 10;
 Parameters.Stage.MaxBadEpochProportion = .25;
-if isempty(Parameters.Stage.ScoringIndex)
-    error('SleepStage must be W, R, N1, N2 or N3.')
-end
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

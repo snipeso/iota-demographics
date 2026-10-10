@@ -14,16 +14,27 @@ Destination = check_folder(Paths.CleanEEG);
 %%% Select recordings
 
 load(fullfile(Paths.Cache, 'AllStagePeaksByBand.mat'), 'Metadata')
+PeakAmplitude = Metadata.([Parameters.SleepStage '_PeakAmplitude_' Parameters.TargetBand]);
+PeakBandwidth = Metadata.([Parameters.SleepStage '_PeakBandwidth_' Parameters.TargetBand]);
+if strcmp(Parameters.SleepStage, 'R')
+    StageMinutes = Metadata.TimeREM;
+elseif strcmp(Parameters.SleepStage, 'W')
+    % This is an upper bound: TIB also includes unscored epochs.
+    % The cleaning loop checks the actual amount of clean scored wake.
+    StageMinutes = Metadata.TIB - Metadata.TST;
+else
+    StageMinutes = Metadata.(['Time' Parameters.SleepStage]);
+end
 KeepRecordings = strcmp(string(Metadata.Lab), Parameters.Selection.Lab) & ...
     Metadata.Age >= Parameters.Selection.AgeRange(1) & ...
     Metadata.Age <= Parameters.Selection.AgeRange(2) & ...
-    Metadata.TimeREM >= Parameters.Selection.MinREMMinutes & ...
-    Metadata.R_PeakAmplitude_Iota > Parameters.Selection.MinIotaAmplitude & ...
-    isfinite(Metadata.R_PeakBandwidth_Iota) & ...
-    isfinite(Metadata.R_PeakAmplitude_Iota);
+    StageMinutes >= Parameters.Stage.MinMinutes & ...
+    PeakAmplitude > Parameters.Selection.MinPeakAmplitude & ...
+    PeakBandwidth < Parameters.Selection.MaxPeakBandwidth & ...
+    isfinite(PeakBandwidth) & isfinite(PeakAmplitude);
 % Mark the strongest eligible recording for each of the top ten participants.
 EligibleIndexes = find(KeepRecordings);
-[~, AmplitudeOrder] = sort(Metadata.R_PeakAmplitude_Iota(EligibleIndexes), 'descend');
+[~, AmplitudeOrder] = sort(PeakAmplitude(EligibleIndexes), 'descend');
 EligibleIndexes = EligibleIndexes(AmplitudeOrder);
 [~, ParticipantIndexes] = unique(Metadata.Participant(EligibleIndexes), 'stable');
 SelectedIndexes = EligibleIndexes(ParticipantIndexes);
