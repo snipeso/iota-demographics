@@ -1,5 +1,5 @@
-function [REMEEG, OriginalEpochs, CleanREMMinutes, MontageChanlocs, RemovedChannels] = sourceLocREMSelection(EEG, Scoring, Artefacts, Chanlocs, Dataset, Parameters)
-% Select the last relatively clean REM epochs, then exclude bad channels.
+function [StageEEG, OriginalEpochs, CleanStageMinutes, MontageChanlocs, RemovedChannels] = sourceLocStageSelection(EEG, Scoring, Artefacts, Chanlocs, Dataset, Parameters)
+% Select the last relatively clean epochs of the requested sleep stage.
 arguments
     EEG
     Scoring
@@ -28,16 +28,16 @@ assert(all(Matched), 'SourceLoc:ArtifactChannels', 'Artifact and EEG channel lab
 Artefacts = Artefacts(ArtifactIndexes, :);
 MontageChanlocs = EEG.chanlocs(KeepChannels);
 
-REMEpochs = reshape(Scoring == Parameters.REM.ScoringIndex, 1, []);
-CleanEpochs = REMEpochs & sum(Artefacts, 1) <= Parameters.REM.MaxBadChannelsPerEpoch;
-CleanREMMinutes = nnz(CleanEpochs)*EpochLength/60;
+StageEpochs = reshape(Scoring == Parameters.Stage.ScoringIndex, 1, []);
+CleanEpochs = StageEpochs & sum(Artefacts, 1) <= Parameters.Stage.MaxBadChannelsPerEpoch;
+CleanStageMinutes = nnz(CleanEpochs)*EpochLength/60;
 OriginalEpochs = find(CleanEpochs);
-MaxEpochs = floor(Parameters.REM.MaxMinutes*60/EpochLength);
+MaxEpochs = floor(Parameters.Stage.MaxMinutes*60/EpochLength);
 OriginalEpochs = OriginalEpochs(max(1, numel(OriginalEpochs)-MaxEpochs+1):end);
 
-% Assess channels only within the selected REM block. Occasional artifacts
+% Assess channels only within the selected stage block. Occasional artifacts
 % below this threshold remain in the data; there is no interpolation.
-BadChannels = mean(Artefacts(:, OriginalEpochs), 2) > Parameters.REM.MaxBadEpochProportion;
+BadChannels = mean(Artefacts(:, OriginalEpochs), 2) > Parameters.Stage.MaxBadEpochProportion;
 RemovedChannels = EEGLabels(KeepChannels);
 RemovedChannels = RemovedChannels(BadChannels);
 ChannelIndexes = find(KeepChannels);
@@ -45,15 +45,15 @@ ChannelIndexes(BadChannels) = [];
 
 % Append whole epochs in their original chronological order.
 Points = (OriginalEpochs(:)'-1)*EpochPoints + (1:EpochPoints)';
-REMEEG = eeg_emptyset;
-REMEEG.data = EEG.data(ChannelIndexes, Points(:));
-REMEEG.srate = EEG.srate;
-REMEEG.chanlocs = EEG.chanlocs(ChannelIndexes);
-REMEEG.nbchan = numel(ChannelIndexes);
-REMEEG.pnts = size(REMEEG.data, 2);
-REMEEG.trials = 1;
-REMEEG.xmin = 0;
-REMEEG.xmax = (REMEEG.pnts-1)/EEG.srate;
-REMEEG.ref = EEG.ref;
+StageEEG = eeg_emptyset;
+StageEEG.data = EEG.data(ChannelIndexes, Points(:));
+StageEEG.srate = EEG.srate;
+StageEEG.chanlocs = EEG.chanlocs(ChannelIndexes);
+StageEEG.nbchan = numel(ChannelIndexes);
+StageEEG.pnts = size(StageEEG.data, 2);
+StageEEG.trials = 1;
+StageEEG.xmin = 0;
+StageEEG.xmax = (StageEEG.pnts-1)/EEG.srate;
+StageEEG.ref = EEG.ref;
 
 end

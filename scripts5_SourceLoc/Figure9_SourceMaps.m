@@ -1,6 +1,5 @@
 clear
 clc
-close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -18,6 +17,11 @@ ProcessingLabel = Parameters.ProcessingLabel;
 
 MapFile = fullfile(Paths.Results, ['MapData_' ProcessingLabel '.mat']);
 load(MapFile, 'MapData')
+if isfield(MapData, 'SleepStage')
+    SleepStage = MapData.SleepStage;
+else
+    SleepStage = 'R'; % Earlier saved maps were REM only.
+end
 
 if ~strcmp(MapData.ProcessingLabel, ProcessingLabel)
     error('Source maps and selected ICA branch do not match.')
@@ -64,10 +68,9 @@ for BandIdx = 1:numel(MapData.BandLabels)
         [FileLabel '_Top' num2str(Parameters.SourceMaps.TopAreas) '.csv']))
 
     Figure = sourceloc_plot_maps(MapData.Geometry, MapData.ParcelIndex, ...
-        CustomPeriodicPower, BandLabel, PlotProps);
+        CustomPeriodicPower, BandLabel, PlotProps, SleepStage);
     chART.save_figure([FileLabel '.tif'], MainResultsFolder, PlotProps)
     savefig(Figure, fullfile(MainResultsFolder, [FileLabel '.fig']))
-    close(Figure)
 
 end
 

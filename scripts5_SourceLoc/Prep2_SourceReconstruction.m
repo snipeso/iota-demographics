@@ -1,8 +1,7 @@
-% Reconstruct broadband REM sources with a template EEG LCMV model.
+% Reconstruct broadband sources for the chosen stage with a template EEG LCMV model.
 
 clear
 clc
-close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -36,7 +35,8 @@ try
     assert(strcmp(Parameters.Source.Method, 'lcmv') && Parameters.Source.FixedOrientation, ...
         'This pipeline currently implements fixed-orientation LCMV only.')
 
-    Files = dir(fullfile(Paths.CleanREM, ['*_', Parameters.ProcessingLabel, '.mat']));
+    Files = oscip.list_filenames(Paths.CleanEEG, '.mat');
+    Files = Files(endsWith(Files, ['_', Parameters.ProcessingLabel, '.mat']));
     if ~exist(Paths.SourceReconstruction, 'dir')
         mkdir(Paths.SourceReconstruction)
     end
@@ -46,10 +46,11 @@ try
 
     for FileIdx = 1:numel(Files)
 
-        CleanFile = fullfile(Files(FileIdx).folder, Files(FileIdx).name);
-        OutputFile = fullfile(Paths.SourceReconstruction, Files(FileIdx).name);
+        Filename = Files{FileIdx};
+        CleanFile = fullfile(Paths.CleanEEG, Filename);
+        OutputFile = fullfile(Paths.SourceReconstruction, Filename);
         if exist(OutputFile, 'file') && ~Refresh
-            disp(['Already did ', Files(FileIdx).name])
+            disp(['Already did ', Filename])
             continue
         end
         clear ICAEEG
@@ -76,10 +77,10 @@ try
         nEpochs = numel(OriginalEpochs);
         assert(ICAEEG.trials == 1 && ismatrix(ICAEEG.data) && ...
             size(ICAEEG.data, 2) == nEpochs*EpochPoints, ...
-            'Expected concatenated REM data. Regenerate this file with Prep1 Refresh=true.')
+            'Expected concatenated stage data. Regenerate this file with Prep1 Refresh=true.')
 
         [Geometry, HeadModel, Electrodes] = sourcelocGeometry(ICAEEG, Parameters, MontageChanlocs);
-        Figure = figure('Visible', 'off');
+        Figure = figure;
         ft_plot_headmodel(HeadModel, 'facealpha', 0.15)
         hold on
         ft_plot_sens(Electrodes, 'label', 'label')
@@ -88,7 +89,6 @@ try
         view(3)
         title('MNI template and aligned retained EGI electrodes')
         exportgraphics(Figure, [OutputFile(1:end-4), '_Geometry.png'])
-        close(Figure)
 
         % Average reference over the same final channels used by the leadfield.
         % No additional Cz channel is introduced.
@@ -151,34 +151,28 @@ try
         Configuration.lcmv.keepmom = 'no';
         Reconstruction = ft_sourceanalysis(Configuration, Timelock);
 
-        Source = [];
-        Source.Filters = nan(size(Geometry.NormalSurface.pos, 1), numel(FieldTripEEG.label));
-        for SourceIdx = 1:size(Source.Filters, 1)
+        SourceFilters = nan(size(Geometry.NormalSurface.pos, 1), numel(FieldTripEEG.label));
+        for SourceIdx = 1:size(SourceFilters, 1)
             SourceFilter = Reconstruction.avg.filter{SourceIdx};
             if isempty(SourceFilter); continue; end
             assert(size(SourceFilter, 1)==1, 'Expected a single fixed orientation per source.')
-            Source.Filters(SourceIdx, :) = SourceFilter;
+            SourceFilters(SourceIdx, :) = SourceFilter;
         end
-        Source.Positions = Geometry.NormalSurface.pos;
-        Source.ParcelIndex = Geometry.ParcelIndex;
-        Source.ParcelLabels = Geometry.ParcelLabels;
-        Source.Geometry = Geometry;
-        Source.ChannelLabels = FieldTripEEG.label;
-        Source.Electrodes = Electrodes;
-        Source.CovarianceRank = CovarianceRank;
-        Source.CovarianceSingularValues = SingularValues;
-        Source.Covariance = Timelock.cov;
-        Source.Reference = 'average over saved final channels';
-        Source.FieldTripVersion = ft_version;
-        Source.CleanFile = CleanFile;
-        Source.Metadata = MetadataRow;
-        Source.CustomBands = CustomBands;
-        Source.Parameters = Parameters;
-        Source.OriginalEpochs = OriginalEpochs;
-        Source.EpochLength = EpochLength;
+        Positions = Geometry.NormalSurface.pos;
+        ParcelIndex = Geometry.ParcelIndex;
+        ParcelLabels = Geometry.ParcelLabels;
+        ChannelLabels = FieldTripEEG.label;
+        CovarianceSingularValues = SingularValues;
+        Covariance = Timelock.cov;
+        Reference = 'average over saved final channels';
+        FieldTripVersion = ft_version;
+        ReconstructionParameters = Parameters;
 
-        save(OutputFile, 'Source', 'CleanFile', 'MetadataRow', 'CustomBands', ...
-            'OriginalEpochs', 'Parameters', '-v7.3')
+        save(OutputFile, 'SourceFilters', 'Positions', 'ParcelIndex', 'ParcelLabels', ...
+            'Geometry', 'ChannelLabels', 'Electrodes', 'CovarianceRank', ...
+            'CovarianceSingularValues', 'Covariance', 'Reference', 'FieldTripVersion', ...
+            'CleanFile', 'MetadataRow', 'CustomBands', 'OriginalEpochs', ...
+            'EpochLength', 'Parameters', 'ReconstructionParameters', '-v7.3')
         disp(['Finished ', OutputFile])
     end
 catch ReconstructionError

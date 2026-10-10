@@ -1,5 +1,5 @@
 function Parameters = sourcelocParameters()
-% Parameters for the REM source localization pilot. Snipes, 2026.
+% Parameters for source localization and sleep-stage quality checks. Snipes, 2026.
 % Input folders checked on the Windows network drive on 2026-10-10.
 
 
@@ -50,11 +50,21 @@ Parameters.Selection.AgeRange = [18 30];
 Parameters.Selection.MinIotaAmplitude = 0.3;
 Parameters.Selection.MaxIotaBandwidth = 6; % Hz; strict upper limit.
 Parameters.Selection.MaxParticipants = 10;
-Parameters.REM.ScoringIndex = 1;
-Parameters.REM.MinMinutes = 20;
-Parameters.REM.MaxMinutes = 30;
-Parameters.REM.MaxBadChannelsPerEpoch = 10;
-Parameters.REM.MaxBadEpochProportion = .25;
+Parameters.Selection.MinREMMinutes = 20; % Keep the same REM-selected cohort for stage comparisons.
+
+%%% stage and frequency target (wake alpha quality check)
+Parameters.SleepStage = 'W'; % W, R, N1, N2 or N3.
+Parameters.TargetBand = 'Alpha';
+Parameters.UseCustomBand = false; % true: scalp peak +/- half bandwidth for this stage.
+Parameters.TargetFrequencyRange = Parameters.Bands.(Parameters.TargetBand); % Fixed band; Alpha = [8 12] Hz.
+Parameters.Stage.ScoringIndex = Parameters.Labels.ScoringIndexes(strcmp(Parameters.Labels.ScoringLabels, Parameters.SleepStage));
+Parameters.Stage.MinMinutes = 20;
+Parameters.Stage.MaxMinutes = 30;
+Parameters.Stage.MaxBadChannelsPerEpoch = 10;
+Parameters.Stage.MaxBadEpochProportion = .25;
+if isempty(Parameters.Stage.ScoringIndex)
+    error('SleepStage must be W, R, N1, N2 or N3.')
+end
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -73,11 +83,18 @@ end
 
 % Each stage reads and writes only the selected processing branch.
 Parameters.ProcessingLabel = ProcessingLabel;
-Parameters.Paths.CleanREM = fullfile(Parameters.Paths.SourceLoc, ProcessingLabel, 'CleanREM');
-Parameters.Paths.SourceReconstruction = fullfile(Parameters.Paths.SourceLoc, ProcessingLabel, 'SourceReconstruction');
-Parameters.Paths.SourcePower = fullfile(Parameters.Paths.SourceLoc, ProcessingLabel, 'SourcePower');
-Parameters.Paths.ParcelPower = fullfile(Parameters.Paths.SourceLoc, ProcessingLabel, 'ParcelPower');
-Parameters.Paths.Results = fullfile(Parameters.Paths.SourceLoc, ProcessingLabel, 'Results');
+if Parameters.UseCustomBand
+    BandLabel = [Parameters.TargetBand '_Custom'];
+else
+    BandLabel = [Parameters.TargetBand '_' num2str(Parameters.TargetFrequencyRange(1)) ...
+        '-' num2str(Parameters.TargetFrequencyRange(2)) 'Hz'];
+end
+RunFolder = fullfile(Parameters.Paths.SourceLoc, ProcessingLabel, Parameters.SleepStage, BandLabel);
+Parameters.Paths.CleanEEG = fullfile(RunFolder, 'CleanEEG');
+Parameters.Paths.SourceReconstruction = fullfile(RunFolder, 'SourceReconstruction');
+Parameters.Paths.SourcePower = fullfile(RunFolder, 'SourcePower');
+Parameters.Paths.ParcelPower = fullfile(RunFolder, 'ParcelPower');
+Parameters.Paths.Results = fullfile(RunFolder, 'Results');
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -101,8 +118,7 @@ Parameters.Source.ExcludedParcelLabels = {'Cerebel', 'Vermis', ...
     'Thalamus', 'Caudate', 'Putamen', 'Pallidum'};
 Parameters.Source.InflationSteps = Inf; % SPM automatic inflation; display only.
 
-% Use the scalp REM custom bands for every parcel in each recording.
-Parameters.CustomBands.ScoringLabel = 'R';
+% The same target interval is used across parcels in each recording.
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Source maps

@@ -1,10 +1,30 @@
-# REM source localization
+# Sleep-stage source localization
+
+## Wake/alpha quality check (2026-10-10)
+
+Current defaults in `sourcelocParameters.m` are `SleepStage = 'W'`, `TargetBand = 'Alpha'`, `UseCustomBand = false`, and `TargetFrequencyRange = [8 12]`. Stage options are W, R, N1, N2 and N3. A fixed interval does not require a detected scalp peak. With `UseCustomBand = true`, the interval comes from that stage's scripts4 scalp peak frequency +/- half bandwidth. To restore REM/iota, set `SleepStage = 'R'`, `TargetBand = 'Iota'`, and `UseCustomBand = true`.
+
+Run Prep1, Prep2, Analysis1, Analysis2, then Figure9. The script filename `Prep1_CleanREMSleep.m` remains unchanged, but it now selects the requested stage. `StageEEG` is the cut-only continuous data for comparison with `ICAEEG`; for REM, Prep1 also leaves `REMEEG` in the workspace at the inspection breakpoint. Saved files contain `StageEEG`. All scripts keep figures open, including Prep2 geometry and Figure9 maps.
+
+The participant cohort still uses the strongest eligible REM-iota recording from each selected participant. Changing stages does not recruit a different group. Within each selected recording, require `Stage.MinMinutes` (default 20) clean minutes and retain the last up to `Stage.MaxMinutes` (default 30), concatenating whole epochs. Insufficient stage data are skipped without replacing a selected participant. The epoch/channel artifact rules and broadband LCMV covariance settings are unchanged. Outputs are separated as `SourceLoc/ICA/W/Alpha_8-12Hz/...` (or the selected NoICA/stage/band branch). Existing REM results are preserved; the new branch needs preparation and reconstruction before plotting. Refresh remains local to each script.
+
+The inspected first Theta map was gray because the recording's scalp Theta peak/custom interval was NaN. Parcel fit-valid flags were true, but the band value was unavailable. A single recording can produce a colored map. Fully missing maps now explicitly report missing band-power data and omit the colorbar; missing parcels remain gray. Wake alpha uses the same oscip periodic-spectrum measure as the original maps, rather than absolute alpha PSD. A plausible map is a quality check, not proof of localization accuracy. These changes have been checked statically; no MATLAB execution was available to verify wake extraction or maps.
+
+The settings and helpers in this section supersede earlier REM-only descriptions below: `sourceLocStageSelection` selects epochs, `sourceLocCleanEEG` performs preparation, and exported parcel fields use the selected stage prefix (e.g. `W_CustomPeriodicPower_Alpha`).
 
 The five scripts and parameter function are implemented as an initial draft. Windows MAT files have been inspected directly, but no ICA, inverse, spectral fit or figure has been executed. MATLAB could not start in the sandbox; the request to run it outside was declined. Review the first recording's results before interpreting the group maps.
 
 ## Setup
 
-Analysis1 follows the main spectral scripts' named-variable MAT format: EpochPower, Frequencies, ValidSources, MetadataRow, epoch provenance, custom bands, parcel mapping, Geometry and Parameters are saved directly. Parameters describes the actual Welch run; ReconstructionParameters preserves Prep2's settings. No SourcePower wrapper or assert statements remain in Analysis1. Analysis2 reads both this format and existing SourcePower-struct files; no recomputation is required solely to read older files. Set Analysis1 Refresh=true only if you want to rewrite existing spectra in the new format. Spectral calculations and source/epoch/frequency dimension order are unchanged.
+The reconstruction weight matrix is named SourceFilters. Analysis1 accepts older files containing Filters or Source.Filters, so the rename does not require rerunning Prep2.
+
+ValidSources has been removed from the spectral pipeline. Missing Prep2 filters already produce NaN source data/power; parcel means use omitnan directly without an additional source mask or nonzero-filter exclusion. SourceCounts reports sources with any finite spectrum in each parcel. Older files' ValidSources fields are ignored.
+
+Latest Analysis1 correction: project the complete source-by-sample matrix and call oscip.compute_power_on_epochs once per recording, with no source/channel block loop. Invalid source rows remain NaN. This supersedes the batching description below; the unused terminal-column workaround still retains the final complete epoch.
+
+Prep2/Analysis1/Analysis2 use oscip.list_filenames. Prep2 saves SourceFilters, Geometry, channel/parcel labels and other reconstruction variables directly, without the Source container. Analysis1 accepts these files and older Filters/Source-containing files. It projects the full EEG and calls oscip.compute_power_on_epochs once (reference: scripts3_PreprocessingICA/Step2_ProcessData.m). A single unused NaN column supplies the terminal epoch start expected by that function, whose current implementation otherwise drops the final full epoch; it is outside every analyzed window and is not saved in EEG. Output remains source-by-epoch-by-frequency, including invalid sources as NaN.
+
+Analysis1 follows the main spectral scripts' named-variable MAT format: EpochPower, Frequencies, MetadataRow, epoch provenance, band intervals, parcel mapping, Geometry and Parameters are saved directly. Parameters describes the actual Welch run; ReconstructionParameters preserves Prep2's settings. No SourcePower wrapper or assert statements remain in Analysis1. Analysis2 reads both this format and existing SourcePower-struct files. Spectral calculations and source/epoch/frequency dimension order are unchanged.
 
 Source electrodes now use FieldTrip's `template/electrode/GSN-HydroCel-128.sfp`, obtained by FieldTrip from EGI's FTP server ([provenance](https://www.fieldtriptoolbox.org/template/electrode/)). This manufacturer HydroCel128 template is in centimetres and excludes Cz. The previous 85-radius XYZ values in EEG.chanlocs were generated from a 2-D plotting montage and are no longer used for reconstruction positions. EEG labels remain unchanged; `functions/kispi/chans129.loc` maps named channels to manufacturer electrode numbers (C3=E36, C4=E104, etc.). Numerical/E-prefixed labels are also accepted; unknown labels, duplicates and Cz stop processing.
 

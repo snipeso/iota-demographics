@@ -4,6 +4,16 @@ Planning date: 2026-10-10. Implementation authorized and scripts drafted after u
 
 ## Latest approved preparation — epoch-only simplification
 
+Source audit: AUDIT.md records2026-10-10 paper/toolbox checks and direct saved P216 metrics. Similar spectral shapes are confirmed, identical reconstruction signals are not. No confirmed reference/kappa/channel-order error. Broadband maximum-variance orientation, shared aperiodic background and template/leakage effects remain candidate explanations. Proposed sensitivity/recovery checks are not implemented changes; do not silently switch normalization/covariance/source method.
+
+Name the reconstruction weight matrix SourceFilters, per user request. Older Filters/Source.Filters outputs remain readable without recomputation.
+
+Remove redundant ValidSources classification: Analysis1 directly projects Filters*ICAEEG.data and passes it to oscip; missing filter rows propagate NaN. Analysis2/parcel helper no longer load/pass/filter using that mask. Parcel means use omitnan; SourceCounts counts sources with any finite spectrum. No nonzero-filter threshold remains.
+
+User removed source batching: Analysis1 now projects all source channels at once and calls oscip.compute_power_on_epochs once per recording. No source block loop or SourcesPerBlock parameter. Invalid source rows stay NaN; terminal-column endpoint handling remains. This supersedes earlier block-processing notes.
+
+Further style/API correction: recording discovery uses oscip.list_filenames in Prep2/Analysis1/Analysis2. Prep2 saves named variables rather than Source; Analysis1 retains old-format read compatibility. Power uses oscip.compute_power_on_epochs on projected 2-D source data, batched128 sources to limit memory. Its existing endpoint indexing drops the last complete epoch without a following sample; append one unused NaN column to the temporary source data to retain all selected epochs. This does not change EEG or analyze padding. Static endpoint/API checks only.
+
 Analysis1 style correction: save named spectral variables directly, following the main scripts, without a SourcePower wrapper or asserts. Use existing check_folder, explicit nRecordings, parameter extraction and load/compute/save blocks. Analysis2 supports both old and new spectral files; parcel helper takes explicit named inputs. Welch calculations/dimensions remain unchanged; runtime unverified.
 
 Manufacturer electrode correction supersedes earlier sphere/interactive alignment: use installed GSN-HydroCel-128.sfp (EGI-supplied via FieldTrip, cm), never plotting-derived EEG XYZ. Map EEG aliases using repository chans129.loc, keeping Cz excluded. Automatically initialize with EGI fiducials matched to standard_1005 MNI fiducials, globally rescale/rigidly fit all128 electrodes to outer scalp, then project. New HydroCel128_AlignedElectrodes.mat avoids old alignment reuse. Retain original labels/XYZ for provenance and subset validation. Inspect Geometry PNG; MATLAB fit remains unverified. Default target fiducials are only appropriate for the configured standard BEM.
@@ -114,3 +124,8 @@ FieldTrip bundled BEM/cortical mesh/AAL are defaults; aligned actual chanlocs re
 ## Latest structure correction
 
 Select participants in Prep1's initial block, then run its cleaning loop on those recordings. No separate selection/eligibility file, cohort identifiers or discovery helper. Subsequent scripts directly list available branch files. Each script has a local Refresh setting and follows existing direct file-exists checks. Internal reuse flags and timestamp/configuration cache machinery have been removed. User-adjustable filtering settings now live in sourcelocParameters; computed results remain within the computational blocks.
+# Wake/alpha QC implementation, 2026-10-10
+
+Implemented configurable SleepStage, TargetBand, UseCustomBand and fixed TargetFrequencyRange. Defaults W/Alpha/[8 12] Hz; REM/iota is R/Iota/custom. Keep the REM-iota-selected participants for stage comparisons, then apply existing epoch-level artifact criteria to the requested stage. Require 20 clean stage minutes by default and retain the last up to 30. Continuous StageEEG and ICAEEG support manual inspection; REMEEG remains a workspace alias for REM. Stage/band output branches prevent mixing with earlier results. Broadband inverse settings are unchanged.
+
+All pipeline startup close-all and figure closing calls removed; geometry figures are visible. Missing band maps explicitly describe gray data and suppress the colorbar. Inspected Theta map lacks a scalp custom band despite valid parcel fits; one recording is sufficient to plot a finite band. Static checks only; MATLAB/data execution of the new branch remains outstanding. Earlier REM-only helper/settings descriptions below are historical.

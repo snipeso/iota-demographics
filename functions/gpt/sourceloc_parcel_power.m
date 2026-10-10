@@ -1,13 +1,12 @@
-function ParcelPower = sourceloc_parcel_power(EpochPower, Frequencies, ValidSources, ...
+function ParcelPower = sourceloc_parcel_power(EpochPower, Frequencies, ...
     ParcelIndex, ParcelLabels, Geometry, CustomBands, MetadataRow, ...
     OriginalEpochs, CleanMinutes, Parameters)
-% Average linear source spectra within parcels before fitting the REM mean.
+% Average linear source spectra within parcels before fitting the stage mean.
 % PeriodicPower is the oscip log10-spectrum minus its aperiodic fit.
 
 arguments
     EpochPower
     Frequencies
-    ValidSources
     ParcelIndex
     ParcelLabels
     Geometry
@@ -26,11 +25,10 @@ SourceCounts = zeros(nParcels, 1);
 
 for ParcelIdx = 1:nParcels
     SourceIndexes = ParcelIndex(:)==ParcelIdx;
-    SourceIndexes = SourceIndexes & ValidSources(:);
-    SourceCounts(ParcelIdx) = sum(SourceIndexes);
     if ~any(SourceIndexes)
         continue
     end
+    SourceCounts(ParcelIdx) = sum(any(isfinite(EpochPower(SourceIndexes, :, :)), [2 3]));
     ParcelEpochPower(ParcelIdx, :, :) = mean(double(EpochPower(SourceIndexes, :, :)), 1, 'omitnan');
 end
 
@@ -72,20 +70,22 @@ Metadata = repmat(MetadataRow, nParcels, 1);
 Metadata.ParcelIndex = (1:nParcels)';
 Metadata.Parcel = string(ParcelLabels(:));
 Metadata.SourceCount = SourceCounts;
-Metadata.CleanREMMinutes = repmat(CleanMinutes, nParcels, 1);
+Metadata.CleanStageMinutes = repmat(CleanMinutes, nParcels, 1);
+Metadata.SleepStage = repmat(string(Parameters.SleepStage), nParcels, 1);
 Metadata.ProcessingLabel = repmat(string(Parameters.ProcessingLabel), nParcels, 1);
-Metadata.R_Exponent = Exponents;
-Metadata.R_Offset = Offsets;
-Metadata.R_FitError = FitErrors;
-Metadata.R_FitRSquared = RSquared;
-Metadata.R_FitValid = FitValid;
-Metadata.R_FitQualityPass = FitValid & FitErrors<=Parameters.FOOOF.MaxError & RSquared>=Parameters.FOOOF.MinRSquared;
+StagePrefix = [Parameters.SleepStage '_'];
+Metadata.([StagePrefix 'Exponent']) = Exponents;
+Metadata.([StagePrefix 'Offset']) = Offsets;
+Metadata.([StagePrefix 'FitError']) = FitErrors;
+Metadata.([StagePrefix 'FitRSquared']) = RSquared;
+Metadata.([StagePrefix 'FitValid']) = FitValid;
+Metadata.([StagePrefix 'FitQualityPass']) = FitValid & FitErrors<=Parameters.FOOOF.MaxError & RSquared>=Parameters.FOOOF.MinRSquared;
 for BandIdx = 1:numel(BandLabels)
     BandLabel = BandLabels{BandIdx};
-    Metadata.(['R_CustomPeriodicPower_', BandLabel]) = CustomPeriodicPower(:, BandIdx);
+    Metadata.([StagePrefix 'CustomPeriodicPower_', BandLabel]) = CustomPeriodicPower(:, BandIdx);
     Band = Bands.(BandLabel);
-    Metadata.(['R_CustomBandLower_', BandLabel]) = repmat(Band(1), nParcels, 1);
-    Metadata.(['R_CustomBandUpper_', BandLabel]) = repmat(Band(2), nParcels, 1);
+    Metadata.([StagePrefix 'CustomBandLower_', BandLabel]) = repmat(Band(1), nParcels, 1);
+    Metadata.([StagePrefix 'CustomBandUpper_', BandLabel]) = repmat(Band(2), nParcels, 1);
 end
 
 ParcelPower = struct();

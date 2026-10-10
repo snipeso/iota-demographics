@@ -1,9 +1,8 @@
-% Fit parcel REM spectra and summarize periodic power in scalp custom bands.
+% Fit parcel stage spectra and summarize periodic power in the chosen band.
 % Each recording is fitted before arithmetic averaging across participants.
 
 clear
 clc
-close all
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -12,7 +11,8 @@ close all
 Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
-Files = dir(fullfile(Paths.SourcePower, ['*_', Parameters.ProcessingLabel, '.mat']));
+Files = oscip.list_filenames(Paths.SourcePower, '.mat');
+Files = Files(endsWith(Files, ['_', Parameters.ProcessingLabel, '.mat']));
 if ~exist(Paths.ParcelPower, 'dir')
     mkdir(Paths.ParcelPower)
 end
@@ -29,14 +29,15 @@ MapData = struct();
 AllParcelMetadata = table();
 for RecordingIdx = 1:numel(Files)
 
-    ParcelFile = fullfile(Paths.ParcelPower, Files(RecordingIdx).name);
+    Filename = Files{RecordingIdx};
+    ParcelFile = fullfile(Paths.ParcelPower, Filename);
     if exist(ParcelFile, 'file') && ~Refresh
         load(ParcelFile, 'ParcelPower')
     else
-        Filepath = fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name);
+        Filepath = fullfile(Paths.SourcePower, Filename);
         SavedVariables = who('-file', Filepath);
         if ismember('EpochPower', SavedVariables)
-            load(Filepath, 'EpochPower', 'Frequencies', 'ValidSources', ...
+            load(Filepath, 'EpochPower', 'Frequencies', ...
                 'ParcelIndex', 'ParcelLabels', 'Geometry', 'CustomBands', ...
                 'MetadataRow', 'OriginalEpochs', 'CleanMinutes')
         else
@@ -44,7 +45,6 @@ for RecordingIdx = 1:numel(Files)
             load(Filepath, 'SourcePower')
             EpochPower = SourcePower.EpochPower;
             Frequencies = SourcePower.Frequencies;
-            ValidSources = SourcePower.ValidSources;
             ParcelIndex = SourcePower.ParcelIndex;
             ParcelLabels = SourcePower.ParcelLabels;
             Geometry = SourcePower.Geometry;
@@ -58,7 +58,7 @@ for RecordingIdx = 1:numel(Files)
             end
             clear SourcePower
         end
-        ParcelPower = sourceloc_parcel_power(EpochPower, Frequencies, ValidSources, ...
+        ParcelPower = sourceloc_parcel_power(EpochPower, Frequencies, ...
             ParcelIndex, ParcelLabels, Geometry, CustomBands, MetadataRow, ...
             OriginalEpochs, CleanMinutes, Parameters);
         ParcelPower.ParcelIndex = ParcelIndex;
@@ -82,6 +82,8 @@ for RecordingIdx = 1:numel(Files)
         MapData.ParcelIndex = ParcelPower.ParcelIndex;
         MapData.Parameters = Parameters;
         MapData.ProcessingLabel = Parameters.ProcessingLabel;
+        MapData.SleepStage = Parameters.SleepStage;
+        MapData.TargetBand = Parameters.TargetBand;
         MapData.PeriodicPower = nan(numel(Files), numel(MapData.ParcelLabels), numel(MapData.BandLabels));
         MapData.Metadata = MetadataRow;
     else
@@ -95,7 +97,7 @@ for RecordingIdx = 1:numel(Files)
     MapData.PeriodicPower(RecordingIdx, :, :) = reshape(ParcelPower.CustomPeriodicPower, ...
         1, numel(MapData.ParcelLabels), numel(MapData.BandLabels));
     AllParcelMetadata = [AllParcelMetadata; ParcelPower.Metadata];
-    disp(['Finished ', Files(RecordingIdx).name])
+    disp(['Finished ', Filename])
 end
 
 MapData.GroupPower = reshape(mean(MapData.PeriodicPower, 1, 'omitnan'), numel(MapData.ParcelLabels), numel(MapData.BandLabels));

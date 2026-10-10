@@ -1,7 +1,6 @@
-% Select ten eligible participants and save the last 20-30 clean REM minutes.
+% Select ten eligible participants and save the last clean minutes of the chosen stage.
 clear
 clc
-close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -9,7 +8,7 @@ close all
 Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
-Destination = check_folder(Paths.CleanREM);
+Destination = check_folder(Paths.CleanEEG);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Select recordings
@@ -18,7 +17,7 @@ load(fullfile(Paths.Cache, 'AllStagePeaksByBand.mat'), 'Metadata')
 KeepRecordings = strcmp(string(Metadata.Lab), Parameters.Selection.Lab) & ...
     Metadata.Age >= Parameters.Selection.AgeRange(1) & ...
     Metadata.Age <= Parameters.Selection.AgeRange(2) & ...
-    Metadata.TimeREM >= Parameters.REM.MinMinutes & ...
+    Metadata.TimeREM >= Parameters.Selection.MinREMMinutes & ...
     Metadata.R_PeakAmplitude_Iota > Parameters.Selection.MinIotaAmplitude & ...
     isfinite(Metadata.R_PeakBandwidth_Iota) & ...
     isfinite(Metadata.R_PeakAmplitude_Iota);
@@ -32,9 +31,10 @@ SelectedIndexes = SelectedIndexes(1:min(numel(SelectedIndexes), Parameters.Selec
 Metadata.SourceLocSelected = zeros(height(Metadata), 1);
 Metadata.SourceLocSelected(SelectedIndexes) = 1;
 nRecordings = height(Metadata);
-Metadata.AvailableCleanREMMinutes = nan(height(Metadata), 1);
-Metadata.RetainedREMMinutes = nan(height(Metadata), 1);
-Metadata.EnoughCleanREM = false(height(Metadata), 1);
+Metadata.AvailableCleanStageMinutes = nan(height(Metadata), 1);
+Metadata.RetainedStageMinutes = nan(height(Metadata), 1);
+Metadata.EnoughCleanStage = false(height(Metadata), 1);
+Metadata.SourceLocSleepStage = repmat(string(Parameters.SleepStage), height(Metadata), 1);
 Metadata.EnoughChannels = false(height(Metadata), 1);
 disp(['Selected ', num2str(nnz(Metadata.SourceLocSelected)), ' participants'])
 
@@ -58,17 +58,17 @@ for RecordingIdx = 1:nRecordings
 
     load(EEGFile, 'EEG', 'Scoring')
     load(ArtefactFile, 'Artefacts', 'Chanlocs')
-    [REMEEG, OriginalEpochs, CleanREMMinutes, MontageChanlocs, RemovedChannels] = sourceLocREMSelection( ...
+    [StageEEG, OriginalEpochs, CleanStageMinutes, MontageChanlocs, RemovedChannels] = sourceLocStageSelection( ...
         EEG, Scoring, Artefacts, Chanlocs, Dataset, Parameters);
     clear EEG
     EpochLength = Parameters.EpochLengths.(Dataset);
-    MetadataRow.AvailableCleanREMMinutes = CleanREMMinutes;
-    MetadataRow.RetainedREMMinutes = numel(OriginalEpochs)*EpochLength/60;
-    MetadataRow.EnoughCleanREM = MetadataRow.RetainedREMMinutes >= Parameters.REM.MinMinutes;
-    MetadataRow.EnoughChannels = REMEEG.nbchan >= Parameters.MinChannels;
+    MetadataRow.AvailableCleanStageMinutes = CleanStageMinutes;
+    MetadataRow.RetainedStageMinutes = numel(OriginalEpochs)*EpochLength/60;
+    MetadataRow.EnoughCleanStage = MetadataRow.RetainedStageMinutes >= Parameters.Stage.MinMinutes;
+    MetadataRow.EnoughChannels = StageEEG.nbchan >= Parameters.MinChannels;
     Metadata(RecordingIdx, :) = MetadataRow;
-    if ~MetadataRow.EnoughCleanREM
-        disp(['Not enough clean REM: ', EEGFile])
+    if ~MetadataRow.EnoughCleanStage
+        disp(['Not enough clean ', Parameters.SleepStage, ': ', EEGFile])
         continue
     end
     if ~MetadataRow.EnoughChannels
@@ -76,16 +76,25 @@ for RecordingIdx = 1:nRecordings
         continue
     end
 
-    CustomBands = oscip.utils.bandtable2struct(MetadataRow, Parameters.Bands, ...
-        {Parameters.CustomBands.ScoringLabel}, []);
-    % Cut-only REMEEG stays unchanged for manual comparison with ICAEEG.
-    REMEEG = eeg_checkset(REMEEG);
-    [ICAEEG, Cleaning] = sourceLocCleanREM(REMEEG, Dataset, Parameters);
-    % Set a breakpoint here to inspect REMEEG and ICAEEG before saving.
-    OriginalSamples = [(OriginalEpochs(:)-1)*round(EpochLength*REMEEG.srate)+1, ...
-        OriginalEpochs(:)*round(EpochLength*REMEEG.srate)];
+    TargetBands = struct();
+    TargetBands.(Parameters.TargetBand) = Parameters.TargetFrequencyRange;
+    if Parameters.UseCustomBand
+        CustomBands = oscip.utils.bandtable2struct(MetadataRow, TargetBands, ...
+            {Parameters.SleepStage}, []);
+    else
+        CustomBands = TargetBands;
+    end
+    % Cut-only StageEEG stays unchanged for manual comparison with ICAEEG.
+    StageEEG = eeg_checkset(StageEEG);
+    if strcmp(Parameters.SleepStage, 'R')
+        REMEEG = StageEEG; % Preserve the manual REM inspection variable.
+    end
+    [ICAEEG, Cleaning] = sourceLocCleanEEG(StageEEG, Dataset, Parameters);
+    % Set a breakpoint here to inspect StageEEG and ICAEEG before saving.
+    OriginalSamples = [(OriginalEpochs(:)-1)*round(EpochLength*StageEEG.srate)+1, ...
+        OriginalEpochs(:)*round(EpochLength*StageEEG.srate)];
     ProcessingLabel = Parameters.ProcessingLabel;
-    save(DestinationFile, 'REMEEG', 'ICAEEG', 'MetadataRow', 'CustomBands', 'OriginalEpochs', ...
+    save(DestinationFile, 'StageEEG', 'ICAEEG', 'MetadataRow', 'CustomBands', 'OriginalEpochs', ...
         'OriginalSamples', 'Cleaning', 'MontageChanlocs', 'RemovedChannels', ...
         'EpochLength', 'Parameters', ...
         'ProcessingLabel', 'EEGFile', 'ArtefactFile', '-v7.3')

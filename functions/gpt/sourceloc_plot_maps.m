@@ -1,4 +1,4 @@
-function Figure = sourceloc_plot_maps(Geometry, ParcelIndex, ParcelPower, BandLabel, PlotProps)
+function Figure = sourceloc_plot_maps(Geometry, ParcelIndex, ParcelPower, BandLabel, PlotProps, SleepStage)
 % Normal and inflated views share the same parcel values and color scale.
 % Positions must be in MNI orientation: x left/right, y posterior/anterior,
 % z inferior/superior. Unassigned parcels and missing fits are shown in gray.
@@ -9,6 +9,7 @@ arguments
     ParcelPower (:, 1) double
     BandLabel
     PlotProps (1, 1) struct
+    SleepStage
 end
 
 NormalSurface = Geometry.NormalSurface;
@@ -111,12 +112,19 @@ for SurfaceIdx = 1:2
     end
 end
 
-Colorbar = colorbar(ColorAxes);
-Colorbar.Layout.Tile = 'east';
-Colorbar.Label.String = 'Mean periodic power (pp)';
-title(Layout, [char(string(BandLabel)) ' | REM | mean of participant custom-band power'], ...
+if ~isempty(ValidPower)
+    Colorbar = colorbar(ColorAxes);
+    Colorbar.Layout.Tile = 'east';
+    Colorbar.Label.String = 'Mean periodic power (pp)';
+end
+title(Layout, [char(string(BandLabel)) ' | ' char(string(SleepStage)) ...
+    ' | mean of participant band power'], ...
     'Interpreter', 'none')
-subtitle(Layout, 'Gray: unassigned parcel or no valid fit/band; participant counts in accompanying tables')
+if isempty(ValidPower)
+    subtitle(Layout, 'No valid band-power values; gray surfaces represent missing data')
+else
+    subtitle(Layout, 'Gray: unassigned parcel or no valid fit/band; participant counts in accompanying tables')
+end
 
 % Keep manuscript typeface consistent without changing cortical geometry.
 if isfield(PlotProps, 'Text') && isfield(PlotProps.Text, 'FontName')

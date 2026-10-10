@@ -1,5 +1,5 @@
-function [ICAEEG, Cleaning] = sourceLocCleanREM(EEG, Dataset, Parameters)
-% Filter the appended REM block and run one optional ICA decomposition.
+function [ICAEEG, Cleaning] = sourceLocCleanEEG(EEG, Dataset, Parameters)
+% Filter the appended sleep-stage block and run one optional ICA decomposition.
 arguments
     EEG
     Dataset
@@ -7,7 +7,7 @@ arguments
 end
 
 assert(all(isfinite(EEG.data(:))), 'SourceLoc:MissingData', ...
-    'The selected REM block contains missing data.');
+    'The selected stage block contains missing data.');
 
 ICAEEG = eeg_emptyset;
 ICAEEG.data = EEG.data;

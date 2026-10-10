@@ -7,6 +7,8 @@
 - Keep Metadata and Cache as parallel folders, following existing parameter files. Paths.Metadata identifies the original metadata file; cached analysis tables are loaded by filename from Paths.Cache. Do not use Paths.Metadata to identify a file under Cache.
 - Above all prioritize human-legible code. Use descriptive variable and function names; avoid shortcuts, cryptic abbreviations, dense expressions, unnecessary abstractions, and stylistic rewrites of unrelated code.
 - Follow the main scripts' direct named-variable load/save style. Do not wrap ordinary analysis outputs in a new result struct or add assert statements.
+- Use oscip.list_filenames for recording discovery and oscip.compute_power_on_epochs for channel-by-epoch spectra, as in the existing preprocessing scripts. Inspect these implementations before using them.
+- Analysis1 projects the full source data and calls oscip.compute_power_on_epochs once per recording. Do not add channel/source block loops.
 - Avoid generic result containers such as `Info`. Follow comparable existing functions: return explicitly named results, keep eligibility checks in the script, and put recording metrics in Metadata.
 - Avoid `try/catch`. Use explicit checks for expected conditions such as insufficient REM; let unexpected errors stop execution with their original MATLAB traceback instead of catching them and continuing.
 - Reuse existing functions from this repository, `../sleep-prep`, and `../eeg-oscillations` wherever suitable. Inspect implementations and verify assumptions rather than inventing duplicate helpers or trusting unfinished end-to-end scripts.
