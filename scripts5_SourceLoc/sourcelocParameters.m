@@ -48,11 +48,12 @@ Parameters.Paths.ReferenceCode = '';
 Parameters.Selection.Lab = 'KISPI';
 Parameters.Selection.AgeRange = [18 30];
 Parameters.Selection.MinPeakAmplitude = 0.3; % Peak in the selected stage and band.
-Parameters.Selection.MaxPeakBandwidth = 6; % Hz; strict upper limit for the selected peak.
-Parameters.Selection.MaxParticipants = 3;
+Parameters.Selection.MaxParticipants = 10;
 
-%%% stage and frequency target (wake alpha quality check)
-Parameters.SleepStage = 'W'; % W, R, N1, N2 or N3.
+%%% stage and participant-selection target (wake alpha quality check)
+% Parameters.SleepStage = 'W'; % W, R, N1, N2 or N3.
+Parameters.SleepStage = 'R'; % W, R, N1, N2 or N3.
+
 switch Parameters.SleepStage
     case 'W'
         Parameters.Stage.MinMinutes = 10;
@@ -64,12 +65,13 @@ switch Parameters.SleepStage
         Parameters.UseCustomBand = true;
     case {'N1', 'N2', 'N3'}
         Parameters.Stage.MinMinutes = 20;
-        Parameters.TargetBand = 'Alpha'; % Adjustable NREM target.
+        Parameters.TargetBand = 'Sigma'; % Adjustable NREM target.
         Parameters.UseCustomBand = false;
     otherwise
         error('SleepStage must be W, R, N1, N2 or N3.')
 end
-% Custom bands use the selected stage's scalp peak +/- half bandwidth.
+% TargetBand selects participants; analysis/maps include all Parameters.Bands.
+% UseCustomBand applies to every band's interval, using stage-specific scalp peaks.
 Parameters.TargetFrequencyRange = Parameters.Bands.(Parameters.TargetBand); % Fixed band; Alpha = [8 12] Hz.
 Parameters.Stage.ScoringIndex = Parameters.Labels.ScoringIndexes(strcmp(Parameters.Labels.ScoringLabels, Parameters.SleepStage));
 Parameters.Stage.MaxMinutes = 30;
@@ -91,7 +93,7 @@ else
     ProcessingLabel = 'NoICA';
 end
 
-% Each stage reads and writes only the selected processing branch.
+% Preserve existing folder labels for the stage/participant-selection branch.
 Parameters.ProcessingLabel = ProcessingLabel;
 if Parameters.UseCustomBand
     BandLabel = [Parameters.TargetBand '_Custom'];

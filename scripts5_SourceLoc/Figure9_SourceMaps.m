@@ -76,3 +76,58 @@ end
 
 save(fullfile(MainResultsFolder, ['GroupSourceMaps_' ProcessingLabel '.mat']), ...
     'GroupPower', 'ValidParticipants', 'MapData', 'Parameters', '-v7.3')
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Target-band spectra comparison
+
+if ~isfield(MapData, 'PeriodicSpectra')
+    error('Run Analysis2 again to include the parcel periodic spectra in MapData.')
+end
+TargetBand = MapData.TargetBand;
+TargetBandIdx = find(strcmp(MapData.BandLabels, TargetBand));
+if isempty(TargetBandIdx)
+    error('The target band is missing from MapData. Run Analysis2 with Refresh=true.')
+end
+TargetBandPower = GroupPower(:, TargetBandIdx);
+ValidParcelIndexes = find(isfinite(TargetBandPower));
+if isempty(ValidParcelIndexes)
+    warning('SourceLoc:MissingTargetBand', ...
+        'No valid target-band power available for the parcel spectra comparison.')
+else
+    [~, HighestPowerIdx] = max(TargetBandPower(ValidParcelIndexes));
+    [~, LowestPowerIdx] = min(TargetBandPower(ValidParcelIndexes));
+    HighestParcelIndex = ValidParcelIndexes(HighestPowerIdx);
+    LowestParcelIndex = ValidParcelIndexes(LowestPowerIdx);
+    FrequenciesPeriodic = MapData.FrequenciesPeriodic;
+    GroupPeriodicSpectra = reshape(mean(MapData.PeriodicSpectra, 1, 'omitnan'), ...
+        numel(MapData.ParcelLabels), numel(FrequenciesPeriodic));
+    MeanParcelSpectrum = mean(GroupPeriodicSpectra, 1, 'omitnan');
+    ComparisonSpectra = [GroupPeriodicSpectra(HighestParcelIndex, :); ...
+        MeanParcelSpectrum; GroupPeriodicSpectra(LowestParcelIndex, :)];
+    ComparisonLabels = {['Highest: ' MapData.ParcelLabels{HighestParcelIndex}], ...
+        'Mean across parcels', ['Lowest: ' MapData.ParcelLabels{LowestParcelIndex}]};
+
+    Figure = figure;
+    Layout = tiledlayout(1, 3, 'TileSpacing', 'compact', 'Padding', 'compact');
+    SpectrumAxes = gobjects(1, 3);
+    for SpectrumIdx = 1:3
+        SpectrumAxes(SpectrumIdx) = nexttile(Layout);
+        plot(FrequenciesPeriodic, ComparisonSpectra(SpectrumIdx, :), 'LineWidth', 1.5)
+        yline(0, ':')
+        xlabel('Frequency (Hz)')
+        ylabel('Periodic power (pp)')
+        title(ComparisonLabels{SpectrumIdx}, 'Interpreter', 'none')
+        xlim([min(FrequenciesPeriodic) max(FrequenciesPeriodic)])
+        box off
+    end
+    linkaxes(SpectrumAxes, 'xy')
+    title(Layout, [SleepStage ' | parcels ranked by mean ' TargetBand ' band periodic power'], ...
+        'Interpreter', 'none')
+    FileLabel = ['Figure9_' TargetBand '_ParcelSpectra_' ProcessingLabel];
+    chART.save_figure([FileLabel '.tif'], MainResultsFolder, PlotProps)
+    savefig(Figure, fullfile(MainResultsFolder, [FileLabel '.fig']))
+    save(fullfile(MainResultsFolder, [FileLabel '.mat']), ...
+        'FrequenciesPeriodic', 'GroupPeriodicSpectra', 'MeanParcelSpectrum', ...
+        'HighestParcelIndex', 'LowestParcelIndex', 'ComparisonSpectra', ...
+        'ComparisonLabels', 'TargetBandPower', 'TargetBand', 'SleepStage', 'Parameters')
+end

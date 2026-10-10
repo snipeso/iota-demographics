@@ -1,4 +1,4 @@
-% Fit parcel stage spectra and summarize periodic power in the chosen band.
+% Fit parcel stage spectra and summarize periodic power in every band.
 % Each recording is fitted before arithmetic averaging across participants.
 
 clear
@@ -8,7 +8,7 @@ clc
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Refresh = false;
+Refresh = true;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
 Files = oscip.list_filenames(Paths.SourcePower, '.mat');
@@ -58,6 +58,14 @@ for RecordingIdx = 1:numel(Files)
             end
             clear SourcePower
         end
+        % TargetBand selects participants only; summarize all configured bands.
+        % Rebuild intervals here so existing broadband spectra can be reused.
+        if Parameters.UseCustomBand
+            CustomBands = oscip.utils.bandtable2struct(MetadataRow, Parameters.Bands, ...
+                {Parameters.SleepStage}, []);
+        else
+            CustomBands = Parameters.Bands;
+        end
         ParcelPower = sourceloc_parcel_power(EpochPower, Frequencies, ...
             ParcelIndex, ParcelLabels, Geometry, CustomBands, MetadataRow, ...
             OriginalEpochs, CleanMinutes, Parameters);
@@ -84,6 +92,9 @@ for RecordingIdx = 1:numel(Files)
         MapData.ProcessingLabel = Parameters.ProcessingLabel;
         MapData.SleepStage = Parameters.SleepStage;
         MapData.TargetBand = Parameters.TargetBand;
+        MapData.FrequenciesPeriodic = ParcelPower.FrequenciesPeriodic;
+        MapData.PeriodicSpectra = nan(numel(Files), numel(MapData.ParcelLabels), ...
+            numel(MapData.FrequenciesPeriodic));
         MapData.PeriodicPower = nan(numel(Files), numel(MapData.ParcelLabels), numel(MapData.BandLabels));
         MapData.Metadata = MetadataRow;
     else
@@ -96,6 +107,15 @@ for RecordingIdx = 1:numel(Files)
     end
     MapData.PeriodicPower(RecordingIdx, :, :) = reshape(ParcelPower.CustomPeriodicPower, ...
         1, numel(MapData.ParcelLabels), numel(MapData.BandLabels));
+    if ~isequal(MapData.FrequenciesPeriodic(:), ParcelPower.FrequenciesPeriodic(:))
+        error('Periodic spectrum frequencies differ across recordings.')
+    end
+    ParcelSpectra = ParcelPower.PeriodicPower;
+    % Use the same valid-fit rule as the band-power summaries.
+    ValidParcelFits = ParcelPower.Metadata.([Parameters.SleepStage '_FitValid']);
+    ParcelSpectra(~ValidParcelFits, :) = nan;
+    MapData.PeriodicSpectra(RecordingIdx, :, :) = reshape(ParcelSpectra, ...
+        1, numel(MapData.ParcelLabels), numel(MapData.FrequenciesPeriodic));
     AllParcelMetadata = [AllParcelMetadata; ParcelPower.Metadata];
     disp(['Finished ', Filename])
 end

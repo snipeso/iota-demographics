@@ -15,7 +15,6 @@ Destination = check_folder(Paths.CleanEEG);
 
 load(fullfile(Paths.Cache, 'AllStagePeaksByBand.mat'), 'Metadata')
 PeakAmplitude = Metadata.([Parameters.SleepStage '_PeakAmplitude_' Parameters.TargetBand]);
-PeakBandwidth = Metadata.([Parameters.SleepStage '_PeakBandwidth_' Parameters.TargetBand]);
 if strcmp(Parameters.SleepStage, 'R')
     StageMinutes = Metadata.TimeREM;
 elseif strcmp(Parameters.SleepStage, 'W')
@@ -30,8 +29,7 @@ KeepRecordings = strcmp(string(Metadata.Lab), Parameters.Selection.Lab) & ...
     Metadata.Age <= Parameters.Selection.AgeRange(2) & ...
     StageMinutes >= Parameters.Stage.MinMinutes & ...
     PeakAmplitude > Parameters.Selection.MinPeakAmplitude & ...
-    PeakBandwidth < Parameters.Selection.MaxPeakBandwidth & ...
-    isfinite(PeakBandwidth) & isfinite(PeakAmplitude);
+    isfinite(PeakAmplitude);
 % Mark the strongest eligible recording for each of the top ten participants.
 EligibleIndexes = find(KeepRecordings);
 [~, AmplitudeOrder] = sort(PeakAmplitude(EligibleIndexes), 'descend');
@@ -87,13 +85,11 @@ for RecordingIdx = 1:nRecordings
         continue
     end
 
-    TargetBands = struct();
-    TargetBands.(Parameters.TargetBand) = Parameters.TargetFrequencyRange;
     if Parameters.UseCustomBand
-        CustomBands = oscip.utils.bandtable2struct(MetadataRow, TargetBands, ...
+        CustomBands = oscip.utils.bandtable2struct(MetadataRow, Parameters.Bands, ...
             {Parameters.SleepStage}, []);
     else
-        CustomBands = TargetBands;
+        CustomBands = Parameters.Bands;
     end
     % Cut-only StageEEG stays unchanged for manual comparison with ICAEEG.
     StageEEG = eeg_checkset(StageEEG);
