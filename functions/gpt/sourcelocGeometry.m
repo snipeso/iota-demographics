@@ -27,10 +27,7 @@ if ~isempty(Paths.InflatedSurface)
     assert(isequal(InflatedSurface.tri, NormalSurface.tri), ...
         'Normal and inflated surfaces must have identical indexed faces.')
     InflationMethod = 'provided matched surface';
-else
-    assert(exist('spm_mesh_inflate', 'file')==2, ...
-        ['Add SPM12 to the MATLAB path for official cortical mesh inflation, ', ...
-        'or set Paths.InflatedSurface to a matched inflated mesh.'])
+elseif exist('spm_mesh_inflate', 'file')==2
     Mesh = [];
     Mesh.vertices = NormalSurface.pos;
     Mesh.faces = NormalSurface.tri;
@@ -38,20 +35,28 @@ else
     InflatedSurface = NormalSurface;
     InflatedSurface.pos = Mesh.vertices;
     InflationMethod = 'SPM spm_mesh_inflate (display only)';
+else
+    InflatedSurface = [];
+    InflationMethod = 'unavailable (normal cortex used for reconstruction)';
+    warning('SourceLoc:NoInflatedSurface', ...
+        ['Proceeding without display-only inflation. Set Paths.SPM to a full SPM12 ', ...
+        'installation or Paths.InflatedSurface to a matched mesh for inflated maps.'])
 end
 
-if isempty(Parameters.Source.ElectrodeTransform) && ~exist(Parameters.Source.AlignmentFile, 'file')
-    % First use opens FieldTrip's alignment interface. Subsequent recordings
-    % reuse the result only when original channel coordinates match exactly.
+if ~exist(Parameters.Source.AlignmentFile, 'file')
+    % Automatically align the manufacturer montage, preserving EEG labels.
     MontageEEG = EEG;
     MontageEEG.chanlocs = MontageChanlocs;
     sourcelocAlignElectrodes(MontageEEG, Parameters);
 end
-if isempty(Parameters.Source.ElectrodeTransform) && exist(Parameters.Source.AlignmentFile, 'file')
+if exist(Parameters.Source.AlignmentFile, 'file')
     Alignment = load(Parameters.Source.AlignmentFile, 'Electrodes', 'HeadModelFile');
     assert(isfield(Alignment, 'HeadModelFile') && strcmp(Alignment.HeadModelFile, HeadModelFile), ...
         'Alignment belongs to another head model; use a new AlignmentFile.');
     Electrodes = Alignment.Electrodes;
+    assert(isfield(Electrodes, 'TemplateFile') && ...
+        strcmp(Electrodes.TemplateFile, Paths.ElectrodeTemplate), ...
+        'Alignment must use the configured manufacturer montage; use a new AlignmentFile.')
     assert(strcmp(Electrodes.coordsys, 'mni') && strcmp(Electrodes.unit, 'mm'), ...
         'Saved electrodes must be explicitly aligned to the MNI model in mm.')
     assert(isfield(Electrodes, 'OriginalLabels') && isfield(Electrodes, 'OriginalPositions'), ...
@@ -61,20 +66,6 @@ if isempty(Parameters.Source.ElectrodeTransform) && exist(Parameters.Source.Alig
     CurrentPositions = [[EEG.chanlocs.X]' [EEG.chanlocs.Y]' [EEG.chanlocs.Z]'];
     assert(isequaln(CurrentPositions, Electrodes.OriginalPositions(OriginalIndexes, :)), ...
         'Original chanlocs changed; do not reuse an alignment from another montage.')
-else
-    assert(~isempty(Parameters.Source.ElectrodeUnit), ...
-        'Set Source.ElectrodeUnit to the actual unit of EEG.chanlocs XYZ.')
-    assert(isequal(size(Parameters.Source.ElectrodeTransform), [4 4]), ...
-        ['Configure the electrode-to-MNI-mm transform or save aligned electrodes ', ...
-        'with sourcelocAlignElectrodes. EEGLAB coordinates are not MNI coordinates.'])
-    Electrodes = [];
-    Electrodes.label = {EEG.chanlocs.labels}';
-    Electrodes.elecpos = [[EEG.chanlocs.X]' [EEG.chanlocs.Y]' [EEG.chanlocs.Z]'];
-    Electrodes.chanpos = Electrodes.elecpos;
-    Electrodes.unit = Parameters.Source.ElectrodeUnit;
-    Electrodes = ft_convert_units(Electrodes, 'mm');
-    Electrodes = ft_transform_geometry(Parameters.Source.ElectrodeTransform, Electrodes);
-    Electrodes.coordsys = 'mni';
 end
 
 [HasPosition, ChannelIndexes] = ismember({EEG.chanlocs.labels}', Electrodes.label);

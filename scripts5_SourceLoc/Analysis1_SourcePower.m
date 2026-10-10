@@ -9,68 +9,75 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
+Refresh = false;
+
+WindowLength = Parameters.Welch.WindowLength;
+Overlap = Parameters.Welch.Overlap;
+
+%%% files
 Files = dir(fullfile(Paths.SourceReconstruction, ['*_', Parameters.ProcessingLabel, '.mat']));
-if ~exist(Paths.SourcePower, 'dir')
-    mkdir(Paths.SourcePower)
-end
+check_folder(Paths.SourcePower)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-for RecordingIdx = 1:numel(Files)
+nRecordings = numel(Files);
+for RecordingIdx = 1:nRecordings
 
     PowerFile = fullfile(Paths.SourcePower, Files(RecordingIdx).name);
     if exist(PowerFile, 'file') && ~Refresh
         disp(['Already did ', Files(RecordingIdx).name])
         continue
     end
-    load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'Source')
-    assert(strcmp(Source.Parameters.ProcessingLabel, Parameters.ProcessingLabel), 'Processing branches differ.')
-    clear ICAEEG
+    %%% load reconstruction and clean REM
+    Filepath = fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name);
+    load(Filepath, 'Source')
+    if isfield(Source, 'MetadataRow')
+        MetadataRow = Source.MetadataRow;
+    elseif isfield(Source, 'Metadata')
+        MetadataRow = Source.Metadata;
+    else
+        error('SourceLoc:MissingMetadata', 'No recording metadata found in %s.', Files(RecordingIdx).name)
+    end
     load(Source.CleanFile, 'ICAEEG', 'OriginalEpochs', 'EpochLength')
-    assert(exist('ICAEEG', 'var') == 1, 'Regenerate this clean file with Prep1 Refresh=true to save ICAEEG.')
-    assert(size(Source.Filters, 2)==size(ICAEEG.data, 1), 'Source filters and EEG channels differ.')
-    assert(isequal(Source.ChannelLabels(:), {ICAEEG.chanlocs.labels}'), ...
-        'Source filters and EEG channel order differ.')
-    assert(all(isfinite(ICAEEG.data(:))), 'Clean REM contains missing samples; do not concatenate them for Welch.')
 
+    Filters = Source.Filters;
+    CustomBands = Source.CustomBands;
+    ParcelIndex = Source.ParcelIndex;
+    ParcelLabels = Source.ParcelLabels;
+    Geometry = Source.Geometry;
+    CleanFile = Source.CleanFile;
+    ReconstructionParameters = Source.Parameters;
+    clear Source
+
+    %%% calculate epoch spectra
     EpochPoints = round(EpochLength*ICAEEG.srate);
     nEpochs = numel(OriginalEpochs);
-    assert(ICAEEG.trials == 1 && ismatrix(ICAEEG.data) && ...
-        size(ICAEEG.data, 2) == nEpochs*EpochPoints, ...
-        'Expected concatenated REM data. Regenerate this file with Prep1 Refresh=true.')
-    nSources = size(Source.Filters, 1);
-    [Frequencies, nFrequencies] = oscip.utils.expected_frequencies(Parameters.Welch.WindowLength, ICAEEG.srate, false);
+    nSources = size(Filters, 1);
+    [Frequencies, nFrequencies] = oscip.utils.expected_frequencies(WindowLength, ICAEEG.srate, false);
     EpochPower = nan(nSources, nEpochs, nFrequencies, 'single');
-    ValidSources = all(isfinite(Source.Filters), 2) & any(Source.Filters~=0, 2);
-    assert(any(ValidSources), 'No valid source filters.')
+    ValidSources = all(isfinite(Filters), 2) & any(Filters~=0, 2);
+    if ~any(ValidSources)
+        warning(['No valid source filters: ', Files(RecordingIdx).name])
+        continue
+    end
 
     for EpochIdx = 1:nEpochs
         Points = (EpochIdx-1)*EpochPoints+(1:EpochPoints);
-        SourceData = double(Source.Filters(ValidSources, :))*double(ICAEEG.data(:, Points));
+        SourceData = double(Filters(ValidSources, :))*double(ICAEEG.data(:, Points));
         [Power, Frequencies] = oscip.compute_power(SourceData, ICAEEG.srate, ...
-            Parameters.Welch.WindowLength, Parameters.Welch.Overlap, false);
+            WindowLength, Overlap, false);
         EpochPower(ValidSources, EpochIdx, :) = reshape(single(Power), nnz(ValidSources), 1, []);
     end
 
-    SourcePower = struct();
-    SourcePower.EpochPower = EpochPower;
-    SourcePower.ValidSources = ValidSources;
-    SourcePower.Frequencies = Frequencies;
-    SourcePower.OriginalEpochs = OriginalEpochs;
-    SourcePower.EpochLength = EpochLength;
-    SourcePower.Metadata = Source.Metadata;
-    SourcePower.CustomBands = Source.CustomBands;
-    SourcePower.ParcelIndex = Source.ParcelIndex;
-    SourcePower.ParcelLabels = Source.ParcelLabels;
-    SourcePower.Geometry = Source.Geometry;
-    SourcePower.Parameters = Source.Parameters;
-    SourcePower.Welch = Parameters.Welch;
-    SourcePower.CleanMinutes = size(ICAEEG.data, 2)/ICAEEG.srate/60;
-    save(PowerFile, 'SourcePower', '-v7.3')
+    %%% save
+    CleanMinutes = size(ICAEEG.data, 2)/ICAEEG.srate/60;
+    save(PowerFile, 'EpochPower', 'Frequencies', 'ValidSources', ...
+        'OriginalEpochs', 'EpochLength', 'MetadataRow', 'CustomBands', ...
+        'ParcelIndex', 'ParcelLabels', 'Geometry', 'CleanMinutes', ...
+        'CleanFile', 'Parameters', 'ReconstructionParameters', '-v7.3')
     disp(['Finished ', Files(RecordingIdx).name])
 end

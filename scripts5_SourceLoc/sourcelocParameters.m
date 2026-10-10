@@ -29,10 +29,15 @@ Parameters.Paths.Cache = fullfile(MetadataCore, 'Cache', 'Demographics_Power');
 Parameters.Paths.SourceLoc = fullfile(Core, 'Processed', 'SourceLoc');
 
 % Template assets supplied with FieldTrip; replace these paths if needed.
-FieldTripFolder = fileparts(which('ft_defaults'));
+Parameters.Paths.FieldTrip = 'C:\Users\Sophia\Documents\fieldtrip-20260720';
+Parameters.Paths.SPM = ''; % Optional full SPM12 folder for display-only inflation.
+FieldTripFolder = Parameters.Paths.FieldTrip;
 Parameters.Paths.TemplateModel = fullfile(FieldTripFolder, 'template', 'headmodel', 'standard_bem.mat');
 Parameters.Paths.Atlas = fullfile(FieldTripFolder, 'template', 'atlas', 'aal', 'ROI_MNI_V4.nii');
 Parameters.Paths.NormalSurface = fullfile(FieldTripFolder, 'template', 'sourcemodel', 'cortex_5124.surf.gii');
+Parameters.Paths.ElectrodeTemplate = fullfile(FieldTripFolder, 'template', 'electrode', 'GSN-HydroCel-128.sfp');
+Parameters.Paths.TemplateFiducials = fullfile(FieldTripFolder, 'template', 'electrode', 'standard_1005.elc');
+Parameters.Paths.ElectrodeLabels = fullfile(Path, 'functions', 'kispi', 'chans129.loc');
 Parameters.Paths.InflatedSurface = '';
 Parameters.Paths.ReferenceCode = '';
 
@@ -82,9 +87,9 @@ Parameters.Source.Method = 'lcmv';
 Parameters.Source.Regularization = '10%'; % Stern starting value; validate on EEG.
 Parameters.Source.CovarianceFrequencyRange = Parameters.FOOOF.FrequencyRange;
 Parameters.Source.FixedOrientation = true;
-Parameters.Source.ElectrodeUnit = ''; % Set to the actual units of EEG.chanlocs.
-Parameters.Source.ElectrodeTransform = []; % Explicit electrode to MNI-mm transform, if available.
-Parameters.Source.AlignmentFile = fullfile(Parameters.Paths.SourceLoc, 'EGI128_AlignedElectrodes.mat');
+Parameters.Source.ElectrodeUnit = 'cm'; % Manufacturer HydroCel SFP coordinates, not EEG plotting coordinates.
+Parameters.Source.ElectrodeTransform = []; % Optional manufacturer-coordinate (converted to mm) to MNI-mm transform.
+Parameters.Source.AlignmentFile = fullfile(Parameters.Paths.SourceLoc, 'HydroCel128_AlignedElectrodes.mat');
 Parameters.Source.CovarianceHighPass = 2;
 Parameters.Source.CovarianceFilterType = 'but';
 Parameters.Source.CovarianceFilterOrder = 4;

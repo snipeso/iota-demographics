@@ -20,39 +20,39 @@ KeepRecordings = strcmp(string(Metadata.Lab), Parameters.Selection.Lab) & ...
     Metadata.Age <= Parameters.Selection.AgeRange(2) & ...
     Metadata.TimeREM >= Parameters.REM.MinMinutes & ...
     Metadata.R_PeakAmplitude_Iota > Parameters.Selection.MinIotaAmplitude & ...
-    Metadata.R_PeakBandwidth_Iota < Parameters.Selection.MaxIotaBandwidth & ...
     isfinite(Metadata.R_PeakBandwidth_Iota) & ...
     isfinite(Metadata.R_PeakAmplitude_Iota);
-Metadata = Metadata(KeepRecordings, :);
-Metadata = sortrows(Metadata, {'R_PeakAmplitude_Iota', 'Participant', 'Session'}, ...
-    {'descend', 'ascend', 'ascend'});
+% Mark the strongest eligible recording for each of the top ten participants.
+EligibleIndexes = find(KeepRecordings);
+[~, AmplitudeOrder] = sort(Metadata.R_PeakAmplitude_Iota(EligibleIndexes), 'descend');
+EligibleIndexes = EligibleIndexes(AmplitudeOrder);
+[~, ParticipantIndexes] = unique(Metadata.Participant(EligibleIndexes), 'stable');
+SelectedIndexes = EligibleIndexes(ParticipantIndexes);
+SelectedIndexes = SelectedIndexes(1:min(numel(SelectedIndexes), Parameters.Selection.MaxParticipants));
+Metadata.SourceLocSelected = zeros(height(Metadata), 1);
+Metadata.SourceLocSelected(SelectedIndexes) = 1;
+nRecordings = height(Metadata);
 Metadata.AvailableCleanREMMinutes = nan(height(Metadata), 1);
 Metadata.RetainedREMMinutes = nan(height(Metadata), 1);
 Metadata.EnoughCleanREM = false(height(Metadata), 1);
 Metadata.EnoughChannels = false(height(Metadata), 1);
-Recordings = Metadata;
-SelectedParticipants = strings(0, 1);
+disp(['Selected ', num2str(nnz(Metadata.SourceLocSelected)), ' participants'])
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 
-for RecordingIdx = 1:height(Recordings)
-    if numel(SelectedParticipants) >= Parameters.Selection.MaxParticipants
-        break
-    end
-    Metadata = Recordings(RecordingIdx, :);
-    Participant = string(Metadata.Participant);
-    if ismember(Participant, SelectedParticipants)
+for RecordingIdx = 1:nRecordings
+    if Metadata.SourceLocSelected(RecordingIdx) ~= 1
         continue
     end
-    [EEGFile, Dataset] = filepath_from_metadata(Paths.UncleanEEG, Metadata, 1);
-    ArtefactFile = filepath_from_metadata(Paths.Artefacts, Metadata, 1);
+    MetadataRow = Metadata(RecordingIdx, :);
+    [EEGFile, Dataset] = filepath_from_metadata(Paths.UncleanEEG, MetadataRow, 1);
+    ArtefactFile = filepath_from_metadata(Paths.Artefacts, MetadataRow, 1);
     [~, Filename] = fileparts(EEGFile);
     Filename = [Filename, '_', Parameters.ProcessingLabel, '.mat'];
     DestinationFile = fullfile(Destination, Filename);
     if exist(DestinationFile, 'file') && ~Refresh
         disp(['Already did ', Filename])
-        SelectedParticipants(end+1, 1) = Participant;
         continue
     end
 
@@ -62,21 +62,21 @@ for RecordingIdx = 1:height(Recordings)
         EEG, Scoring, Artefacts, Chanlocs, Dataset, Parameters);
     clear EEG
     EpochLength = Parameters.EpochLengths.(Dataset);
-    Metadata.AvailableCleanREMMinutes = CleanREMMinutes;
-    Metadata.RetainedREMMinutes = numel(OriginalEpochs)*EpochLength/60;
-    Metadata.EnoughCleanREM = Metadata.RetainedREMMinutes >= Parameters.REM.MinMinutes;
-    Metadata.EnoughChannels = REMEEG.nbchan >= Parameters.MinChannels;
-    Recordings(RecordingIdx, :) = Metadata;
-    if ~Metadata.EnoughCleanREM
+    MetadataRow.AvailableCleanREMMinutes = CleanREMMinutes;
+    MetadataRow.RetainedREMMinutes = numel(OriginalEpochs)*EpochLength/60;
+    MetadataRow.EnoughCleanREM = MetadataRow.RetainedREMMinutes >= Parameters.REM.MinMinutes;
+    MetadataRow.EnoughChannels = REMEEG.nbchan >= Parameters.MinChannels;
+    Metadata(RecordingIdx, :) = MetadataRow;
+    if ~MetadataRow.EnoughCleanREM
         disp(['Not enough clean REM: ', EEGFile])
         continue
     end
-    if ~Metadata.EnoughChannels
+    if ~MetadataRow.EnoughChannels
         disp(['Too few channels remain: ', EEGFile])
         continue
     end
 
-    CustomBands = oscip.utils.bandtable2struct(Metadata, Parameters.Bands, ...
+    CustomBands = oscip.utils.bandtable2struct(MetadataRow, Parameters.Bands, ...
         {Parameters.CustomBands.ScoringLabel}, []);
     % Cut-only REMEEG stays unchanged for manual comparison with ICAEEG.
     REMEEG = eeg_checkset(REMEEG);
@@ -85,12 +85,9 @@ for RecordingIdx = 1:height(Recordings)
     OriginalSamples = [(OriginalEpochs(:)-1)*round(EpochLength*REMEEG.srate)+1, ...
         OriginalEpochs(:)*round(EpochLength*REMEEG.srate)];
     ProcessingLabel = Parameters.ProcessingLabel;
-    save(DestinationFile, 'REMEEG', 'ICAEEG', 'Metadata', 'CustomBands', 'OriginalEpochs', ...
+    save(DestinationFile, 'REMEEG', 'ICAEEG', 'MetadataRow', 'CustomBands', 'OriginalEpochs', ...
         'OriginalSamples', 'Cleaning', 'MontageChanlocs', 'RemovedChannels', ...
         'EpochLength', 'Parameters', ...
         'ProcessingLabel', 'EEGFile', 'ArtefactFile', '-v7.3')
-    SelectedParticipants(end+1, 1) = Participant;
     disp(['Finished ', Filename])
 end
-
-disp(['Selected ', num2str(numel(SelectedParticipants)), ' participants'])

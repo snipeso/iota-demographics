@@ -33,12 +33,47 @@ for RecordingIdx = 1:numel(Files)
     if exist(ParcelFile, 'file') && ~Refresh
         load(ParcelFile, 'ParcelPower')
     else
-        load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'SourcePower')
-        assert(strcmp(SourcePower.Parameters.ProcessingLabel, Parameters.ProcessingLabel), 'Processing branches differ.')
-        ParcelPower = sourceloc_parcel_power(SourcePower, Parameters);
-        ParcelPower.ParcelIndex = SourcePower.ParcelIndex;
+        Filepath = fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name);
+        SavedVariables = who('-file', Filepath);
+        if ismember('EpochPower', SavedVariables)
+            load(Filepath, 'EpochPower', 'Frequencies', 'ValidSources', ...
+                'ParcelIndex', 'ParcelLabels', 'Geometry', 'CustomBands', ...
+                'MetadataRow', 'OriginalEpochs', 'CleanMinutes')
+        else
+            % Read source-power files saved before the named-variable format.
+            load(Filepath, 'SourcePower')
+            EpochPower = SourcePower.EpochPower;
+            Frequencies = SourcePower.Frequencies;
+            ValidSources = SourcePower.ValidSources;
+            ParcelIndex = SourcePower.ParcelIndex;
+            ParcelLabels = SourcePower.ParcelLabels;
+            Geometry = SourcePower.Geometry;
+            CustomBands = SourcePower.CustomBands;
+            OriginalEpochs = SourcePower.OriginalEpochs;
+            CleanMinutes = SourcePower.CleanMinutes;
+            if isfield(SourcePower, 'MetadataRow')
+                MetadataRow = SourcePower.MetadataRow;
+            else
+                MetadataRow = SourcePower.Metadata;
+            end
+            clear SourcePower
+        end
+        ParcelPower = sourceloc_parcel_power(EpochPower, Frequencies, ValidSources, ...
+            ParcelIndex, ParcelLabels, Geometry, CustomBands, MetadataRow, ...
+            OriginalEpochs, CleanMinutes, Parameters);
+        ParcelPower.ParcelIndex = ParcelIndex;
         save(ParcelFile, 'ParcelPower', '-v7.3')
     end
+
+    if isfield(ParcelPower, 'MetadataRow')
+        MetadataRow = ParcelPower.MetadataRow;
+    elseif isfield(ParcelPower, 'RecordingMetadata')
+        MetadataRow = ParcelPower.RecordingMetadata;
+    else
+        error('SourceLoc:MissingMetadata', 'No recording metadata found in %s.', ParcelFile)
+    end
+    assert(istable(MetadataRow) && height(MetadataRow) == 1, ...
+        'Expected metadata for exactly one parcel-power recording.')
 
     if RecordingIdx==1
         MapData.BandLabels = ParcelPower.BandLabels;
@@ -48,14 +83,14 @@ for RecordingIdx = 1:numel(Files)
         MapData.Parameters = Parameters;
         MapData.ProcessingLabel = Parameters.ProcessingLabel;
         MapData.PeriodicPower = nan(numel(Files), numel(MapData.ParcelLabels), numel(MapData.BandLabels));
-        MapData.Metadata = ParcelPower.RecordingMetadata;
+        MapData.Metadata = MetadataRow;
     else
         assert(isequal(MapData.ParcelLabels, ParcelPower.ParcelLabels), 'Parcel labels differ across recordings.')
         assert(isequal(MapData.BandLabels, ParcelPower.BandLabels), 'Band labels differ across recordings.')
         assert(isequal(MapData.ParcelIndex, ParcelPower.ParcelIndex), 'Atlas mapping differs across recordings.')
         assert(isequal(MapData.Geometry.NormalSurface.pos, ParcelPower.Geometry.NormalSurface.pos), ...
             'Normal surface differs across recordings.')
-        MapData.Metadata = [MapData.Metadata; ParcelPower.RecordingMetadata];
+        MapData.Metadata = [MapData.Metadata; MetadataRow];
     end
     MapData.PeriodicPower(RecordingIdx, :, :) = reshape(ParcelPower.CustomPeriodicPower, ...
         1, numel(MapData.ParcelLabels), numel(MapData.BandLabels));

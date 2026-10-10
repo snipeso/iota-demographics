@@ -1,34 +1,45 @@
-function ParcelPower = sourceloc_parcel_power(SourcePower, Parameters)
+function ParcelPower = sourceloc_parcel_power(EpochPower, Frequencies, ValidSources, ...
+    ParcelIndex, ParcelLabels, Geometry, CustomBands, MetadataRow, ...
+    OriginalEpochs, CleanMinutes, Parameters)
 % Average linear source spectra within parcels before fitting the REM mean.
 % PeriodicPower is the oscip log10-spectrum minus its aperiodic fit.
 
 arguments
-    SourcePower
+    EpochPower
+    Frequencies
+    ValidSources
+    ParcelIndex
+    ParcelLabels
+    Geometry
+    CustomBands
+    MetadataRow
+    OriginalEpochs
+    CleanMinutes
     Parameters
 end
 
-nParcels = numel(SourcePower.ParcelLabels);
-nEpochs = size(SourcePower.EpochPower, 2);
-nFrequencies = numel(SourcePower.Frequencies);
+nParcels = numel(ParcelLabels);
+nEpochs = size(EpochPower, 2);
+nFrequencies = numel(Frequencies);
 ParcelEpochPower = nan(nParcels, nEpochs, nFrequencies);
 SourceCounts = zeros(nParcels, 1);
 
 for ParcelIdx = 1:nParcels
-    SourceIndexes = SourcePower.ParcelIndex(:)==ParcelIdx;
-    SourceIndexes = SourceIndexes & SourcePower.ValidSources(:);
+    SourceIndexes = ParcelIndex(:)==ParcelIdx;
+    SourceIndexes = SourceIndexes & ValidSources(:);
     SourceCounts(ParcelIdx) = sum(SourceIndexes);
     if ~any(SourceIndexes)
         continue
     end
-    ParcelEpochPower(ParcelIdx, :, :) = mean(double(SourcePower.EpochPower(SourceIndexes, :, :)), 1, 'omitnan');
+    ParcelEpochPower(ParcelIdx, :, :) = mean(double(EpochPower(SourceIndexes, :, :)), 1, 'omitnan');
 end
 
 % Retain unsmoothed mean power; apply the same smoothers as scripts4.
 MeanPower = reshape(mean(ParcelEpochPower, 2, 'omitnan'), nParcels, nFrequencies);
-SmoothPower = oscip.smooth_spectrum_median(MeanPower, SourcePower.Frequencies, Parameters.FOOOF.MedianSmoothSpan);
-SmoothPower = oscip.smooth_spectrum(SmoothPower, SourcePower.Frequencies, Parameters.FOOOF.MeanSmoothSpan);
+SmoothPower = oscip.smooth_spectrum_median(MeanPower, Frequencies, Parameters.FOOOF.MedianSmoothSpan);
+SmoothPower = oscip.smooth_spectrum(SmoothPower, Frequencies, Parameters.FOOOF.MeanSmoothSpan);
 SmoothPower = oscip.utils.adjust_negatives_smoothed_power(SmoothPower);
-FrequenciesPeriodic = oscip.utils.expected_fooof_frequencies(SourcePower.Frequencies, Parameters.FOOOF.FrequencyRange);
+FrequenciesPeriodic = oscip.utils.expected_fooof_frequencies(Frequencies, Parameters.FOOOF.FrequencyRange);
 PeriodicPower = nan(nParcels, numel(FrequenciesPeriodic));
 Exponents = nan(nParcels, 1);
 Offsets = nan(nParcels, 1);
@@ -39,12 +50,12 @@ PeriodicPeaks = cell(nParcels, 1);
 for ParcelIdx = 1:nParcels
     [Exponents(ParcelIdx), Offsets(ParcelIdx), FrequenciesPeriodic, PeriodicPeaks{ParcelIdx}, ...
         PeriodicPower(ParcelIdx, :), FitErrors(ParcelIdx), RSquared(ParcelIdx)] = ...
-        oscip.fit_fooof_matlab(SmoothPower(ParcelIdx, :), SourcePower.Frequencies, ...
+        oscip.fit_fooof_matlab(SmoothPower(ParcelIdx, :), Frequencies, ...
         Parameters.FOOOF.FrequencyRange, struct('peak_width_limits', Parameters.FOOOF.peak_width_limits));
 end
 
-BandLabels = fieldnames(SourcePower.CustomBands);
-Bands = SourcePower.CustomBands;
+BandLabels = fieldnames(CustomBands);
+Bands = CustomBands;
 % A band outside the fitted spectrum cannot be measured in full.
 for BandIdx = 1:numel(BandLabels)
     Band = Bands.(BandLabels{BandIdx});
@@ -57,11 +68,11 @@ CustomPeriodicPower = reshape(oscip.average.power_bands( ...
 FitValid = isfinite(Exponents) & isfinite(Offsets) & SourceCounts>0;
 CustomPeriodicPower(~FitValid, :) = nan;
 
-Metadata = repmat(SourcePower.Metadata, nParcels, 1);
+Metadata = repmat(MetadataRow, nParcels, 1);
 Metadata.ParcelIndex = (1:nParcels)';
-Metadata.Parcel = string(SourcePower.ParcelLabels(:));
+Metadata.Parcel = string(ParcelLabels(:));
 Metadata.SourceCount = SourceCounts;
-Metadata.CleanREMMinutes = repmat(SourcePower.CleanMinutes, nParcels, 1);
+Metadata.CleanREMMinutes = repmat(CleanMinutes, nParcels, 1);
 Metadata.ProcessingLabel = repmat(string(Parameters.ProcessingLabel), nParcels, 1);
 Metadata.R_Exponent = Exponents;
 Metadata.R_Offset = Offsets;
@@ -79,18 +90,18 @@ end
 
 ParcelPower = struct();
 ParcelPower.Metadata = Metadata;
-ParcelPower.RecordingMetadata = SourcePower.Metadata;
+ParcelPower.RecordingMetadata = MetadataRow;
 ParcelPower.MeanPower = MeanPower;
 ParcelPower.PeriodicPower = PeriodicPower;
 ParcelPower.PeriodicPeaks = PeriodicPeaks;
-ParcelPower.Frequencies = SourcePower.Frequencies;
+ParcelPower.Frequencies = Frequencies;
 ParcelPower.FrequenciesPeriodic = FrequenciesPeriodic;
 ParcelPower.CustomBands = Bands;
 ParcelPower.CustomPeriodicPower = CustomPeriodicPower;
 ParcelPower.BandLabels = BandLabels;
-ParcelPower.ParcelLabels = SourcePower.ParcelLabels;
-ParcelPower.Geometry = SourcePower.Geometry;
-ParcelPower.Parameters = SourcePower.Parameters;
+ParcelPower.ParcelLabels = ParcelLabels;
+ParcelPower.Geometry = Geometry;
+ParcelPower.Parameters = Parameters;
 ParcelPower.FitParameters = Parameters.FOOOF;
-ParcelPower.OriginalEpochs = SourcePower.OriginalEpochs;
+ParcelPower.OriginalEpochs = OriginalEpochs;
 end
