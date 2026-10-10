@@ -43,6 +43,7 @@ Parameters.Paths.ReferenceCode = '';
 Parameters.Selection.Lab = 'KISPI';
 Parameters.Selection.AgeRange = [18 30];
 Parameters.Selection.MinIotaAmplitude = 0.3;
+Parameters.Selection.MaxIotaBandwidth = 6; % Hz; strict upper limit.
 Parameters.Selection.MaxParticipants = 10;
 Parameters.REM.ScoringIndex = 1;
 Parameters.REM.MinMinutes = 20;

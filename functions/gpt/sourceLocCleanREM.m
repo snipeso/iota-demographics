@@ -6,14 +6,11 @@ arguments
     Parameters
 end
 
-EpochLength = Parameters.EpochLengths.(Dataset);
-EpochPoints = round(EpochLength*EEG.srate);
-nEpochs = size(EEG.data, 3);
 assert(all(isfinite(EEG.data(:))), 'SourceLoc:MissingData', ...
     'The selected REM block contains missing data.');
 
 ICAEEG = eeg_emptyset;
-ICAEEG.data = reshape(EEG.data, EEG.nbchan, []);
+ICAEEG.data = EEG.data;
 ICAEEG.srate = EEG.srate;
 ICAEEG.chanlocs = EEG.chanlocs;
 ICAEEG.nbchan = EEG.nbchan;
@@ -47,12 +44,12 @@ if Parameters.RunICA
         string(Parameters.ICA.ArtefactTypes)));
 end
 
-% Save the same epoch-shaped input expected by reconstruction and PSDs.
-ICAEEG.data = reshape(single(ICAEEG.data), ICAEEG.nbchan, EpochPoints, nEpochs);
-ICAEEG.trials = nEpochs;
-ICAEEG.pnts = EpochPoints;
+% Keep continuous channels-by-samples data for manual EEGLAB inspection.
+ICAEEG.data = single(ICAEEG.data);
+ICAEEG.trials = 1;
+ICAEEG.pnts = size(ICAEEG.data, 2);
 ICAEEG.xmin = 0;
-ICAEEG.xmax = (EpochPoints-1)/ICAEEG.srate;
+ICAEEG.xmax = (ICAEEG.pnts-1)/ICAEEG.srate;
 ICAEEG.event = [];
 ICAEEG.epoch = [];
 ICAEEG.icaact = [];

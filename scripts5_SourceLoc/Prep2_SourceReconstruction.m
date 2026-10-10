@@ -32,10 +32,15 @@ for FileIdx = 1:numel(Files)
     end
     clear ICAEEG
     load(CleanFile, 'ICAEEG', 'MontageChanlocs', 'Metadata', ...
-        'CustomBands', 'OriginalEpochs', 'ProcessingLabel')
+        'CustomBands', 'OriginalEpochs', 'EpochLength', 'ProcessingLabel')
     assert(exist('ICAEEG', 'var') == 1, 'Regenerate this clean file with Prep1 Refresh=true to save ICAEEG.')
     assert(strcmp(ProcessingLabel, Parameters.ProcessingLabel), ...
         'The clean file belongs to a different processing branch.')
+    EpochPoints = round(EpochLength*ICAEEG.srate);
+    nEpochs = numel(OriginalEpochs);
+    assert(ICAEEG.trials == 1 && ismatrix(ICAEEG.data) && ...
+        size(ICAEEG.data, 2) == nEpochs*EpochPoints, ...
+        'Expected concatenated REM data. Regenerate this file with Prep1 Refresh=true.')
 
     [Geometry, HeadModel, Electrodes] = sourcelocGeometry(ICAEEG, Parameters, MontageChanlocs);
     Figure = figure('Visible', 'off');
@@ -57,11 +62,13 @@ for FileIdx = 1:numel(Files)
     FieldTripEEG = [];
     FieldTripEEG.label = {ICAEEG.chanlocs.labels}';
     FieldTripEEG.fsample = ICAEEG.srate;
-    FieldTripEEG.trial = cell(1, size(ICAEEG.data, 3));
+    % Keep EEGLAB data continuous; split only the FieldTrip covariance input.
+    FieldTripEEG.trial = cell(1, nEpochs);
     FieldTripEEG.time = cell(size(FieldTripEEG.trial));
     for EpochIdx = 1:numel(FieldTripEEG.trial)
-        FieldTripEEG.trial{EpochIdx} = ICAEEG.data(:, :, EpochIdx);
-        FieldTripEEG.time{EpochIdx} = (0:size(ICAEEG.data, 2)-1)/ICAEEG.srate;
+        Points = (EpochIdx-1)*EpochPoints+(1:EpochPoints);
+        FieldTripEEG.trial{EpochIdx} = ICAEEG.data(:, Points);
+        FieldTripEEG.time{EpochIdx} = (0:EpochPoints-1)/ICAEEG.srate;
     end
 
     % Each retained epoch is filtered separately; covariance never bridges
@@ -132,6 +139,7 @@ for FileIdx = 1:numel(Files)
     Source.CustomBands = CustomBands;
     Source.Parameters = Parameters;
     Source.OriginalEpochs = OriginalEpochs;
+    Source.EpochLength = EpochLength;
 
     save(OutputFile, 'Source', 'CleanFile', 'Metadata', 'CustomBands', ...
         'OriginalEpochs', 'Parameters', '-v7.3')

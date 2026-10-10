@@ -46,15 +46,14 @@ ChannelIndexes(BadChannels) = [];
 % Append whole epochs in their original chronological order.
 Points = (OriginalEpochs(:)'-1)*EpochPoints + (1:EpochPoints)';
 REMEEG = eeg_emptyset;
-REMEEG.data = reshape(EEG.data(ChannelIndexes, Points(:)), ...
-    numel(ChannelIndexes), EpochPoints, numel(OriginalEpochs));
+REMEEG.data = EEG.data(ChannelIndexes, Points(:));
 REMEEG.srate = EEG.srate;
 REMEEG.chanlocs = EEG.chanlocs(ChannelIndexes);
 REMEEG.nbchan = numel(ChannelIndexes);
-REMEEG.pnts = EpochPoints;
-REMEEG.trials = numel(OriginalEpochs);
+REMEEG.pnts = size(REMEEG.data, 2);
+REMEEG.trials = 1;
 REMEEG.xmin = 0;
-REMEEG.xmax = (EpochPoints-1)/EEG.srate;
+REMEEG.xmax = (REMEEG.pnts-1)/EEG.srate;
 REMEEG.ref = EEG.ref;
 
 end
