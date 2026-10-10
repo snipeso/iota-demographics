@@ -20,7 +20,7 @@ Prep2 opens FieldTrip's electrode-to-scalp alignment interface on first use when
 4. `Analysis2_SourceOscip.m`
 5. `Figure9_SourceMaps.m`
 
-Run the same sequence with RunICA switched to preserve both versions. Scripts call sourcelocParameters directly, following the existing workflow. The parameter function locates commonParameters, which adds the functions tree. Later stages discover available files matching the current cohort and active branch. Rerun dependent stages after changing inputs/settings; Refresh=true forces recomputation. Welch/FOOOF checkpoints compare upstream file stamps and settings. A Prep1 rerun creates a new cohort ID: matching cleaning can be reused, but downstream results must be regenerated for that ID. Old files remain recoverable but are ignored by cohort discovery.
+Run the same sequence with RunICA switched to preserve both versions. Scripts call sourcelocParameters directly, following the existing workflow. The parameter function locates commonParameters, which adds the functions tree. Later stages discover available files matching the current cohort and active branch. Each script has its own Refresh variable at the top: preparation/analysis default to false, Figure9 to true. Setting Refresh=true forces that script's outputs to be regenerated. With Figure9 Refresh=false, complete figure/table outputs newer than MapData are retained. Welch/FOOOF checkpoints compare upstream file stamps and settings. A Prep1 rerun creates a new cohort ID: matching cleaning can be reused, but downstream results must be regenerated for that ID. Old files remain recoverable but are ignored by cohort discovery.
 
 ## Cohort and preparation
 

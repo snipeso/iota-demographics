@@ -6,6 +6,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
+Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
 Destination = check_folder(Paths.CleanREM);
@@ -70,7 +71,7 @@ for RecordingIdx = 1:height(Candidates)
         ReuseCleanFile = false;
         InputStamp = [dir(EEGFile); dir(ArtefactFile)];
         InputStamp = [[InputStamp.bytes]' [InputStamp.datenum]'];
-        if exist(DestinationFile, 'file') && ~Parameters.Refresh
+        if exist(DestinationFile, 'file') && ~Refresh
             Saved = load(DestinationFile, 'Parameters', 'OriginalEpochs', 'InputStamp');
             ReuseCleanFile = isfield(Saved, 'InputStamp') && ...
                 isequal(Saved.InputStamp, InputStamp) && ...

@@ -50,3 +50,5 @@ Final review fixes: waveform padding now clamps to finite neighboring data, reta
 User corrected parameter-file placement: sourcelocParameters.m now lives in scripts5_SourceLoc alongside the analysis scripts. Root-path calculation was updated for the new location. Parameter functions are the explicit exception to the helper-function folder rule.
 
 User corrected path setup: removed all script bootstrap/addpath blocks. sourcelocParameters now exactly follows analysisParameters/twinParameters Path + extractBefore + conditional addpath convention. commonParameters adds the functions tree. Earlier bootstrap notes are superseded.
+
+User corrected Refresh scope: removed Parameters.Refresh. Each of the five scripts has its own Refresh variable; preparation/analysis false by default, Figure9 true. Figure9 false reuses complete figure/table outputs when newer than current MapData.

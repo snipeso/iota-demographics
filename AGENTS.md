@@ -33,3 +33,5 @@ As of 2026-10-10, the user authorized implementation after the planning discussi
 - Use arithmetic means across participants. No Elena assets available. EEG.chanlocs comes from EGI Geodesic 128-channel nets; verify actual coordinate units/alignment rather than silently treating EEGLAB plotting coordinates as MNI.
 
 - Match existing MATLAB path setup: scripts call their parameter function directly without addpath/bootstrap blocks. The parameter function uses the existing Path/extractBefore pattern to locate commonParameters; commonParameters adds the functions tree. Do not introduce separate ProjectDir or gpt-specific path setup.
+
+- Refresh is local to each script, following existing code. Do not put Refresh in shared parameters.

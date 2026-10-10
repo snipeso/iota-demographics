@@ -51,7 +51,6 @@ Parameters.REM.MaxChannelsToInterpolate = 10;
 Parameters.REM.CleanChannelProportion = .5;
 Parameters.REM.FilterPaddingSeconds = 20;
 Parameters.ArtefactLabels = {'Muscle', 'Big', 'Flat', 'Unplugged'};
-Parameters.Refresh = false;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
