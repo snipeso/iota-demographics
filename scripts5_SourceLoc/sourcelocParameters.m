@@ -47,16 +47,14 @@ Parameters.Selection.MaxParticipants = 10;
 Parameters.REM.ScoringIndex = 1;
 Parameters.REM.MinMinutes = 20;
 Parameters.REM.MaxMinutes = 30;
-Parameters.REM.MaxChannelsToInterpolate = 10;
-Parameters.REM.CleanChannelProportion = .5;
-Parameters.REM.FilterPaddingSeconds = 20;
-Parameters.ArtefactLabels = {'Muscle', 'Big', 'Flat', 'Unplugged'};
+Parameters.REM.MaxBadChannelsPerEpoch = 10;
+Parameters.REM.MaxBadEpochProportion = .25;
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% ICA
 
-Parameters.RunICA = false;
+Parameters.RunICA = true;
 Parameters.ICA.HighPassFilter = 2;
 Parameters.ICA.Stopband = 1;
 Parameters.ICA.ArtefactTypes = {'Eye', 'Heart', 'Muscle'};

@@ -30,12 +30,14 @@ for FileIdx = 1:numel(Files)
         disp(['Already did ', Files(FileIdx).name])
         continue
     end
-    load(CleanFile, 'REMEEG', 'MontageChanlocs', 'Metadata', ...
+    clear ICAEEG
+    load(CleanFile, 'ICAEEG', 'MontageChanlocs', 'Metadata', ...
         'CustomBands', 'OriginalEpochs', 'ProcessingLabel')
+    assert(exist('ICAEEG', 'var') == 1, 'Regenerate this clean file with Prep1 Refresh=true to save ICAEEG.')
     assert(strcmp(ProcessingLabel, Parameters.ProcessingLabel), ...
         'The clean file belongs to a different processing branch.')
 
-    [Geometry, HeadModel, Electrodes] = sourcelocGeometry(REMEEG, Parameters, MontageChanlocs);
+    [Geometry, HeadModel, Electrodes] = sourcelocGeometry(ICAEEG, Parameters, MontageChanlocs);
     Figure = figure('Visible', 'off');
     ft_plot_headmodel(HeadModel, 'facealpha', 0.15)
     hold on
@@ -49,17 +51,17 @@ for FileIdx = 1:numel(Files)
 
     % Average reference over the same final channels used by the leadfield.
     % No additional Cz channel is introduced.
-    REMEEG.data = double(REMEEG.data);
-    REMEEG.data = REMEEG.data - mean(REMEEG.data, 1);
+    ICAEEG.data = double(ICAEEG.data);
+    ICAEEG.data = ICAEEG.data - mean(ICAEEG.data, 1);
 
     FieldTripEEG = [];
-    FieldTripEEG.label = {REMEEG.chanlocs.labels}';
-    FieldTripEEG.fsample = REMEEG.srate;
-    FieldTripEEG.trial = cell(1, size(REMEEG.data, 3));
+    FieldTripEEG.label = {ICAEEG.chanlocs.labels}';
+    FieldTripEEG.fsample = ICAEEG.srate;
+    FieldTripEEG.trial = cell(1, size(ICAEEG.data, 3));
     FieldTripEEG.time = cell(size(FieldTripEEG.trial));
     for EpochIdx = 1:numel(FieldTripEEG.trial)
-        FieldTripEEG.trial{EpochIdx} = REMEEG.data(:, :, EpochIdx);
-        FieldTripEEG.time{EpochIdx} = (0:size(REMEEG.data, 2)-1)/REMEEG.srate;
+        FieldTripEEG.trial{EpochIdx} = ICAEEG.data(:, :, EpochIdx);
+        FieldTripEEG.time{EpochIdx} = (0:size(ICAEEG.data, 2)-1)/ICAEEG.srate;
     end
 
     % Each retained epoch is filtered separately; covariance never bridges

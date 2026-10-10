@@ -2,6 +2,16 @@
 
 Planning date: 2026-10-10. Implementation authorized and scripts drafted after user clarification. No data processing or MATLAB execution has been possible here. The latest implementation notes below supersede earlier proposed defaults.
 
+## Latest approved preparation — epoch-only simplification
+
+Manual QC update: preserve cut-only REMEEG and processed broadband ICAEEG in Prep1's workspace and save both with identical channels/epochs. REMEEG retains the original reference; ICAEEG includes line filtering, average referencing and optional ICA component removal. Breakpoint after the ICA call allows comparison before saving, without imposed pauses or GUI controls. Both structures are epoched; concatenate only inside the cleaning helper. Prep2/Analysis1 explicitly consume ICAEEG. This supersedes older mentions of processed data saved as REMEEG. Regenerate old outputs with Refresh=true.
+
+This section supersedes older preparation proposals and decisions below. Prep1 prefilters Fortuna AllStagePeaksByBand Metadata with TimeREM>=20 alongside the confirmed KISPI age/amplitude rules. TimeREM measures total scored REM minutes; selected duration is still checked. One recording loop checks existing outputs before raw loading, loads EEG/Scoring once and scripts2 Artefacts/Chanlocs once, selects REM epochs with <=10 bad EEG channels, and retains the last up to30 minutes. Remove channels with >25% bad epochs in that selected block; exactly25% remains. Require >=20 minutes and >=90 channels. Occasional artifacts below channel/epoch exclusion thresholds remain unprocessed. Cz is always excluded.
+
+Append whole epochs directly, filter the concatenated block and fit one ICA (RunICA defaults true) using the existing2Hz/1Hz-stopband training and broadband-transfer method. No interpolation, sample-level mask processing, padding, gap handling or timing output. Original epochs/samples are saved; saved REMEEG remains epoched for Prep2/PSD compatibility. No separate selection cache, helper orchestration or repeated full-night loading. Explicit script-level duration/channel checks skip insufficient candidates. Existing old outputs need Refresh=true in Prep1 and downstream scripts.
+
+Direct MAT inspection confirmed TimeREM in Metadata.mat and AllStagePeaksByBand.mat, and an epoch-level122×1370 Artefacts matrix for P169_BMSAdults_Session1 (20s epochs,200Hz EEG). Its last30 minutes at <=10 bad channels require no >25% channel exclusions. MATLAB startup failed in the sandbox; outside-sandbox execution was declined. Static interface checks and independent agent review passed; actual ICA/source execution remains unverified.
+
 Windows path check (2026-10-10): actual network folders confirm KISPI EEG/scoring and scripts2 masks under `Z:\HBN - E\KISPISleep`, and combined peak metadata under `Z:\Fortuna\NIN_Processed\Cache\Demographics_Power\AllStagePeaksByBand.mat` (absent from HBN's corresponding cache). All 510 KISPI EEG MAT filenames have matching HBN artifact filenames. Keep these separate roots and write new source products under HBN `Processed\SourceLoc`. This supersedes earlier statements that Windows paths were unverified; MAT contents, recording eligibility, and MATLAB execution remain unverified.
 
 ## Scientific aim and recommendation
