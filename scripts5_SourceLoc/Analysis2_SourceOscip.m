@@ -12,14 +12,14 @@ close all
 Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
-Files = sourceLocFiles(Paths.SourcePower, Parameters);
+Files = dir(fullfile(Paths.SourcePower, ['*_', Parameters.ProcessingLabel, '.mat']));
 if ~exist(Paths.ParcelPower, 'dir')
     mkdir(Paths.ParcelPower)
 end
 if ~exist(Paths.Results, 'dir')
     mkdir(Paths.Results)
 end
-assert(~isempty(Files), 'No source-power files for the current selection.')
+assert(~isempty(Files), 'No source-power files found.')
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -30,25 +30,14 @@ AllParcelMetadata = table();
 for RecordingIdx = 1:numel(Files)
 
     ParcelFile = fullfile(Paths.ParcelPower, Files(RecordingIdx).name);
-    UpstreamStamp = [Files(RecordingIdx).bytes, Files(RecordingIdx).datenum];
-    StageSettings = Parameters.FOOOF;
-    PowerHeader = load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'SelectionID');
-    ReuseParcelFile = false;
     if exist(ParcelFile, 'file') && ~Refresh
-        ParcelHeader = load(ParcelFile, 'SelectionID', 'UpstreamStamp', 'StageSettings');
-        ReuseParcelFile = isfield(ParcelHeader, 'SelectionID') && ...
-            isequal(ParcelHeader.SelectionID, PowerHeader.SelectionID) && ...
-            isfield(ParcelHeader, 'UpstreamStamp') && isequal(ParcelHeader.UpstreamStamp, UpstreamStamp) && ...
-            isfield(ParcelHeader, 'StageSettings') && isequaln(ParcelHeader.StageSettings, StageSettings);
-    end
-    if ReuseParcelFile
-        load(ParcelFile, 'ParcelPower', 'SelectionID')
+        load(ParcelFile, 'ParcelPower')
     else
-        load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'SourcePower', 'SelectionID')
+        load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'SourcePower')
         assert(strcmp(SourcePower.Parameters.ProcessingLabel, Parameters.ProcessingLabel), 'Processing branches differ.')
         ParcelPower = sourceloc_parcel_power(SourcePower, Parameters);
         ParcelPower.ParcelIndex = SourcePower.ParcelIndex;
-        save(ParcelFile, 'ParcelPower', 'SelectionID', 'UpstreamStamp', 'StageSettings', '-v7.3')
+        save(ParcelFile, 'ParcelPower', '-v7.3')
     end
 
     if RecordingIdx==1
@@ -56,7 +45,6 @@ for RecordingIdx = 1:numel(Files)
         MapData.ParcelLabels = ParcelPower.ParcelLabels;
         MapData.Geometry = ParcelPower.Geometry;
         MapData.ParcelIndex = ParcelPower.ParcelIndex;
-        MapData.SelectionID = SelectionID;
         MapData.Parameters = Parameters;
         MapData.ProcessingLabel = Parameters.ProcessingLabel;
         MapData.PeriodicPower = nan(numel(Files), numel(MapData.ParcelLabels), numel(MapData.BandLabels));
