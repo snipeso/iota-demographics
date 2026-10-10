@@ -1,0 +1,33 @@
+# Instructions for coding agents
+
+## Source localization and code hygiene
+
+- Put every new MATLAB function in `functions/gpt`, including parameter functions. Put every new analysis, preparation, figure, or runner script in `scripts5_SourceLoc`. Do not put local functions inside scripts. Do not use the existing `scripts6_SourceLoc` or `scripts5_Twins` for this work.
+- Match the surrounding MATLAB code closely: inspect comparable scripts before editing; use its section separators, `%%% Parameters` / `%%% Run` organization, structures, capitalization, naming logic, loops, comments, and save conventions.
+- Above all prioritize human-legible code. Use descriptive variable and function names; avoid shortcuts, cryptic abbreviations, dense expressions, unnecessary abstractions, and stylistic rewrites of unrelated code.
+- Reuse existing functions from this repository, `../sleep-prep`, and `../eeg-oscillations` wherever suitable. Inspect implementations and verify assumptions rather than inventing duplicate helpers or trusting unfinished end-to-end scripts.
+- Prefer EEGLAB for preparation and cleaning. Use FieldTrip where the requested distributed source method has no suitable EEGLAB equivalent. Use the user's `oscip` MATLAB FOOOF implementation and spectral conventions after reconstruction.
+- Target MATLAB on Windows, although development/inspection is on macOS. Centralize configurable data/toolbox/model paths; use `fullfile`, not separator-dependent string parsing. Never assume local Windows data drives are mounted on the Mac.
+- Keep explicit function inputs and outputs; do not use `varargin` / `varargout`. Use an `arguments` block for defaults where compatible with the project's MATLAB version. Prefer structures for related settings.
+- The user's source-localization request authorizes the necessary functions within `functions/gpt`; avoid unnecessary helpers. Earlier `codex.txt` asks permission before creating other functions, which still applies outside that authorized scope.
+- Document all dependencies, original reference-code locations, licenses/versions, template assets, and required downloads in `scripts5_SourceLoc/README.md`. Reuse original reference code where available, with attribution and documented adaptations; do not claim to have obtained unavailable code.
+- Source-localization pilot: REM only; select KISPI recordings aged 18–30 inclusive with `R_PeakAmplitude_Iota > 0.3`, then the strongest eligible recording from each of the top 10 distinct participants by that amplitude. Stern et al. (2026) is the primary methods reference; Snipes et al. (2022) provides continuity/context. Use existing scalp REM custom bands across parcels. Read scripts4's peak-enriched metadata. Do not run on the full dataset.
+- Read EEG from configurable `Paths.UncleanEEG`. Do not rely on scripts3 ICA outputs. Preserve recording/session identity, original epoch/sample provenance, boundaries, artifact masks, and intermediate checkpoints.
+- Save computational blocks per recording, then assemble tables/maps. Keep source products separate from existing scalp products; retain custom-band definitions and state missing-data rules explicitly.
+- Keep methodological assumptions, unresolved questions, verified references, and implementation status in `scripts5_SourceLoc/PLAN.md` and `HANDOFF.md`, so a different agent can continue.
+- The user explicitly requested other agents for easier tasks in this source-localization project; delegate bounded repository/reference checks as useful, keeping methodological decisions and integration with the primary agent.
+
+## Current scope
+
+As of 2026-10-10, the user authorized implementation after the planning discussion. MATLAB/data execution remains unavailable on this Mac. Read the source-localization notes before continuing; distinguish proposals from confirmed decisions.
+
+## Confirmed source-localization refinements
+
+- Cohort selection belongs directly in Prep1; subsequent scripts loop over available files in the selected processing branch, with cohort/settings validation.
+- Use existing scripts2 artifact detections as in scripts4. Follow scripts3 ICA preparation logic; preserve correct boundaries/sample provenance and source-compatible rank/reference handling.
+- `functions/gpt/sourcelocParameters.m` defines `Parameters.RunICA`; keep ICA/NoICA outputs in separate branches and use distinct filename labels when scripts are implemented.
+- Primary output/brain maps/top-ten rankings are average periodic-spectrum power within the existing scalp REM custom bands. Do not require new parcel peak detection or reproduce channel-style peak selection.
+
+- Exclude Cz permanently: its coordinates are not properly mapped. Never add/reconstruct Cz for this pipeline.
+- Require at least 20 minutes of quality-eligible REM per selected recording; retain only the last up to 30 minutes of eligible REM, chronologically. No five-minute bout requirement or amplitude-based epoch selection. Track assessed eligibility and selection failures.
+- Use arithmetic means across participants. No Elena assets available. EEG.chanlocs comes from EGI Geodesic 128-channel nets; verify actual coordinate units/alignment rather than silently treating EEGLAB plotting coordinates as MNI.
