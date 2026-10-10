@@ -9,6 +9,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
+Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
 Files = sourceLocFiles(Paths.SourceReconstruction, Parameters);
@@ -26,7 +27,7 @@ for RecordingIdx = 1:numel(Files)
     UpstreamStamp = [Files(RecordingIdx).bytes, Files(RecordingIdx).datenum];
     StageSettings = Parameters.Welch;
     load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'Source', 'SelectionID')
-    if exist(PowerFile, 'file') && ~Parameters.Refresh
+    if exist(PowerFile, 'file') && ~Refresh
         SavedHeader = load(PowerFile, 'SelectionID', 'UpstreamStamp', 'StageSettings');
         if isfield(SavedHeader, 'SelectionID') && isequal(SavedHeader.SelectionID, SelectionID) && ...
                 isfield(SavedHeader, 'UpstreamStamp') && isequal(SavedHeader.UpstreamStamp, UpstreamStamp) && ...

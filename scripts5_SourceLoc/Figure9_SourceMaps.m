@@ -5,6 +5,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
+Refresh = true;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
 
@@ -15,7 +16,9 @@ ProcessingLabel = Parameters.ProcessingLabel;
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data
 
-load(fullfile(Paths.Results, ['MapData_' ProcessingLabel '.mat']), 'MapData')
+MapFile = fullfile(Paths.Results, ['MapData_' ProcessingLabel '.mat']);
+load(MapFile, 'MapData')
+MapStamp = dir(MapFile);
 SelectionData = load(fullfile(Paths.CleanREM, 'Selection.mat'), 'SelectionID');
 assert(isequal(MapData.SelectionID, SelectionData.SelectionID), ...
     'Maps belong to an earlier cohort; rerun the analysis stages.')
@@ -45,6 +48,15 @@ for BandIdx = 1:numel(MapData.BandLabels)
     if iscell(MapData.BandLabels)
         BandLabel = MapData.BandLabels{BandIdx};
     end
+    FileLabel = ['Figure9_' BandLabel '_' ProcessingLabel];
+    SavedOutputs = dir(fullfile(MainResultsFolder, [FileLabel '*']));
+    ExpectedOutputs = {[FileLabel '.tif'], [FileLabel '.fig'], ...
+        [FileLabel '_AllAreas.csv'], [FileLabel '_Top10.csv']};
+    SavedOutputs = SavedOutputs(ismember({SavedOutputs.name}, ExpectedOutputs));
+    if ~Refresh && numel(SavedOutputs)==numel(ExpectedOutputs) && ...
+            all([SavedOutputs.datenum]>=MapStamp.datenum)
+        continue
+    end
 
     Parcel = string(MapData.ParcelLabels(:));
     CustomPeriodicPower = GroupPower(:, BandIdx);
@@ -59,7 +71,6 @@ for BandIdx = 1:numel(MapData.BandLabels)
     TopAreas.Rank = (1:height(TopAreas))';
     TopAreas = movevars(TopAreas, 'Rank', 'Before', 'Parcel');
 
-    FileLabel = ['Figure9_' BandLabel '_' ProcessingLabel];
     writetable(ParcelTable, fullfile(MainResultsFolder, [FileLabel '_AllAreas.csv']))
     writetable(TopAreas, fullfile(MainResultsFolder, [FileLabel '_Top10.csv']))
 

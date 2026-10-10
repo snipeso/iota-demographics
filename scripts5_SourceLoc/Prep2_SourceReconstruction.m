@@ -7,6 +7,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
+Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
 ft_defaults
@@ -27,7 +28,7 @@ for FileIdx = 1:numel(Files)
     Input = load(CleanFile);
     SelectionID = Input.SelectionID;
     OutputFile = fullfile(Paths.SourceReconstruction, Files(FileIdx).name);
-    if exist(OutputFile, 'file') && ~Parameters.Refresh
+    if exist(OutputFile, 'file') && ~Refresh
         Header = load(OutputFile, 'SelectionID', 'Parameters');
         if isfield(Header, 'SelectionID') && isequal(Header.SelectionID, SelectionID) ...
                 && isfield(Header, 'Parameters') && isequaln(Header.Parameters.Source, Parameters.Source) ...

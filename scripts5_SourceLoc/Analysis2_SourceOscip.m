@@ -9,6 +9,7 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
+Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
 Files = sourceLocFiles(Paths.SourcePower, Parameters);
@@ -33,7 +34,7 @@ for RecordingIdx = 1:numel(Files)
     StageSettings = Parameters.FOOOF;
     PowerHeader = load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'SelectionID');
     ReuseParcelFile = false;
-    if exist(ParcelFile, 'file') && ~Parameters.Refresh
+    if exist(ParcelFile, 'file') && ~Refresh
         ParcelHeader = load(ParcelFile, 'SelectionID', 'UpstreamStamp', 'StageSettings');
         ReuseParcelFile = isfield(ParcelHeader, 'SelectionID') && ...
             isequal(ParcelHeader.SelectionID, PowerHeader.SelectionID) && ...
