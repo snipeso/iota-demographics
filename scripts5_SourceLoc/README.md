@@ -20,7 +20,7 @@ Prep2 opens FieldTrip's electrode-to-scalp alignment interface on first use when
 4. `Analysis2_SourceOscip.m`
 5. `Figure9_SourceMaps.m`
 
-Run the same sequence with RunICA switched to preserve both versions. Scripts call sourcelocParameters directly, following the existing workflow. The parameter function locates commonParameters, which adds the functions tree. Later stages discover available files matching the current cohort and active branch. Each script has its own Refresh variable at the top: preparation/analysis default to false, Figure9 to true. Setting Refresh=true forces that script's outputs to be regenerated. With Figure9 Refresh=false, complete figure/table outputs newer than MapData are retained. Welch/FOOOF checkpoints compare upstream file stamps and settings. A Prep1 rerun creates a new cohort ID: matching cleaning can be reused, but downstream results must be regenerated for that ID. Old files remain recoverable but are ignored by cohort discovery.
+Run the same sequence with RunICA switched to preserve both versions. Scripts call sourcelocParameters directly, following the existing workflow. The parameter function locates commonParameters, which adds the functions tree. Prep1 selects participants at its start, then saves only their cleaned recording files. Later stages loop over the files available in the active ICA/NoICA folder. Each script has its own Refresh variable at the top: preparation/analysis default to false, Figure9 to true. Existing outputs are skipped or loaded when Refresh=false; use Refresh=true in the relevant scripts when changing settings or regenerating dependent outputs. There is no separate participant-selection file, cohort ID or automatic cache invalidation.
 
 ## Cohort and preparation
 
@@ -30,7 +30,7 @@ Use existing scripts2 AllArtefacts/ArtefactLabels/Chanlocs/Time, resampled and m
 
 Filter original continuous runs with surrounding padding before cutting. Restrict padding around boundaries/nonfinite samples. ICA uses matched samples/interpolation/reference on the 2-Hz high-passed copy (1-Hz stopband), transfers weights to broadband line-filtered data and removes Eye/Heart/Muscle classes using the existing sprep rule. Save weights, ICLabel probabilities, original rejected indexes, interpolation masks and numerical rank. Discontinuous REM epochs remain separate for covariance and Welch windows.
 
-Eligibility.mat records assessed available/retained minutes, sufficiency, selection and failures; remaining candidates are explicitly unassessed. Selection.mat stores current SelectedMetadata and SelectionID. Cleaning files include original samples/epoch indexes, input file stamps and configuration. They do not depend on unfinished scripts3 outputs.
+Clean-REM duration and eligibility are checked in Prep1's initial selection block. The selected Recordings table holds these results in the workspace, and each saved recording includes its metadata, clean duration, original samples/epoch indexes, cleaning diagnostics and parameters. Insufficient recordings are reported and skipped. No additional eligibility/selection table is saved. The preparation does not rely on unfinished scripts3 outputs.
 
 ## Source method and outcome
 

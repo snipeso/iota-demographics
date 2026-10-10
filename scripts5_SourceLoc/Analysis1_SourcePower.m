@@ -12,7 +12,7 @@ close all
 Refresh = false;
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
-Files = sourceLocFiles(Paths.SourceReconstruction, Parameters);
+Files = dir(fullfile(Paths.SourceReconstruction, ['*_', Parameters.ProcessingLabel, '.mat']));
 if ~exist(Paths.SourcePower, 'dir')
     mkdir(Paths.SourcePower)
 end
@@ -24,20 +24,13 @@ end
 for RecordingIdx = 1:numel(Files)
 
     PowerFile = fullfile(Paths.SourcePower, Files(RecordingIdx).name);
-    UpstreamStamp = [Files(RecordingIdx).bytes, Files(RecordingIdx).datenum];
-    StageSettings = Parameters.Welch;
-    load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'Source', 'SelectionID')
     if exist(PowerFile, 'file') && ~Refresh
-        SavedHeader = load(PowerFile, 'SelectionID', 'UpstreamStamp', 'StageSettings');
-        if isfield(SavedHeader, 'SelectionID') && isequal(SavedHeader.SelectionID, SelectionID) && ...
-                isfield(SavedHeader, 'UpstreamStamp') && isequal(SavedHeader.UpstreamStamp, UpstreamStamp) && ...
-                isfield(SavedHeader, 'StageSettings') && isequaln(SavedHeader.StageSettings, StageSettings)
-            continue
-        end
+        disp(['Already did ', Files(RecordingIdx).name])
+        continue
     end
+    load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'Source')
     assert(strcmp(Source.Parameters.ProcessingLabel, Parameters.ProcessingLabel), 'Processing branches differ.')
-    CleanData = load(Source.CleanFile, 'REMEEG', 'OriginalEpochs', 'SelectionID');
-    assert(isequal(CleanData.SelectionID, SelectionID), 'Clean EEG cohort differs from reconstruction.')
+    CleanData = load(Source.CleanFile, 'REMEEG', 'OriginalEpochs');
     REMEEG = CleanData.REMEEG;
     assert(size(Source.Filters, 2)==size(REMEEG.data, 1), 'Source filters and EEG channels differ.')
     assert(isequal(Source.ChannelLabels(:), {REMEEG.chanlocs.labels}'), ...
@@ -71,10 +64,6 @@ for RecordingIdx = 1:numel(Files)
     SourcePower.Parameters = Source.Parameters;
     SourcePower.Welch = Parameters.Welch;
     SourcePower.CleanMinutes = nEpochs*size(REMEEG.data, 2)/REMEEG.srate/60;
-    if isfield(Source, 'SelectionID')
-        SourcePower.SelectionID = Source.SelectionID;
-    end
-
-    save(PowerFile, 'SourcePower', 'SelectionID', 'UpstreamStamp', 'StageSettings', '-v7.3')
+    save(PowerFile, 'SourcePower', '-v7.3')
     disp(['Finished ', Files(RecordingIdx).name])
 end

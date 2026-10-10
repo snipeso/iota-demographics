@@ -14,7 +14,7 @@ ft_defaults
 assert(strcmp(Parameters.Source.Method, 'lcmv') && Parameters.Source.FixedOrientation, ...
     'This pipeline currently implements fixed-orientation LCMV only.')
 
-Files = sourceLocFiles(Paths.CleanREM, Parameters);
+Files = dir(fullfile(Paths.CleanREM, ['*_', Parameters.ProcessingLabel, '.mat']));
 if ~exist(Paths.SourceReconstruction, 'dir')
     mkdir(Paths.SourceReconstruction)
 end
@@ -25,20 +25,12 @@ end
 for FileIdx = 1:numel(Files)
 
     CleanFile = fullfile(Files(FileIdx).folder, Files(FileIdx).name);
-    Input = load(CleanFile);
-    SelectionID = Input.SelectionID;
     OutputFile = fullfile(Paths.SourceReconstruction, Files(FileIdx).name);
     if exist(OutputFile, 'file') && ~Refresh
-        Header = load(OutputFile, 'SelectionID', 'Parameters');
-        if isfield(Header, 'SelectionID') && isequal(Header.SelectionID, SelectionID) ...
-                && isfield(Header, 'Parameters') && isequaln(Header.Parameters.Source, Parameters.Source) ...
-                && isequaln(Header.Parameters.Paths.TemplateModel, Paths.TemplateModel) ...
-                && isequaln(Header.Parameters.Paths.NormalSurface, Paths.NormalSurface) ...
-                && isequaln(Header.Parameters.Paths.InflatedSurface, Paths.InflatedSurface) ...
-                && isequaln(Header.Parameters.Paths.Atlas, Paths.Atlas)
-            continue
-        end
+        disp(['Already did ', Files(FileIdx).name])
+        continue
     end
+    Input = load(CleanFile);
     assert(strcmp(Input.Parameters.ProcessingLabel, Parameters.ProcessingLabel), ...
         'The clean file belongs to a different processing branch.')
 
@@ -77,9 +69,9 @@ for FileIdx = 1:numel(Files)
     Configuration.hpfreq = Parameters.Source.CovarianceHighPass;
     Configuration.lpfilter = 'yes';
     Configuration.lpfreq = Parameters.Source.CovarianceFrequencyRange(2);
-    Configuration.hpfilttype = 'but';
-    Configuration.hpfiltord = 4;
-    Configuration.hpfiltdir = 'twopass';
+    Configuration.hpfilttype = Parameters.Source.CovarianceFilterType;
+    Configuration.hpfiltord = Parameters.Source.CovarianceFilterOrder;
+    Configuration.hpfiltdir = Parameters.Source.CovarianceFilterDirection;
     CovarianceData = ft_preprocessing(Configuration, Data);
     Configuration = [];
     Configuration.covariance = 'yes';
@@ -98,7 +90,7 @@ for FileIdx = 1:numel(Files)
     Configuration.sourcemodel.pos = Geometry.NormalSurface.pos;
     Configuration.sourcemodel.unit = 'mm';
     Configuration.sourcemodel.coordsys = 'mni';
-    Configuration.reducerank = 3; % EEG leadfields have three orientations.
+    Configuration.reducerank = Parameters.Source.LeadfieldRank;
     Leadfield = ft_prepare_leadfield(Configuration);
     assert(isequal(Leadfield.label(:), Data.label(:)), 'Leadfield channel order changed.')
 
@@ -139,12 +131,11 @@ for FileIdx = 1:numel(Files)
     Source.CustomBands = Input.CustomBands;
     Source.Parameters = Parameters;
     Source.OriginalEpochs = Input.OriginalEpochs;
-    Source.SelectionID = SelectionID;
 
     Metadata = Input.Metadata;
     CustomBands = Input.CustomBands;
     OriginalEpochs = Input.OriginalEpochs;
     save(OutputFile, 'Source', 'CleanFile', 'Metadata', 'CustomBands', ...
-        'OriginalEpochs', 'Parameters', 'SelectionID', '-v7.3')
+        'OriginalEpochs', 'Parameters', '-v7.3')
     disp(['Finished ', OutputFile])
 end

@@ -95,7 +95,4 @@ ParcelPower.Geometry = SourcePower.Geometry;
 ParcelPower.Parameters = SourcePower.Parameters;
 ParcelPower.FitParameters = Parameters.FOOOF;
 ParcelPower.OriginalEpochs = SourcePower.OriginalEpochs;
-if isfield(SourcePower, 'SelectionID')
-    ParcelPower.SelectionID = SourcePower.SelectionID;
-end
 end

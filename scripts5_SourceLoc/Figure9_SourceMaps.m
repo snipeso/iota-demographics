@@ -18,10 +18,6 @@ ProcessingLabel = Parameters.ProcessingLabel;
 
 MapFile = fullfile(Paths.Results, ['MapData_' ProcessingLabel '.mat']);
 load(MapFile, 'MapData')
-MapStamp = dir(MapFile);
-SelectionData = load(fullfile(Paths.CleanREM, 'Selection.mat'), 'SelectionID');
-assert(isequal(MapData.SelectionID, SelectionData.SelectionID), ...
-    'Maps belong to an earlier cohort; rerun the analysis stages.')
 
 if ~strcmp(MapData.ProcessingLabel, ProcessingLabel)
     error('Source maps and selected ICA branch do not match.')
@@ -49,12 +45,7 @@ for BandIdx = 1:numel(MapData.BandLabels)
         BandLabel = MapData.BandLabels{BandIdx};
     end
     FileLabel = ['Figure9_' BandLabel '_' ProcessingLabel];
-    SavedOutputs = dir(fullfile(MainResultsFolder, [FileLabel '*']));
-    ExpectedOutputs = {[FileLabel '.tif'], [FileLabel '.fig'], ...
-        [FileLabel '_AllAreas.csv'], [FileLabel '_Top10.csv']};
-    SavedOutputs = SavedOutputs(ismember({SavedOutputs.name}, ExpectedOutputs));
-    if ~Refresh && numel(SavedOutputs)==numel(ExpectedOutputs) && ...
-            all([SavedOutputs.datenum]>=MapStamp.datenum)
+    if ~Refresh && exist(fullfile(MainResultsFolder, [FileLabel '.fig']), 'file')
         continue
     end
 

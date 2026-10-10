@@ -28,7 +28,6 @@ Parameters.Paths.Metadata = fullfile(MetadataCore, 'Cache', ...
 Parameters.Paths.SourceLoc = fullfile(Core, 'Processed', 'SourceLoc');
 
 % Set these once the electrode montage, atlas, and surfaces are confirmed.
-Parameters.Paths.Electrodes = '';
 Parameters.Paths.TemplateModel = '';
 Parameters.Paths.Atlas = '';
 Parameters.Paths.NormalSurface = '';
@@ -43,7 +42,6 @@ Parameters.Selection.Lab = 'KISPI';
 Parameters.Selection.AgeRange = [18 30];
 Parameters.Selection.MinIotaAmplitude = 0.3;
 Parameters.Selection.MaxParticipants = 10;
-Parameters.Selection.OneRecordingPerParticipant = true;
 Parameters.REM.ScoringIndex = 1;
 Parameters.REM.MinMinutes = 20;
 Parameters.REM.MaxMinutes = 30;
@@ -80,15 +78,17 @@ Parameters.Paths.Results = fullfile(Parameters.Paths.SourceLoc, ProcessingLabel,
 %%% Source analysis
 
 Parameters.Source.Method = 'lcmv';
-Parameters.Source.HeadModel = 'standard_bem';
 Parameters.Source.Regularization = '10%'; % Stern starting value; validate on EEG.
 Parameters.Source.CovarianceFrequencyRange = Parameters.FOOOF.FrequencyRange;
 Parameters.Source.FixedOrientation = true;
 Parameters.Source.ElectrodeUnit = ''; % Set to the actual units of EEG.chanlocs.
-Parameters.Source.ElectrodeCoordinates = 'eeglab';
 Parameters.Source.ElectrodeTransform = []; % Explicit electrode to MNI-mm transform, if available.
 Parameters.Source.AlignmentFile = '';
 Parameters.Source.CovarianceHighPass = 2;
+Parameters.Source.CovarianceFilterType = 'but';
+Parameters.Source.CovarianceFilterOrder = 4;
+Parameters.Source.CovarianceFilterDirection = 'twopass';
+Parameters.Source.LeadfieldRank = 3; % Three EEG dipole orientations.
 Parameters.Source.RankTolerance = 1e-6;
 Parameters.Source.AtlasMaxDistance = 5;
 Parameters.Source.ExcludedParcelLabels = {'Cerebel', 'Vermis', ...
@@ -97,7 +97,5 @@ Parameters.Source.InflationSteps = Inf; % SPM automatic inflation; display only.
 
 % Use the scalp REM custom bands for every parcel in each recording.
 Parameters.CustomBands.ScoringLabel = 'R';
-Parameters.CustomBands.UseScalpBands = true;
-Parameters.PlotMeasure = 'CustomPeriodicPower';
 
 end

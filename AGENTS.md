@@ -23,7 +23,7 @@ As of 2026-10-10, the user authorized implementation after the planning discussi
 
 ## Confirmed source-localization refinements
 
-- Cohort selection belongs directly in Prep1; subsequent scripts loop over available files in the selected processing branch, with cohort/settings validation.
+- Participant selection belongs at the start of Prep1. Later scripts simply loop over available per-recording files in the selected ICA/NoICA branch. Do not create a separate selection/eligibility cache, cohort ID, or file-discovery wrapper.
 - Use existing scripts2 artifact detections as in scripts4. Follow scripts3 ICA preparation logic; preserve correct boundaries/sample provenance and source-compatible rank/reference handling.
 - `scripts5_SourceLoc/sourcelocParameters.m` defines `Parameters.RunICA`; keep ICA/NoICA outputs in separate branches and use distinct filename labels when scripts are implemented.
 - Primary output/brain maps/top-ten rankings are average periodic-spectrum power within the existing scalp REM custom bands. Do not require new parcel peak detection or reproduce channel-style peak selection.
@@ -35,3 +35,4 @@ As of 2026-10-10, the user authorized implementation after the planning discussi
 - Match existing MATLAB path setup: scripts call their parameter function directly without addpath/bootstrap blocks. The parameter function uses the existing Path/extractBefore pattern to locate commonParameters; commonParameters adds the functions tree. Do not introduce separate ProjectDir or gpt-specific path setup.
 
 - Refresh is local to each script, following existing code. Do not put Refresh in shared parameters.
+- Put user-adjustable settings and behavior switches at the top of scripts or in their parameter function. Follow the existing direct Refresh/file-exists checks; do not introduce internal reuse flags, fingerprints, or cache-management machinery. Assign data-derived results in their computational blocks.
