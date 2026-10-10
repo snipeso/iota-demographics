@@ -6,7 +6,7 @@ The five scripts and parameter function are implemented as an initial draft. MAT
 
 Load EEGLAB, ICLabel, firfilt, FieldTrip, sleep-prep, eeg-oscillations, chART and cycy using their normal setup procedures. Add full Windows-compatible SPM12 for its original `spm_mesh_inflate` and mesh helper/MEX dependencies, or supply a matched inflated surface. Do not recursively add every FieldTrip/SPM subfolder.
 
-Edit `functions/gpt/sourcelocParameters.m` and confirm the Windows paths for peak-enriched scripts4 metadata, KISPI original EEG, scripts2 artifact files, and output root. Defaults follow existing project paths but have not been checked on the Windows machine. Set `Parameters.RunICA` to true or false; each version has its own output tree and filename suffix. NoICA skips decomposition/component removal but retains artifact-based preparation, filtering, interpolation and referencing.
+Edit `scripts5_SourceLoc/sourcelocParameters.m` and confirm the Windows paths for peak-enriched scripts4 metadata, KISPI original EEG, scripts2 artifact files, and output root. Defaults follow existing project paths but have not been checked on the Windows machine. Set `Parameters.RunICA` to true or false; each version has its own output tree and filename suffix. NoICA skips decomposition/component removal but retains artifact-based preparation, filtering, interpolation and referencing.
 
 Set `Source.ElectrodeUnit` to the actual unit of EEG.chanlocs XYZ (`mm`, `cm`, or `m`). The presence of XYZ alone does not establish physical units. Existing loading code refers to `chans129.loc` and `StandardChanlocs128.mat`; inspect the actual location file/header. Normalized EEGLAB plotting coordinates need explicit scaling/alignment rather than being treated as MNI positions. Missing XYZ must be resolved before modeling. **Cz is excluded permanently**, with no reconstruction/reintroduction.
 
@@ -20,7 +20,7 @@ Prep2 opens FieldTrip's electrode-to-scalp alignment interface on first use when
 4. `Analysis2_SourceOscip.m`
 5. `Figure9_SourceMaps.m`
 
-Run the same sequence with RunICA switched to preserve both versions. Each script bootstraps the new function directory from its own location. Later stages discover available files matching the current cohort and active branch. Rerun dependent stages after changing inputs/settings; Refresh=true forces recomputation. Welch/FOOOF checkpoints compare upstream file stamps and settings. A Prep1 rerun creates a new cohort ID: matching cleaning can be reused, but downstream results must be regenerated for that ID. Old files remain recoverable but are ignored by cohort discovery.
+Run the same sequence with RunICA switched to preserve both versions. Scripts call sourcelocParameters directly, following the existing workflow. The parameter function locates commonParameters, which adds the functions tree. Later stages discover available files matching the current cohort and active branch. Rerun dependent stages after changing inputs/settings; Refresh=true forces recomputation. Welch/FOOOF checkpoints compare upstream file stamps and settings. A Prep1 rerun creates a new cohort ID: matching cleaning can be reused, but downstream results must be regenerated for that ID. Old files remain recoverable but are ignored by cohort discovery.
 
 ## Cohort and preparation
 

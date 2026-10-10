@@ -2,7 +2,7 @@
 
 ## Source localization and code hygiene
 
-- Put every new MATLAB function in `functions/gpt`, including parameter functions. Put every new analysis, preparation, figure, or runner script in `scripts5_SourceLoc`. Do not put local functions inside scripts. Do not use the existing `scripts6_SourceLoc` or `scripts5_Twins` for this work.
+- Put new MATLAB helper functions in `functions/gpt`. Parameter functions are the exception: put them alongside the analysis scripts, following the existing repository structure. Put every new analysis, preparation, figure, runner script, and `sourcelocParameters.m` in `scripts5_SourceLoc`. Do not put local functions inside scripts. Do not use the existing `scripts6_SourceLoc` or `scripts5_Twins` for this work.
 - Match the surrounding MATLAB code closely: inspect comparable scripts before editing; use its section separators, `%%% Parameters` / `%%% Run` organization, structures, capitalization, naming logic, loops, comments, and save conventions.
 - Above all prioritize human-legible code. Use descriptive variable and function names; avoid shortcuts, cryptic abbreviations, dense expressions, unnecessary abstractions, and stylistic rewrites of unrelated code.
 - Reuse existing functions from this repository, `../sleep-prep`, and `../eeg-oscillations` wherever suitable. Inspect implementations and verify assumptions rather than inventing duplicate helpers or trusting unfinished end-to-end scripts.
@@ -25,9 +25,11 @@ As of 2026-10-10, the user authorized implementation after the planning discussi
 
 - Cohort selection belongs directly in Prep1; subsequent scripts loop over available files in the selected processing branch, with cohort/settings validation.
 - Use existing scripts2 artifact detections as in scripts4. Follow scripts3 ICA preparation logic; preserve correct boundaries/sample provenance and source-compatible rank/reference handling.
-- `functions/gpt/sourcelocParameters.m` defines `Parameters.RunICA`; keep ICA/NoICA outputs in separate branches and use distinct filename labels when scripts are implemented.
+- `scripts5_SourceLoc/sourcelocParameters.m` defines `Parameters.RunICA`; keep ICA/NoICA outputs in separate branches and use distinct filename labels when scripts are implemented.
 - Primary output/brain maps/top-ten rankings are average periodic-spectrum power within the existing scalp REM custom bands. Do not require new parcel peak detection or reproduce channel-style peak selection.
 
 - Exclude Cz permanently: its coordinates are not properly mapped. Never add/reconstruct Cz for this pipeline.
 - Require at least 20 minutes of quality-eligible REM per selected recording; retain only the last up to 30 minutes of eligible REM, chronologically. No five-minute bout requirement or amplitude-based epoch selection. Track assessed eligibility and selection failures.
 - Use arithmetic means across participants. No Elena assets available. EEG.chanlocs comes from EGI Geodesic 128-channel nets; verify actual coordinate units/alignment rather than silently treating EEGLAB plotting coordinates as MNI.
+
+- Match existing MATLAB path setup: scripts call their parameter function directly without addpath/bootstrap blocks. The parameter function uses the existing Path/extractBefore pattern to locate commonParameters; commonParameters adds the functions tree. Do not introduce separate ProjectDir or gpt-specific path setup.

@@ -2,7 +2,7 @@
 
 ## Scope and status
 
-User requested planning only, persistent coding instructions, dependencies, methodological questions, and easier tasks delegated to agents. Root `AGENTS.md`, this note, README, and PLAN are the only intended new files. No MATLAB functions/scripts, source model, dependency download, or analysis outputs created. User specifies `scripts5_SourceLoc` despite an existing empty `scripts6_SourceLoc`; preserve both existing folders and use the requested folder. All new functions, including parameters, go in `functions/gpt`.
+User requested planning only, persistent coding instructions, dependencies, methodological questions, and easier tasks delegated to agents. Root `AGENTS.md`, this note, README, and PLAN are the only intended new files. No MATLAB functions/scripts, source model, dependency download, or analysis outputs created. User specifies `scripts5_SourceLoc` despite an existing empty `scripts6_SourceLoc`; preserve both existing folders and use the requested folder. Helper functions go in `functions/gpt`; parameter functions go alongside their analysis scripts.
 
 The shared discussion was successfully read in the in-app browser after web fetch failed. Its final recommendation: MATLAB, original template framework if obtainable, broadband LCMV, source PSD before AAL averaging, existing FOOOF. Treat the previous chat as a proposal, not verified paper evidence. Papers checked: Stern publisher methods, Manyukhina author-hosted full paper, FieldTrip LCMV/workshop documentation, Snipes public repository. Exact Snipes FEM settings still need direct reconfirmation; public source code is absent. Stern code repository/revision/license still needs discovery.
 
@@ -31,7 +31,7 @@ Read PLAN and answers in this chat before implementing. User answered: Stern is 
 
 ## Latest user steering
 
-Selection merged into Prep1; downstream stages discover available branch files. Use scripts2 artifact masks, no default redetection. User prefers their scripts3 ICA method: filter before cuts, high-pass training copy, transfer ICA to broadband data; fix only incompatibilities/bookkeeping. RunICA switch and separate ICA/NoICA names/paths requested. Parameter function now exists at functions/gpt/sourcelocParameters.m; not executed (toolboxes/data not available here). No analysis scripts implemented yet.
+Selection merged into Prep1; downstream stages discover available branch files. Use scripts2 artifact masks, no default redetection. User prefers their scripts3 ICA method: filter before cuts, high-pass training copy, transfer ICA to broadband data; fix only incompatibilities/bookkeeping. RunICA switch and separate ICA/NoICA names/paths requested. Parameter function now exists at scripts5_SourceLoc/sourcelocParameters.m; not executed (toolboxes/data not available here). No analysis scripts implemented yet.
 
 Primary parcel/map outcome is custom-band **average periodic power**, not peak amplitude; no parcel peak-selection requirement. Earlier PLAN/table peak requirements are superseded. Existing oscip power_bands computes frequency-bin mean. Pending: montage/model assets, retained bout/cap/interpolation limits, group mean/median. Recommend FieldTrip template three-layer EEG BEM + actual EGI montage alignment, with Stern LCMV; verified official documentation links in PLAN. Update README/model paths after assets are settled.
 
@@ -46,3 +46,7 @@ Source geometry uses default FieldTrip standard_bem, cortex5124/AAL, numerical-r
 No MATLAB/Octave found, no Windows input data accessible: no runtime or physiological validation performed. Static signatures/schema/checkpoint logic checked; actual ICA, FieldTrip leadfield/filter, inflation, fits and rendering must be checked on Windows. README has setup/run order and precise limits. Remaining science: simulation/leakage and regularization/geometry sensitivity checks proposed but not implemented in the five-script pilot. Source values are oscip log10 residual periodic-spectrum averages, not absolute cortical current power.
 
 Final review fixes: waveform padding now clamps to finite neighboring data, retained output finite checks occur in Prep1, full montage alignment retained across bad-channel subsets, current cohort enforced in Figure9, upstream stamp/settings checks added to Welch/FOOOF caches, and explicit array reshapes added. MATLAB runtime remains unverified. Static file-placement/entry-point/function-name checks passed for five scripts/eight functions; no local functions, varargin/varargout or Cz restoration. Original SPM inflation invocation is an external dependency, not copied source.
+
+User corrected parameter-file placement: sourcelocParameters.m now lives in scripts5_SourceLoc alongside the analysis scripts. Root-path calculation was updated for the new location. Parameter functions are the explicit exception to the helper-function folder rule.
+
+User corrected path setup: removed all script bootstrap/addpath blocks. sourcelocParameters now exactly follows analysisParameters/twinParameters Path + extractBefore + conditional addpath convention. commonParameters adds the functions tree. Earlier bootstrap notes are superseded.

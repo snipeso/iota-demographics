@@ -4,12 +4,12 @@ function Parameters = sourcelocParameters()
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Common parameters
+%%% get common parameters across all scripts
 
-ProjectDir = fileparts(fileparts(fileparts(mfilename('fullpath'))));
+Path = fullfile(extractBefore(fileparts(mfilename('fullpath')), 'iota-demographics'), 'iota-demographics');
 
 if ~exist('commonParameters.m', 'file')
-    addpath(ProjectDir)
+    addpath(Path)
 end
 
 Parameters = commonParameters();

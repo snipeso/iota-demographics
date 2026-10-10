@@ -9,8 +9,6 @@ close all
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-ProjectDir = fileparts(fileparts(mfilename('fullpath')));
-addpath(fullfile(ProjectDir, 'functions', 'gpt'))
 Parameters = sourcelocParameters();
 Paths = Parameters.Paths;
 Files = sourceLocFiles(Paths.SourcePower, Parameters);
