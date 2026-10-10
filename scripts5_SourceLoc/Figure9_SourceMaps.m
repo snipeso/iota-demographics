@@ -25,8 +25,8 @@ end
 
 % Prep1 selects one recording per participant. Do not let repeated sessions
 % receive extra weight if files were subsequently added by hand.
-ParticipantKeys = string(MapData.Metadata.Participant);
-if numel(unique(ParticipantKeys)) ~= numel(ParticipantKeys)
+Participants = string(MapData.Metadata.Participant);
+if numel(unique(Participants)) ~= numel(Participants)
     error('Source maps contain repeated participants. Rebuild the selected cohort.')
 end
 
@@ -40,10 +40,7 @@ ValidParticipants = reshape(sum(isfinite(MapData.PeriodicPower), 1), ...
 
 for BandIdx = 1:numel(MapData.BandLabels)
 
-    BandLabel = char(string(MapData.BandLabels(BandIdx)));
-    if iscell(MapData.BandLabels)
-        BandLabel = MapData.BandLabels{BandIdx};
-    end
+    BandLabel = MapData.BandLabels{BandIdx};
     FileLabel = ['Figure9_' BandLabel '_' ProcessingLabel];
     if ~Refresh && exist(fullfile(MainResultsFolder, [FileLabel '.fig']), 'file')
         continue
@@ -58,12 +55,13 @@ for BandIdx = 1:numel(MapData.BandLabels)
     % without a newly detected parcel peak remains part of the average.
     TopAreas = ParcelTable(isfinite(ParcelTable.CustomPeriodicPower), :);
     TopAreas = sortrows(TopAreas, 'CustomPeriodicPower', 'descend');
-    TopAreas = TopAreas(1:min(10, height(TopAreas)), :);
+    TopAreas = TopAreas(1:min(Parameters.SourceMaps.TopAreas, height(TopAreas)), :);
     TopAreas.Rank = (1:height(TopAreas))';
     TopAreas = movevars(TopAreas, 'Rank', 'Before', 'Parcel');
 
     writetable(ParcelTable, fullfile(MainResultsFolder, [FileLabel '_AllAreas.csv']))
-    writetable(TopAreas, fullfile(MainResultsFolder, [FileLabel '_Top10.csv']))
+    writetable(TopAreas, fullfile(MainResultsFolder, ...
+        [FileLabel '_Top' num2str(Parameters.SourceMaps.TopAreas) '.csv']))
 
     Figure = sourceloc_plot_maps(MapData.Geometry, MapData.ParcelIndex, ...
         CustomPeriodicPower, BandLabel, PlotProps);

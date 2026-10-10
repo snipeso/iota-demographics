@@ -4,8 +4,10 @@
 
 - Put new MATLAB helper functions in `functions/gpt`. Parameter functions are the exception: put them alongside the analysis scripts, following the existing repository structure. Put every new analysis, preparation, figure, runner script, and `sourcelocParameters.m` in `scripts5_SourceLoc`. Do not put local functions inside scripts. Do not use the existing `scripts6_SourceLoc` or `scripts5_Twins` for this work.
 - Match the surrounding MATLAB code closely: inspect comparable scripts before editing; use its section separators, `%%% Parameters` / `%%% Run` organization, structures, capitalization, naming logic, loops, comments, and save conventions.
+- Keep Metadata and Cache as parallel folders, following existing parameter files. Paths.Metadata identifies the original metadata file; cached analysis tables are loaded by filename from Paths.Cache. Do not use Paths.Metadata to identify a file under Cache.
 - Above all prioritize human-legible code. Use descriptive variable and function names; avoid shortcuts, cryptic abbreviations, dense expressions, unnecessary abstractions, and stylistic rewrites of unrelated code.
 - Avoid generic result containers such as `Info`. Follow comparable existing functions: return explicitly named results, keep eligibility checks in the script, and put recording metrics in Metadata.
+- Avoid `try/catch`. Use explicit checks for expected conditions such as insufficient REM; let unexpected errors stop execution with their original MATLAB traceback instead of catching them and continuing.
 - Reuse existing functions from this repository, `../sleep-prep`, and `../eeg-oscillations` wherever suitable. Inspect implementations and verify assumptions rather than inventing duplicate helpers or trusting unfinished end-to-end scripts.
 - Prefer EEGLAB for preparation and cleaning. Use FieldTrip where the requested distributed source method has no suitable EEGLAB equivalent. Use the user's `oscip` MATLAB FOOOF implementation and spectral conventions after reconstruction.
 - Target MATLAB on Windows, although development/inspection is on macOS. Centralize configurable data/toolbox/model paths; use `fullfile`, not separator-dependent string parsing. Never assume local Windows data drives are mounted on the Mac.
@@ -38,3 +40,4 @@ As of 2026-10-10, the user authorized implementation after the planning discussi
 
 - Refresh is local to each script, following existing code. Do not put Refresh in shared parameters.
 - Put user-adjustable settings and behavior switches at the top of scripts or in their parameter function. Follow the existing direct Refresh/file-exists checks; do not introduce internal reuse flags, fingerprints, or cache-management machinery. Assign data-derived results in their computational blocks.
+- Keep template/alignment paths and map appearance settings in sourcelocParameters; helpers must not silently set parameter defaults. Use direct named-variable loads in analysis scripts as well as preparation scripts. Retain structures only when they group related scientific results or toolbox-required inputs.

@@ -11,10 +11,6 @@ assert(~isempty(Parameters.Source.ElectrodeUnit), ...
 assert(~isempty(Parameters.Source.AlignmentFile), ...
     'Set Source.AlignmentFile to the MAT file for the aligned electrodes.')
 HeadModelFile = Parameters.Paths.TemplateModel;
-if isempty(HeadModelFile)
-    HeadModelFile = fullfile(fileparts(which('ft_defaults')), ...
-        'template', 'headmodel', 'standard_bem.mat');
-end
 HeadModel = ft_convert_units(ft_read_headmodel(HeadModelFile), 'mm');
 Electrodes = [];
 Electrodes.label = {EEG.chanlocs.labels}';
@@ -26,15 +22,15 @@ assert(all(isfinite(Electrodes.elecpos(:))), 'Missing Cartesian channel coordina
 
 % The outer scalp compartment is selected by enclosed surface volume, not
 % by assuming the BEM boundary order used by a particular toolbox release.
-Volumes = zeros(numel(HeadModel.bnd), 1);
+SurfaceVolumes = zeros(numel(HeadModel.bnd), 1);
 for SurfaceIdx = 1:numel(HeadModel.bnd)
     Surface = HeadModel.bnd(SurfaceIdx);
-    First = Surface.pos(Surface.tri(:, 1), :);
-    Second = Surface.pos(Surface.tri(:, 2), :);
-    Third = Surface.pos(Surface.tri(:, 3), :);
-    Volumes(SurfaceIdx) = abs(sum(dot(First, cross(Second, Third, 2), 2))/6);
+    TriangleVertices1 = Surface.pos(Surface.tri(:, 1), :);
+    TriangleVertices2 = Surface.pos(Surface.tri(:, 2), :);
+    TriangleVertices3 = Surface.pos(Surface.tri(:, 3), :);
+    SurfaceVolumes(SurfaceIdx) = abs(sum(dot(TriangleVertices1, cross(TriangleVertices2, TriangleVertices3, 2), 2))/6);
 end
-[~, ScalpIdx] = max(Volumes);
+[~, ScalpIdx] = max(SurfaceVolumes);
 Configuration = [];
 Configuration.method = 'interactive';
 Configuration.elec = Electrodes;

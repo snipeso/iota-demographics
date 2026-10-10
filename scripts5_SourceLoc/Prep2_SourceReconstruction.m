@@ -30,12 +30,12 @@ for FileIdx = 1:numel(Files)
         disp(['Already did ', Files(FileIdx).name])
         continue
     end
-    Input = load(CleanFile);
-    assert(strcmp(Input.Parameters.ProcessingLabel, Parameters.ProcessingLabel), ...
+    load(CleanFile, 'REMEEG', 'MontageChanlocs', 'Metadata', ...
+        'CustomBands', 'OriginalEpochs', 'ProcessingLabel')
+    assert(strcmp(ProcessingLabel, Parameters.ProcessingLabel), ...
         'The clean file belongs to a different processing branch.')
 
-    REMEEG = Input.REMEEG;
-    [Geometry, HeadModel, Electrodes] = sourcelocGeometry(REMEEG, Parameters, Input.MontageChanlocs);
+    [Geometry, HeadModel, Electrodes] = sourcelocGeometry(REMEEG, Parameters, MontageChanlocs);
     Figure = figure('Visible', 'off');
     ft_plot_headmodel(HeadModel, 'facealpha', 0.15)
     hold on
@@ -52,14 +52,14 @@ for FileIdx = 1:numel(Files)
     REMEEG.data = double(REMEEG.data);
     REMEEG.data = REMEEG.data - mean(REMEEG.data, 1);
 
-    Data = [];
-    Data.label = {REMEEG.chanlocs.labels}';
-    Data.fsample = REMEEG.srate;
-    Data.trial = cell(1, size(REMEEG.data, 3));
-    Data.time = cell(size(Data.trial));
-    for EpochIdx = 1:numel(Data.trial)
-        Data.trial{EpochIdx} = REMEEG.data(:, :, EpochIdx);
-        Data.time{EpochIdx} = (0:size(REMEEG.data, 2)-1)/REMEEG.srate;
+    FieldTripEEG = [];
+    FieldTripEEG.label = {REMEEG.chanlocs.labels}';
+    FieldTripEEG.fsample = REMEEG.srate;
+    FieldTripEEG.trial = cell(1, size(REMEEG.data, 3));
+    FieldTripEEG.time = cell(size(FieldTripEEG.trial));
+    for EpochIdx = 1:numel(FieldTripEEG.trial)
+        FieldTripEEG.trial{EpochIdx} = REMEEG.data(:, :, EpochIdx);
+        FieldTripEEG.time{EpochIdx} = (0:size(REMEEG.data, 2)-1)/REMEEG.srate;
     end
 
     % Each retained epoch is filtered separately; covariance never bridges
@@ -72,7 +72,7 @@ for FileIdx = 1:numel(Files)
     Configuration.hpfilttype = Parameters.Source.CovarianceFilterType;
     Configuration.hpfiltord = Parameters.Source.CovarianceFilterOrder;
     Configuration.hpfiltdir = Parameters.Source.CovarianceFilterDirection;
-    CovarianceData = ft_preprocessing(Configuration, Data);
+    CovarianceData = ft_preprocessing(Configuration, FieldTripEEG);
     Configuration = [];
     Configuration.covariance = 'yes';
     Configuration.covariancewindow = 'all';
@@ -86,13 +86,13 @@ for FileIdx = 1:numel(Files)
     Configuration = [];
     Configuration.elec = Electrodes;
     Configuration.headmodel = HeadModel;
-    Configuration.channel = Data.label;
+    Configuration.channel = FieldTripEEG.label;
     Configuration.sourcemodel.pos = Geometry.NormalSurface.pos;
     Configuration.sourcemodel.unit = 'mm';
     Configuration.sourcemodel.coordsys = 'mni';
     Configuration.reducerank = Parameters.Source.LeadfieldRank;
     Leadfield = ft_prepare_leadfield(Configuration);
-    assert(isequal(Leadfield.label(:), Data.label(:)), 'Leadfield channel order changed.')
+    assert(isequal(Leadfield.label(:), FieldTripEEG.label(:)), 'Leadfield channel order changed.')
 
     Configuration = [];
     Configuration.method = 'lcmv';
@@ -107,34 +107,30 @@ for FileIdx = 1:numel(Files)
     Reconstruction = ft_sourceanalysis(Configuration, Timelock);
 
     Source = [];
-    Source.Filters = nan(size(Geometry.NormalSurface.pos, 1), numel(Data.label));
+    Source.Filters = nan(size(Geometry.NormalSurface.pos, 1), numel(FieldTripEEG.label));
     for SourceIdx = 1:size(Source.Filters, 1)
-        Filter = Reconstruction.avg.filter{SourceIdx};
-        if isempty(Filter); continue; end
-        assert(size(Filter, 1)==1, 'Expected a single fixed orientation per source.')
-        Source.Filters(SourceIdx, :) = Filter;
+        SourceFilter = Reconstruction.avg.filter{SourceIdx};
+        if isempty(SourceFilter); continue; end
+        assert(size(SourceFilter, 1)==1, 'Expected a single fixed orientation per source.')
+        Source.Filters(SourceIdx, :) = SourceFilter;
     end
     Source.Positions = Geometry.NormalSurface.pos;
     Source.ParcelIndex = Geometry.ParcelIndex;
     Source.ParcelLabels = Geometry.ParcelLabels;
     Source.Geometry = Geometry;
-    Source.ChannelLabels = Data.label;
+    Source.ChannelLabels = FieldTripEEG.label;
     Source.Electrodes = Electrodes;
     Source.CovarianceRank = CovarianceRank;
     Source.CovarianceSingularValues = SingularValues;
     Source.Covariance = Timelock.cov;
-    Source.Valid = all(isfinite(Source.Filters), 2);
     Source.Reference = 'average over saved final channels';
     Source.FieldTripVersion = ft_version;
     Source.CleanFile = CleanFile;
-    Source.Metadata = Input.Metadata;
-    Source.CustomBands = Input.CustomBands;
+    Source.Metadata = Metadata;
+    Source.CustomBands = CustomBands;
     Source.Parameters = Parameters;
-    Source.OriginalEpochs = Input.OriginalEpochs;
+    Source.OriginalEpochs = OriginalEpochs;
 
-    Metadata = Input.Metadata;
-    CustomBands = Input.CustomBands;
-    OriginalEpochs = Input.OriginalEpochs;
     save(OutputFile, 'Source', 'CleanFile', 'Metadata', 'CustomBands', ...
         'OriginalEpochs', 'Parameters', '-v7.3')
     disp(['Finished ', OutputFile])
