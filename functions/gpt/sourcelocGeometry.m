@@ -7,23 +7,13 @@ arguments
 end
 
 Paths = Parameters.Paths;
-FieldTripDir = fileparts(which('ft_defaults'));
 HeadModelFile = Paths.TemplateModel;
-if isempty(HeadModelFile)
-    HeadModelFile = fullfile(FieldTripDir, 'template', 'headmodel', 'standard_bem.mat');
-end
-NormalFile = Paths.NormalSurface;
-if isempty(NormalFile)
-    NormalFile = fullfile(FieldTripDir, 'template', 'sourcemodel', 'cortex_5124.surf.gii');
-end
+NormalSurfaceFile = Paths.NormalSurface;
 AtlasFile = Paths.Atlas;
-if isempty(AtlasFile)
-    AtlasFile = fullfile(FieldTripDir, 'template', 'atlas', 'aal', 'ROI_MNI_V4.nii');
-end
 
 HeadModel = ft_read_headmodel(HeadModelFile);
 HeadModel = ft_convert_units(HeadModel, 'mm');
-NormalSurface = ft_read_headshape(NormalFile);
+NormalSurface = ft_read_headshape(NormalSurfaceFile);
 NormalSurface = ft_convert_units(NormalSurface, 'mm');
 % Configured replacement surfaces must also be in MNI coordinates.
 NormalSurface.coordsys = 'mni';
@@ -50,9 +40,6 @@ else
     InflationMethod = 'SPM spm_mesh_inflate (display only)';
 end
 
-if isempty(Parameters.Source.AlignmentFile)
-    Parameters.Source.AlignmentFile = fullfile(Paths.SourceLoc, 'EGI128_AlignedElectrodes.mat');
-end
 if isempty(Parameters.Source.ElectrodeTransform) && ~exist(Parameters.Source.AlignmentFile, 'file')
     % First use opens FieldTrip's alignment interface. Subsequent recordings
     % reuse the result only when original channel coordinates match exactly.
@@ -69,8 +56,8 @@ if isempty(Parameters.Source.ElectrodeTransform) && exist(Parameters.Source.Alig
         'Saved electrodes must be explicitly aligned to the MNI model in mm.')
     assert(isfield(Electrodes, 'OriginalLabels') && isfield(Electrodes, 'OriginalPositions'), ...
         'Aligned electrodes need original montage provenance; rerun sourcelocAlignElectrodes.')
-    [Matched, OriginalIndexes] = ismember({EEG.chanlocs.labels}', Electrodes.OriginalLabels);
-    assert(all(Matched), 'Aligned template does not contain the current montage.')
+    [MatchedChannels, OriginalIndexes] = ismember({EEG.chanlocs.labels}', Electrodes.OriginalLabels);
+    assert(all(MatchedChannels), 'Aligned template does not contain the current montage.')
     CurrentPositions = [[EEG.chanlocs.X]' [EEG.chanlocs.Y]' [EEG.chanlocs.Z]'];
     assert(isequaln(CurrentPositions, Electrodes.OriginalPositions(OriginalIndexes, :)), ...
         'Original chanlocs changed; do not reuse an alignment from another montage.')
@@ -118,23 +105,23 @@ SearchRadius = ceil(Parameters.Source.AtlasMaxDistance/min(VoxelSpacing));
 ParcelIndex = zeros(size(NormalSurface.pos, 1), 1);
 AtlasDistance = nan(size(ParcelIndex));
 for SourceIdx = 1:numel(ParcelIndex)
-    Center = round(VoxelPositions(SourceIdx, 1:3));
+    VoxelCenter = round(VoxelPositions(SourceIdx, 1:3));
     [VoxelX, VoxelY, VoxelZ] = ndgrid( ...
-        max(1, Center(1)-SearchRadius):min(Atlas.dim(1), Center(1)+SearchRadius), ...
-        max(1, Center(2)-SearchRadius):min(Atlas.dim(2), Center(2)+SearchRadius), ...
-        max(1, Center(3)-SearchRadius):min(Atlas.dim(3), Center(3)+SearchRadius));
+        max(1, VoxelCenter(1)-SearchRadius):min(Atlas.dim(1), VoxelCenter(1)+SearchRadius), ...
+        max(1, VoxelCenter(2)-SearchRadius):min(Atlas.dim(2), VoxelCenter(2)+SearchRadius), ...
+        max(1, VoxelCenter(3)-SearchRadius):min(Atlas.dim(3), VoxelCenter(3)+SearchRadius));
     if isempty(VoxelX); continue; end
     VoxelLabels = double(Atlas.tissue(sub2ind(Atlas.dim, VoxelX(:), VoxelY(:), VoxelZ(:))));
-    Valid = VoxelLabels>0 & VoxelLabels<=numel(AllowedLabels);
-    Valid(Valid) = AllowedLabels(VoxelLabels(Valid));
-    if ~any(Valid); continue; end
-    AtlasPositions = [VoxelX(Valid) VoxelY(Valid) VoxelZ(Valid) ones(nnz(Valid), 1)]*Atlas.transform';
+    ValidAtlasVoxels = VoxelLabels>0 & VoxelLabels<=numel(AllowedLabels);
+    ValidAtlasVoxels(ValidAtlasVoxels) = AllowedLabels(VoxelLabels(ValidAtlasVoxels));
+    if ~any(ValidAtlasVoxels); continue; end
+    AtlasPositions = [VoxelX(ValidAtlasVoxels) VoxelY(ValidAtlasVoxels) VoxelZ(ValidAtlasVoxels) ones(nnz(ValidAtlasVoxels), 1)]*Atlas.transform';
     Distances = vecnorm(AtlasPositions(:, 1:3)-NormalSurface.pos(SourceIdx, :), 2, 2);
-    [Distance, ClosestIdx] = min(Distances);
-    if Distance > Parameters.Source.AtlasMaxDistance; continue; end
-    Labels = VoxelLabels(Valid);
-    ParcelIndex(SourceIdx) = Labels(ClosestIdx);
-    AtlasDistance(SourceIdx) = Distance;
+    [ClosestAtlasDistance, ClosestIdx] = min(Distances);
+    if ClosestAtlasDistance > Parameters.Source.AtlasMaxDistance; continue; end
+    NearbyParcelLabels = VoxelLabels(ValidAtlasVoxels);
+    ParcelIndex(SourceIdx) = NearbyParcelLabels(ClosestIdx);
+    AtlasDistance(SourceIdx) = ClosestAtlasDistance;
 end
 
 assert(any(ParcelIndex>0), 'No cortical vertices mapped to the atlas. Check MNI geometry.')
@@ -148,7 +135,7 @@ Geometry.Hemisphere = zeros(size(ParcelIndex));
 Geometry.Hemisphere(NormalSurface.pos(:, 1)<0) = 1;
 Geometry.Hemisphere(NormalSurface.pos(:, 1)>0) = 2;
 Geometry.HeadModelFile = HeadModelFile;
-Geometry.NormalSurfaceFile = NormalFile;
+Geometry.NormalSurfaceFile = NormalSurfaceFile;
 Geometry.InflatedSurfaceFile = Paths.InflatedSurface;
 Geometry.InflationMethod = InflationMethod;
 Geometry.InflationFunction = which('spm_mesh_inflate');

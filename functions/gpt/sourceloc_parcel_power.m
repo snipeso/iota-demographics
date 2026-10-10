@@ -15,9 +15,7 @@ SourceCounts = zeros(nParcels, 1);
 
 for ParcelIdx = 1:nParcels
     SourceIndexes = SourcePower.ParcelIndex(:)==ParcelIdx;
-    if isfield(SourcePower, 'ValidSources')
-        SourceIndexes = SourceIndexes & SourcePower.ValidSources(:);
-    end
+    SourceIndexes = SourceIndexes & SourcePower.ValidSources(:);
     SourceCounts(ParcelIdx) = sum(SourceIndexes);
     if ~any(SourceIndexes)
         continue
@@ -34,13 +32,13 @@ FrequenciesPeriodic = oscip.utils.expected_fooof_frequencies(SourcePower.Frequen
 PeriodicPower = nan(nParcels, numel(FrequenciesPeriodic));
 Exponents = nan(nParcels, 1);
 Offsets = nan(nParcels, 1);
-Errors = nan(nParcels, 1);
+FitErrors = nan(nParcels, 1);
 RSquared = nan(nParcels, 1);
 PeriodicPeaks = cell(nParcels, 1);
 
 for ParcelIdx = 1:nParcels
     [Exponents(ParcelIdx), Offsets(ParcelIdx), FrequenciesPeriodic, PeriodicPeaks{ParcelIdx}, ...
-        PeriodicPower(ParcelIdx, :), Errors(ParcelIdx), RSquared(ParcelIdx)] = ...
+        PeriodicPower(ParcelIdx, :), FitErrors(ParcelIdx), RSquared(ParcelIdx)] = ...
         oscip.fit_fooof_matlab(SmoothPower(ParcelIdx, :), SourcePower.Frequencies, ...
         Parameters.FOOOF.FrequencyRange, struct('peak_width_limits', Parameters.FOOOF.peak_width_limits));
 end
@@ -67,10 +65,10 @@ Metadata.CleanREMMinutes = repmat(SourcePower.CleanMinutes, nParcels, 1);
 Metadata.ProcessingLabel = repmat(string(Parameters.ProcessingLabel), nParcels, 1);
 Metadata.R_Exponent = Exponents;
 Metadata.R_Offset = Offsets;
-Metadata.R_FitError = Errors;
+Metadata.R_FitError = FitErrors;
 Metadata.R_FitRSquared = RSquared;
 Metadata.R_FitValid = FitValid;
-Metadata.R_FitQualityPass = FitValid & Errors<=Parameters.FOOOF.MaxError & RSquared>=Parameters.FOOOF.MinRSquared;
+Metadata.R_FitQualityPass = FitValid & FitErrors<=Parameters.FOOOF.MaxError & RSquared>=Parameters.FOOOF.MinRSquared;
 for BandIdx = 1:numel(BandLabels)
     BandLabel = BandLabels{BandIdx};
     Metadata.(['R_CustomPeriodicPower_', BandLabel]) = CustomPeriodicPower(:, BandIdx);

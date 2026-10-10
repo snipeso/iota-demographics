@@ -27,10 +27,11 @@ Parameters.Paths.Metadata = fullfile(MetadataCore, 'Cache', ...
     'Demographics_Power', 'AllStagePeaksByBand.mat');
 Parameters.Paths.SourceLoc = fullfile(Core, 'Processed', 'SourceLoc');
 
-% Set these once the electrode montage, atlas, and surfaces are confirmed.
-Parameters.Paths.TemplateModel = '';
-Parameters.Paths.Atlas = '';
-Parameters.Paths.NormalSurface = '';
+% Template assets supplied with FieldTrip; replace these paths if needed.
+FieldTripFolder = fileparts(which('ft_defaults'));
+Parameters.Paths.TemplateModel = fullfile(FieldTripFolder, 'template', 'headmodel', 'standard_bem.mat');
+Parameters.Paths.Atlas = fullfile(FieldTripFolder, 'template', 'atlas', 'aal', 'ROI_MNI_V4.nii');
+Parameters.Paths.NormalSurface = fullfile(FieldTripFolder, 'template', 'sourcemodel', 'cortex_5124.surf.gii');
 Parameters.Paths.InflatedSurface = '';
 Parameters.Paths.ReferenceCode = '';
 
@@ -83,7 +84,7 @@ Parameters.Source.CovarianceFrequencyRange = Parameters.FOOOF.FrequencyRange;
 Parameters.Source.FixedOrientation = true;
 Parameters.Source.ElectrodeUnit = ''; % Set to the actual units of EEG.chanlocs.
 Parameters.Source.ElectrodeTransform = []; % Explicit electrode to MNI-mm transform, if available.
-Parameters.Source.AlignmentFile = '';
+Parameters.Source.AlignmentFile = fullfile(Parameters.Paths.SourceLoc, 'EGI128_AlignedElectrodes.mat');
 Parameters.Source.CovarianceHighPass = 2;
 Parameters.Source.CovarianceFilterType = 'but';
 Parameters.Source.CovarianceFilterOrder = 4;
@@ -97,5 +98,21 @@ Parameters.Source.InflationSteps = Inf; % SPM automatic inflation; display only.
 
 % Use the scalp REM custom bands for every parcel in each recording.
 Parameters.CustomBands.ScoringLabel = 'R';
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%%% Source maps
+
+Parameters.SourceMaps.TopAreas = 10;
+Parameters.PlotProps.Manuscript.Figure.Width = 30;
+Parameters.PlotProps.Manuscript.Figure.Height = 14;
+Parameters.PlotProps.Manuscript.SourceMaps.Colormap = parula(256);
+Parameters.PlotProps.Manuscript.SourceMaps.MissingColor = [.75 .75 .75];
+Parameters.PlotProps.Manuscript.SourceMaps.TitleFontSize = 9;
+Parameters.PlotProps.Manuscript.SourceMaps.ColorPaddingFraction = .05;
+Parameters.PlotProps.Manuscript.SourceMaps.MinColorPadding = .01;
+Parameters.PlotProps.Manuscript.SourceMaps.ViewNames = {'Left lateral', 'Left medial', ...
+    'Right lateral', 'Right medial', 'Dorsal', 'Ventral'};
+Parameters.PlotProps.Manuscript.SourceMaps.ViewAngles = [-90 0; 90 0; 90 0; -90 0; 0 90; 0 -90];
+Parameters.PlotProps.Manuscript.SourceMaps.ViewHemispheres = [1 1 2 2 0 0];
 
 end

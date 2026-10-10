@@ -30,8 +30,7 @@ for RecordingIdx = 1:numel(Files)
     end
     load(fullfile(Files(RecordingIdx).folder, Files(RecordingIdx).name), 'Source')
     assert(strcmp(Source.Parameters.ProcessingLabel, Parameters.ProcessingLabel), 'Processing branches differ.')
-    CleanData = load(Source.CleanFile, 'REMEEG', 'OriginalEpochs');
-    REMEEG = CleanData.REMEEG;
+    load(Source.CleanFile, 'REMEEG', 'OriginalEpochs')
     assert(size(Source.Filters, 2)==size(REMEEG.data, 1), 'Source filters and EEG channels differ.')
     assert(isequal(Source.ChannelLabels(:), {REMEEG.chanlocs.labels}'), ...
         'Source filters and EEG channel order differ.')
@@ -55,7 +54,7 @@ for RecordingIdx = 1:numel(Files)
     SourcePower.EpochPower = EpochPower;
     SourcePower.ValidSources = ValidSources;
     SourcePower.Frequencies = Frequencies;
-    SourcePower.OriginalEpochs = CleanData.OriginalEpochs;
+    SourcePower.OriginalEpochs = OriginalEpochs;
     SourcePower.Metadata = Source.Metadata;
     SourcePower.CustomBands = Source.CustomBands;
     SourcePower.ParcelIndex = Source.ParcelIndex;
