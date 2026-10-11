@@ -69,9 +69,16 @@ for RecordingIdx = 1:numel(Files)
         ParcelPower = sourceloc_parcel_power(EpochPower, Frequencies, ...
             ParcelIndex, ParcelLabels, Geometry, CustomBands, MetadataRow, ...
             OriginalEpochs, CleanMinutes, Parameters);
-        ParcelPower.ParcelIndex = ParcelIndex;
         save(ParcelFile, 'ParcelPower', '-v7.3')
     end
+
+    % Apply current anatomical exclusions to older cached parcel results too.
+    ExcludedParcels = contains(string(ParcelPower.ParcelLabels(:)), ...
+        Parameters.Source.ExcludedParcelLabels, 'IgnoreCase', true);
+    ParcelPower.CustomPeriodicPower(ExcludedParcels, :) = nan;
+    ParcelPower.PeriodicPower(ExcludedParcels, :) = nan;
+    ParcelPower.ParcelIndex(ismember(ParcelPower.ParcelIndex, find(ExcludedParcels))) = 0;
+    ParcelPower.Geometry.ParcelIndex = ParcelPower.ParcelIndex;
 
     if isfield(ParcelPower, 'MetadataRow')
         MetadataRow = ParcelPower.MetadataRow;
@@ -116,7 +123,7 @@ for RecordingIdx = 1:numel(Files)
     ParcelSpectra(~ValidParcelFits, :) = nan;
     MapData.PeriodicSpectra(RecordingIdx, :, :) = reshape(ParcelSpectra, ...
         1, numel(MapData.ParcelLabels), numel(MapData.FrequenciesPeriodic));
-    AllParcelMetadata = [AllParcelMetadata; ParcelPower.Metadata];
+    AllParcelMetadata = [AllParcelMetadata; ParcelPower.Metadata(~ExcludedParcels, :)];
     disp(['Finished ', Filename])
 end
 

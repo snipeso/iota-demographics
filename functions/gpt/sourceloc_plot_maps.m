@@ -123,7 +123,11 @@ title(Layout, [char(string(BandLabel)) ' | ' char(string(SleepStage)) ...
 if isempty(ValidPower)
     subtitle(Layout, 'No valid band-power values; gray surfaces represent missing data')
 else
-    subtitle(Layout, 'Gray: unassigned parcel or no valid fit/band; participant counts in accompanying tables')
+    ValidParcelIndexes = find(isfinite(ParcelPower));
+    [~, HighestPowerIdx] = max(ParcelPower(ValidParcelIndexes));
+    HighestParcelIndex = ValidParcelIndexes(HighestPowerIdx);
+    subtitle(Layout, ['Highest value: ' char(string(Geometry.ParcelLabels{HighestParcelIndex}))], ...
+        'Interpreter', 'none')
 end
 
 % Keep manuscript typeface consistent without changing cortical geometry.

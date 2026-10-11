@@ -22,8 +22,15 @@ nEpochs = size(EpochPower, 2);
 nFrequencies = numel(Frequencies);
 ParcelEpochPower = nan(nParcels, nEpochs, nFrequencies);
 SourceCounts = zeros(nParcels, 1);
+ExcludedParcels = contains(string(ParcelLabels(:)), ...
+    Parameters.Source.ExcludedParcelLabels, 'IgnoreCase', true);
+ParcelIndex(ismember(ParcelIndex, find(ExcludedParcels))) = 0;
+Geometry.ParcelIndex = ParcelIndex;
 
 for ParcelIdx = 1:nParcels
+    if ExcludedParcels(ParcelIdx)
+        continue
+    end
     SourceIndexes = ParcelIndex(:)==ParcelIdx;
     if ~any(SourceIndexes)
         continue
@@ -46,6 +53,9 @@ RSquared = nan(nParcels, 1);
 PeriodicPeaks = cell(nParcels, 1);
 
 for ParcelIdx = 1:nParcels
+    if ExcludedParcels(ParcelIdx)
+        continue
+    end
     [Exponents(ParcelIdx), Offsets(ParcelIdx), FrequenciesPeriodic, PeriodicPeaks{ParcelIdx}, ...
         PeriodicPower(ParcelIdx, :), FitErrors(ParcelIdx), RSquared(ParcelIdx)] = ...
         oscip.fit_fooof_matlab(SmoothPower(ParcelIdx, :), Frequencies, ...
@@ -100,6 +110,7 @@ ParcelPower.CustomBands = Bands;
 ParcelPower.CustomPeriodicPower = CustomPeriodicPower;
 ParcelPower.BandLabels = BandLabels;
 ParcelPower.ParcelLabels = ParcelLabels;
+ParcelPower.ParcelIndex = ParcelIndex;
 ParcelPower.Geometry = Geometry;
 ParcelPower.Parameters = Parameters;
 ParcelPower.FitParameters = Parameters.FOOOF;

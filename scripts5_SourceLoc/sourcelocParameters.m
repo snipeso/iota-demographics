@@ -46,9 +46,9 @@ Parameters.Paths.ReferenceCode = '';
 %%% Recording selection
 
 Parameters.Selection.Lab = 'KISPI';
-Parameters.Selection.AgeRange = [18 30];
+Parameters.Selection.AgeRange = [14 30];
 Parameters.Selection.MinPeakAmplitude = 0.3; % Peak in the selected stage and band.
-Parameters.Selection.MaxParticipants = 10;
+Parameters.Selection.MaxParticipants = 20;
 
 %%% stage and participant-selection target (wake alpha quality check)
 % Parameters.SleepStage = 'W'; % W, R, N1, N2 or N3.
@@ -60,7 +60,7 @@ switch Parameters.SleepStage
         Parameters.TargetBand = 'Alpha';
         Parameters.UseCustomBand = false;
     case 'R'
-        Parameters.Stage.MinMinutes = 20;
+        Parameters.Stage.MinMinutes = 15;
         Parameters.TargetBand = 'Iota';
         Parameters.UseCustomBand = true;
     case {'N1', 'N2', 'N3'}
@@ -127,7 +127,7 @@ Parameters.Source.LeadfieldRank = 3; % Three EEG dipole orientations.
 Parameters.Source.RankTolerance = 1e-6;
 Parameters.Source.AtlasMaxDistance = 5;
 Parameters.Source.ExcludedParcelLabels = {'Cerebel', 'Vermis', ...
-    'Thalamus', 'Caudate', 'Putamen', 'Pallidum'};
+    'Thalamus', 'Caudate', 'Putamen', 'Pallidum', 'Hippocampus', 'Amygdala', 'Insula'};
 Parameters.Source.InflationSteps = Inf; % SPM automatic inflation; display only.
 
 % The same target interval is used across parcels in each recording.

@@ -1,5 +1,6 @@
 clear
 clc
+close all
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -27,6 +28,16 @@ if ~strcmp(MapData.ProcessingLabel, ProcessingLabel)
     error('Source maps and selected ICA branch do not match.')
 end
 
+% Honor anatomical exclusions even when plotting earlier saved results.
+ExcludedParcels = contains(string(MapData.ParcelLabels(:)), ...
+    Parameters.Source.ExcludedParcelLabels, 'IgnoreCase', true);
+MapData.PeriodicPower(:, ExcludedParcels, :) = nan;
+if isfield(MapData, 'PeriodicSpectra')
+    MapData.PeriodicSpectra(:, ExcludedParcels, :) = nan;
+end
+MapData.ParcelIndex(ismember(MapData.ParcelIndex, find(ExcludedParcels))) = 0;
+MapData.Geometry.ParcelIndex = MapData.ParcelIndex;
+
 % Prep1 selects one recording per participant. Do not let repeated sessions
 % receive extra weight if files were subsequently added by hand.
 Participants = string(MapData.Metadata.Participant);
@@ -38,6 +49,9 @@ GroupPower = reshape(mean(MapData.PeriodicPower, 1, 'omitnan'), ...
     numel(MapData.ParcelLabels), numel(MapData.BandLabels));
 ValidParticipants = reshape(sum(isfinite(MapData.PeriodicPower), 1), ...
     numel(MapData.ParcelLabels), numel(MapData.BandLabels));
+MapData.GroupPower = GroupPower;
+MapData.ValidRecordings = ValidParticipants;
+MapData.Parameters.Source.ExcludedParcelLabels = Parameters.Source.ExcludedParcelLabels;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
@@ -54,6 +68,7 @@ for BandIdx = 1:numel(MapData.BandLabels)
     CustomPeriodicPower = GroupPower(:, BandIdx);
     NParticipants = ValidParticipants(:, BandIdx);
     ParcelTable = table(Parcel, CustomPeriodicPower, NParticipants);
+    ParcelTable = ParcelTable(~ExcludedParcels, :);
 
     % A missing scalp band or failed fit is missing, never zero. A valid fit
     % without a newly detected parcel peak remains part of the average.
