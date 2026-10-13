@@ -69,7 +69,7 @@ Summary{end+1} = sprintf('%s (binomial logistic): odds ratio per year of age = %
 %% REM quality effect on cycle band power (beta and iota), combined across labs
 % One combined LME per band. Fixed factors: Lab (KISPI vs Amsterdam) and a
 % narrow/broad Bandwidth factor, the latter always derived from the iota peak
-% bandwidth (R_PeakBandwidth_Iota) for BOTH the iota and beta models. The
+% bandwidth (R_PeakBandwidth_Iota) for BOTH the iota and beta models.
 % Both Bandwidth x CycleIdx and Bandwidth x REMDur interactions are retained
 % in the prespecified model, along with their main effects. Group is dropped because Lab now
 % carries the cohort dimension and the two are confounded (ADHD only in KISPI,
@@ -87,6 +87,30 @@ RandomEffects = '(1|Participant) + (1|Participant:RecordingIndex)';
 Summary{end+1} = '== Cycle band power (combined LME, narrow/broad Bandwidth interactions) ==';
 
 CyclePowerModels = struct(); % store fitted models for the manuscript paragraph
+
+% Use one pooled cycle-level reference sample for both bands. Standardize only
+% the model tables, preserving AllCycleData's original units for other analyses.
+CycleScaleKeep = CycleKeep & isfinite(AllCycleData.R_PeakBandwidth_Iota) & ...
+    isfinite(AllCycleData.CycleIdx) & isfinite(AllCycleData.REMDur) & ...
+    (isfinite(AllCycleData.CustomPower_Beta) | isfinite(AllCycleData.CustomPower_Iota));
+CycleScalePredictors = {'CycleIdx', 'REMDur'};
+CyclePredictorMeans = zeros(1, numel(CycleScalePredictors));
+CyclePredictorSDs = zeros(1, numel(CycleScalePredictors));
+for PredictorIdx = 1:numel(CycleScalePredictors)
+    PredictorName = CycleScalePredictors{PredictorIdx};
+    PredictorValues = AllCycleData.(PredictorName)(CycleScaleKeep);
+    CyclePredictorMeans(PredictorIdx) = mean(PredictorValues);
+    CyclePredictorSDs(PredictorIdx) = std(PredictorValues);
+    assert(isfinite(CyclePredictorSDs(PredictorIdx)) && CyclePredictorSDs(PredictorIdx) > 0, ...
+        'Cannot standardize %s: insufficient data or zero variation.', PredictorName);
+end
+CycleScalingNote = sprintf(['Cycle number and REM duration were z-scored using the same pooled cycle-level means and SDs for both bands ' ...
+    '(cycle number: mean %.3g, SD %.3g; REM duration: mean %.3g min, SD %.3g min). ' ...
+    'Power remains in periodic-power units; predictor coefficients are per 1 SD. ' ...
+    'The bandwidth contrast is broad minus narrow at average cycle number and REM duration.'], ...
+    CyclePredictorMeans(1), CyclePredictorSDs(1), CyclePredictorMeans(2), CyclePredictorSDs(2));
+fprintf('%s\n', CycleScalingNote);
+Summary{end+1} = CycleScalingNote;
 
 for BandIdx = 1:numel(CycleBands)
     Band = CycleBands{BandIdx};
@@ -106,6 +130,11 @@ for BandIdx = 1:numel(CycleBands)
     BandwidthClass(Tbl.R_PeakBandwidth_Iota <= SplitBandwidthValue) = "narrow";
     Tbl.Bandwidth      = categorical(BandwidthClass, {'narrow', 'broad'});
     Tbl.Age            = Tbl.Age - mean(Tbl.Age, 'omitnan'); % centre age
+    for PredictorIdx = 1:numel(CycleScalePredictors)
+        PredictorName = CycleScalePredictors{PredictorIdx};
+        Tbl.(PredictorName) = (Tbl.(PredictorName) - CyclePredictorMeans(PredictorIdx)) ...
+            ./ CyclePredictorSDs(PredictorIdx);
+    end
 
     % Fit the prespecified model once, retaining both bandwidth interactions.
     CycleFormula = [PowerCol, ' ~ ', FixedEffects, ' + ', RandomEffects];
@@ -133,7 +162,8 @@ end
 % from the prespecified Iota model so it can be pasted straight into the
 % article and regenerated whenever the numbers change.
 section_header('Iota cycle power -- manuscript paragraph')
-CyclePowerParagraph = cycle_power_report(CyclePowerModels.Iota);
+CyclePowerParagraph = ['Cycle number and REM duration were z-scored; their coefficients express changes in periodic power per one standard deviation. ', ...
+    cycle_power_report(CyclePowerModels.Iota)];
 fprintf('%s\n\n', CyclePowerParagraph);
 Summary{end+1} = '== Iota cycle power (manuscript paragraph) ==';
 Summary{end+1} = CyclePowerParagraph;
