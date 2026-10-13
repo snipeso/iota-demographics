@@ -98,12 +98,20 @@ for SurfaceIdx = 1:2
             Faces = Faces(KeepFaces, :);
         end
 
-        patch(Axes, 'Vertices', Surface.pos, 'Faces', Faces, ...
+        CortexPatch = patch(Axes, 'Vertices', Surface.pos, 'Faces', Faces, ...
             'FaceVertexCData', VertexColors, 'FaceColor', 'interp', ...
             'EdgeColor', 'none', 'FaceLighting', 'none')
         axis(Axes, 'equal', 'tight', 'off')
         view(Axes, ViewAngles(ViewIdx, :))
         set(Axes, 'Projection', 'orthographic')
+        if SurfaceIdx == 1 && PlotProps.SourceMaps.NormalSurfaceLighting
+            % Gentle matte shading makes folds visible without bright glare.
+            set(CortexPatch, 'FaceLighting', 'gouraud', ...
+                'AmbientStrength', PlotProps.SourceMaps.NormalAmbientStrength, ...
+                'DiffuseStrength', PlotProps.SourceMaps.NormalDiffuseStrength, ...
+                'SpecularStrength', 0)
+            light(Axes, 'Position', campos(Axes)-camtarget(Axes), 'Style', 'infinite')
+        end
         colormap(Axes, PowerColors)
         caxis(Axes, ColorLimits)
         ColorAxes = Axes;

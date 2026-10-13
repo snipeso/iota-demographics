@@ -61,7 +61,7 @@ switch Parameters.SleepStage
         Parameters.UseCustomBand = false;
     case 'R'
         Parameters.Stage.MinMinutes = 15;
-        Parameters.TargetBand = 'Iota';
+        Parameters.TargetBand = 'Beta';
         Parameters.UseCustomBand = true;
     case {'N1', 'N2', 'N3'}
         Parameters.Stage.MinMinutes = 20;
@@ -141,6 +141,9 @@ Parameters.PlotProps.Manuscript.Figure.Height = 14;
 Parameters.PlotProps.Manuscript.SourceMaps.Colormap = parula(256);
 Parameters.PlotProps.Manuscript.SourceMaps.MissingColor = [.75 .75 .75];
 Parameters.PlotProps.Manuscript.SourceMaps.TitleFontSize = 9;
+Parameters.PlotProps.Manuscript.SourceMaps.NormalSurfaceLighting = true;
+Parameters.PlotProps.Manuscript.SourceMaps.NormalAmbientStrength = .6;
+Parameters.PlotProps.Manuscript.SourceMaps.NormalDiffuseStrength = .4;
 Parameters.PlotProps.Manuscript.SourceMaps.ColorPaddingFraction = .05;
 Parameters.PlotProps.Manuscript.SourceMaps.MinColorPadding = .01;
 Parameters.PlotProps.Manuscript.SourceMaps.ViewNames = {'Left lateral', 'Left medial', ...
