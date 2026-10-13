@@ -10,6 +10,7 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 Stats = Parameters.Stats;
+SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and correlations
 
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
@@ -23,6 +24,11 @@ diary(DiaryFile)
 Summary = {};
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata', 'AllCycleData')
+if SkipFirstCycle
+    CycleKeep = AllCycleData.CycleIdx ~= 1;
+else
+    CycleKeep = true(height(AllCycleData), 1);
+end
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, false, 'Sessions');
 
 
@@ -89,9 +95,9 @@ for BandIdx = 1:numel(CycleBands)
     Band = CycleBands{BandIdx};
     PowerCol = ['CustomPower_', Band];
 
-    % combined table: valid power, drop first cycle, KISPI + Amsterdam only,
+    % combined table: valid power, optional first-cycle exclusion,
     % and a defined iota bandwidth (needed for the narrow/broad split)
-    Keep = isfinite(AllCycleData.(PowerCol)) & AllCycleData.CycleIdx ~= 1 & ...
+    Keep = isfinite(AllCycleData.(PowerCol)) & CycleKeep & ...
         isfinite(AllCycleData.R_PeakBandwidth_Iota);
     Tbl = AllCycleData(Keep, :);
 
@@ -141,8 +147,8 @@ Summary{end+1} = CyclePowerParagraph;
 %% Cycle iota power correlations vs REM duration and sleep cycle, by bandwidth
 % Pearson correlations between custom iota power and the two within-recording
 % predictors of the LME above (REM duration, sleep cycle index), computed
-% separately for narrow- and broad-bandwidth recordings. The first sleep cycle
-% is dropped and a defined iota bandwidth is required, matching the cycle-power
+% separately for narrow- and broad-bandwidth recordings. First-cycle inclusion
+% follows SkipFirstCycle and a defined iota bandwidth is required, matching the cycle-power
 % LME. Each correlation is reported first for high-amplitude peaks (iota
 % amplitude >= AmplitudeThreshold), then for the whole dataset.
 section_header('Cycle iota power correlations (by bandwidth)')
@@ -151,14 +157,14 @@ AmplitudeThreshold  = Parameters.AmplitudeThreshold;
 CorrPredictors      = {'REMDur', 'CycleIdx'};
 CorrPredictorLabels = {'REM duration', 'sleep cycle'};
 
-% combined table: valid iota power, drop the first cycle, defined iota bandwidth
+% combined table: valid iota power, optional first-cycle exclusion, defined iota bandwidth
 % [MetadataNarrow, MetadataBroad] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota <=6, false, 2);
 % 
-% CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & AllCycleData.CycleIdx ~= 1 & ...
+% CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & CycleKeep & ...
 %     isfinite(AllCycleData.R_PeakBandwidth_Iota) & ismember(AllCycleData.Participant, [MetadataNarrow.Participant; MetadataBroad.Participant]);
 
 
-CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & AllCycleData.CycleIdx ~= 1 & ...
+CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & CycleKeep & ...
     isfinite(AllCycleData.R_PeakBandwidth_Iota);
 
 CorrTbl   = AllCycleData(CorrKeep, :);
