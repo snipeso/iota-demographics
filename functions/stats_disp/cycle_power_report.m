@@ -1,23 +1,21 @@
 function S = cycle_power_report(Model)
 % Build the manuscript paragraph for the combined linear mixed-effects model of
 % cycle power (e.g. CustomPower_Iota ~ Lab + Age + Bandwidth + CycleIdx +
-% REMDur, with backward-selected Bandwidth interactions; see
-% select_lme_interactions). Companion to demographics_report.m.
+% REMDur + CycleIdx:Bandwidth + REMDur:Bandwidth).
+% Companion to demographics_report.m.
 %
 % The paragraph describes the three substantive predictors -- bandwidth
 % (broad vs narrow), sleep cycle (CycleIdx) and REM duration (REMDur) -- as
 % main effects, then their interactions with bandwidth, signing each
 % significant interaction (negative/positive). The wording adapts to which
-% effects are significant, and an interaction that was pruned during selection
-% (absent from Model) is reported as not retained, so the paragraph
-% regenerates verbatim when the numbers (or the selected model) change.
+% effects are significant. Missing terms are reported as not retained for
+% compatibility with previously selected models.
 %
 % Coefficient names follow the formula term order and the categorical
 % Bandwidth reference level (narrow), giving Bandwidth_broad, CycleIdx,
 % REMDur, CycleIdx:Bandwidth_broad and REMDur:Bandwidth_broad.
 %
-% Input:  Model, the fitted LinearMixedModel (Selected.Model from
-%         select_lme_interactions for the band of interest).
+% Input:  Model, the fitted LinearMixedModel for the band of interest.
 % Output: S, one paragraph (char) ready to paste into the article.
 
 % main effects: {coefficient name, display name, contrast label}

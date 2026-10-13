@@ -70,10 +70,8 @@ Summary{end+1} = sprintf('%s (binomial logistic): odds ratio per year of age = %
 % One combined LME per band. Fixed factors: Lab (KISPI vs Amsterdam) and a
 % narrow/broad Bandwidth factor, the latter always derived from the iota peak
 % bandwidth (R_PeakBandwidth_Iota) for BOTH the iota and beta models. The
-% Bandwidth x {CycleIdx, REMDur, PrcntREM} interactions are added to the full
-% model and then pruned one at a time by backward selection on AIC (see
-% select_lme_interactions). Main effects of all interacting predictors are kept
-% throughout (principle of marginality). Group is dropped because Lab now
+% Both Bandwidth x CycleIdx and Bandwidth x REMDur interactions are retained
+% in the prespecified model, along with their main effects. Group is dropped because Lab now
 % carries the cohort dimension and the two are confounded (ADHD only in KISPI,
 % insomnia only in NIN). Recordings without an iota peak have no bandwidth and
 % are excluded from both models.
@@ -83,8 +81,7 @@ CycleBands = {'Beta', 'Iota'};
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 KISPININDatasets = [Parameters.Datasets.KISPI, Parameters.Datasets.NIN];
 
-FixedMain = 'Lab + Age + Bandwidth + CycleIdx + REMDur';
-CandidateInteractions = {'CycleIdx:Bandwidth', 'REMDur:Bandwidth'};
+FixedEffects = 'Lab + Age + Bandwidth + CycleIdx + REMDur + CycleIdx:Bandwidth + REMDur:Bandwidth';
 RandomEffects = '(1|Participant) + (1|Participant:RecordingIndex)';
 
 Summary{end+1} = '== Cycle band power (combined LME, narrow/broad Bandwidth interactions) ==';
@@ -110,33 +107,31 @@ for BandIdx = 1:numel(CycleBands)
     Tbl.Bandwidth      = categorical(BandwidthClass, {'narrow', 'broad'});
     Tbl.Age            = Tbl.Age - mean(Tbl.Age, 'omitnan'); % centre age
 
-    % full model, then prune the Bandwidth interactions by AIC
-    Selected = select_lme_interactions(Tbl, PowerCol, FixedMain, ...
-        CandidateInteractions, RandomEffects);
+    % Fit the prespecified model once, retaining both bandwidth interactions.
+    CycleFormula = [PowerCol, ' ~ ', FixedEffects, ' + ', RandomEffects];
+    CycleModel = fitlme(Tbl, CycleFormula, 'FitMethod', 'REML');
 
-    % selection trail + final model into the txt file
+    % full model into the txt file
     fprintf('\n--- %s power, combined (N bouts = %d, N participants = %d) ---\n', ...
         Band, height(Tbl), numel(unique(Tbl.Participant)));
-    fprintf('Backward selection of Bandwidth interactions:\n');
-    fprintf('  %s\n', Selected.Log{:});
-    fprintf('Final model: %s\n', Selected.Formula);
-    disp(Selected.Model) % final model saved into the txt file
-    CyclePowerModels.(Band) = Selected.Model; % for the manuscript paragraph
+    fprintf('Prespecified model: %s\n', CycleFormula);
+    disp(CycleModel) % full model saved into the txt file
+    CyclePowerModels.(Band) = CycleModel; % for the manuscript paragraph
 
     % concise final-model description + betas/p for the end-of-script summary
-    Summary{end+1} = sprintf('Final best model, %s cycle power: %s', Band, Selected.Formula); %#ok<SAGROW>
-    Coefs = Selected.Model.Coefficients;
+    Summary{end+1} = sprintf('Prespecified model, %s cycle power: %s', Band, CycleFormula); %#ok<SAGROW>
+    Coefs = CycleModel.Coefficients;
     for CoefIdx = 1:numel(Coefs.Name)
         if strcmp(Coefs.Name{CoefIdx}, '(Intercept)'); continue; end
         Summary{end+1} = sprintf('  %s: %s', Coefs.Name{CoefIdx}, ...
-            lme_term_fragment(Selected.Model, Coefs.Name{CoefIdx})); %#ok<SAGROW>
+            lme_term_fragment(CycleModel, Coefs.Name{CoefIdx})); %#ok<SAGROW>
     end
 end
 
 %%% Manuscript paragraph: bandwidth / sleep-cycle / REM-duration effects on
 % iota cycle power. Auto-assembled (see functions/stats_disp/cycle_power_report.m)
-% from the backward-selected Iota model so it can be pasted straight into the
-% article and regenerated whenever the numbers (or selected model) change.
+% from the prespecified Iota model so it can be pasted straight into the
+% article and regenerated whenever the numbers change.
 section_header('Iota cycle power -- manuscript paragraph')
 CyclePowerParagraph = cycle_power_report(CyclePowerModels.Iota);
 fprintf('%s\n\n', CyclePowerParagraph);
