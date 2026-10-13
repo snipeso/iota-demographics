@@ -4,7 +4,7 @@ function Axes = plot_periodicpeaks(PeriodicPeaks, XLims, YLims, SLims, CLims, pl
 % in iota
 
 Amplitudes = PeriodicPeaks.Amplitude;
-Amplitudes = chART.mat2gray(Amplitudes, [1 30]);
+Amplitudes = chART.mat2gray(Amplitudes, [1 50]);
 % Amplitudes(Amplitudes<SLims(1)) = SLims(1); % artificially "clip" data
 % Amplitudes(Amplitudes>SLims(2)) = SLims(2);
 

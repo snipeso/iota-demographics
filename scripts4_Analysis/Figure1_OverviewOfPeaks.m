@@ -47,9 +47,14 @@ for ScoringIdx = 1:nStages
     PP = sortrows(AllPeriodicPeaksTable(AllPeriodicPeaksTable.Stage == ScoringIndexes(ScoringIdx), :), 'Age', 'descend'); % sort so rarer adults render on top
 
     chART.sub_plot([], Grid, [1, nStages-ScoringIdx+1], [], 1, '', PlotProps);
+    hold on
+
+   rectangle('Position',[ Bands.Iota(1) 1, Bands.Iota(2)-Bands.Iota(1), 4],'Curvature',.3, 'EdgeColor', [0 0 0])
+   rectangle('Position',[ Bands.Iota(1) 6, Bands.Iota(2)-Bands.Iota(1), 10],'Curvature',.3, 'EdgeColor', [0 0 0], 'LineStyle','--')
+    rectangle('Position',[ Bands.Beta(1) 4, Bands.Beta(2)-Bands.Beta(1), 20],'Curvature',.3, 'EdgeColor', [0 0 0], 'LineStyle',':')
     plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
-    if ScoringIdx <nStages; ylabel(''); end
+    if ScoringIdx <nStages; ylabel(''); xlabel(''); end
 end
 
 PlotProps.Colorbar.Location = 'west';
