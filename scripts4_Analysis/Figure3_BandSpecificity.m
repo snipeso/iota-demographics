@@ -98,9 +98,12 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
 
 %%% A) example spectra with custom band patches
 
-ExampleFile = 'P083_BMSSL_Session1.mat';
+% ExampleFile = 'P083_BMSSL_Session1.mat';
+ExampleFile = 'P226_EPISL_Session2.mat';
+
 
 Ex = gather_example_data(ExampleFile, Paths, Metadata, Bands, Channels, Top10ChannelsREMBands, BandLabels);
+Ex.YLim = [-.07 .83];
 ScoringLabels = Ex.ScoringLabels; % kept in scope for panels C and D below
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
@@ -392,7 +395,7 @@ Ex.ScoringIndexes      = ScoringIndexes;
 Ex.BandPower           = band_timecourses(ExamplePeriodicPower, FrequenciesPeriodic, Chanlocs, CustomBands, ExampleChannels);
 Ex.Scoring             = Scoring;
 Ex.Time                = Time;
-Ex.YLim                = [-.07 1.1];
+
 end
 
 
@@ -422,7 +425,7 @@ for BandIdx = 1:numel(Ex.CustomBandLabels)
         Transparancy = 1;
     else
         Width = 2;
-        Transparancy = 0.75;
+        Transparancy = 0.55;
     end
     plot(Ex.Time, Band, '-', 'LineWidth', Width, 'Color', [Ex.CustomBandColors(BandIdx, :), Transparancy]);
 end
@@ -534,4 +537,22 @@ end
 Data(all(isnan(Data), 2), :) = [];
 MeanData = mean(Data, 1, 'omitnan');
 MeanData(mean(isnan(Data), 1) > Threshold) = NaN;
+end
+
+
+function plot_spectra_sessions(Spectra, Frequencies, ScoringLabels, ScoringIndexes, PlotProps)
+
+Colors = oscip.plot.get_stage_colors(ScoringIndexes);
+
+hold on
+for StageIdx = numel(ScoringLabels):-1:1
+plot(Frequencies, squeeze(Spectra(StageIdx, :)), 'LineWidth', 2, 'Color',Colors(StageIdx, :))
+end
+
+chART.set_axis_properties(PlotProps);
+xlabel('Frequency (Hz)')
+ylabel('Periodic power (pp)')
+legend(flip(ScoringLabels))
+set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
+ylim([-.1 1.5])
 end
