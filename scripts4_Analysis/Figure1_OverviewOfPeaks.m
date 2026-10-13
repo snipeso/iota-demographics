@@ -331,7 +331,7 @@ Y = MatchHarmonics.([StageY, '_Frequency_Iota']);
 S = chART.mat2gray(MatchHarmonics.([StageX, '_Amplitude_Lower']), [1 30]);
 C = MatchHarmonics.Age;
 hold on
-plot([8 13], [8 14]*3, 'Color', TrendColor, 'LineWidth', 1)
+plot([8 13], [8 13]*3, 'Color', TrendColor, 'LineWidth', 1)
 plot([12 20], [12 20]*2, 'Color', TrendColor, 'LineWidth', 1)
 scatter(X, Y, S, C, 'filled', 'MarkerFaceAlpha', .4)
 xlim([8 20])
