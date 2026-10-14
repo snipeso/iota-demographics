@@ -211,7 +211,8 @@ for DatasetIdx = 1:nDatasets
     PublicName = DatasetNames.(Datasets{DatasetIdx});
     N = height(Sub);
     MeanNights = sprintf('%.1f', nnz(strcmp(Metadata.Dataset, Datasets{DatasetIdx}))/N);
-    AgeRange = sprintf('%g-%g', round(min(Sub.Age)), round(max(Sub.Age)));
+    % Round age bounds outward to enclose the observed range.
+    AgeRange = sprintf('%g-%g', floor(min(Sub.Age)), ceil(max(Sub.Age)));
     GroupLabel = dataset_group_label(Sub.Group);
     PctFemale = sprintf('%.0f', 100*nnz(strcmp(Sub.Sex, 'f'))/N);
 
@@ -227,7 +228,7 @@ DatasetTable = sortrows(DatasetTable, 'Dataset');
 % append a Total row summarizing across all datasets
 N = height(MetadataUnique);
 MeanNights = sprintf('%.1f', height(Metadata)/N);
-AgeRange = sprintf('%g-%g', round(min(MetadataUnique.Age)), round(max(MetadataUnique.Age)));
+AgeRange = sprintf('%g-%g', floor(min(MetadataUnique.Age)), ceil(max(MetadataUnique.Age)));
 PctFemale = sprintf('%.0f', 100*nnz(strcmp(MetadataUnique.Sex, 'f'))/N);
 GroupBreakdown = sprintf('%.0f%% controls, %.0f%% adhd, %.0f%% insomnia', ...
     100*nnz(strcmp(MetadataUnique.Group, 'HC'))/N, ...
