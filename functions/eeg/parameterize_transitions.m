@@ -7,7 +7,10 @@ arguments
     Direction = '';
 end
 
-% output is [Min, Max, Onset, Speed, RMSE]
+% output is [Min, Max, Onset, Speed, RMSE, CorrectDirection].
+% CorrectDirection is 1/0 for a usable fit in the expected/opposite direction,
+% and NaN for missing/rejected fits or when no direction was requested.
+% Incorrect-direction fits retain only column 6; timing parameters stay NaN.
 
 Dims = size(Matrix);
 ZeroPnt = dsearchn(Time(:), 0);
@@ -20,7 +23,7 @@ Time_pad = [Time(1)-dt*(Npad:-1:1)'; Time(:); Time(end)+dt*(1:Npad)'];
 % TODO: warning that Time has to be in small numbers
 % TODO reshape matrix if its a Participant x Time instead of Participant x
 % Band x Time.
-Sigmoids = nan(Dims(1), Dims(2), 5);
+Sigmoids = nan(Dims(1), Dims(2), 6);
 Models = nan(Dims(1), Dims(2), numel(Time));
 
 ReasonableLowerLimits = min(Matrix(:))*2;
@@ -65,7 +68,8 @@ for Dim1 = 1:Dims(1)
             residuals = RawData(StartIdx:ZeroPnt+EndIdx-1) - Model(StartIdx:ZeroPnt+EndIdx-1);
 
             RMSE = sqrt(mean(residuals(:).^2, 'omitnan'));
-            if RMSE > RMSEThreshold
+            if ~all(isfinite(Sigmoid)) || ~all(isfinite(Model)) || ...
+                    ~isfinite(RMSE) || RMSE > RMSEThreshold
                 continue
             end
         catch
@@ -79,7 +83,7 @@ for Dim1 = 1:Dims(1)
 
 
             if isempty(Direction)
-                Sigmoids(Dim1, Dim2, :) = [Sigmoid, RMSE];
+                Sigmoids(Dim1, Dim2, 1:5) = [Sigmoid, RMSE];
                 Models(Dim1, Dim2, :) = Model;
             else
                 switch Direction
@@ -90,8 +94,9 @@ for Dim1 = 1:Dims(1)
                     otherwise
                         error('dont know this direction')
                 end
+                Sigmoids(Dim1, Dim2, 6) = double(CorrectDirection);
                 if CorrectDirection
-                    Sigmoids(Dim1, Dim2, :) = [Sigmoid, RMSE];
+                    Sigmoids(Dim1, Dim2, 1:5) = [Sigmoid, RMSE];
                     Models(Dim1, Dim2, :) = Model;
                 end
             end

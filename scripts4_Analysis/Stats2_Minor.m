@@ -390,7 +390,8 @@ disp(' ')
 disp('____Transitions_____')
 
 
-SigMidpointCol = 3; % parameterize_transitions returns [Min Max x50 Speed RMSE]
+SigMidpointCol = 3; % [Min Max x50 Speed RMSE CorrectDirection]
+SigDirectionCol = 6;
 BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
 PairAboveThreshold = ...
@@ -400,6 +401,29 @@ PairAboveThreshold = ...
 for TransitionLabel = {'IntoREM', 'OutofREM'}
     TLabel = TransitionLabel{1};
     SigArr = SigmoidData.(['Sigmoids', TLabel]);
+    % Fits are participant averages. Report each band independently, including
+    % opposite-direction fits; missing/rejected fits are outside the denominator.
+    if size(SigArr, 3) >= SigDirectionCol
+        for DirectionBand = {'Beta', 'Iota'}
+            DirectionBandName = DirectionBand{1};
+            DirectionBandIdx = find(strcmp(BandLabels, DirectionBandName), 1);
+            CorrectDirection = SigArr(:, DirectionBandIdx, SigDirectionCol);
+            NCorrect = nnz(CorrectDirection == 1);
+            NIncorrect = nnz(CorrectDirection == 0);
+            NClassified = NCorrect + NIncorrect;
+            NMissing = nnz(isnan(CorrectDirection));
+            if NClassified > 0
+                fprintf('\nTransition direction (%s, %s): correct %d/%d (%.1f%%), incorrect %d/%d (%.1f%%) participants; no usable fit/data: %d.\n', ...
+                    TLabel, DirectionBandName, NCorrect, NClassified, 100*NCorrect/NClassified, ...
+                    NIncorrect, NClassified, 100*NIncorrect/NClassified, NMissing);
+            else
+                fprintf('\nTransition direction (%s, %s): no classified participants; no usable fit/data: %d.\n', ...
+                    TLabel, DirectionBandName, NMissing);
+            end
+        end
+    else
+        fprintf('\nTransition direction (%s): unavailable in this cache; rerun Analysis6_Transitions to save CorrectDirection.\n', TLabel);
+    end
     MidpointBeta = SigArr(:, BetaIdx, SigMidpointCol);
     MidpointIota = SigArr(:, IotaIdx, SigMidpointCol);
     ValidPair = PairAboveThreshold & isfinite(MidpointBeta) & isfinite(MidpointIota);

@@ -187,6 +187,8 @@ end
 % Fit sigmoids to the smoothed participant-averaged transitions, so all the
 % transition processing happens together and everything lands in one cache
 % file. Onset/offset times are used in Figure 5 and Figure 6.
+% Sigmoid column 6 stores CorrectDirection (1 correct, 0 incorrect, NaN when
+% no usable fit exists). Columns 1:5 and Models still exclude wrong directions.
 
 RMSEThreshold = 1; % decided late not to actually use this, so set to harmless 1
 SigmaIdx = find(strcmp(BandLabels, 'Sigma'), 1);

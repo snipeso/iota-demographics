@@ -41,21 +41,44 @@ XLim = [2 45];
 CLims = [6 60];
 YLims = [0 25];
 SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
+BoxColor = [.5 .5 .5];
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 7])
 for ScoringIdx = 1:nStages
     PP = sortrows(AllPeriodicPeaksTable(AllPeriodicPeaksTable.Stage == ScoringIndexes(ScoringIdx), :), 'Age', 'descend'); % sort so rarer adults render on top
 
     chART.sub_plot([], Grid, [1, nStages-ScoringIdx+1], [], 1, '', PlotProps);
+    hold on
+
+    rectangle('Position',[ Bands.Iota(1) 1, Bands.Iota(2)-Bands.Iota(1), 4],'Curvature',.3, 'EdgeColor', BoxColor)
+    rectangle('Position',[ Bands.Iota(1) 6, Bands.Iota(2)-Bands.Iota(1), 10],'Curvature',.3, 'EdgeColor',BoxColor, 'LineStyle',':')
+    rectangle('Position',[ Bands.Beta(1) 4, Bands.Beta(2)-Bands.Beta(1), 20],'Curvature',.3, 'EdgeColor',BoxColor, 'LineStyle', '--')
     plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
-    if ScoringIdx <nStages; ylabel(''); end
+
+ if ScoringIdx <nStages
+   ylabel('')
+   xlabel('')
+ else
+    % Anchor each label's top-left corner to its rectangle's top-right corner.
+    text(Bands.Iota(2)+.5, 1+4, {'iota'; 'narrow'}, ...
+        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
+        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
+    text(Bands.Iota(2)+.5, 6+10, {'iota'; 'broad'}, ...
+        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
+        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
+    text(Bands.Beta(2)+.5, 4+20, 'beta', ...
+        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
+        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
+ end
 end
 
 PlotProps.Colorbar.Location = 'west';
 chART.sub_plot([], Grid, [1, nStages+1], [], true, '', PlotProps);
 axis off
-chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
+Ax = chART.plot.pretty_colorbar('Rainbow', CLims, 'Age', PlotProps);
+ Ax.Units= 'centimeters';
+ Ax.Position(1) = Ax.Position(1)-1;
 chART.set_axis_properties(PlotProps)
 chART.save_figure('Figure1_AllStagesPeaks.tif', MainResultsFolder, PlotProps)
 

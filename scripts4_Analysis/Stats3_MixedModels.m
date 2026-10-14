@@ -10,6 +10,7 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 Stats = Parameters.Stats;
+SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and correlations
 
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
@@ -23,6 +24,11 @@ diary(DiaryFile)
 Summary = {};
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata', 'AllCycleData')
+if SkipFirstCycle
+    CycleKeep = AllCycleData.CycleIdx ~= 1;
+else
+    CycleKeep = true(height(AllCycleData), 1);
+end
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, false, 'Sessions');
 
 
@@ -63,11 +69,9 @@ Summary{end+1} = sprintf('%s (binomial logistic): odds ratio per year of age = %
 %% REM quality effect on cycle band power (beta and iota), combined across labs
 % One combined LME per band. Fixed factors: Lab (KISPI vs Amsterdam) and a
 % narrow/broad Bandwidth factor, the latter always derived from the iota peak
-% bandwidth (R_PeakBandwidth_Iota) for BOTH the iota and beta models. The
-% Bandwidth x {CycleIdx, REMDur, PrcntREM} interactions are added to the full
-% model and then pruned one at a time by backward selection on AIC (see
-% select_lme_interactions). Main effects of all interacting predictors are kept
-% throughout (principle of marginality). Group is dropped because Lab now
+% bandwidth (R_PeakBandwidth_Iota) for BOTH the iota and beta models.
+% Both Bandwidth x CycleIdx and Bandwidth x REMDur interactions are retained
+% in the prespecified model, along with their main effects. Group is dropped because Lab now
 % carries the cohort dimension and the two are confounded (ADHD only in KISPI,
 % insomnia only in NIN). Recordings without an iota peak have no bandwidth and
 % are excluded from both models.
@@ -77,21 +81,44 @@ CycleBands = {'Beta', 'Iota'};
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 KISPININDatasets = [Parameters.Datasets.KISPI, Parameters.Datasets.NIN];
 
-FixedMain = 'Lab + Age + Bandwidth + CycleIdx + REMDur';
-CandidateInteractions = {'CycleIdx:Bandwidth', 'REMDur:Bandwidth'};
+FixedEffects = 'Lab + Age + Bandwidth + CycleIdx + REMDur + CycleIdx:Bandwidth + REMDur:Bandwidth';
 RandomEffects = '(1|Participant) + (1|Participant:RecordingIndex)';
 
 Summary{end+1} = '== Cycle band power (combined LME, narrow/broad Bandwidth interactions) ==';
 
 CyclePowerModels = struct(); % store fitted models for the manuscript paragraph
 
+% Use one pooled cycle-level reference sample for both bands. Standardize only
+% the model tables, preserving AllCycleData's original units for other analyses.
+CycleScaleKeep = CycleKeep & isfinite(AllCycleData.R_PeakBandwidth_Iota) & ...
+    isfinite(AllCycleData.CycleIdx) & isfinite(AllCycleData.REMDur) & ...
+    (isfinite(AllCycleData.CustomPower_Beta) | isfinite(AllCycleData.CustomPower_Iota));
+CycleScalePredictors = {'CycleIdx', 'REMDur'};
+CyclePredictorMeans = zeros(1, numel(CycleScalePredictors));
+CyclePredictorSDs = zeros(1, numel(CycleScalePredictors));
+for PredictorIdx = 1:numel(CycleScalePredictors)
+    PredictorName = CycleScalePredictors{PredictorIdx};
+    PredictorValues = AllCycleData.(PredictorName)(CycleScaleKeep);
+    CyclePredictorMeans(PredictorIdx) = mean(PredictorValues);
+    CyclePredictorSDs(PredictorIdx) = std(PredictorValues);
+    assert(isfinite(CyclePredictorSDs(PredictorIdx)) && CyclePredictorSDs(PredictorIdx) > 0, ...
+        'Cannot standardize %s: insufficient data or zero variation.', PredictorName);
+end
+CycleScalingNote = sprintf(['Cycle number and REM duration were z-scored using the same pooled cycle-level means and SDs for both bands ' ...
+    '(cycle number: mean %.3g, SD %.3g; REM duration: mean %.3g min, SD %.3g min). ' ...
+    'Power remains in periodic-power units; predictor coefficients are per 1 SD. ' ...
+    'The bandwidth contrast is broad minus narrow at average cycle number and REM duration.'], ...
+    CyclePredictorMeans(1), CyclePredictorSDs(1), CyclePredictorMeans(2), CyclePredictorSDs(2));
+fprintf('%s\n', CycleScalingNote);
+Summary{end+1} = CycleScalingNote;
+
 for BandIdx = 1:numel(CycleBands)
     Band = CycleBands{BandIdx};
     PowerCol = ['CustomPower_', Band];
 
-    % combined table: valid power, drop first cycle, KISPI + Amsterdam only,
+    % combined table: valid power, optional first-cycle exclusion,
     % and a defined iota bandwidth (needed for the narrow/broad split)
-    Keep = isfinite(AllCycleData.(PowerCol)) & AllCycleData.CycleIdx ~= 1 & ...
+    Keep = isfinite(AllCycleData.(PowerCol)) & CycleKeep & ...
         isfinite(AllCycleData.R_PeakBandwidth_Iota);
     Tbl = AllCycleData(Keep, :);
 
@@ -103,36 +130,40 @@ for BandIdx = 1:numel(CycleBands)
     BandwidthClass(Tbl.R_PeakBandwidth_Iota <= SplitBandwidthValue) = "narrow";
     Tbl.Bandwidth      = categorical(BandwidthClass, {'narrow', 'broad'});
     Tbl.Age            = Tbl.Age - mean(Tbl.Age, 'omitnan'); % centre age
+    for PredictorIdx = 1:numel(CycleScalePredictors)
+        PredictorName = CycleScalePredictors{PredictorIdx};
+        Tbl.(PredictorName) = (Tbl.(PredictorName) - CyclePredictorMeans(PredictorIdx)) ...
+            ./ CyclePredictorSDs(PredictorIdx);
+    end
 
-    % full model, then prune the Bandwidth interactions by AIC
-    Selected = select_lme_interactions(Tbl, PowerCol, FixedMain, ...
-        CandidateInteractions, RandomEffects);
+    % Fit the prespecified model once, retaining both bandwidth interactions.
+    CycleFormula = [PowerCol, ' ~ ', FixedEffects, ' + ', RandomEffects];
+    CycleModel = fitlme(Tbl, CycleFormula, 'FitMethod', 'REML');
 
-    % selection trail + final model into the txt file
+    % full model into the txt file
     fprintf('\n--- %s power, combined (N bouts = %d, N participants = %d) ---\n', ...
         Band, height(Tbl), numel(unique(Tbl.Participant)));
-    fprintf('Backward selection of Bandwidth interactions:\n');
-    fprintf('  %s\n', Selected.Log{:});
-    fprintf('Final model: %s\n', Selected.Formula);
-    disp(Selected.Model) % final model saved into the txt file
-    CyclePowerModels.(Band) = Selected.Model; % for the manuscript paragraph
+    fprintf('Prespecified model: %s\n', CycleFormula);
+    disp(CycleModel) % full model saved into the txt file
+    CyclePowerModels.(Band) = CycleModel; % for the manuscript paragraph
 
     % concise final-model description + betas/p for the end-of-script summary
-    Summary{end+1} = sprintf('Final best model, %s cycle power: %s', Band, Selected.Formula); %#ok<SAGROW>
-    Coefs = Selected.Model.Coefficients;
+    Summary{end+1} = sprintf('Prespecified model, %s cycle power: %s', Band, CycleFormula); %#ok<SAGROW>
+    Coefs = CycleModel.Coefficients;
     for CoefIdx = 1:numel(Coefs.Name)
         if strcmp(Coefs.Name{CoefIdx}, '(Intercept)'); continue; end
         Summary{end+1} = sprintf('  %s: %s', Coefs.Name{CoefIdx}, ...
-            lme_term_fragment(Selected.Model, Coefs.Name{CoefIdx})); %#ok<SAGROW>
+            lme_term_fragment(CycleModel, Coefs.Name{CoefIdx})); %#ok<SAGROW>
     end
 end
 
 %%% Manuscript paragraph: bandwidth / sleep-cycle / REM-duration effects on
 % iota cycle power. Auto-assembled (see functions/stats_disp/cycle_power_report.m)
-% from the backward-selected Iota model so it can be pasted straight into the
-% article and regenerated whenever the numbers (or selected model) change.
+% from the prespecified Iota model so it can be pasted straight into the
+% article and regenerated whenever the numbers change.
 section_header('Iota cycle power -- manuscript paragraph')
-CyclePowerParagraph = cycle_power_report(CyclePowerModels.Iota);
+CyclePowerParagraph = ['Cycle number and REM duration were z-scored; their coefficients express changes in periodic power per one standard deviation. ', ...
+    cycle_power_report(CyclePowerModels.Iota)];
 fprintf('%s\n\n', CyclePowerParagraph);
 Summary{end+1} = '== Iota cycle power (manuscript paragraph) ==';
 Summary{end+1} = CyclePowerParagraph;
@@ -141,8 +172,8 @@ Summary{end+1} = CyclePowerParagraph;
 %% Cycle iota power correlations vs REM duration and sleep cycle, by bandwidth
 % Pearson correlations between custom iota power and the two within-recording
 % predictors of the LME above (REM duration, sleep cycle index), computed
-% separately for narrow- and broad-bandwidth recordings. The first sleep cycle
-% is dropped and a defined iota bandwidth is required, matching the cycle-power
+% separately for narrow- and broad-bandwidth recordings. First-cycle inclusion
+% follows SkipFirstCycle and a defined iota bandwidth is required, matching the cycle-power
 % LME. Each correlation is reported first for high-amplitude peaks (iota
 % amplitude >= AmplitudeThreshold), then for the whole dataset.
 section_header('Cycle iota power correlations (by bandwidth)')
@@ -151,14 +182,14 @@ AmplitudeThreshold  = Parameters.AmplitudeThreshold;
 CorrPredictors      = {'REMDur', 'CycleIdx'};
 CorrPredictorLabels = {'REM duration', 'sleep cycle'};
 
-% combined table: valid iota power, drop the first cycle, defined iota bandwidth
+% combined table: valid iota power, optional first-cycle exclusion, defined iota bandwidth
 % [MetadataNarrow, MetadataBroad] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota <=6, false, 2);
 % 
-% CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & AllCycleData.CycleIdx ~= 1 & ...
+% CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & CycleKeep & ...
 %     isfinite(AllCycleData.R_PeakBandwidth_Iota) & ismember(AllCycleData.Participant, [MetadataNarrow.Participant; MetadataBroad.Participant]);
 
 
-CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & AllCycleData.CycleIdx ~= 1 & ...
+CorrKeep  = isfinite(AllCycleData.CustomPower_Iota) & CycleKeep & ...
     isfinite(AllCycleData.R_PeakBandwidth_Iota);
 
 CorrTbl   = AllCycleData(CorrKeep, :);
