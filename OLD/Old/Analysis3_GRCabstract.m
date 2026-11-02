@@ -27,7 +27,7 @@ AllPeriodicPeaks.Group(strcmp(AllPeriodicPeaks.Group, 'control')) = {'HC'};
 
 %% who
 
-disp(['N = ', num2str(numel(unique(Metadata.Participant_unique)))])
+disp(['Np = ', num2str(numel(unique(Metadata.Participant_unique)))])
 disp(['Age range: ', num2str(min(Metadata.Age)), '-', num2str(max(Metadata.Age))])
 
 
@@ -35,7 +35,7 @@ disp(['Age range: ', num2str(min(Metadata.Age)), '-', num2str(max(Metadata.Age))
 
 %% session stability
 [Metadata1, Metadata2] = match_sessions(Metadata, 1, 2);
-disp(['N 2 sessions = ', num2str(numel(unique(Metadata1.Participant_unique)))])
+disp(['Np with 2 sessions = ', num2str(numel(unique(Metadata1.Participant_unique)))])
 
 
 [CM, ~] = confusionmat(~isnan(Metadata1.R_PeakFrequency_Iota), ~isnan(Metadata2.R_PeakFrequency_Iota));

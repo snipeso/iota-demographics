@@ -169,7 +169,7 @@ histogram(Metadata.W_Exponent, 0.5:.1:3, 'FaceColor', chART.color_picker(1, '', 
 histogram(Metadata.N2_Exponent, 0.5:.1:3, 'FaceColor', chART.color_picker(1, '', 'blue'), 'Normalization',Normalization)
 xlim([1 3])
 xlabel('Exponents')
-title('3-70 year olds (N=650)')
+title(sprintf('3-70 year olds (N_r=%d)', height(Metadata)))
 
 chART.save_figure('HistogramExponentsAll.svg', Destination, PlotProps)
 

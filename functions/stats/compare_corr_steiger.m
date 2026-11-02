@@ -1,7 +1,7 @@
-function Result = compare_corr_steiger(r12, r13, r23, n, Tail, Alpha)
+function Result = compare_corr_steiger(r12, r13, r23, n, Tail, Alpha, NLabel)
 %COMPARE_CORR_STEIGER Compare two dependent correlations sharing a variable.
 % Result = compare_corr_steiger(r12, r13, r23, n)
-% Result = compare_corr_steiger(r12, r13, r23, n, Tail, Alpha)
+% Result = compare_corr_steiger(r12, r13, r23, n, Tail, Alpha, NLabel)
 %
 % Tests H0: rho12 = rho13 when both correlations are computed on the
 % same sample (Steiger, 1980, "Tests for comparing elements of a
@@ -19,6 +19,7 @@ function Result = compare_corr_steiger(r12, r13, r23, n, Tail, Alpha)
 %   n        : common sample size
 %   Tail     : 'both' (default), 'right', or 'left'. 'right' tests r12 > r13.
 %   Alpha    : significance level (default 0.05)
+%   NLabel   : printed count unit, e.g. 'Np', 'Nr', or 'cycles' (default 'observations')
 %
 % Output
 %   Result : struct with z, p, delta_r, etc.
@@ -34,6 +35,7 @@ arguments
     n   (1,1) double {mustBeFinite, mustBeInteger, mustBeGreaterThan(n, 3)}
     Tail (1,:) char {mustBeMember(Tail, {'right', 'left', 'both'})} = 'both'
     Alpha (1,1) double {mustBeFinite, mustBePositive, mustBeLessThan(Alpha, 1)} = 0.05
+    NLabel (1,:) char = 'observations'
 end
 
 z12 = atanh(r12);
@@ -66,6 +68,6 @@ Result = struct( ...
     'alpha', Alpha, 'tail', Tail, 'alternative', alternative, ...
     'is_significant', p < Alpha);
 
-fprintf('Steiger''s z (dependent r): r12 = %.3f, r13 = %.3f, r23 = %.3f, n = %d\n', r12, r13, r23, n);
+fprintf('Steiger''s z (dependent r): r12 = %.3f, r13 = %.3f, r23 = %.3f, %s = %d\n', r12, r13, r23, NLabel, n);
 fprintf('  z = %.3f, p = %.4g  (%s)\n', z, p, alternative);
 end

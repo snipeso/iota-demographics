@@ -89,7 +89,7 @@ for SetIdx = 1:size(PeakSets, 1)
     end
     [ChiTbl, chi2BW, pBW] = crosstab(AgeGroup(InSet), IsNarrow(InSet));
     dfBW = (size(ChiTbl, 1) - 1) * (size(ChiTbl, 2) - 1);
-    fprintf('  chi2 = %s (df = %s), p %s; N = %s\n', ...
+    fprintf('  chi2 = %s (df = %s), p %s; Np = %s\n', ...
         num_string(chi2BW), n_string(dfBW), p_relation_string(pBW), n_string(nnz(InSet)));
 end
 
@@ -151,12 +151,12 @@ fprintf('  chi2 = %s, p %s, OR = %s\n', num_string(chi2WP), p_relation_string(pW
 %%% wake peak frequency for those with an upper-band (>= 35 Hz) REM iota peak
 UpperWFreq = MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35);
 UpperWFreq = UpperWFreq(isfinite(UpperWFreq));
-fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s Hz (N = %s)\n', ...
+fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s Hz (Np = %s)\n', ...
     mean_sd_string(mean(UpperWFreq), std(UpperWFreq)), n_string(numel(UpperWFreq)));
 
 UpperRAmp = MetadataUnique.R_PeakAmplitude_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35 & ~isnan(MetadataUnique.W_PeriodicPower_Theta));
 UpperRAmp = UpperRAmp(isfinite(UpperRAmp));
-fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s pp (N = %s)\n', ...
+fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s pp (Np = %s)\n', ...
     mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)));
 
 %% ICC of all data
@@ -183,7 +183,7 @@ TopoMatrix = [ManualSession1.TopoType, ManualSession2.TopoType];
 TopoMatrix(any(isnan(TopoMatrix), 2) | any(ismember(TopoMatrix, [0 10]), 2), :) = [];
 [iccTopo, lowTopo, upTopo] = ICC(TopoMatrix, 'A-1', .05);
 FragICCTopo = icc_fragment(iccTopo, [lowTopo, upTopo]);
-fprintf('ICC across two sessions, manual topography type:\n  %s (N = %s pairs)\n', ...
+fprintf('ICC across two sessions, manual topography type:\n  %s (Np = %s participants with paired recordings)\n', ...
     FragICCTopo, n_string(size(TopoMatrix, 1)));
 
 %%% REM iota peak amplitude for peaks detected in only one of the two nights
@@ -200,7 +200,7 @@ SinglePeakAmps = SinglePeakAmps(isfinite(SinglePeakAmps));
 nMismatch = nnz(OnlyNight1 | OnlyNight2);
 nRepeatedParticipants = numel(RFreqN1);
 fprintf('\nREM iota peak amplitude for peaks detected in only one of two nights (Fig 3F):\n');
-fprintf('  %s pp (N = %s peaks; %s/%s = %s%% of participants have a peak in only one night)\n', ...
+fprintf('  %s pp (Nr = %s peak-positive recordings; %s/%s = %s%% of participants have a peak in only one night)\n', ...
     mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), n_string(numel(SinglePeakAmps)), ...
     n_string(nMismatch), n_string(nRepeatedParticipants), ...
     num2str(round(100 * nMismatch / nRepeatedParticipants, 1)));
@@ -299,9 +299,9 @@ zPerm = (ObservedZ - mean(NullMeans)) / std(NullMeans);
 PermStats = struct('StatID', 'z_perm', 'z', zPerm, 'p', pPerm);
 
 section_header('Topography correlations: within- vs between-subject (two nights, permutation test)')
-fprintf('  Within-subject (same person, two nights) iota topography correlation: R = %s (N = %s).\n', ...
+fprintf('  Within-subject (same person, two nights) iota topography correlation: R = %s (Np = %s).\n', ...
     r_string(tanh(ObservedZ)), n_string(numel(WithinZ)));
-fprintf('  Between-subject (randomised pairs) iota topography correlation: R = %s (N = %s).\n', ...
+fprintf('  Between-subject (randomised pairs) iota topography correlation: R = %s (recording pairs = %s).\n', ...
     r_string(tanh(mean(BetweenZ))), n_string(numel(BetweenZ)));
 fprintf('  Within > between (one-sided, %s permutations): %s\n', ...
     n_string(nPerm), stat_fragment(PermStats));
@@ -336,7 +336,7 @@ OlderMask = MetadataUnique.Age >= 40 & BWMask;
 SBW = unpaired_ttest(MetadataUnique.R_PeakBandwidth_Iota(KidsMask), ...
     MetadataUnique.R_PeakBandwidth_Iota(OlderMask), Stats);
 fprintf('\nIota bandwidth, children (<20 y) vs older adults (>=40 y):\n');
-fprintf('  children %s Hz (N = %s) vs older adults %s Hz (N = %s); %s\n', ...
+fprintf('  children %s Hz (Np = %s) vs older adults %s Hz (Np = %s); %s\n', ...
     mean_sd_string(SBW.mean1, SBW.std1), n_string(SBW.N(2)), ...
     mean_sd_string(SBW.mean2, SBW.std2), n_string(SBW.N(1)), ...
     stat_fragment(SBW));
@@ -365,7 +365,7 @@ Both = isfinite(RemDur) & isfinite(IotaPow) & isfinite(BetaPow);
 [rIB,    pIB]    = corr(IotaPow(Both), BetaPow(Both));
 nCommon = nnz(Both);
 
-SteigerOut = compare_corr_steiger(rIotaC, rBetaC, rIB, nCommon);
+SteigerOut = compare_corr_steiger(rIotaC, rBetaC, rIB, nCommon, 'both', 0.05, 'cycles');
 
 disp(' ')
 
@@ -381,7 +381,7 @@ for GroupIdx = 1:numel(AgeGroupEdges)
     ValidG = isfinite(RemDurG) & isfinite(IotaPowG);
     [r, p] = corr(RemDurG(ValidG), IotaPowG(ValidG));
     fprintf('  Iota power vs REM duration, %s: %s\n', ...
-        AgeGroupLabels{GroupIdx}, corr_fragment(r, p, nnz(ValidG)));
+        AgeGroupLabels{GroupIdx}, corr_fragment(r, p, nnz(ValidG), 'cycles'));
 end
 
 %%
@@ -464,7 +464,7 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
     FemaleData = MetadataF.(Col);
     SSex = unpaired_ttest(MaleData, FemaleData, Stats);
     fprintf('\n%s peak amplitude, male vs female:\n', Label);
-    fprintf('  male %s pp (N = %s) vs female %s pp (N = %s); %s\n', ...
+    fprintf('  male %s pp (Np = %s) vs female %s pp (Np = %s); %s\n', ...
         mean_sd_string(SSex.mean1, SSex.std1), n_string(SSex.N(2)), ...
         mean_sd_string(SSex.mean2, SSex.std2), n_string(SSex.N(1)), ...
         stat_fragment(SSex));

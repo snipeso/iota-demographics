@@ -232,7 +232,7 @@ for ZygIdx = 1:2
     nOne     = nnz(xor(T1HasPeak, T2HasPeak));
     nNeither = nnz(~T1HasPeak & ~T2HasPeak);
     nTot     = numel(Idxs);
-    fprintf('  %s (N = %s pairs): both = %s (%s), one only = %s (%s), neither = %s (%s)\n', ...
+    fprintf('  %s (pairs = %s): both = %s (%s), one only = %s (%s), neither = %s (%s)\n', ...
         Labels{ZygIdx}, n_string(nTot), ...
         n_string(nBoth),    pct_string(nBoth/nTot), ...
         n_string(nOne),     pct_string(nOne/nTot), ...
@@ -267,8 +267,8 @@ end
 fprintf('\nWithin-pair Pearson correlations (twin 1 vs twin 2):\n');
 for MeasureIdx = 1:numel(Measures)
     fprintf('  %s\n', MeasureTitles{MeasureIdx});
-    fprintf('    MZ: %s\n', corr_fragment(rMZ(MeasureIdx), pMZ(MeasureIdx), nMZpair(MeasureIdx)));
-    fprintf('    DZ: %s\n', corr_fragment(rDZ(MeasureIdx), pDZ(MeasureIdx), nDZpair(MeasureIdx)));
+    fprintf('    MZ: %s\n', corr_fragment(rMZ(MeasureIdx), pMZ(MeasureIdx), nMZpair(MeasureIdx), 'twin pairs'));
+    fprintf('    DZ: %s\n', corr_fragment(rDZ(MeasureIdx), pDZ(MeasureIdx), nDZpair(MeasureIdx), 'twin pairs'));
 end
 
 
@@ -281,7 +281,7 @@ for MeasureIdx = 1:numel(Measures)
     if isfinite(rMZ(MeasureIdx)) && isfinite(rDZ(MeasureIdx)) && ...
             nMZpair(MeasureIdx) > 3 && nDZpair(MeasureIdx) > 3
         Out = compare_corr_fisher(rMZ(MeasureIdx), nMZpair(MeasureIdx), ...
-                                  rDZ(MeasureIdx), nDZpair(MeasureIdx));
+                                  rDZ(MeasureIdx), nDZpair(MeasureIdx), 'both', 0.05, 'twin pairs');
         fprintf('  %s: %s (%s)\n', MeasureTitles{MeasureIdx}, ...
             stat_fragment(Out), sig_phrase(Out.p));
     else

@@ -311,10 +311,10 @@ section_header('3.3 Further heterogeneity in iota activity (Fig 6)')
 
 
 %%% (a) Topography proportions -- descriptive
-fprintf('Topography type proportions (above-threshold recordings):\n');
+fprintf('Topography type proportions (unique participants with a peak):\n');
 for ExampleIdx = 1:size(Types, 1)
     TitleStr = strjoin(string(Titles{ExampleIdx}), ' ');
-    fprintf('  %s: %s (N = %s)\n', TitleStr, ...
+    fprintf('  %s: %s (Np = %s)\n', TitleStr, ...
         pct_string(Types(ExampleIdx, 3)/100), n_string(Types(ExampleIdx, 2)));
 end
 
@@ -332,7 +332,7 @@ for ExampleIdx = 1:size(Types, 1)
     GLMTopo = fitglm(Tbl, 'IsThis ~ Age', 'Distribution', 'binomial');
     bAge = GLMTopo.Coefficients.Estimate(strcmp(GLMTopo.Coefficients.Row, 'Age'));
     pAge = GLMTopo.Coefficients.pValue(strcmp(GLMTopo.Coefficients.Row, 'Age'));
-    fprintf('  %s: OR per year of age = %s, p %s, N = %s, n_cases = %s\n', ...
+    fprintf('  %s: OR per year of age = %s, p %s, Np = %s, Np_cases = %s\n', ...
         TitleStr, num_string(exp(bAge), 3), p_relation_string(pAge), ...
         n_string(height(Tbl)), n_string(sum(Tbl.IsThis)));
 end
@@ -376,7 +376,7 @@ for MeasureIdx = 1:numel(PairCols)
         if pFDR(idx) < Parameters.Stats.Alpha
             ii = PairIndices(idx, 1); jj = PairIndices(idx, 2);
             S = PairStats{ii, jj};
-            fprintf('    %s vs %s: %s (N = %s vs %s)\n', ...
+            fprintf('    %s vs %s: %s (Np = %s vs %s)\n', ...
                 ClassLabelsMain{ii}, ClassLabelsMain{jj}, ...
                 stat_fragment(S, 'p', pFDR(idx)), ...
                 n_string(S.N(2)), n_string(S.N(1)));

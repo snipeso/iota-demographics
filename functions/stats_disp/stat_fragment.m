@@ -6,7 +6,7 @@ function S = stat_fragment(Stats, opts)
 % e.g. paired_ttest / unpaired_ttest / compare_corr_steiger). Each id prints
 % a fixed set of information:
 %
-%   t_paired   : "t_paired = 3.21, p < .001, d = .42, N = 312"
+%   t_paired   : "t_paired = 3.21, p < .001, d = .42, Np = 312"
 %   t_unpaired : "t_unpaired = 2.10, p = .037, d = .31"   (group Ns reported
 %                alongside the per-group descriptives by the caller)
 %   z_steiger  : "z_steiger = 2.34, p = .019"
@@ -18,6 +18,7 @@ function S = stat_fragment(Stats, opts)
 % next to the group means instead.
 %
 % Name-value options:
+%   NLabel : printed count unit: 'Np' (default), 'Nr', or an explicit unit.
 %   p  : override the displayed p-value (e.g. an FDR-corrected p that differs
 %        from the raw Stats.p).
 %   df : append "df = X". Only pass this when df departs from the sample size
@@ -31,6 +32,7 @@ arguments
     Stats struct
     opts.p = []
     opts.df = []
+    opts.NLabel (1,:) char = 'Np'
 end
 
 if ~isfield(Stats, 'StatID')
@@ -48,7 +50,7 @@ switch Stats.StatID
             Parts{end+1} = ['d = ', d_string(Stats.d)];
         end
         if isfield(Stats, 'N') && isscalar(Stats.N) && isfinite(Stats.N)
-            Parts{end+1} = ['N = ', n_string(Stats.N)];
+            Parts{end+1} = [opts.NLabel, ' = ', n_string(Stats.N)];
         end
         if ~isempty(opts.df) && isfinite(opts.df)
             Parts{end+1} = ['df = ', n_string(opts.df)];

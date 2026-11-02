@@ -204,7 +204,7 @@ for BandIdx = 1:numel(BandLabels)
     for VariableIdx = 1:numel(Variables)
         chART.sub_plot([], Grid, [BandIdx, VariableIdx], [], true, '', PlotProps);
         plot_scatterplot_band(AllCycleData, Variables{VariableIdx}, [Type, BandLabels{BandIdx}], ...
-            ['R_PeakAmplitude_', BandLabels{BandIdx}], 'Age', PlotProps, Parameters.IotaThresholds, [10 60])
+            ['R_PeakAmplitude_', BandLabels{BandIdx}], 'Age', PlotProps, Parameters.IotaThresholds, [10 60], 'cycles')
         axis tight
         colormap(PlotProps.Color.Maps.Rainbow)
         if VariableIdx == 1; chART.plot.vertical_text(BandLabels{BandIdx}, .2, .5, PlotProps); end
@@ -367,7 +367,7 @@ TrendData = Metadata(Metadata.R_PeakAmplitude_Iota > AmplitudeThreshold, :);
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width/3 7])
 chART.sub_plot([], [1 1], [1, 1], [], true, '', PlotProps);
 plot_scatterplot_band(TrendData, 'Age', 'Trend_Iota', ...
-    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, TrendCLim)
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, TrendCLim, 'Nr')
 xlim([3 70])
 xlabel('Age (y)'); ylabel('Iota trend (pp/h)')
 title('Iota power trend vs age')

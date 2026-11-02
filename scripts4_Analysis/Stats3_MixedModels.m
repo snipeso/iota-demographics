@@ -48,7 +48,7 @@ DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
 
 
 %% Who actually has a peak or not
-section_header('Proportion of recordings with a peak')
+section_header('Proportion of participants with a peak')
 
 Model = 'HasIota ~ Age + Sex + Group + Lab';
 GLMHas = fitglm(MetadataStats, Model, 'Distribution', 'binomial');
@@ -56,13 +56,13 @@ bAge   = GLMHas.Coefficients.Estimate(strcmp(GLMHas.Coefficients.Row, 'Age'));
 pAge   = GLMHas.Coefficients.pValue(strcmp(GLMHas.Coefficients.Row, 'Age'));
 ORperYr = exp(bAge);
 fprintf('\nLogistic regression: %s (binomial)\n', Model);
-fprintf('  Odds ratio per year of age = %s, %s, N = %s\n', ...
+fprintf('  Odds ratio per year of age = %s, %s, Np = %s\n', ...
     num_string(ORperYr, 3), ['p ', p_relation_string(pAge)], n_string(GLMHas.NumObservations));
 
 disp(GLMHas) % full model into the txt file
 
 Summary{end+1} = '== Iota peak prevalence (whole sample) ==';
-Summary{end+1} = sprintf('%s (binomial logistic): odds ratio per year of age = %s, p %s, N = %s.', ...
+Summary{end+1} = sprintf('%s (binomial logistic): odds ratio per year of age = %s, p %s, Np = %s.', ...
     Model, num_string(ORperYr, 3), p_relation_string(pAge), n_string(GLMHas.NumObservations));
 
 
@@ -141,7 +141,7 @@ for BandIdx = 1:numel(CycleBands)
     CycleModel = fitlme(Tbl, CycleFormula, 'FitMethod', 'REML');
 
     % full model into the txt file
-    fprintf('\n--- %s power, combined (N bouts = %d, N participants = %d) ---\n', ...
+    fprintf('\n--- %s power, combined (cycles = %d, Np = %d) ---\n', ...
         Band, height(Tbl), numel(unique(Tbl.Participant)));
     fprintf('Prespecified model: %s\n', CycleFormula);
     disp(CycleModel) % full model saved into the txt file
@@ -211,7 +211,7 @@ for PredIdx = 1:numel(CorrPredictors)
         ValidBig = ValidAll & LargeAmp;
         if nnz(ValidBig) > 3
             [rBig, pBig] = corr(Predictor(ValidBig), IotaPower(ValidBig));
-            FragBig = corr_fragment(rBig, pBig, nnz(ValidBig));
+            FragBig = corr_fragment(rBig, pBig, nnz(ValidBig), 'cycles');
         else
             FragBig = '(too few high-amplitude peaks)';
         end
@@ -219,7 +219,7 @@ for PredIdx = 1:numel(CorrPredictors)
         fprintf('  %-6s bandwidth -- amp >= %.1f pp:  %s\n', ...
             BandwidthNames{BWIdx}, AmplitudeThreshold, FragBig);
         fprintf('  %-6s bandwidth -- whole dataset:  %s\n', ...
-            BandwidthNames{BWIdx}, corr_fragment(rAll, pAll, nnz(ValidAll)));
+            BandwidthNames{BWIdx}, corr_fragment(rAll, pAll, nnz(ValidAll), 'cycles'));
     end
 end
 
@@ -269,7 +269,7 @@ for DatasetIdx = 1:numel(DatasetGroups)
     GroupCoef = DatasetGroupCoef{DatasetIdx};
     DemoModels.(DatasetGroups{DatasetIdx}) = struct();
 
-    fprintf('\n--- %s (N recordings = %d, N participants = %d) ---\n', ...
+    fprintf('\n--- %s (Nr = %d, Np = %d) ---\n', ...
         DatasetLabels{DatasetIdx}, height(Tbl), numel(unique(Tbl.Participant)));
     Summary{end+1} = sprintf(' %s:', DatasetLabels{DatasetIdx}); %#ok<SAGROW>
 
@@ -389,14 +389,14 @@ try
     LRdf   = nCats - 1;
     LRp    = 1 - chi2cdf(LRstat, LRdf);
 
-    fprintf('\nTopography type ~ Age (N = %s, %d categories):\n', ...
+    fprintf('\nTopography type ~ Age (Np = %s, %d categories):\n', ...
         n_string(numel(TopoAge)), nCats);
     fprintf('  Likelihood-ratio test of Age: chi2(%d) = %s, p %s\n', ...
         LRdf, num_string(LRstat), p_relation_string(LRp));
 
     Summary{end+1} = '== Topography type vs age ==';
     Summary{end+1} = sprintf(['Topography type depended on age (multinomial logistic, ' ...
-        'likelihood-ratio test: chi2(%d) = %s, p %s, N = %s); the effect %s.'], ...
+        'likelihood-ratio test: chi2(%d) = %s, p %s, Np = %s); the effect %s.'], ...
         LRdf, num_string(LRstat), p_relation_string(LRp), n_string(numel(TopoAge)), sig_phrase(LRp));
 catch ME
     fprintf('  Topography-type model failed (%s)\n', ME.message);

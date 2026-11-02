@@ -21,7 +21,7 @@ load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata')
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, true);
 
 
-disp(['N = ', num2str(size(MetadataUnique, 1))])
+disp(['Np = ', num2str(size(MetadataUnique, 1))])
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Helper: format mean +/- SD
@@ -47,7 +47,7 @@ MinsPt  = Matched.insomnia.Patients;
 tAge_ADHD = unpaired_ttest(MadHC.Age, MadPt.Age, StatsP);
 tAge_Ins  = unpaired_ttest(MinsHC.Age, MinsPt.Age, StatsP);
 
-DemoVars = {'n', 'Age mean+/-SD', 'Age range', 'Female / Male'};
+DemoVars = {'Np', 'Age mean+/-SD', 'Age range', 'Female / Male'};
 DemoCols = {'HC', 'ADHD', 'p (ADHD-HC)', 'Insomnia', 'p (Ins-HC)'};
 DemoData = cell(numel(DemoVars), numel(DemoCols));
 

@@ -58,8 +58,8 @@ AllInsomnia = MetadataUnique(strcmp(MetadataUnique.Group, 'insomnia'), :);
 %%% Sample sizes, age ranges, and handedness
 section_header('Dataset composition')
 
-fprintf('Recordings (Metadata):         N = %s\n', n_string(height(Metadata)));
-fprintf('Participants (MetadataUnique): N = %s, age %s-%s years (mean %s)\n', ...
+fprintf('Recordings (Metadata):         Nr = %s\n', n_string(height(Metadata)));
+fprintf('Participants (MetadataUnique): Np = %s, age %s-%s years (mean %s)\n', ...
     n_string(height(MetadataUnique)), n_string(min(MetadataUnique.Age)), ...
     n_string(max(MetadataUnique.Age)), num_string(mean(MetadataUnique.Age, 'omitnan'), 1));
 
@@ -70,7 +70,7 @@ for SpecIdx = 1:numel(GroupSpecs)
     Label = GroupSpecs{SpecIdx}{2};
     InGroup = strcmp(MetadataUnique.Group, Code);
     Ages = MetadataUnique.Age(InGroup);
-    fprintf('  %s: N = %s, age %s-%s years\n', Label, n_string(nnz(InGroup)), ...
+    fprintf('  %s: Np = %s, age %s-%s years\n', Label, n_string(nnz(InGroup)), ...
         n_string(min(Ages)), n_string(max(Ages)));
 end
 
@@ -220,7 +220,7 @@ for DatasetIdx = 1:nDatasets
 end
 
 DatasetTable = cell2table(Rows, 'VariableNames', ...
-    {'Dataset', 'N', 'MeanNights', 'AgeRange', 'Group', 'PercFemale', 'Reference'});
+    {'Dataset', 'Np', 'MeanNights', 'AgeRange', 'Group', 'PercFemale', 'Reference'});
 
 % sort by dataset name for a readable layout
 DatasetTable = sortrows(DatasetTable, 'Dataset');
@@ -312,7 +312,7 @@ nVars = numel(VariablesToCompare);
 
 if isempty(Table2)
     Rows = cell(nVars + 1, 2);
-    Rows(1, :) = {'N', n_string(height(Table1))};
+    Rows(1, :) = {'Np', n_string(height(Table1))};
     for VarIdx = 1:nVars
         Var = VariablesToCompare{VarIdx};
         Rows{VarIdx+1, 1} = Var;
@@ -336,7 +336,7 @@ end
 ExpectedDf = height(Table1) + height(Table2) - 2;
 
 Rows = cell(nVars + 1, 4);
-Rows(1, :) = {'N', n_string(height(Table1)), n_string(height(Table2)), ''};
+Rows(1, :) = {'Np', n_string(height(Table1)), n_string(height(Table2)), ''};
 for VarIdx = 1:nVars
     Var = VariablesToCompare{VarIdx};
     V1 = Table1.(Var);

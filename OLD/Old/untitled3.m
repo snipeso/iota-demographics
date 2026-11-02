@@ -59,7 +59,7 @@ for BandIdx = 1:numel(BandLabels)
             continue
         end
         chART.plot.eeglab_topoplot(Data, Chanlocs, [],  quantile(Data, [.01, 1]), Label, 'Linear', PlotProps)
-        chART.plot.topo_corner_text(['N=',num2str(N)])
+        chART.plot.topo_corner_text(['N_r=',num2str(N)])
         colorbar off
         if BandIdx ==1
             chART.plot.vertical_text(ScoringLabels{StageIdx})

@@ -20,7 +20,7 @@ without the library forcing a sentence template on it.
 
 2. **Fragments** — combine atoms into the parenthetical content of a
    single test. Return a string; never `disp` themselves.
-   - `corr_fragment(r, p [,N])` → `"R = .63, p < .001, N = 312"`
+   - `corr_fragment(r, p [,N, NLabel])` → `"R = .63, p < .001, Np = 312"`
    - `ttest_fragment(t, p [,d] [,df])` → `"t = 22.22, p = .032, d = .18, df = 311"`
    - `lme_term_fragment(Model, 'Coefficient')` → `"beta = 0.123, t = 2.34, p = .021, df = 311"`
    - `icc_fragment(icc [,ci] [,p])` → `"ICC = .93 [.90, .95], p < .001"`
@@ -32,13 +32,28 @@ without the library forcing a sentence template on it.
 3. **Sentence assembly** — done **inside each figure script**, by combining
    fragments with prose. Example:
    ```matlab
-   FragIota = corr_fragment(rIota, pIota, nBouts);
-   FragBeta = corr_fragment(rBeta, pBeta, nBouts);
+   FragIota = corr_fragment(rIota, pIota, nBouts, 'bouts');
+   FragBeta = corr_fragment(rBeta, pBeta, nBouts, 'bouts');
    FragCmp  = steigers_z_fragment(SteigerOut);
    disp(sprintf(['Iota power correlated with REM bout duration (%s), more strongly\n' ...
        'than beta power did (%s); the difference %s (Steiger''s z, %s).'], ...
        FragIota, FragBeta, sig_phrase(SteigerOut.p), FragCmp));
    ```
+
+## Sample-size notation
+
+Use Np for participant counts and Nr for recording counts in command-window
+text and exported tables. In MATLAB figures use N_p and N_r with the TeX
+interpreter to render the smaller letters as subscripts. Trace the rows used
+to calculate each count: a single selected recording per participant counts
+participants; repeated recordings count recordings. Matched nights from the
+same person count one participant per pair. Twin pairs, recording pairs,
+cycles, and bouts retain explicit unit names rather than Np or Nr.
+
+The fragment helpers and scatterplot helper default to participant counts;
+pass NLabel for other units (stat_fragment uses the name-value option
+'NLabel'). The correlation-comparison diagnostics default to 'observations'
+and accept NLabel as the last positional argument.
 
 ## House style
 

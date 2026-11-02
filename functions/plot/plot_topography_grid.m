@@ -2,6 +2,7 @@ function [FigureHandle, CLims] = plot_topography_grid(Topographies, Chanlocs, Ro
 % plot_topography_grid Plot a grid of EEG topographies.
 %
 % Topographies must be Channel x Row x Column.
+% NTopographies counts participants: callers select one map per participant.
 % ConstantClims:
 %   'col' -> one colorscale per column, colorbars on bottom
 %   'row' -> one colorscale per row, colorbars on right
@@ -108,7 +109,7 @@ for ColIdx = 1:nCols
 
         chART.plot.eeglab_topoplot(Data, Chanlocs, Marks, CLim, '', Colormap, PlotProps)
         if ~isempty(NTopographies)
-            chART.plot.topo_corner_text(['N=', num2str(NTopographies(RowIdx, ColIdx))], PlotProps)
+            chART.plot.topo_corner_text(['N_p=', num2str(NTopographies(RowIdx, ColIdx))], PlotProps)
         end
         colorbar off
 

@@ -1,8 +1,9 @@
-function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim)
+function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColumn, PlotProps, SizeEdges, CLim, NLabel)
 % Scatter of YColumn vs XColumn, marker size split by SizeColumn into the
 % bins given by SizeEdges, colored by ColorColumn. A linear correlation is
 % fit and drawn per size bin (solid if p < .05, dashed otherwise) and the R
 % value is annotated on the right edge and printed to the command window.
+% NLabel describes rows: 'Np' (default), 'Nr', or an explicit unit (e.g. 'cycles').
 
 arguments
     Metadata table
@@ -13,6 +14,7 @@ arguments
     PlotProps struct
     SizeEdges (1, :) double = [-inf, inf]
     CLim (1, :) double = []
+    NLabel (1, :) char = 'Np'
 end
 
 X = Metadata.(XColumn);
@@ -92,8 +94,8 @@ for BinIdx = 1:nBins
         'VerticalAlignment', 'middle', ...
         'Color', LineColor)
 
-    fprintf('Size bin %d [%.3g, %.3g]: R = %s, p %s, N = %d\n', ...
+    fprintf('Size bin %d [%.3g, %.3g]: R = %s, p %s, %s = %d\n', ...
         BinIdx, SizeEdges(BinIdx), SizeEdges(BinIdx + 1), ...
-        r_string(RValue), p_relation_string(PGroup), NGroup)
+        r_string(RValue), p_relation_string(PGroup), NLabel, NGroup)
 end
 end

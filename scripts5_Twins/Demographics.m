@@ -34,7 +34,7 @@ end
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Demographics table: n, sex
 
-DemoVars = {'n', 'Female / Male', 'age'};
+DemoVars = {'Twin pairs', 'Female / Male', 'age'};
 DemoData = cell(numel(DemoVars), nGroups);
 
 for g = 1:nGroups

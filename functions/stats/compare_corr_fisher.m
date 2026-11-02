@@ -1,7 +1,7 @@
-function Result = compare_corr_fisher(r1, n1, r2, n2, Tail, Alpha)
+function Result = compare_corr_fisher(r1, n1, r2, n2, Tail, Alpha, NLabel)
 %COMPARE_CORR_FISHER Compare two independent correlations with Fisher's z.
 % Result = compare_corr_fisher(r1, n1, r2, n2)
-% Result = compare_corr_fisher(r1, n1, r2, n2, Tail, Alpha)
+% Result = compare_corr_fisher(r1, n1, r2, n2, Tail, Alpha, NLabel)
 %
 % Inputs
 % r1, r2 : Pearson correlation coefficients from independent samples
@@ -11,6 +11,7 @@ function Result = compare_corr_fisher(r1, n1, r2, n2, Tail, Alpha)
 %          'left'  tests H1: r1 < r2
 %          'both'  tests H1: r1 ~= r2
 % Alpha  : significance level (default 0.05)
+% NLabel : printed count unit, e.g. 'Np', 'Nr', or 'twin pairs' (default 'observations')
 %
 % Output
 % Result : struct with Fisher z values, test statistic, p-value, and decision
@@ -34,6 +35,7 @@ arguments
     n2 (1,1) double {mustBeFinite, mustBeInteger, mustBeGreaterThan(n2, 3)}
     Tail (1,:) char {mustBeMember(Tail, {'right', 'left', 'both'})} = 'both'
     Alpha (1,1) double {mustBeFinite, mustBePositive, mustBeLessThan(Alpha, 1)} = 0.05
+    NLabel (1,:) char = 'observations'
 end
 
 z1 = atanh(r1);
@@ -79,8 +81,8 @@ Result.is_significant = pValue < Alpha;
 Result.r1_larger = r1 > r2;
 Result.summary = sprintf('Fisher z test: z = %.4f, p = %.4g (%s)', z, pValue, alternative);
 
-fprintf('r1 = %.4f (n = %d)\n', r1, n1);
-fprintf('r2 = %.4f (n = %d)\n', r2, n2);
+fprintf('r1 = %.4f (%s = %d)\n', r1, NLabel, n1);
+fprintf('r2 = %.4f (%s = %d)\n', r2, NLabel, n2);
 fprintf('Difference in r: %.4f\n', Result.delta_r);
 fprintf('Fisher z statistic: %.4f\n', z);
 fprintf('One-sided p (r1 > r2): %.4g\n', pRight);
