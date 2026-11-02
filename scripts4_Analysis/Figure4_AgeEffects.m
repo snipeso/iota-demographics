@@ -8,6 +8,7 @@ clear
 clc
 close all
 
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
@@ -50,18 +51,18 @@ AllCycleData = adjust_metadata(AllCycleData, false);
 MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota <= SplitBandwidthValue) = 1;
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota > SplitBandwidthValue) = 2;
-MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40 100]);
+MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40.001 100]);
 AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 5
 
 PlotProps = Parameters.PlotProps.Manuscript;
-PlotProps.Axes.xPadding = 20;
-PlotProps.Axes.yPadding = 20;
+PlotProps.Axes.xPadding = 25;
+PlotProps.Axes.yPadding = 10;
 PlotProps.Figure.Padding = 20;
 PlotProps.Scatter.Alpha = .3;
-Grid = [3 4];
+Grid = [4 4];
 MainFigureCLim = [20 22];
 
 % age-frequency colormap: beta-yellow to iota-pink gradient
@@ -69,7 +70,7 @@ Beta = chART.utils.dull_colors([238 185 116]/255, 1.3);
 Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.2);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 20])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 21])
 
 %%% A: proportion of peaks by age
 
@@ -81,7 +82,7 @@ MetadataUnique.IotaClass = AmpClass+1;
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 stacked_bars_by_age(MetadataUnique, 'IotaClass', IotaBinLabels, SizeColors, PlotProps, AgeBins)
-set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize, 'itemtokensize', [5 5], 'position', [ 0.1743    0.7324    0.0653    0.0917])
+set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize, 'itemtokensize', [5 5], 'position', [  0.1955    0.8005    0.0653    0.0917])
 title('Prevalence of REM iota')
 
 %%% A) peak properties vs age
@@ -122,55 +123,93 @@ xlabel('Age (y)')
 
 %%% E) example spectra: narrowband vs broadband, young vs adult (cols 1-2)
 Color = select_band_colors({'Iota'});
-DullColor = chART.utils.dull_colors(Color, 0.7);
-Color = chART.utils.dull_colors(Color, 1.5);
+DullColor = chART.utils.dull_colors(Color, 0.3);
+DullColor = chART.utils.pale_colors(DullColor, 1.5);
+Color = chART.utils.dull_colors(Color, 1.1);
+NewWidth = 1.5;
 
-Space = chART.sub_plot([], Grid, [2 1], [], true, 'E', PlotProps); axis off
-
-chART.sub_plot([], Grid, [2, 1], [], true, '', PlotProps);
+Space = chART.sub_plot([], Grid, [4 1], [3 2], true, 'E', PlotProps); axis off
+Space = chART.sub_plot([], Grid, [4 1], [3 2], false, '', PlotProps); axis off
+Space.Units = 'centimeters';
+Space.Position(3) = Space.Position(3) - 1;
+miniGrid = [2 2];
+% chART.sub_plot([], Grid, [2, 1], [], true, '', PlotProps);
+chART.sub_figure(miniGrid, [1 1], [], '', PlotProps, Space, true)
 RowMask = strcmp(Metadata.Dataset, 'ADHD') & strcmp(Metadata.Participant, 'P003') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
 A = gca;
 A.Units = 'centimeters';
 A.Position(4) = A.Position(4) - .3;
-A.Position(1) = A.Position(1)+.5;
+A.Position(3) = A.Position(3)+NewWidth;
+A.Position(1) = A.Position(1)+.2;
 
 ylabel('Periodic power (pp)')
-chART.plot.vertical_text('Narrowband', .4, .5, PlotProps)
+chART.plot.vertical_text('Narrowband', .45, .5, PlotProps)
 
-chART.sub_plot([], Grid, [3, 1], [], true, '', PlotProps);
+% chART.sub_plot([], Grid, [3, 1], [], true, '', PlotProps);
+chART.sub_figure(miniGrid, [2 1], [], '', PlotProps, Space, true)
 RowMask = strcmp(Metadata.Dataset, 'ercp') & strcmp(Metadata.Participant, 'ercp1062') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
 ylabel('Periodic power (pp)')
 xlabel('Frequency (Hz)')
-chART.plot.vertical_text('Broadband', .4, .5, PlotProps)
+chART.plot.vertical_text('Broadband', .45, .5, PlotProps)
 A = gca;
 A.Units = 'centimeters';
-A.Position(1) = A.Position(1)+.5;
+A.Position(1) = A.Position(1)+.2;
+A.Position(3) = A.Position(3)+NewWidth;
 
-chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
+
+% chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
+chART.sub_figure(miniGrid, [1 2], [], '', PlotProps, Space, true)
+
 A = gca;
 A.Units = 'centimeters';
 A.Position(4) = A.Position(4) - .3;
-A.Position(1) = A.Position(1)-.5;
+% A.Position(1) = A.Position(1)-.5;
+A.Position(3) = A.Position(3)+NewWidth;
 
 RowMask = strcmp(Metadata.Dataset, 'EPISL') & strcmp(Metadata.Participant, 'P188') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
 
-chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
+% chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
+chART.sub_figure(miniGrid, [2 2], [], '', PlotProps, Space, true)
 RowMask = strcmp(Metadata.Dataset, 'Rebound') & strcmp(Metadata.Participant, 'P236') & Metadata.Session==2;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
 xlabel('Frequency (Hz)')
 A = gca;
 A.Units = 'centimeters';
-A.Position(1) = A.Position(1)-.5;
+% A.Position(1) = A.Position(1)-.5;
+A.Position(3) = A.Position(3)+NewWidth;
 
 
-%%% F) sigmoid onset/offset times vs age (col 3)
-XLim = [4 77];
-chART.sub_plot([], Grid, [3, 3], [], -.8, 'H', PlotProps); axis off;
+%%% F: bimpdal histogram
+% Color = select_band_colors({'Iota'});
+% DullColor = chART.utils.dull_colors(Color, 0.7);
+% Color = chART.utils.dull_colors(Color, 1.5);
+Shift = .8;
 
 chART.sub_plot([], Grid, [2, 3], [], -.8, 'F', PlotProps);
+
+hold on
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age<20), 1:1:20, 'FaceColor', Color, 'EdgeColor','none',  'FaceAlpha', 1)
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>40), 1:1:20, 'FaceColor', DullColor, 'EdgeColor','none', 'FaceAlpha', .6)
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>=20 & MetadataUnique.Age<=40), 1:1:20, 'FaceColor', 'none', 'EdgeColor','k')
+
+chART.set_axis_properties(PlotProps)
+ylabel('# recordings')
+ylim([0 85])
+xlabel('Bandwidth (Hz)')
+legend([AgeGroupLabels(1), AgeGroupLabels(3), AgeGroupLabels(2)], 'FontName',PlotProps.Text.FontName, 'FontSize',PlotProps.Text.LegendSize)
+set(legend, 'itemtokensize', [10 10])
+A = gca;
+A.Units = 'centimeters';
+A.Position(3) = A.Position(3) + 1;
+A.Position(1) = A.Position(1)-Shift;
+
+
+%%% G) sigmoid onset/offset times vs age (col 3)
+XLim = [4 77];
+chART.sub_plot([], Grid, [3, 3], [], -.8, 'G', PlotProps);
 
 hold on
 ScatIota = scatter(UniqueMetadata.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), ...
@@ -191,13 +230,16 @@ ylabel('Rise into REM midpoint (min)')
 A = gca;
 A.Units = 'centimeters';
 A.Position(3) = A.Position(3) + 1;
-A.Position(1) = A.Position(1)-1;
+A.Position(1) = A.Position(1)-Shift;
 plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
 
-legend({'Iota', 'Beta'})
+legend({'Iota', 'Beta'}, 'FontSize',PlotProps.Text.LegendSize)
 set(legend, 'location', 'southeast', 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
-chART.sub_plot([], Grid, [3, 3], [], true, '', PlotProps);
+
+%%% H) Overnight change in iota
+chART.sub_plot([], Grid, [4, 3], [], -.8, 'H', PlotProps); axis off
+chART.sub_plot([], Grid, [4, 3], [], true, '', PlotProps);
 
 hold on
  plot_scatterplot_band(MetadataUnique, 'Age', 'Trend_Iota', ...
@@ -216,21 +258,23 @@ plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
 A = gca;
 A.Units = 'centimeters';
 A.Position(3) = A.Position(3) + 1;
-A.Position(1) = A.Position(1)-1;
+A.Position(1) = A.Position(1)-Shift;
 
-%%% G) topographies by age group (REM iota, custom bands) (col 4)
+%%% I) topographies by age group (REM iota, custom bands) (col 4)
 BandIdx = find(ismember(BandLabels, {'Iota'}));
 StageIdx = 5;
 nAges = numel(AgeGroupLabels);
+
 MiniGrid = [nAges,  1];
 
 PlotPropsMini = PlotProps;
 PlotPropsMini.Colorbar.Location = 'eastoutside';
-Space = chART.sub_plot([], Grid, [3 4], [2 1], true, 'G', PlotPropsMini); axis off;
-PlotPropsMini.Axes.xPadding = 10;
+Space = chART.sub_plot([], Grid, [4 4], [3 1], true, 'I', PlotPropsMini); axis off;
+Space = chART.sub_plot([], Grid, [4 4], [3 1], false, '', PlotPropsMini); axis off;
+
+PlotPropsMini.Axes.xPadding = 20;
 PlotPropsMini.Axes.yPadding = 10;
 PlotPropsMini.Figure.Padding = 5;
-Space = chART.sub_plot([], Grid, [3 4], [2 1], true, '', PlotPropsMini); axis off;
 
 for AgeIdx = 1:nAges
     BandLabel = BandLabels{BandIdx};
@@ -247,7 +291,8 @@ for AgeIdx = 1:nAges
     colormap(Axes, PlotPropsMini.Color.Maps.Linear)
     chART.plot.topo_corner_text(['N=', num2str(N)], PlotPropsMini)
     xlim([-.55 .65])
-    chART.plot.vertical_text(AgeGroupLabels{AgeIdx}, .2, .5, PlotPropsMini);
+    % chART.plot.vertical_text(AgeGroupLabels{AgeIdx}, .1, .5, PlotPropsMini);
+    title(AgeGroupLabels{AgeIdx}, 'FontSize',PlotProps.Text.TitleSize)
 
     % get max channels:
     [~, MaxCh] = maxk(MeanData, 5);
