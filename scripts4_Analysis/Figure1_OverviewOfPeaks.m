@@ -76,6 +76,8 @@ PlotProps = Parameters.PlotProps.Manuscript;
 Grid = [1 3];
 
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width*.8 7])
+
+%%% B) Histogram of all participant ages
 chART.sub_plot([], Grid, [1, 1], [], true, 'B', PlotProps);
 
 DemoEdges = 7:1:71;
@@ -104,10 +106,10 @@ set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 xlabel('Age (y)')
 ylabel('# participants')
 
-
-
 toPlot = true;
 PlotProps = Parameters.PlotProps.Manuscript;
+
+%%% C) histogram of all participants peaks, and how iota bands detected
 
 % REM
 chART.sub_plot([], Grid, [1, 2], [], true, 'C', PlotProps); axis off;
@@ -186,7 +188,7 @@ chART.sub_plot([], Grid, [2, nStages+1], [], true, 'C', PlotProps);
 plot_harmonics(MatchHarmonics, 'N2', 'R',  CLims, PlotProps)
 ylabel('R iota peak (Hz)')
 
-%%% C) proportion of iota by amplitude class and age bin
+%%% D) proportion of iota by amplitude class and age bin
 IotaThresholds = [-inf, -1, 0.1, 0.3, inf];
 IotaBinLabels = {'no peak', '< 0.1 pp', '0.1-0.3 pp', '>0.3 pp'};
 HarmonicRange = 2;
@@ -226,6 +228,7 @@ for ScoringIdx = 1:nStages
 
 end
 
+% legend on the side
 chART.sub_plot([], Grid, [3, nStages+1], [], false, '', PlotProps);
 hold on
 LegendHandles = gobjects(numel(IotaClassLabels), 1);
@@ -264,7 +267,12 @@ for ScoringIdx = 1:nStages-1
 end
 
 
-%%% E/F) max-channel vs mean-channel peak comparison
+%%%%%%%%%%%%%%%%%%
+%%% compare max channel to mean channel 
+
+
+%%% load in data with max channel peak selection, for later comparison
+
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
 Metadata = fix_nin_sessions(Metadata);
 MetadataUnique_OG = unique_metadata(Metadata, 'Participant', false, 'TimeREM');
@@ -285,6 +293,8 @@ InBothCounts = histcounts(AmplitudeMax(InBoth), XBins);
 TotalCount = sum([OnlyInMUCounts(:), InBothCounts(:)], 2);
 
 
+%%% F) max-channel vs mean-channel peak frequency comparison
+
 chART.sub_plot([], Grid, [4, nStages], [], true, 'F', PlotProps);
 hold on
 plot(Bands.Iota, Bands.Iota, 'LineWidth', 1, 'Color', 'k')
@@ -300,6 +310,8 @@ corner_corr(MetadataUnique_OG.R_PeakFrequency_Iota,  UniqueMatched.R_Frequency_I
 % or are consumed by an equally large broadband beta peak in the average.
 % See ercp1020 and ercp1188 for examples.
 
+
+%%% G) Max channel vs mean channel peak amplitude comparison
 Axes = chART.sub_plot([], Grid, [4, nStages+1], [], true, 'G', PlotProps);
 hold on
 yyaxis left
