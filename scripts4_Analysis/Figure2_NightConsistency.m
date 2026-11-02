@@ -145,18 +145,20 @@ PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.yPadding = 5;
 % PlotProps.Axes.xPadding = 7;
 PlotProps.Figure.Padding = 10;
-Grid = [4 5];
 SpectraYLim = [-.05 .75];
 
 Channels.coreEEG = [123 27 36 104 70 83];
 
 Filename = {
-    {'P204_EPISL_Session1.mat', 'P204_EPISL_Session2.mat'};
+    % {'P204_EPISL_Session1.mat', 'P204_EPISL_Session2.mat'};
+      {'P273_Synhom_Session1.mat', 'P273_Synhom_Session2.mat'};
     {'ssmd0122_ssmd_Session1.mat', 'ssmd0122_ssmd_Session2.mat'};
-    {'P242_Rebound_Session1.mat', 'P242_Rebound_Session3.mat'};
+    { 'vici0001_vici_Session1.mat', 'vici0001_vici_Session2.mat'};
+    {'P240_Rebound_Session1.mat', 'P240_Rebound_Session2.mat'};
     };
 
-figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 22])
+Grid = [size(Filename, 1)+1, 5];
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 26])
 
 for FileIdx = 1:numel(Filename)
 
@@ -170,12 +172,14 @@ for FileIdx = 1:numel(Filename)
 
     Space = chART.sub_plot([], Grid, [FileIdx 5], [], true, '', PlotProps);
     plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
-    if FileIdx < numel(Filename)
+            set(legend, 'fontsize', PlotProps.Text.LegendSize-1, 'ItemTokenSize', [5 5])
+
+    if FileIdx > 1
         legend off
     end
 end
 
-Grid = [4 4];
+Grid = [size(Filename, 1)+1, 4];
 PlotProps.Axes.yPadding = 20;
 
 
@@ -185,7 +189,7 @@ PlotBands = {'W_PeakAmplitude_Alpha', 'N2_PeakAmplitude_Sigma', 'R_PeakAmplitude
 Legend = {'W alpha', 'N2 sigma', 'R iota'};
 Colors = select_band_colors(extractAfter(PlotBands, '_PeakAmplitude_'));
 
-chART.sub_plot([], Grid, [4, 1], [], true, 'D', PlotProps);
+chART.sub_plot([], Grid, [size(Filename, 1)+1, 1], [], true, PlotProps.Indexes.Letters(FileIdx+1), PlotProps);
 hold on
 for BandIdx = 1:numel(PlotBands)
     histogram(MetadataUnique.(PlotBands{BandIdx}), -.1:.1:2.2, 'FaceColor', Colors(BandIdx, :), 'EdgeColor', 'none')
@@ -198,7 +202,7 @@ set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 
 %%% C) ICC by amplitude: sigma and iota
-chART.sub_plot([], Grid, [4, 2], [], true, 'E', PlotProps);
+chART.sub_plot([], Grid, [size(Filename, 1)+1, 2], [], true, PlotProps.Indexes.Letters(FileIdx+2), PlotProps);
 PlotProps.Scatter.Size = 3;
 PlotProps.Line.Width = 1;
 hold on
@@ -212,7 +216,7 @@ legend({'N2 sigma', 'R iota'}, 'Location', 'southeast')
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 %%% F) count of participants with matching vs non-matching peaks per bin (col 4 of row 2)
-chART.sub_plot([], Grid, [4, 3], [], true, 'F', PlotProps);
+chART.sub_plot([], Grid, [size(Filename, 1)+1, 3], [], true, PlotProps.Indexes.Letters(FileIdx+3), PlotProps);
 plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2, IotaBinLabels, PlotProps);
 
 % Counts and amplitude of peaks detected in only one night now live in
@@ -228,8 +232,8 @@ for BinIdx = 1:nIotaBins
 end
 MetadataUnique.Size = categorical(Size, SizeLabels);
 
-chART.sub_plot([], Grid, [4, 4], [], true, 'G', PlotProps); axis off
-chART.sub_plot([], Grid, [4, 4], [], false, '', PlotProps);
+chART.sub_plot([], Grid, [size(Filename, 1)+1, 4], [], true,  PlotProps.Indexes.Letters(FileIdx+4), PlotProps); axis off
+chART.sub_plot([], Grid, [size(Filename, 1)+1, 4], [], false, '', PlotProps);
 plot_category_pie(MetadataUnique.Size, SizeLabels, AmplitudeColors, PlotProps)
 axis tight
 
