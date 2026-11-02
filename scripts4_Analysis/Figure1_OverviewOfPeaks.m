@@ -2,6 +2,7 @@
 % (main figure: harmonics excluded; suppl: harmonics included).
 % Suppl includes harmonic correlation plots, proportion of iota by age/stage,
 % and cross-stage frequency correlations.
+% Suppl Figure 1-3: NREM iota look-alikes.
 % Inputs: AverageStagePeaks.mat, AllStagePeaksByBand.mat
 
 clear
@@ -340,6 +341,88 @@ corner_corr(AmplitudeMax, AmplitudeMean, PlotProps)
 chART.save_figure('SupplFig_1-2_harmonics.svg', SupplResultsFolder, PlotProps)
 
 
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Suppl Figure 1-3: NREM iota look-alikes
+
+CacheDir = Paths.Cache;
+ScoringIndexes = Parameters.Labels.ScoringIndexes;
+Channels.coreEEG = [123 27 36 104 70 83]; % preserve the original section's channel selection
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'AllPeriodicSpectra', 'FrequenciesPeriodic', 'Chanlocs')
+
+Metadata = adjust_metadata(Metadata);
+ChanlocsCore = Chanlocs; % coreEEG chanlocs from cache; don't let the loop overwrite this
+
+
+PlotProps = Parameters.PlotProps.Manuscript;
+PlotProps.Axes.xPadding = 5;
+
+YLim = [-.2 1.2];
+
+Filenames = {
+    'P174_BMSAdults_Session2.mat';
+    'P137_SleepLearning_Session2.mat';
+    'P049_BMS_Session2.mat';
+    'ercp1130_ercp_Session1.mat';
+    'wrap0012_wrap_Session1.mat';
+    'P249_SleepLearning_Session1.mat'
+    };
+Titles = {
+    '"Iota" as environmental noise, all channels';
+    '"Iota" as environmental noise, few channels';
+    'NREM "iota" as sigma harmonic';
+    'N2 iota';
+    '?';
+    'Likely muscle or ocular artefact'
+    };
+StageIndexes = [2 2 2 2 1 1];
+
+SupplChannels = {1:128; [95   101   100]; Channels.coreEEG;  1:128; 1:128;  [21 25]};
+CleanArtefacts = [true, false true, true, true, false];
+Grid = [numel(Filenames) 5];
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 28])
+
+StageLabelsLocal = {'N3', 'N2', 'N1', 'W', 'R'};
+
+for FileIdx = 1:numel(Filenames)
+
+    StageKeyLabels = {};
+    if FileIdx == 1; StageKeyLabels = ScoringLabels; end
+    Filepath = extract_filepath(Filenames{FileIdx}, Paths);
+    Color = oscip.plot.get_stage_colors(ScoringIndexes(StageIndexes(FileIdx)));
+
+    % spectrogram (needs per-epoch data — loaded from file)
+    Space = chART.sub_plot([], Grid, [FileIdx 1], [1 3], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
+    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, [], Titles{FileIdx}, YLim, StageKeyLabels);
+    Ax = gca;
+
+    % channel spectra
+    Space = chART.sub_plot([], Grid, [FileIdx 4], [], true, '', PlotProps);
+    Parts = strsplit(Filenames{FileIdx}, '_');
+    RecIdx = Metadata.RecordingIndex(strcmp(Metadata.Dataset, Parts{2}) & strcmp(Metadata.Participant, Parts{1}) & Metadata.Session==str2double(extractBetween(Parts{3}, 'Session', '.')));
+    if CleanArtefacts(FileIdx)
+        [Topography, ChanlcsFig] = plot_all_REM_power(squeeze(AllPeriodicSpectra(RecIdx,:,:,:)), FrequenciesPeriodic, ChanlocsCore, Metadata(RecIdx,:), Color, Parameters, PlotProps, StageIndexes(FileIdx));
+    else
+        [PSP, FP, CL] = load_periodic_spectra_uncleaned(Filepath, Parameters);
+        MetaRow = Metadata(RecIdx, :);
+        MetaRow.([StageLabelsLocal{StageIndexes(FileIdx)}, '_PeakChannel_Iota']) = nan; % channel index invalid for all-channel uncleaned data
+        [Topography, ChanlcsFig] = plot_all_REM_power(PSP, FP, CL, MetaRow, Color, Parameters, PlotProps, StageIndexes(FileIdx));
+    end
+    ylabel('Periodic power (pp)')
+    xlabel('Frequency (Hz)')
+    if FileIdx > 1
+        legend off
+    end
+    ylim(YLim)
+    title('')
+
+    % topography
+    Space = chART.sub_plot([], Grid, [FileIdx 5], [], false, '', PlotProps);
+    chART.plot.eeglab_topoplot(Topography, ChanlcsFig, [], [], [], 'Linear', PlotProps);
+end
+
+chART.save_figure('SupplFig1-3_NREMiota.tif', SupplResultsFolder, PlotProps)
+
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Functions
 
@@ -408,8 +491,15 @@ end
 end
 
 
-
-
-
-
-
+function [PeriodicStagePower, FrequenciesPeriodic, Chanlocs] = load_periodic_spectra_uncleaned(Filepath, Parameters)
+% Loads a specparam file and computes periodic stage power without artefact
+% removal or channel restriction, for cases where the raw all-channel signal
+% is intentionally needed (e.g. showing noise patterns across all channels).
+load(Filepath, 'EpochPower', 'Scoring', 'ScoringIndexes', 'Chanlocs', 'Frequencies')
+EpochPower = oscip.utils.adjust_negatives_smoothed_power(EpochPower);
+[PeriodicStagePower, FrequenciesPeriodic] = oscip.compute.periodic_stage_power( ...
+    EpochPower, Frequencies, Scoring, ScoringIndexes, 10, ...
+    Parameters.FOOOF.FrequencyRange, Parameters.FOOOF.MedianSmoothSpan, ...
+    Parameters.FOOOF.MeanSmoothSpan, ...
+    struct('peak_width_limits', Parameters.FOOOF.peak_width_limits));
+end
