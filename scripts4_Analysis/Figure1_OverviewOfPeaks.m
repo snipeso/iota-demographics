@@ -41,7 +41,6 @@ XLim = [2 45];
 CLims = [6 60];
 YLims = [0 25];
 SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
-BoxColor = [.5 .5 .5];
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 7])
 for ScoringIdx = 1:nStages
@@ -50,26 +49,13 @@ for ScoringIdx = 1:nStages
     chART.sub_plot([], Grid, [1, nStages-ScoringIdx+1], [], 1, '', PlotProps);
     hold on
 
-    rectangle('Position',[ Bands.Iota(1) 1, Bands.Iota(2)-Bands.Iota(1), 4],'Curvature',.3, 'EdgeColor', BoxColor)
-    rectangle('Position',[ Bands.Iota(1) 6, Bands.Iota(2)-Bands.Iota(1), 10],'Curvature',.3, 'EdgeColor',BoxColor, 'LineStyle',':')
-    rectangle('Position',[ Bands.Beta(1) 4, Bands.Beta(2)-Bands.Beta(1), 20],'Curvature',.3, 'EdgeColor',BoxColor, 'LineStyle', '--')
     plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
+    plot_peak_boxes(Bands, PlotProps, ScoringIdx == nStages)
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
 
  if ScoringIdx <nStages
    ylabel('')
    xlabel('')
- else
-    % Anchor each label's top-left corner to its rectangle's top-right corner.
-    text(Bands.Iota(2)+.5, 1+4, {'iota'; 'narrow'}, ...
-        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
-        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
-    text(Bands.Iota(2)+.5, 6+10, {'iota'; 'broad'}, ...
-        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
-        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
-    text(Bands.Beta(2)+.5, 4+20, 'beta', ...
-        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
-        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
  end
 end
 
@@ -144,6 +130,7 @@ for ScoringIdx = 1:nStages
     Letter = ''; if ScoringIdx == nStages; Letter = 'A'; end
     chART.sub_plot([], Grid, [1, nStages - ScoringIdx+1], [], 1, Letter, PlotProps);
     plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
+    plot_peak_boxes(Bands, PlotProps, ScoringIdx == nStages)
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize)
     if ScoringIdx > 1; ylabel(''); end
 end
@@ -343,6 +330,31 @@ chART.save_figure('SupplStat_BandEdges.svg', SupplResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Functions
+
+function plot_peak_boxes(Bands, PlotProps, ShowLabels)
+% Mark narrow/broad iota and beta regions on the frequency-bandwidth axes.
+BoxColor = [.5 .5 .5];
+yyaxis left
+hold on
+rectangle('Position', [Bands.Iota(1) 1, diff(Bands.Iota), 4], ...
+    'Curvature', .3, 'EdgeColor', BoxColor)
+rectangle('Position', [Bands.Iota(1) 6, diff(Bands.Iota), 10], ...
+    'Curvature', .3, 'EdgeColor', BoxColor, 'LineStyle', ':')
+rectangle('Position', [Bands.Beta(1) 4, diff(Bands.Beta), 20], ...
+    'Curvature', .3, 'EdgeColor', BoxColor, 'LineStyle', '--')
+
+if ~ShowLabels; return; end
+% Anchor each label's top-left corner to its rectangle's top-right corner.
+text(Bands.Iota(2)+.5, 1+4, {'iota'; 'narrow'}, ...
+    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
+    'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
+text(Bands.Iota(2)+.5, 6+10, {'iota'; 'broad'}, ...
+    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
+    'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
+text(Bands.Beta(2)+.5, 4+20, 'beta', ...
+    'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', 'Color', BoxColor, ...
+    'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize)
+end
 
 function plot_harmonics(MatchHarmonics, StageX, StageY, CLims, PlotProps)
 

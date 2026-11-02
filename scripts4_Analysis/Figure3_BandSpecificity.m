@@ -349,10 +349,10 @@ for BandIdx = 1:numel(BandLabels)
     Data = squeeze(TransitionData(:, BandIdx, :));
 
     if strcmp(BandLabels{BandIdx}, 'Iota') % exception for iota, so more visibile
-        Width = 3;
+        Width = PlotProps.Line.Width*1.7;
         Transparancy = 1;
     else
-        Width = 2;
+        Width = PlotProps.Line.Width*.75;
         Transparancy = 0.75;
     end
 
@@ -425,7 +425,12 @@ Colors = oscip.plot.get_stage_colors(ScoringIndexes);
 
 hold on
 for StageIdx = 1:numel(ScoringLabels)
-plot(Frequencies, squeeze(Spectra(StageIdx, :)), 'LineWidth', 2, 'Color',Colors(StageIdx, :))
+    if StageIdx < numel(ScoringLabels)
+        Scale = .75;
+    else
+        Scale = 1.7;
+    end
+plot(Frequencies, squeeze(Spectra(StageIdx, :)), 'LineWidth', PlotProps.Line.Width*Scale, 'Color',Colors(StageIdx, :))
 end
 
 chART.set_axis_properties(PlotProps);

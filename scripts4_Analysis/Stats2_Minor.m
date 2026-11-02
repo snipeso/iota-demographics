@@ -99,7 +99,48 @@ RFreq = MetadataUnique.R_PeakFrequency_Iota;
 ValidWR = isfinite(WFreq) & isfinite(RFreq);
 [rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
-fprintf('Wake vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
+fprintf('Wake vs REM iota peak frequency correlation (all peak pairs, between-subjects):\n  %s\n', FragWRCorr);
+
+% Split paired iota frequency differences by REM iota peak amplitude.
+REMMinusWakeIota = RFreq - WFreq;
+REMAmplitude = MetadataUnique.R_PeakAmplitude_Iota;
+BelowThreshold = ValidWR & isfinite(REMAmplitude) & REMAmplitude < AmplitudeThreshold;
+AtOrAboveThreshold = ValidWR & isfinite(REMAmplitude) & REMAmplitude >= AmplitudeThreshold;
+AmplitudeGroups = {BelowThreshold, AtOrAboveThreshold};
+AmplitudeRelations = {'<', '>='};
+for AmplitudeGroupIdx = 1:numel(AmplitudeGroups)
+    InGroup = AmplitudeGroups{AmplitudeGroupIdx};
+    rWR = NaN;
+    pWR = NaN;
+    if nnz(InGroup) >= 2
+        [rWR, pWR] = corr(WFreq(InGroup), RFreq(InGroup));
+    end
+    fprintf('  REM iota amplitude %s %s pp, wake vs REM frequency correlation: %s\n', ...
+        AmplitudeRelations{AmplitudeGroupIdx}, num_string(AmplitudeThreshold, 1), ...
+        corr_fragment(rWR, pWR, nnz(InGroup)));
+end
+
+fprintf('\nWake and REM iota peak frequency (mean +- SD, Hz):\n');
+for AmplitudeGroupIdx = 1:numel(AmplitudeGroups)
+    InGroup = AmplitudeGroups{AmplitudeGroupIdx};
+    Differences = REMMinusWakeIota(InGroup);
+    fprintf('\n  REM iota amplitude %s %s pp (Np = %s)\n', ...
+        AmplitudeRelations{AmplitudeGroupIdx}, num_string(AmplitudeThreshold, 1), ...
+        n_string(nnz(InGroup)));
+    fprintf('    Wake: %s; REM: %s\n', ...
+        mean_sd_string(mean(WFreq(InGroup)), std(WFreq(InGroup))), ...
+        mean_sd_string(mean(RFreq(InGroup)), std(RFreq(InGroup))));
+    fprintf('    REM - wake: %s; median: %s\n', ...
+        mean_sd_string(mean(Differences), std(Differences)), ...
+        num_string(median(Differences)));
+    if nnz(InGroup) < 2
+        fprintf('    Paired t-test unavailable: fewer than two participants.\n');
+        continue
+    end
+    % paired_ttest computes Data2 - Data1, so pass wake first and REM second.
+    SWR = paired_ttest(WFreq(InGroup), RFreq(InGroup), Stats);
+    fprintf('    Paired test: %s\n', stat_fragment(rmfield(SWR, 'N')));
+end
 
 WFreq = MetadataUnique.W_PeakFrequency_Alpha;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
@@ -114,14 +155,6 @@ ValidWR = isfinite(N2Freq) & isfinite(RFreq);
 [rWR, pWR] = corr(N2Freq(ValidWR), RFreq(ValidWR));
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('N2 sigma vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
-
-
-%%% individuals with higher frequency iota in REM disappear in wake
-SWR = paired_ttest(RFreq(ValidWR), WFreq(ValidWR), Stats);
-fprintf('Paired t-test, wake vs REM iota peak frequency (within-subject):\n');
-fprintf('  REM %s Hz vs wake %s Hz; wake-minus-REM mean diff = %s Hz; %s\n', ...
-    mean_sd_string(SWR.mean1, SWR.std1), mean_sd_string(SWR.mean2, SWR.std2), ...
-    num_string(SWR.mean_diff), stat_fragment(SWR));
 
 
 ValidRFA = isfinite(MetadataUnique.R_PeakFrequency_Iota) & isfinite(MetadataUnique.R_PeakAmplitude_Iota);
@@ -158,6 +191,9 @@ UpperRAmp = MetadataUnique.R_PeakAmplitude_Iota(MetadataUnique.R_PeakFrequency_I
 UpperRAmp = UpperRAmp(isfinite(UpperRAmp));
 fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s pp (Np = %s)\n', ...
     mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)));
+
+
+
 
 %% ICC of all data
 IotaMatrix = [MetadataNight1.R_PeakFrequency_Iota, MetadataNight2.R_PeakFrequency_Iota];
