@@ -1,11 +1,5 @@
-% Figure 1: examples of iota variability across individuals (clear, weak,
-% broadband, absent), shown as spectral hypnograms + two-session spectra.
-% Suppl Fig 3-1: examples of non-iota high-frequency peaks (harmonics,
-% noise, genuine NREM iota).
-% Inputs: Specparam mat files (loaded directly by file path)
-
-% Note: plot_timecourse and plot_spectra_2sessions are defined at the bottom
-% of this file. %suggested function: move both to the functions folder.
+% Figure 2: night to night consistency of iota. Also supplementary figure
+% of iota in NREM sleep.
 
 clear
 clc
@@ -42,52 +36,28 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'AllPeriodicSpec
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
-
-%%
-%%% claudetodo: move this somewhere more fitting
-clc
-disp(['W alpha: ', mean_sd_string(mean(Metadata.W_PeakAmplitude_Alpha, 'omitnan'), std(Metadata.W_PeakAmplitude_Alpha, 'omitnan')), ' pp'])
-disp(['N2 sigma: ', mean_sd_string(mean(Metadata.N2_PeakAmplitude_Sigma, 'omitnan'), std(Metadata.N2_PeakAmplitude_Sigma, 'omitnan')), ' pp'])
-disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'), std(Metadata.R_PeakAmplitude_Iota, 'omitnan')), ' pp'])
-
-
-%% Figure 2
+%% Figure 2: night to night consistency of iota
 
 PlotProps = Parameters.PlotProps.Manuscript;
 YLims = [0 1.5];
-
 SpectraYLim = [-.05 .75];
-
 Grid = [2, 4];
 
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 14])
 
-%%% A
+%%% A( example time courses
 Filenames = {'P083_BMSSL_Session1.mat', 'P083_BMSSL_Session2.mat'};
 
 [Filepath, SessionTitle] = extract_filepath(Filenames{1}, Paths);
 Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim);
+Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim, ScoringLabels);
 [Filepath, SessionTitle] = extract_filepath(Filenames{2}, Paths);
-
-Shift = .3;
-set(gca, 'Units', 'centimeters')
-Pos = get(gca, 'Position');
-Pos(1) = Pos(1) + Pos(3);
-Pos(2) = Pos(2) + 1.1;
-
-StageColors = oscip.plot.get_stage_colors(ScoringIndexes);
-for StageIdx = 1:numel(ScoringIndexes)
-    Idx = numel(ScoringIndexes)- StageIdx + 1;
-annotation('textbox', 'Units', 'centimeters', 'Position', Pos, 'String', ScoringLabels{Idx},'EdgeColor', 'none', 'Color', StageColors(Idx, :), 'FontName',PlotProps.Text.FontName, 'FontSize',PlotProps.Text.LegendSize);
-Pos = [ Pos(1), Pos(2)-Shift, Pos([3, 4])];
-end
 
 Space = chART.sub_plot([], Grid, [1 3], [1 2], true, '', PlotProps);
 [Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim);
 
 
-%%% B) peak property illustration on an example spectrum
+%%% B) peak properties on an example spectrum
 RecIdx = strcmp(Metadata.Dataset, 'BMSSL') & strcmp(Metadata.Participant, 'P083') & Metadata.Session==1;
 
 [PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(RecIdx, AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);
@@ -97,7 +67,7 @@ plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, Paramet
 ylim(YLims)
 
 
-%%% C-E) night-to-night consistency: frequency, amplitude, bandwidth (cols 1-3 of row 2)
+%%% C-E) night-to-night consistency: frequency, amplitude, bandwidth
 StageName= 'R';
 BandName = 'Iota';
 [Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequency_consistency_data( ...
@@ -151,7 +121,7 @@ Channels.coreEEG = [123 27 36 104 70 83];
 
 Filename = {
     % {'P204_EPISL_Session1.mat', 'P204_EPISL_Session2.mat'};
-      {'P273_Synhom_Session1.mat', 'P273_Synhom_Session2.mat'};
+    {'P273_Synhom_Session1.mat', 'P273_Synhom_Session2.mat'};
     {'ssmd0122_ssmd_Session1.mat', 'ssmd0122_ssmd_Session2.mat'};
     { 'vici0001_vici_Session1.mat', 'vici0001_vici_Session2.mat'};
     {'P240_Rebound_Session1.mat', 'P240_Rebound_Session2.mat'};
@@ -162,9 +132,11 @@ figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 26])
 
 for FileIdx = 1:numel(Filename)
 
+    StageKeyLabels = {};
+    if FileIdx == 1; StageKeyLabels = ScoringLabels; end
     [Filepath, SessionTitle] = extract_filepath(Filename{FileIdx}{1}, Paths);   if FileIdx ~= 1; SessionTitle = '';end;
     Space = chART.sub_plot([], Grid, [FileIdx 1], [1 2], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
-    Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim);
+    Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim, StageKeyLabels);
     [Filepath, SessionTitle] = extract_filepath(Filename{FileIdx}{2}, Paths);   if FileIdx ~= 1; SessionTitle = '';end;
 
     Space = chART.sub_plot([], Grid, [FileIdx 3], [1 2], true, '', PlotProps);
@@ -172,7 +144,7 @@ for FileIdx = 1:numel(Filename)
 
     Space = chART.sub_plot([], Grid, [FileIdx 5], [], true, '', PlotProps);
     plot_spectra_2sessions(Spectra1, Spectra2, Frequencies, PlotProps, Bands.Iota, PatchColor, SpectraYLim)
-            set(legend, 'fontsize', PlotProps.Text.LegendSize-1, 'ItemTokenSize', [5 5])
+    set(legend, 'fontsize', PlotProps.Text.LegendSize-1, 'ItemTokenSize', [5 5])
 
     if FileIdx > 1
         legend off
@@ -282,12 +254,14 @@ StageLabelsLocal = {'N3', 'N2', 'N1', 'W', 'R'};
 
 for FileIdx = 1:numel(Filenames)
 
+    StageKeyLabels = {};
+    if FileIdx == 1; StageKeyLabels = ScoringLabels; end
     Filepath = extract_filepath(Filenames{FileIdx}, Paths);
     Color = oscip.plot.get_stage_colors(ScoringIndexes(StageIndexes(FileIdx)));
 
     % spectrogram (needs per-epoch data — loaded from file)
     Space = chART.sub_plot([], Grid, [FileIdx 1], [1 3], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
-    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, [], Titles{FileIdx}, YLim);
+    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, [], Titles{FileIdx}, YLim, StageKeyLabels);
     Ax = gca;
 
     % channel spectra
@@ -348,7 +322,7 @@ xlim([3 45])
 
 end
 
-function [StagePower, FrequenciesPeriodic] = plot_timecourse(Filepath, Space, PlotProps, Channels, IotaRange, PatchColor, Title, CLim)
+function [StagePower, FrequenciesPeriodic] = plot_timecourse(Filepath, Space, PlotProps, Channels, IotaRange, PatchColor, Title, CLim, StageLabels)
 
 PlotProps.Axes.yPadding = 5;
 load(Filepath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', 'Artefacts', 'Chanlocs', 'Time')
@@ -382,6 +356,25 @@ axis off
 xlim([Time(1), Time(end)])
 if nargin >= 7
     title(Title)
+end
+
+% Compact stage key above the left edge of stage plots.
+if nargin >= 9 && ~isempty(StageLabels)
+    [~, StageOrder] = ismember({'W', 'N1', 'N2', 'N3', 'R'}, StageLabels);
+    StageOrder = StageOrder(StageOrder > 0);
+    StageKey = '';
+    for LabelIdx = 1:numel(StageOrder)
+        StageIdx = StageOrder(LabelIdx);
+        StageKey = [StageKey, sprintf('{\\color[rgb]{%.4f,%.4f,%.4f}%s}', ...
+            Colors(StageIdx, :), StageLabels{StageIdx})];
+        if LabelIdx < numel(StageOrder)
+            StageKey = [StageKey, '  '];
+        end
+    end
+    text(0, 1.05, StageKey, 'Units', 'normalized', 'Interpreter', 'tex', ...
+        'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
+        'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
+        'Clipping', 'off')
 end
 
 %%% spectral hypnogram

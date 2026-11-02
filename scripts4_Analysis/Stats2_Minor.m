@@ -42,6 +42,15 @@ SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'Si
 clc
 section_header('3.1 Iota as a marker of REM sleep')
 
+
+%% oscillation amplitudes
+
+disp(['W alpha: ', mean_sd_string(mean(Metadata.W_PeakAmplitude_Alpha, 'omitnan'), std(Metadata.W_PeakAmplitude_Alpha, 'omitnan')), ' pp'])
+disp(['N2 sigma: ', mean_sd_string(mean(Metadata.N2_PeakAmplitude_Sigma, 'omitnan'), std(Metadata.N2_PeakAmplitude_Sigma, 'omitnan')), ' pp'])
+disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'), std(Metadata.R_PeakAmplitude_Iota, 'omitnan')), ' pp'])
+
+
+
 %% comparison with previous proportions
 
 load(fullfile(CacheDir, 'AverageStagePeaks.mat'),  'MatchHarmonics') 

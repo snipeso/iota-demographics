@@ -70,63 +70,64 @@ chART.save_figure('Figure1_AllStagesPeaks.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl Figure 1-1
+%% Suppl Figure 1-1: methods
 
 PlotProps = Parameters.PlotProps.Manuscript;
 Grid = [1 3];
 
 figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width*.8 7])
 
-%%% B) Histogram of all participant ages
-chART.sub_plot([], Grid, [1, 1], [], true, 'B', PlotProps);
+%%% Panel A is constructed in powerpoint, I got lazy.
 
-DemoEdges = 7:1:71;
-DemoCenters = DemoEdges(1:end-1) + diff(DemoEdges)/2;
-DemoMasks = { ...
+%%% B) Histogram of all participant ages
+
+AgeEdges = 7:1:71;
+AgeCenters = AgeEdges(1:end-1) + diff(AgeEdges)/2;
+AgeGroups = { ...
     strcmp(UniqueMatched.Lab, 'KISPI') & strcmp(UniqueMatched.Group, 'HC'); ...
     strcmp(UniqueMatched.Lab, 'NIN')   & strcmp(UniqueMatched.Group, 'HC'); ...
     strcmp(UniqueMatched.Lab, 'KISPI') & strcmp(UniqueMatched.Group, 'ADHD'); ...
     strcmp(UniqueMatched.Lab, 'NIN')   & strcmp(UniqueMatched.Group, 'insomnia')};
-DemoLabels = {'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'Insomnia'};
-DemoColors = [0.4 .4 .4; .2 .2 .2; chART.color_picker(1, '', 'red'); chART.color_picker(1, '', 'yellow')];
+Labels = {'Zurich healthy', 'Amsterdam healthy', 'ADHD', 'Insomnia'};
+Colors = [0.4 .4 .4; .2 .2 .2;
+    chART.color_picker(1, '', 'red'); 
+    chART.color_picker(1, '', 'yellow')];
 
-DemoCounts = zeros(numel(DemoCenters), numel(DemoMasks));
-for GroupIdx = 1:numel(DemoMasks)
-    DemoCounts(:, GroupIdx) = histcounts(UniqueMatched.Age(DemoMasks{GroupIdx}), DemoEdges);
+% count members per group per age
+AgeCounts = zeros(numel(AgeCenters), numel(AgeGroups));
+for GroupIdx = 1:numel(AgeGroups)
+    AgeCounts(:, GroupIdx) = histcounts(UniqueMatched.Age(AgeGroups{GroupIdx}), AgeEdges);
 end
 
-Bars = bar(DemoCenters, DemoCounts, 'stacked', 'EdgeColor', 'none', 'BarWidth', 1);
+% plot
+chART.sub_plot([], Grid, [1, 1], [], true, 'B', PlotProps);
+Bars = bar(AgeCenters, AgeCounts, 'stacked', 'EdgeColor', 'none', 'BarWidth', 1);
 for GroupIdx = 1:numel(Bars)
-    Bars(GroupIdx).FaceColor = DemoColors(GroupIdx, :);
+    Bars(GroupIdx).FaceColor = Colors(GroupIdx, :);
 end
 chART.set_axis_properties(PlotProps)
 box off
-legend(DemoLabels)
+legend(Labels)
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 xlabel('Age (y)')
 ylabel('# participants')
 
-toPlot = true;
-PlotProps = Parameters.PlotProps.Manuscript;
 
 %%% C) histogram of all participants peaks, and how iota bands detected
 
 % REM
-chART.sub_plot([], Grid, [1, 2], [], true, 'C', PlotProps); axis off;
-chART.sub_plot([], Grid, [1, 2], [], true, '', PlotProps);
-chART.set_axis_properties(PlotProps)
+chART.sub_plot([], Grid, [1, 2], [], true, 'C', PlotProps);
 Data =  AllPeriodicPeaksTable.Frequency(AllPeriodicPeaksTable.Stage==1);
-[MaxFrequency, Edges] =  oscip.find_eeg_band(Data, 30, toPlot, select_band_colors({'Iota'}));
+[MaxFrequency, Edges] =  oscip.find_eeg_band(Data, 30, true, select_band_colors({'Iota'}));
 chART.set_axis_properties(PlotProps)
 text(40, .18, ['Iota: ', num2str(MaxFrequency), ' Hz [', num2str(Edges(1)), '-', num2str(Edges(2)), ' Hz]'], 'horizontalAlignment', 'right', 'FontSize',PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName)
 ylim([0 .18])
 
 
-% wake iota
+% wake
 chART.sub_plot([], Grid, [1, 3], [], true, '', PlotProps);
-chART.set_axis_properties(PlotProps)
 Data =  AllPeriodicPeaksTable.Frequency(AllPeriodicPeaksTable.Stage==0);
-[MaxFrequency, Edges] =  oscip.find_eeg_band(Data, 30, toPlot, select_band_colors({'Iota'}));
+[MaxFrequency, Edges] =  oscip.find_eeg_band(Data, 30, true, select_band_colors({'Iota'}));
 chART.set_axis_properties(PlotProps)
 text(40, .28, ['Iota: ', num2str(MaxFrequency), ' Hz [', num2str(Edges(1)), '-', num2str(Edges(2)), ' Hz]'], 'horizontalAlignment', 'right', 'FontSize',PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName)
 ylim([0 .28])
@@ -134,9 +135,8 @@ ylim([0 .28])
 chART.save_figure('SupplStat_BandEdges.svg', SupplResultsFolder, PlotProps)
 
 
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl Figure 1-2
+%% Suppl Figure 1-2: harmonics
 
 clc
 PlotProps = Parameters.PlotProps.Manuscript;
