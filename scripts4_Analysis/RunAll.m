@@ -18,5 +18,4 @@ Figure4_AgeEffects
 Figure5_TopographyVariants
 
 Stats1_Demographics
-Stats2_Minor
-Stats3_MixedModels
+Results_Text

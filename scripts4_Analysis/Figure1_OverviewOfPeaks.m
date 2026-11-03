@@ -191,7 +191,7 @@ ylabel('R iota peak (Hz)')
 
 %%% D) proportion of iota by amplitude class and age bin
 IotaThresholds = [-inf, -1, 0.1, 0.3, inf];
-IotaBinLabels = {'no peak', '< 0.1 pp', '0.1-0.3 pp', '>0.3 pp'};
+IotaBinLabels = {'no peak', '< 0.1 pp', '0.1-<0.3 pp', '>=0.3 pp'};
 HarmonicRange = 2;
 HarmonicLabels = {'Harmonic'};
 HarmonicColors = [.55 .55 .55];

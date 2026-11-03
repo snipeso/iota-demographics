@@ -1,8 +1,13 @@
-# `stats_disp/` — sentence formatters for the results section
+# `stats_disp/` — reusable statistical formatters
 
 Small, composable helpers that turn statistical outputs into paper-ready
 text. Designed so each figure script can build the exact wording it needs
 without the library forcing a sentence template on it.
+
+Keep this folder content agnostic. Cohort names, outcome names, manuscript
+sentences and project-specific branching belong in local functions at the
+bottom of the relevant analysis script. A helper belongs here when its inputs
+and behavior can be reused in another project.
 
 ## Layers
 

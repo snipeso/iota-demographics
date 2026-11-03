@@ -17,8 +17,8 @@ Raw = fileread(File);
 Raw = regexprep(Raw, '</?strong>', '');     % bold markers
 Raw = regexprep(Raw, '<a [^>]*>|</a>', ''); % hyperlink tags
 
-FID = fopen(File, 'w');
+FID = fopen(File, 'w', 'n', 'UTF-8');
 if FID == -1; return; end
-fwrite(FID, Raw);
+fprintf(FID, '%s', Raw);
 fclose(FID);
 end

@@ -30,6 +30,16 @@ Source data lives outside this repo (`Z:\Data\Twins`):
 
 ## Scripts
 
+`Results6_Twins.m` recomputes the manuscript's **Iota in twin children**
+section independently of the main Results_Text script. Run it after
+`Analysis1_Twins.m`; its calculation blocks come from `StatsNew.m` and are
+written directly in the script, with the original local twin helpers retained.
+It prints statistical subheadings and copyable text, and saves
+`Results6_Twins_output.txt` and
+`Results6_Twins_results.mat` in the twin `Paths.Results/Stats` folder.
+Parameters use the original `Parameters = twinParameters()` setup.
+Set `ResultsTextTwinOutputFolder` to override only the output directory.
+
 Run in this order:
 
 1. `Prep1_AssembleData.m` — converts each twin's externally-computed spectra and scoring into the project's standard per-recording `.mat` format (epochs × channels × frequencies; scoring code; chanlocs).

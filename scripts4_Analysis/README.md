@@ -45,6 +45,21 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
 
 **Stats (no figures, run after the corresponding analysis):**
 
+- `Results2_MeasurementStability.m` through `Results5_TopographyVariants.m` — independent
+  scripts for the paper's sections, with calculations and copyable reporting text
+  together. Each writes its own `<script>_output.txt` and MAT file
+  under `Paths.Results/Stats`. `Results_Text.m` is an optional runner for the main sections
+  and also saves a combined `Results_Text_output.txt`.
+  Analysis blocks retain the original variable names and statistical calls.
+  Writing logic is in local functions at the bottom. Unreported checks and
+  diary logging are omitted. Band edges are reported only in Figure1; there
+  is no Results1 script.
+  See `manuscript-review/Results_Text_map.md` for sources and the author-requested
+  boundary changes retained inside those blocks.
+  Subsections use underscores: `Results3_1_WakeVsREM`, `Results4_1_REMCycles`,
+  and `Results4_2_GroupDifferences`. Numbers match the paper after dropping `3.`.
+  Twin reporting runs independently via `scripts5_Twins/Results6_Twins.m`.
+
 - `Stats1.m` — mixed-effects models for iota peak properties (Age, Sex, Group, with random intercept per participant). Designed to share the `Figure3_TheSolution.m` workspace — no `clear` at the top.
 - `Stats1_BasicDemographics.m` — age-group summary stats from `CyclePeriodicActivity.mat`.
 - `Stats1_CycleFactors_MixedEffects.m` — model selection for cycle-level iota power: three-way interaction (Bandwidth × CycleIdx × REMDur), age contribution, amplitude moderation.

@@ -15,7 +15,7 @@ Bands = Parameters.Bands;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 CacheDir = Paths.Cache;
 IotaThresholds =  [-inf .3 inf ];
-IotaBinLabels ={ '< 0.3 pp', '> 0.3 pp'};
+IotaBinLabels ={ '< 0.3 pp', '>= 0.3 pp'};
 BandRange = 1.5; % Hz: |f1 - f2| <= BandRange counts as the "same peak"
 % across sessions. Used by both Fig 3F (figure_consistency_data)
 % and the 3.1 stats block (bootstrap_within_diff).
@@ -192,7 +192,7 @@ chART.sub_plot([], Grid, [size(Filename, 1)+1, 3], [], true, PlotProps.Indexes.L
 plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2, IotaBinLabels, PlotProps);
 
 % Counts and amplitude of peaks detected in only one night now live in
-% Stats2_Minor.m (inter-session reliability section).
+% Results2_MeasurementStability.m.
 AmplitudeColors = [[.8 .8 .8]; AmpColors(:, :, 1)];
 %%% G) pie chart of participants by amplitude category (col 5 of row 2)
 MetadataUnique = MetadataUnique;

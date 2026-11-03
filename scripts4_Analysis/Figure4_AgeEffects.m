@@ -51,8 +51,8 @@ load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata'
 AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
 
 MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
-MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota <= SplitBandwidthValue) = 1;
-MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota > SplitBandwidthValue) = 2;
+MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue) = 1;
+MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota >= SplitBandwidthValue) = 2;
 MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40.001 100]);
 AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
 
