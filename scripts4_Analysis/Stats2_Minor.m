@@ -23,6 +23,8 @@ diary(DiaryFile)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
+EnoughWake = ~isnan(MetadataUnique.W_Power_Theta);
+EnoughREM = ~isnan(MetadataUnique.R_Power_Theta);
 
 [MetadataUniqueMale, MetadataUniqueFemale] = match_participants(MetadataUnique(~isnan(MetadataUnique.R_PeakAmplitude_Iota), :), strcmp(MetadataUnique.Sex(~isnan(MetadataUnique.R_PeakAmplitude_Iota)), 'm'), false, 2);
 
@@ -45,7 +47,8 @@ section_header('3.1 Iota as a marker of REM sleep')
 
 %% oscillation amplitudes
 
-disp(['W alpha: ', mean_sd_string(mean(Metadata.W_PeakAmplitude_Alpha, 'omitnan'), std(Metadata.W_PeakAmplitude_Alpha, 'omitnan')), ' pp'])
+WakeAlphaAmplitude = Metadata.W_PeakAmplitude_Alpha(~isnan(Metadata.W_Power_Theta));
+disp(['W alpha: ', mean_sd_string(mean(WakeAlphaAmplitude, 'omitnan'), std(WakeAlphaAmplitude, 'omitnan')), ' pp'])
 disp(['N2 sigma: ', mean_sd_string(mean(Metadata.N2_PeakAmplitude_Sigma, 'omitnan'), std(Metadata.N2_PeakAmplitude_Sigma, 'omitnan')), ' pp'])
 disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'), std(Metadata.R_PeakAmplitude_Iota, 'omitnan')), ' pp'])
 
@@ -54,15 +57,19 @@ disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'),
 %% comparison with previous proportions
 
 load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'MatchHarmonics')
+% Match power eligibility to the same recordings as the older-method peaks.
+[HasMetadata, RowIdx] = ismember(MatchHarmonics.RecordingIndex, Metadata.RecordingIndex);
+MatchHarmonics = MatchHarmonics(HasMetadata, :);
+MetadataHarmonics = Metadata(RowIdx(HasMetadata), :);
 disp(' ')
 disp('____proprotions in wake REM compared to previous method_____')
 MatchHarmonics.R_Frequency_Iota(MatchHarmonics.R_Frequency_Iota > 35) = nan; % TODO, add a bandwidth requirement, needs to save bandwdith in MatchHarmonics
 MatchHarmonics.W_Frequency_Iota(MatchHarmonics.W_Frequency_Iota > 35) = nan;
 
-HasPeak = ~isnan(MatchHarmonics.R_Frequency_Iota(MatchHarmonics.Age <= 14 & ~isnan(MetadataUnique.R_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below
+HasPeak = ~isnan(MatchHarmonics.R_Frequency_Iota(MatchHarmonics.Age <= 14 & ~isnan(MetadataHarmonics.R_Power_Theta)));
 disp(['Proportion REM iota < 14 y/o: ', num2str(nnz(HasPeak)/numel(HasPeak))])
 
-HasPeak = ~isnan(MatchHarmonics.W_Frequency_Iota(MatchHarmonics.Age <= 14 &  ~isnan(MetadataUnique.W_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below
+HasPeak = ~isnan(MatchHarmonics.W_Frequency_Iota(MatchHarmonics.Age <= 14 & ~isnan(MetadataHarmonics.W_Power_Theta)));
 disp(['Proportion wake iota < 14 y/o: ', num2str(nnz(HasPeak)/numel(HasPeak))])
 
 %% proportions of broadband
@@ -105,7 +112,7 @@ end
 %% correlate wake and rem iota peak
 WFreq = MetadataUnique.W_PeakFrequency_Iota;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
-ValidWR = isfinite(WFreq) & isfinite(RFreq);
+ValidWR = EnoughWake & EnoughREM & isfinite(WFreq) & isfinite(RFreq);
 [rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('Wake vs REM iota peak frequency correlation (all peak pairs, between-subjects):\n  %s\n', FragWRCorr);
@@ -153,14 +160,14 @@ end
 
 WFreq = MetadataUnique.W_PeakFrequency_Alpha;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
-ValidWR = isfinite(WFreq) & isfinite(RFreq);
+ValidWR = EnoughWake & EnoughREM & isfinite(WFreq) & isfinite(RFreq);
 [rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('Wake alpha vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 
 N2Freq = MetadataUnique.N2_PeakFrequency_Sigma;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
-ValidWR = isfinite(N2Freq) & isfinite(RFreq);
+ValidWR = ~isnan(MetadataUnique.N2_Power_Theta) & EnoughREM & isfinite(N2Freq) & isfinite(RFreq);
 [rWR, pWR] = corr(N2Freq(ValidWR), RFreq(ValidWR));
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 fprintf('N2 sigma vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
@@ -173,9 +180,9 @@ fprintf('REM iota peak frequency vs peak amplitude correlation (between-subjects
 
 %%% wake iota peak presence by REM iota band: do upper-band (>= 35 Hz) REM
 %%% iota peaks lose their wake counterpart more often than lower-band ones?
-%%% Restricted to subjects with measurable wake iota periodic power.
-UpperIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35 & ~isnan(MetadataUnique.W_PeriodicPower_Iota)));
-LowerIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota < 35 & ~isnan(MetadataUnique.W_PeriodicPower_Iota)));
+%%% Require enough data in both wake and REM before assessing peak absence.
+UpperIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota >= 35));
+LowerIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota < 35));
 
 REMBandGroup = [ones(numel(UpperIotaInREM), 1); 2*ones(numel(LowerIotaInREM), 1)];
 WakePeakMissing = [UpperIotaInREM(:); LowerIotaInREM(:)];
@@ -191,12 +198,12 @@ fprintf('  upper: %s absent / %s; lower: %s absent / %s\n', ...
 fprintf('  chi2 = %s, p %s, OR = %s\n', num_string(chi2WP), p_relation_string(pWP), num_string(ORWP));
 
 %%% wake peak frequency for those with an upper-band (>= 35 Hz) REM iota peak
-UpperWFreq = MetadataUnique.W_PeakFrequency_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35);
+UpperWFreq = MetadataUnique.W_PeakFrequency_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota >= 35);
 UpperWFreq = UpperWFreq(isfinite(UpperWFreq));
 fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s Hz (Np = %s)\n', ...
     mean_sd_string(mean(UpperWFreq), std(UpperWFreq)), n_string(numel(UpperWFreq)));
 
-UpperRAmp = MetadataUnique.R_PeakAmplitude_Iota(MetadataUnique.R_PeakFrequency_Iota >= 35 & ~isnan(MetadataUnique.W_PeriodicPower_Theta));
+UpperRAmp = MetadataUnique.R_PeakAmplitude_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota >= 35);
 UpperRAmp = UpperRAmp(isfinite(UpperRAmp));
 fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s pp (Np = %s)\n', ...
     mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)));
@@ -237,13 +244,14 @@ fprintf('ICC across two sessions, manual topography type:\n  %s (Np = %s partici
 %%% peak in exactly one session, take the amplitude from the night it appeared.
 RFreqN1 = MetadataNight1.R_PeakFrequency_Iota;
 RFreqN2 = MetadataNight2.R_PeakFrequency_Iota;
-OnlyNight1 = isfinite(RFreqN1) & isnan(RFreqN2);
-OnlyNight2 = isnan(RFreqN1) & isfinite(RFreqN2);
+EnoughBothNights = ~isnan(MetadataNight1.R_Power_Theta) & ~isnan(MetadataNight2.R_Power_Theta);
+OnlyNight1 = EnoughBothNights & isfinite(RFreqN1) & isnan(RFreqN2);
+OnlyNight2 = EnoughBothNights & isnan(RFreqN1) & isfinite(RFreqN2);
 SinglePeakAmps = [MetadataNight1.R_PeakAmplitude_Iota(OnlyNight1); ...
     MetadataNight2.R_PeakAmplitude_Iota(OnlyNight2)];
 SinglePeakAmps = SinglePeakAmps(isfinite(SinglePeakAmps));
 nMismatch = nnz(OnlyNight1 | OnlyNight2);
-nRepeatedParticipants = numel(RFreqN1);
+nRepeatedParticipants = nnz(EnoughBothNights);
 fprintf('\nREM iota peak amplitude for peaks detected in only one of two nights (Fig 3F):\n');
 fprintf('  %s pp (Nr = %s peak-positive recordings; %s/%s = %s%% of participants have a peak in only one night)\n', ...
     mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), n_string(numel(SinglePeakAmps)), ...
@@ -505,8 +513,9 @@ AmpMeasures = { ...
 for MeasureIdx = 1:size(AmpMeasures, 1)
     Col = AmpMeasures{MeasureIdx, 1};
     Label = AmpMeasures{MeasureIdx, 2};
-    MaleData = MetadataUniqueMale.(Col);
-    FemaleData = MetadataUniqueFemale.(Col);
+    StageName = extractBefore(Col, '_');
+    MaleData = MetadataUniqueMale.(Col)(~isnan(MetadataUniqueMale.([StageName, '_Power_Theta'])));
+    FemaleData = MetadataUniqueFemale.(Col)(~isnan(MetadataUniqueFemale.([StageName, '_Power_Theta'])));
     SSex = unpaired_ttest(MaleData, FemaleData, Stats);
     fprintf('\n%s peak amplitude, male vs female:\n', Label);
     fprintf('  male %s pp (Np = %s) vs female %s pp (Np = %s); %s\n', ...
@@ -544,7 +553,9 @@ for MetricIdx = 1:numel(StatsMetrics)
         REMData = MetadataUnique.([REMStageName, '_', Metric, '_', Band]);
         for StageIdx = 1:numel(NonREMStages)
             StageData = MetadataUnique.([NonREMStages{StageIdx}, '_', Metric, '_', Band]);
-            S = paired_ttest(StageData, REMData, StatsParameters);
+            EnoughData = ~isnan(MetadataUnique.([NonREMStages{StageIdx}, '_Power_Theta'])) & ...
+                ~isnan(MetadataUnique.R_Power_Theta);
+            S = paired_ttest(StageData(EnoughData), REMData(EnoughData), StatsParameters);
             if ~isfinite(S.t); continue; end
             Pvals(BandIdx, StageIdx) = S.p;
             Tvals(BandIdx, StageIdx) = S.t;

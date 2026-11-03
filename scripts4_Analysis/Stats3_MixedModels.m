@@ -35,7 +35,7 @@ else
 end
 
 
-MetadataUniqueStats = MetadataUnique;
+MetadataUniqueStats = MetadataUnique(~isnan(MetadataUnique.R_Power_Theta), :);
 
 MetadataUniqueStats.HasIota = ~isnan(MetadataUniqueStats.R_PeakFrequency_Iota);
 MetadataUniqueStats.Sex   = categorical(MetadataUniqueStats.Sex);
@@ -254,6 +254,7 @@ MetadataStat.Group(strcmp(MetadataStat.Group, 'HC')) = {'AA'}; % HC sorts first
 
 % Prevalence outcome: TRUE if a REM iota peak was detected on this recording.
 MetadataStat.HasIota = double(~isnan(MetadataStat.R_PeakFrequency_Iota));
+MetadataStat.HasIota(isnan(MetadataStat.R_Power_Theta)) = nan;
 
 Summary{end+1} = '== Peak properties & prevalence (LME/GLMM per dataset) ==';
 
@@ -416,7 +417,8 @@ Metadata.DatasetPatients(strcmp(Metadata.Group, 'HC')) = {'HC'};
 
 MetadataNIN = Metadata(ismember(Metadata.Dataset, Parameters.Datasets.NIN), :);
 MetadataNIN.HasIota = double(~isnan(MetadataNIN.R_PeakFrequency_Iota));
-NoPeak = ~logical(MetadataNIN.HasIota);
+MetadataNIN.HasIota(isnan(MetadataNIN.R_Power_Theta)) = nan;
+NoPeak = isnan(MetadataNIN.R_PeakFrequency_Iota);
 MetadataNIN.R_PeakAmplitude_Iota(NoPeak) = nan;
 MetadataNIN.R_PeakBandwidth_Iota(NoPeak) = nan;
 
