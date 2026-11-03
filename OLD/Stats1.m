@@ -18,7 +18,7 @@ load(fullfile(CacheDir, 'TransitionSigmoids.mat'), ...
     'TransitionMetadata', 'TransitionTime', 'BandLabels')
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata');
-[Metadata] = adjust_metadata(Metadata, true);
+[Metadata] = adjust_metadata(Metadata);
 
 
 MetadataStat = Metadata;

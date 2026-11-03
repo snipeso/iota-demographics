@@ -17,7 +17,7 @@ function Result = compare_corr_steiger(r12, r13, r23, n, Tail, Alpha, NLabel)
 %   r12, r13 : the two correlations to compare (both involve variable 1)
 %   r23      : correlation between variables 2 and 3 (the competitors)
 %   n        : common sample size
-%   Tail     : 'both' (default), 'right', or 'left'. 'right' tests r12 > r13.
+%   Tail     : 'both' only (default); comparisons are always two-sided.
 %   Alpha    : significance level (default 0.05)
 %   NLabel   : printed count unit, e.g. 'Np', 'Nr', or 'cycles' (default 'observations')
 %
@@ -33,7 +33,7 @@ arguments
     r13 (1,1) double {mustBeFinite, mustBeGreaterThan(r13, -1), mustBeLessThan(r13, 1)}
     r23 (1,1) double {mustBeFinite, mustBeGreaterThan(r23, -1), mustBeLessThan(r23, 1)}
     n   (1,1) double {mustBeFinite, mustBeInteger, mustBeGreaterThan(n, 3)}
-    Tail (1,:) char {mustBeMember(Tail, {'right', 'left', 'both'})} = 'both'
+    Tail (1,:) char {mustBeMember(Tail, {'both'})} = 'both'
     Alpha (1,1) double {mustBeFinite, mustBePositive, mustBeLessThan(Alpha, 1)} = 0.05
     NLabel (1,:) char = 'observations'
 end
@@ -49,25 +49,16 @@ c = (r23 * (1 - 2*rMean^2) - 0.5 * rMean^2 * (1 - 2*rMean^2 - r23^2)) / ...
 SE = sqrt(2 * (1 - c) / (n - 3));
 z = (z12 - z13) / SE;
 
-pRight = 1 - normcdf(z);
-pLeft  = normcdf(z);
-pBoth  = 2 * (1 - normcdf(abs(z)));
-
-switch Tail
-    case 'right'; p = pRight; alternative = 'r12 > r13';
-    case 'left';  p = pLeft;  alternative = 'r12 < r13';
-    case 'both';  p = pBoth;  alternative = 'r12 ~= r13'; %CLAUDETODO remove this alternative stuff, its just confusing. never allow for any tail but both
-end
+p = 2 * normcdf(-abs(z));
 
 Result = struct( ...
     'StatID', 'z_steiger', ...
     'r12', r12, 'r13', r13, 'r23', r23, 'n', n, ...
     'delta_r', r12 - r13, 'z12', z12, 'z13', z13, 'c', c, 'SE', SE, ...
     'z', z, 'p', p, ...
-    'p_right', pRight, 'p_left', pLeft, 'p_both', pBoth, ...
-    'alpha', Alpha, 'tail', Tail, 'alternative', alternative, ...
+    'p_both', p, 'alpha', Alpha, 'tail', Tail, ...
     'is_significant', p < Alpha);
 
 fprintf('Steiger''s z (dependent r): r12 = %.3f, r13 = %.3f, r23 = %.3f, %s = %d\n', r12, r13, r23, NLabel, n);
-fprintf('  z = %.3f, p = %.4g  (%s)\n', z, p, alternative);
+fprintf('  z = %.3f, p = %.4g (two-sided)\n', z, p);
 end

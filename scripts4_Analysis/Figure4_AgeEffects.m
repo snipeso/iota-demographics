@@ -44,9 +44,9 @@ load(fullfile(CacheDir, 'Transitions.mat'), ...
 
 % cycle-level data for the 3.2.1 LME
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata')
-AllCycleData = adjust_metadata(AllCycleData, false);
+AllCycleData = adjust_metadata(AllCycleData);
 
-[Metadata, MetadataUnique] = adjust_metadata(Metadata, false);
+[Metadata, MetadataUnique] = adjust_metadata(Metadata);
 
 MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota <= SplitBandwidthValue) = 1;

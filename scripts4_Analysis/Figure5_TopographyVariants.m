@@ -392,7 +392,7 @@ end
 % paper). Permutes session-2 TopoType across participants to set the
 % chance baseline (same machinery as the Fig 3F bootstrap, with
 % minDiff = 0 = exact categorical match).
-[~, ~, Topo1, Topo2] = adjust_metadata(MetadataManual, false, 'Sessions');
+[~, ~, Topo1, Topo2] = adjust_metadata(MetadataManual, 'Sessions');
 
 if isempty(Topo1)
     fprintf('\nNo paired-session participants in MetadataManual; skipping topo consistency.\n');

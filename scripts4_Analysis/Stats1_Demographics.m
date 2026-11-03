@@ -45,9 +45,9 @@ DatasetNames.wrap          = 'wrap';
 
 load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata', 'MetadataFull')
 
-Metadata = adjust_metadata(Metadata, false); 
+Metadata = adjust_metadata(Metadata);
 
-[Metadata, MetadataUnique] = adjust_metadata(Metadata, true, 'Sessions');
+[Metadata, MetadataUnique] = adjust_metadata(Metadata, 'Sessions');
 
 [MatchedInsomnia, MatchedAdultControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
 [ MatchedADHD, MatchedKidsControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
@@ -154,7 +154,7 @@ writetable(SleepTable, fullfile(StatsResultsFolder, 'SleepParameters_Table.csv')
 % %% has iota peak
 % 
 % load(fullfile(CacheDir, 'AverageStagePeaks.mat'),  'MatchHarmonics')
-% [~, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
+% [~, UniqueMatched] = adjust_metadata(MatchHarmonics);
 % [MatchHarmonicsInsomnia, MatchHarmonicsAdultControls, MatchHarmonicsADHD, MatchHarmonicsKidsControls] = matched_groups(UniqueMatched);
 % 
 % RoundTo = 0;
@@ -193,12 +193,12 @@ disp(group_summary(MetadataUnique, 'insomnia', 'insomnia'))
 %% Per-dataset overview table
 % One row per dataset (Dataset column), participant-level (MetadataUnique).
 
- ParticipantUnique = extractBefore(strcat(MetadataFull.ParticipantUnique, '_', MetadataFull.Participant), '_');
-numel(unique(ParticipantUnique(strcmp(MetadataFull.Lab, 'NIN'))))
-numel(unique(ParticipantUnique(strcmp(MetadataFull.Lab, 'KISPI'))))
-
-
-%CLAUDETODO: print the raw numbers of participants
+ParticipantUnique = extractBefore(strcat(MetadataFull.ParticipantUnique, '_', MetadataFull.Participant), '_');
+for Lab = {'NIN', 'KISPI'}
+    InLab = strcmp(MetadataFull.Lab, Lab{1});
+    fprintf('Initial %s sample: Np = %d, Nr = %d\n', Lab{1}, ...
+        numel(unique(ParticipantUnique(InLab))), nnz(InLab));
+end
 
 Datasets = unique(MetadataUnique.Dataset, 'stable');
 nDatasets = numel(Datasets);

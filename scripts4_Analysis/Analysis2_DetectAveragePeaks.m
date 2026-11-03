@@ -36,7 +36,7 @@ CacheName = 'AverageStagePeaks.mat';
 
 load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata')
 
-[~, MetadataUnique] = adjust_metadata(Metadata, false);
+[~, MetadataUnique] = adjust_metadata(Metadata);
 
 nRecordings = size(MetadataUnique, 1);
 

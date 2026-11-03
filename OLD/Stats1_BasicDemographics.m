@@ -11,7 +11,7 @@ CacheDir = Paths.Cache;
 CacheName = 'CyclePeriodicActivity.mat';
 
 load(fullfile(CacheDir, CacheName), 'Metadata');
-[Metadata] = adjust_metadata(Metadata, true);
+[Metadata] = adjust_metadata(Metadata);
 Metadata.AgeGroup = 1+double(Metadata.Age > 20); % little hack to make it 1 and 2
 Metadata.HasIota = ~isnan(Metadata.R_PeakFrequency_Iota);
 MetadataStat = Metadata;

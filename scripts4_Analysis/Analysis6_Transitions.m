@@ -48,7 +48,7 @@ WindowEpochs = ceil(WindowMinutes*60/NewEpochLength);
 %%% load in metadata
 load(fullfile(CacheDir, CacheMetadata), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Top10ChannelsREMBands')
 
-[Metadata, UniqueMetadata] = adjust_metadata(Metadata, false); % this metadata has the columns ParticipantOriginal so it can still find the right file
+[Metadata, UniqueMetadata] = adjust_metadata(Metadata); % this metadata has the columns ParticipantOriginal so it can still find the right file
 Metadata.nREMBouts = zeros(height(Metadata), 1);
 
 nParticipants = size(UniqueMetadata, 1);

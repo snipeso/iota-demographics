@@ -29,7 +29,7 @@ Results = check_folder(fullfile(CacheDir, 'SpectraCheck'));
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'AllPeriodicSpectra', 'FrequenciesPeriodic')
 MetadataFull = Metadata; % keep original row-indexing to look up AllPeriodicSpectra
 
-[Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata, true, 'Sessions');
+[Metadata, MetadataUnique_OG, Metadata1, Metadata2] = adjust_metadata(Metadata, 'Sessions');
 
 IotaParticipants = unique(Metadata.Participant(Metadata.Session==1 & Metadata.R_PeakAmplitude_Iota > Parameters.AmplitudeThreshold));
 

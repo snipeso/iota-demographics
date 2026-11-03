@@ -27,7 +27,7 @@ SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', ...
     'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaksTable')
 
-[MatchHarmonics, UniqueMatched] = adjust_metadata(MatchHarmonics, true);
+[MatchHarmonics, UniqueMatched] = adjust_metadata(MatchHarmonics);
 
 nStages = numel(ScoringIndexes);
 
@@ -274,7 +274,7 @@ end
 
 %%% load in data with max channel peak selection, for later comparison
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'ScoringLabels', 'Chanlocs')
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 Metadata = fix_nin_sessions(Metadata);
 MetadataUnique_OG = unique_metadata(Metadata, 'Participant', false, 'TimeREM');
 

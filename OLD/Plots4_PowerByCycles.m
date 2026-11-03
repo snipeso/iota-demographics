@@ -200,7 +200,10 @@ MetadataUnique = unique_metadata(Metadata);
 [MetadataBB, MetadataNB] = match_participants(MetadataUnique, MetadataUnique.R_PeakBandwidth_Iota>SplitBandwidthValue, false, 5);
 
 
-% TODO codex: display mean and standard deviation of age and N
+fprintf('Matched broad-band group: Np = %d, age %.2f +/- %.2f years (mean +/- SD)\n', ...
+    height(MetadataBB), mean(MetadataBB.Age, 'omitnan'), std(MetadataBB.Age, 'omitnan'));
+fprintf('Matched narrow-band group: Np = %d, age %.2f +/- %.2f years (mean +/- SD)\n', ...
+    height(MetadataNB), mean(MetadataNB.Age, 'omitnan'), std(MetadataNB.Age, 'omitnan'));
 
 % matched participants
 

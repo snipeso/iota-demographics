@@ -17,8 +17,8 @@ CacheDir = Paths.Cache;
 CacheName = 'CyclePeriodicActivity.mat';
 load(fullfile(CacheDir, CacheName), 'AllCycleData', 'Metadata')
 
-Metadata = adjust_metadata(Metadata, true);
-AllCycleData = adjust_metadata(AllCycleData, true);
+Metadata = adjust_metadata(Metadata);
+AllCycleData = adjust_metadata(AllCycleData);
 
 
 %% set up stats table

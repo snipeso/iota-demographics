@@ -31,7 +31,7 @@ PrcntREMLabels = {'0%', '<50%', '50-80%', '80-90%', '>90%'};
 %%% Load data
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'Top10ChannelsREMBands')
-[Metadata] = adjust_metadata(Metadata, false);
+[Metadata] = adjust_metadata(Metadata);
 
 
 load(fullfile(CacheDir, 'Transitions.mat'), ...
@@ -47,7 +47,7 @@ TransitionBandLabels = BandLabels;
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 
-AllCycleData = adjust_metadata(AllCycleData, false);
+AllCycleData = adjust_metadata(AllCycleData);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process transition data (used in panel D and Suppl)

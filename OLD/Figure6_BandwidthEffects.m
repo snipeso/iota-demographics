@@ -41,8 +41,8 @@ YGap = 20; % vertical spacing between EEG traces
 %%% Load and prepare cycle data
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata')
-[Metadata, MetadataUnique_OG] = adjust_metadata(Metadata, false);
-[AllCycleData] = adjust_metadata(AllCycleData, false);
+[Metadata, MetadataUnique_OG] = adjust_metadata(Metadata);
+[AllCycleData] = adjust_metadata(AllCycleData);
 
 % jitter overlapping integer values for scatter visibility
 AllCycleData.CycleIdx(AllCycleData.Bandwidth==1) = AllCycleData.CycleIdx(AllCycleData.Bandwidth==1) + 0.1;
@@ -186,8 +186,6 @@ plot_burst_example(Example1, BurstDir, BandLabels, BurstColors, YGap, Grid, [5, 
 plot_burst_example(Example2, BurstDir, BandLabels, BurstColors, YGap, Grid, [5, 4], '', PlotProps)
 
 chART.save_figure('Figure6_BandwidthEffects.tif', MainResultsFolder, PlotProps)
-% CLAUDETODO, dont stuff everything inside one function. make seperate
-% function for plotting example in time, and plotting correlation. 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Suppl: all bands and cycle variables
@@ -451,11 +449,20 @@ for BurstIdx = 1:numel(Bursts)
 end
 Bursts([Bursts.Start] < 1 | [Bursts.End] > size(EEGSnippet.data, 2)) = [];
 
+plot_burst_timecourse(EEGSnippet, Bursts, BandLabels, BurstColors, YGap, Grid, EEGCorner, Letter, PlotProps)
+plot_burst_frequency_amplitude(Bursts, BandLabels, BurstColors, Grid, EEGCorner, PlotProps)
+end
+
+
+function plot_burst_timecourse(EEGSnippet, Bursts, BandLabels, BurstColors, YGap, Grid, EEGCorner, Letter, PlotProps)
 %%% EEG + burst mask
 chART.sub_plot([], Grid, EEGCorner, [1 2], true, Letter, PlotProps);
 plot_eeg(EEGSnippet.data, EEGSnippet.srate, YGap, PlotProps)
 plot_burst_mask(EEGSnippet, Bursts, BandLabels, BurstColors, YGap, PlotProps)
+end
 
+
+function plot_burst_frequency_amplitude(Bursts, BandLabels, BurstColors, Grid, EEGCorner, PlotProps)
 %%% Frequency vs Amplitude scatter, one color per band
 chART.sub_plot([], Grid, [EEGCorner(1), EEGCorner(2)+2], [1 1], true, '', PlotProps);
 hold on

@@ -1,7 +1,6 @@
-function [Metadata, MetadataUnique, Metadata1, Metadata2] = adjust_metadata(Metadata, RemoveNonExisting, SplitSessions, SplitBandwidthValue, MaxColumn, AgeLimit)
+function [Metadata, MetadataUnique, Metadata1, Metadata2] = adjust_metadata(Metadata, SplitSessions, SplitBandwidthValue, MaxColumn, AgeLimit)
 arguments
     Metadata
-    RemoveNonExisting = false; % CLAUDETODO: remove this line, as non existing files were already removed in Analysis1
     SplitSessions = '';
     SplitBandwidthValue = 6
     MaxColumn = 'TimeREM'

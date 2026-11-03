@@ -18,7 +18,7 @@ ResultsFolder = check_folder(fullfile(Parameters.Paths.Results, 'Stats'));
 
 %%% Load and clean metadata (removes non-existing recordings, fixes sessions)
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata')
-[Metadata, MetadataUnique] = adjust_metadata(Metadata, true);
+[Metadata, MetadataUnique] = adjust_metadata(Metadata);
 
 
 disp(['Np = ', num2str(size(MetadataUnique, 1))])

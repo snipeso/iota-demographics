@@ -22,12 +22,12 @@ if isfile(DiaryFile); delete(DiaryFile); end
 diary(DiaryFile)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
-[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, false, 'Sessions');
+[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
 [MetadataM, MetadataF] = match_participants(MetadataUnique(~isnan(MetadataUnique.R_PeakAmplitude_Iota), :), strcmp(MetadataUnique.Sex(~isnan(MetadataUnique.R_PeakAmplitude_Iota)), 'm'), false, 2);
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
-AllCycleData = adjust_metadata(AllCycleData, false);
+AllCycleData = adjust_metadata(AllCycleData);
 AllCycleDataAboveThreshold = AllCycleData;
 
 for BandIdx = 1:numel(BandLabels)

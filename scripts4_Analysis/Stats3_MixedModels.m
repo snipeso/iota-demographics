@@ -29,7 +29,7 @@ if SkipFirstCycle
 else
     CycleKeep = true(height(AllCycleData), 1);
 end
-[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, false, 'Sessions');
+[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
 
 MetadataStats = MetadataUnique;
