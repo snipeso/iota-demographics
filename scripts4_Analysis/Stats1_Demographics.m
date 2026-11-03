@@ -45,8 +45,6 @@ DatasetNames.wrap          = 'wrap';
 
 load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata', 'MetadataFull')
 
-Metadata = adjust_metadata(Metadata);
-
 [Metadata, MetadataUnique] = adjust_metadata(Metadata, 'Sessions');
 
 [MatchedInsomnia, MatchedAdultControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
