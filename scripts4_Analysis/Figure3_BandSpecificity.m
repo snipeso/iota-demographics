@@ -47,7 +47,7 @@ TransitionBandLabels = BandLabels;
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 
-AllCycleData = adjust_metadata(AllCycleData);
+AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Process transition data (used in panel D and Suppl)

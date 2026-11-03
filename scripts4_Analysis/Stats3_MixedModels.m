@@ -26,12 +26,7 @@ Summary = {};
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata', 'AllCycleData')
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
-% Copy adjusted identities to cycles while preserving recording indices.
-[Keep, RowIdx] = ismember(AllCycleData.RecordingIndex, Metadata.RecordingIndex);
-AllCycleData = AllCycleData(Keep, :);
-RowIdx = RowIdx(Keep);
-AllCycleData.Participant = Metadata.Participant(RowIdx);
-AllCycleData.Session = Metadata.Session(RowIdx);
+AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
 
 if SkipFirstCycle
     CycleKeep = AllCycleData.CycleIdx ~= 1;

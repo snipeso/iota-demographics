@@ -27,7 +27,7 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [MetadataUniqueMale, MetadataUniqueFemale] = match_participants(MetadataUnique(~isnan(MetadataUnique.R_PeakAmplitude_Iota), :), strcmp(MetadataUnique.Sex(~isnan(MetadataUnique.R_PeakAmplitude_Iota)), 'm'), false, 2);
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
-AllCycleData = adjust_metadata(AllCycleData);
+AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
 AllCycleDataAboveThreshold = AllCycleData;
 
 for BandIdx = 1:numel(BandLabels)
