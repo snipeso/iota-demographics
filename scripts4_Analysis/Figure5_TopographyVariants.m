@@ -107,7 +107,7 @@ MetadataUnique.TopoTypeClass(MetadataUnique.TopoTypeClass == 0) = NaN;
 
 ClassLabels = cellfun(@(t) char(strjoin(string(t), ' ')), Titles, 'UniformOutput', false);
 
-stacked_bars_by_age(MetadataUnique, 'TopoTypeClass', ClassLabels, TypeColors, PlotProps, Parameters.AgeBins);
+stacked_bars_by_age(MetadataUnique, MetadataUnique.TopoTypeClass, ClassLabels, TypeColors, PlotProps, Parameters.AgeBins);
 clc
 legend off
 

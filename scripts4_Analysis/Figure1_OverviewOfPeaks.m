@@ -223,7 +223,7 @@ for ScoringIdx = 1:nStages
     if isempty(LegendColors); LegendColors = BarColors; end
 
     chART.sub_plot([], Grid, [3, nStages - ScoringIdx+1], [], true, Letter, PlotProps);
-    stacked_bars_by_age(MU, 'IotaClass', IotaClassLabels, BarColors, PlotProps, AgeBins)
+    stacked_bars_by_age(MU, MU.IotaClass, IotaClassLabels, BarColors, PlotProps, AgeBins)
     legend off
     title(ScoringLabels{ScoringIdx})
 

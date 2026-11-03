@@ -78,12 +78,12 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 21])
 
 AgeBins = Parameters.AgeBins;
 
-AmpClass = discretize(MetadataUnique.R_PeakAmplitude_Iota, IotaThresholds);
-AmpClass(isnan(AmpClass)) = 0;
-MetadataUnique.IotaClass = AmpClass+1;
+PeakAmplitudeCategory = discretize(MetadataUnique.R_PeakAmplitude_Iota, IotaThresholds);
+PeakAmplitudeCategory(isnan(PeakAmplitudeCategory)) = 0;
+MetadataUnique.IotaClass = PeakAmplitudeCategory+1;
 
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
-stacked_bars_by_age(MetadataUnique, 'IotaClass', IotaBinLabels, SizeColors, PlotProps, AgeBins)
+stacked_bars_by_age(MetadataUnique, MetadataUnique.IotaClass, IotaBinLabels, SizeColors, PlotProps, AgeBins)
 set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize, 'itemtokensize', [5 5], 'position', [  0.1955    0.8005    0.0653    0.0917])
 title('Prevalence of REM iota')
 
@@ -329,22 +329,20 @@ SupplGrid = [nStages, nBands_local];
 figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 5.5*nStages])
 
 for StageIdx = 1:nStages
+    StageName = ScoringLabels{StageIdx};
+    EnoughData = ~isnan(MetadataUnique.([StageName, '_Power_Theta']));
     for BandIdx = 1:nBands_local
         BandName = BandLabels_local{BandIdx};
-        StageName = ScoringLabels{StageIdx};
         AmplitudeCol = [StageName, '_PeakAmplitude_', BandName];
 
         BandColors = flip(select_band_colors({BandName}, nIotaBins));
         SizeColors = [[.8 .8 .8]; BandColors];
 
-        AmpClass = nan(height(MetadataUnique), 1);
-        AmpClass(isnan(MetadataUnique.(AmplitudeCol))) = 1;
-        HasPeak = ~isnan(MetadataUnique.(AmplitudeCol));
-        AmpClass(HasPeak) = discretize(MetadataUnique.(AmplitudeCol)(HasPeak), IotaThresholds) + 1;
-        MetadataUnique.AmpClass = AmpClass;
+        PeakAmplitudeCategory = discretize(MetadataUnique.(AmplitudeCol), IotaThresholds) + 1;
+        PeakAmplitudeCategory(isnan(MetadataUnique.(AmplitudeCol))) = 1;
 
         chART.sub_plot([], SupplGrid, [StageIdx, BandIdx], [], false, '', PlotProps);
-        stacked_bars_by_age(MetadataUnique, 'AmpClass', [{'No peak'}, IotaBinLabels(1:nIotaBins)], SizeColors, PlotProps, AgeBins_suppl)
+        stacked_bars_by_age(MetadataUnique(EnoughData, :), PeakAmplitudeCategory(EnoughData), IotaBinLabels, SizeColors, PlotProps, AgeBins_suppl)
         legend off
 
         if StageIdx == 1; title(BandName); end

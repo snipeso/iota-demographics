@@ -1,7 +1,8 @@
-function stacked_bars_by_age(MetadataUnique, ClassColumn, ClassLabels, Colors, PlotProps, AgeBins)
+function stacked_bars_by_age(MetadataUnique, ClassData, ClassLabels, Colors, PlotProps, AgeBins)
+% Plot the supplied categories by age, with one ClassData value per table row.
 arguments
     MetadataUnique table
-    ClassColumn {mustBeTextScalar}
+    ClassData
     ClassLabels = []
     Colors double = []
     PlotProps = []
@@ -13,12 +14,12 @@ if ~ismember('Age', MetadataUnique.Properties.VariableNames)
         'MetadataUnique must contain an Age column.')
 end
 
-if ~ismember(ClassColumn, MetadataUnique.Properties.VariableNames)
-    error('stacked_bars_by_age:MissingClassColumn', ...
-        'MetadataUnique must contain the class column "%s".', ClassColumn)
+if numel(ClassData) ~= height(MetadataUnique)
+    error('stacked_bars_by_age:ClassSizeMismatch', ...
+        'ClassData must contain one value per metadata row.')
 end
 
-ClassData = MetadataUnique.(ClassColumn);
+ClassData = ClassData(:);
 
 if isempty(ClassLabels)
     if isnumeric(ClassData)
@@ -66,7 +67,7 @@ ValidRows = ValidRows & ClassIdx >= 1 & ClassIdx <= numel(ClassLabels);
 
 if any(~isnan(ClassIdx) & ~(ClassIdx >= 1 & ClassIdx <= numel(ClassLabels)))
     error('stacked_bars_by_age:ClassLabelMismatch', ...
-        'Class labels for %s do not align with the class values.', ClassColumn)
+        'Class labels do not align with the supplied class values.')
 end
 
 if any(ValidRows)
@@ -87,5 +88,5 @@ ylim([0 100])
 ylabel('%')
 yticks(100*[.1 .3 .5 .7 .9])
 
-disp('Iota in...')
+disp(['Percentage outside the first category (', ClassLabels{1}, ') by age:'])
 disp(strcat(string(XLabels), ": ", string(round(100*(1 - propCounts(:,1))))))
