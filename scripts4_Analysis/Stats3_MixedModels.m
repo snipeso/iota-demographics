@@ -24,12 +24,20 @@ diary(DiaryFile)
 Summary = {};
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata', 'AllCycleData')
+[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
+
+% Copy adjusted identities to cycles while preserving recording indices.
+[Keep, RowIdx] = ismember(AllCycleData.RecordingIndex, Metadata.RecordingIndex);
+AllCycleData = AllCycleData(Keep, :);
+RowIdx = RowIdx(Keep);
+AllCycleData.Participant = Metadata.Participant(RowIdx);
+AllCycleData.Session = Metadata.Session(RowIdx);
+
 if SkipFirstCycle
     CycleKeep = AllCycleData.CycleIdx ~= 1;
 else
     CycleKeep = true(height(AllCycleData), 1);
 end
-[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
 
 MetadataStats = MetadataUnique;
