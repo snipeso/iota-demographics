@@ -104,7 +104,7 @@ for ParticipantIdx = 1:nParticipants
         PeriodicPower = sprep.remove_artefacts(PeriodicPower, Artefacts);
 
         BandPower = average_custom_band_channels(PeriodicPower, FrequenciesPeriodic, ...
-            Metadata(RecordingIdx, :), squeeze(Top10ChannelsREMBands(RecordingIdx, :, :)), BandLabels, Chanlocs)'; % temp: switching dimensions because rest of code went one way, and need to slowly disentangle it
+            Metadata(RecordingIdx, :), squeeze(Top10ChannelsREMBands(Metadata.RecordingIndex(RecordingIdx), :, :)), BandLabels, Chanlocs)'; % temp: switching dimensions because rest of code went one way, and need to slowly disentangle it
 
         SmoothEpochs = SmoothWindow * 60 / EpochLength;
         BandPower = smooth_bands(BandPower, SmoothEpochs);
