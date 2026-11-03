@@ -24,7 +24,7 @@ diary(DiaryFile)
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
-[MetadataM, MetadataF] = match_participants(MetadataUnique(~isnan(MetadataUnique.R_PeakAmplitude_Iota), :), strcmp(MetadataUnique.Sex(~isnan(MetadataUnique.R_PeakAmplitude_Iota)), 'm'), false, 2);
+[MetadataUniqueMale, MetadataUniqueFemale] = match_participants(MetadataUnique(~isnan(MetadataUnique.R_PeakAmplitude_Iota), :), strcmp(MetadataUnique.Sex(~isnan(MetadataUnique.R_PeakAmplitude_Iota)), 'm'), false, 2);
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 AllCycleData = adjust_metadata(AllCycleData);
@@ -35,7 +35,7 @@ for BandIdx = 1:numel(BandLabels)
     AllCycleDataAboveThreshold.(['CustomPower_' BandName])(AllCycleDataAboveThreshold.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold) = nan;
 end
 
-SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata');
+SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
 
 %%%%%%%%%%%%%%%%%%%%
 %%% Section 3.1 Iota as a marker of REM sleep
@@ -53,16 +53,16 @@ disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'),
 
 %% comparison with previous proportions
 
-load(fullfile(CacheDir, 'AverageStagePeaks.mat'),  'MatchHarmonics') 
+load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'MatchHarmonics')
 disp(' ')
 disp('____proprotions in wake REM compared to previous method_____')
 MatchHarmonics.R_Frequency_Iota(MatchHarmonics.R_Frequency_Iota > 35) = nan; % TODO, add a bandwidth requirement, needs to save bandwdith in MatchHarmonics
 MatchHarmonics.W_Frequency_Iota(MatchHarmonics.W_Frequency_Iota > 35) = nan;
 
-HasPeak = ~isnan(MatchHarmonics.R_Frequency_Iota(MatchHarmonics.Age <= 14 & ~isnan(MetadataUnique.R_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below 
+HasPeak = ~isnan(MatchHarmonics.R_Frequency_Iota(MatchHarmonics.Age <= 14 & ~isnan(MetadataUnique.R_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below
 disp(['Proportion REM iota < 14 y/o: ', num2str(nnz(HasPeak)/numel(HasPeak))])
 
-HasPeak = ~isnan(MatchHarmonics.W_Frequency_Iota(MatchHarmonics.Age <= 14 &  ~isnan(MetadataUnique.W_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below 
+HasPeak = ~isnan(MatchHarmonics.W_Frequency_Iota(MatchHarmonics.Age <= 14 &  ~isnan(MetadataUnique.W_PeriodicPower_Iota))); % TODO: provdie the periodic power inside matchharmonics, so I can do the same filtering as before to exclude recordings wirhout actullay any clean data like done below
 disp(['Proportion wake iota < 14 y/o: ', num2str(nnz(HasPeak)/numel(HasPeak))])
 
 %% proportions of broadband
@@ -223,8 +223,8 @@ fprintf('ICC across two sessions, N2 sigma peak frequency (reference):\n  %s\n',
 % Drop 0 (no iota peak) and 10 (undefined peak) in either session, matching the
 % topography-vs-age analysis in Stats3.
 load(fullfile(CacheDir, 'GuiCache.mat'), 'MetadataManual')
-[ManualSession1, ManualSession2] = match_sessions(MetadataManual);
-TopoMatrix = [ManualSession1.TopoType, ManualSession2.TopoType];
+[~, ~, ManualMetadataNight1, ManualMetadataNight2] = adjust_metadata(MetadataManual, 'Sessions');
+TopoMatrix = [ManualMetadataNight1.TopoType, ManualMetadataNight2.TopoType];
 TopoMatrix(any(isnan(TopoMatrix), 2) | any(ismember(TopoMatrix, [0 10]), 2), :) = [];
 [iccTopo, lowTopo, upTopo] = ICC(TopoMatrix, 'A-1', .05);
 FragICCTopo = icc_fragment(iccTopo, [lowTopo, upTopo]);
@@ -272,7 +272,7 @@ fprintf('  R vs W (beta peak amplitude): %s\n', stat_fragment(struct('StatID', '
     'd', PA.Dvals(BetaIdx, WStageIdx), 'N', PA.Nvals(BetaIdx, WStageIdx))));
 
 
-%% topography correlations 
+%% topography correlations
 
 load(fullfile(CacheDir, 'Topographies.mat'), 'CustomTopographies')
 
@@ -386,7 +386,7 @@ fprintf('  children %s Hz (Np = %s) vs older adults %s Hz (Np = %s); %s\n', ...
     mean_sd_string(SBW.mean2, SBW.std2), n_string(SBW.N(1)), ...
     stat_fragment(SBW));
 
-%% 
+%%
 disp(' ')
 
 disp('_________Custom power by REM duration for iota and beta _________')
@@ -440,8 +440,8 @@ SigDirectionCol = 6;
 BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
 PairAboveThreshold = ...
-    SigmoidData.UniqueMetadata.R_PeakAmplitude_Beta >= AmplitudeThreshold & ...
-    SigmoidData.UniqueMetadata.R_PeakAmplitude_Iota >= AmplitudeThreshold;
+    SigmoidData.MetadataUnique.R_PeakAmplitude_Beta >= AmplitudeThreshold & ...
+    SigmoidData.MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 
 for TransitionLabel = {'IntoREM', 'OutofREM'}
     TLabel = TransitionLabel{1};
@@ -485,8 +485,8 @@ end
 MidpointDiffInto = SigmoidData.SigmoidsIntoREM(:, IotaIdx, SigMidpointCol) - ...
     SigmoidData.SigmoidsIntoREM(:, BetaIdx, SigMidpointCol);
 Valid = PairAboveThreshold & isfinite(MidpointDiffInto) & ...
-    isfinite(SigmoidData.UniqueMetadata.Age);
-[rMidpointDiff, p] = corr(MidpointDiffInto(Valid), SigmoidData.UniqueMetadata.Age(Valid));
+    isfinite(SigmoidData.MetadataUnique.Age);
+[rMidpointDiff, p] = corr(MidpointDiffInto(Valid), SigmoidData.MetadataUnique.Age(Valid));
 fprintf('\nIota-minus-beta sigmoid midpoint diff (into REM) vs age:\n');
 fprintf('  %s\n', corr_fragment(rMidpointDiff, p, nnz(Valid)));
 
@@ -505,8 +505,8 @@ AmpMeasures = { ...
 for MeasureIdx = 1:size(AmpMeasures, 1)
     Col = AmpMeasures{MeasureIdx, 1};
     Label = AmpMeasures{MeasureIdx, 2};
-    MaleData = MetadataM.(Col);
-    FemaleData = MetadataF.(Col);
+    MaleData = MetadataUniqueMale.(Col);
+    FemaleData = MetadataUniqueFemale.(Col);
     SSex = unpaired_ttest(MaleData, FemaleData, Stats);
     fprintf('\n%s peak amplitude, male vs female:\n', Label);
     fprintf('  male %s pp (Np = %s) vs female %s pp (Np = %s); %s\n', ...

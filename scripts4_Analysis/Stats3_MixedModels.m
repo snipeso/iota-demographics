@@ -40,13 +40,13 @@ else
 end
 
 
-MetadataStats = MetadataUnique;
+MetadataUniqueStats = MetadataUnique;
 
-MetadataStats.HasIota = ~isnan(MetadataStats.R_PeakFrequency_Iota);
-MetadataStats.Sex   = categorical(MetadataStats.Sex);
-MetadataStats.Group(strcmp(MetadataStats.Group, 'HC')) = {'AA'}; % HAck to make sure controls are the base group
-MetadataStats.Group = categorical(MetadataStats.Group);
-MetadataStats.Lab = categorical(MetadataStats.Lab);
+MetadataUniqueStats.HasIota = ~isnan(MetadataUniqueStats.R_PeakFrequency_Iota);
+MetadataUniqueStats.Sex   = categorical(MetadataUniqueStats.Sex);
+MetadataUniqueStats.Group(strcmp(MetadataUniqueStats.Group, 'HC')) = {'AA'}; % HAck to make sure controls are the base group
+MetadataUniqueStats.Group = categorical(MetadataUniqueStats.Group);
+MetadataUniqueStats.Lab = categorical(MetadataUniqueStats.Lab);
 
 DatasetGroups = {'KISPI', 'NIN'};
 DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
@@ -59,7 +59,7 @@ DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
 section_header('Proportion of participants with a peak')
 
 Model = 'HasIota ~ Age + Sex + Group + Lab';
-GLMHas = fitglm(MetadataStats, Model, 'Distribution', 'binomial');
+GLMHas = fitglm(MetadataUniqueStats, Model, 'Distribution', 'binomial');
 bAge   = GLMHas.Coefficients.Estimate(strcmp(GLMHas.Coefficients.Row, 'Age'));
 pAge   = GLMHas.Coefficients.pValue(strcmp(GLMHas.Coefficients.Row, 'Age'));
 ORperYr = exp(bAge);
@@ -235,7 +235,7 @@ end
 %%  Group and age effects on main peak properties
 
 load(fullfile(CacheDir, 'Transitions.mat'), ...
-    'SigmoidsIntoREM', 'UniqueMetadata')
+    'SigmoidsIntoREM', 'MetadataUnique')
 
 BandLabels = fieldnames(Parameters.Bands);
 section_header('Group and age effects on peak properties')
@@ -266,26 +266,26 @@ DemoModels = struct(); % store fitted models for the manuscript-paragraph assemb
 
 for DatasetIdx = 1:numel(DatasetGroups)
     DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
-    Tbl = MetadataStat(ismember(MetadataStat.Dataset, DataLabs), :);
-    Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan');
+    ModelMetadata = MetadataStat(ismember(MetadataStat.Dataset, DataLabs), :);
+    ModelMetadata.Age = ModelMetadata.Age - mean(ModelMetadata.Age, 'omitnan');
     % Make categorical *after* subsetting so unused levels (e.g.,
     % 'insomnia' in the KISPI subset) don't leave empty columns in the
     % design matrix and cause rank deficiency.
-    Tbl.Participant = removecats(categorical(Tbl.Participant));
-    Tbl.Sex   = removecats(categorical(Tbl.Sex));
-    Tbl.Group = removecats(categorical(Tbl.Group));
+    ModelMetadata.Participant = removecats(categorical(ModelMetadata.Participant));
+    ModelMetadata.Sex   = removecats(categorical(ModelMetadata.Sex));
+    ModelMetadata.Group = removecats(categorical(ModelMetadata.Group));
     GroupCoef = DatasetGroupCoef{DatasetIdx};
     DemoModels.(DatasetGroups{DatasetIdx}) = struct();
 
     fprintf('\n--- %s (Nr = %d, Np = %d) ---\n', ...
-        DatasetLabels{DatasetIdx}, height(Tbl), numel(unique(Tbl.Participant)));
+        DatasetLabels{DatasetIdx}, height(ModelMetadata), numel(unique(ModelMetadata.Participant)));
     Summary{end+1} = sprintf(' %s:', DatasetLabels{DatasetIdx}); %#ok<SAGROW>
 
     % (i) Continuous peak measures
     for MeasureIdx = 1:numel(PeakMeasures)
         formula = [PeakMeasures{MeasureIdx}, DemoFormulaBase];
         try
-            DemoLME = fitlme(Tbl, formula);
+            DemoLME = fitlme(ModelMetadata, formula);
         catch ME
             fprintf('  %s: model failed (%s)\n', PeakMeasures{MeasureIdx}, ME.message);
             continue
@@ -302,7 +302,7 @@ for DatasetIdx = 1:numel(DatasetGroups)
     % (ii) Prevalence: binomial GLMM on HasIota
     formula = ['HasIota', DemoFormulaBase];
     try
-        DemoGLME = fitglme(Tbl, formula, 'Distribution', 'Binomial');
+        DemoGLME = fitglme(ModelMetadata, formula, 'Distribution', 'Binomial');
     catch ME
         fprintf('  HasIota: model failed (%s)\n', ME.message);
         continue
@@ -331,10 +331,10 @@ Summary = [Summary, DemoParagraphs];
 
 %%% Transition midpoints into REM, beta and iota, same demographic LME
 section_header('Transition midpoints (sigmoid Onset) into REM')
-TM = UniqueMetadata;
-TM.Group(strcmp(TM.Group, 'HC')) = {'AA'};
-TM.OnsetBeta = SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3);
-TM.OnsetIota = SigmoidsIntoREM(:, strcmp(BandLabels, 'Iota'), 3);
+MetadataUniqueTransitions = MetadataUnique;
+MetadataUniqueTransitions.Group(strcmp(MetadataUniqueTransitions.Group, 'HC')) = {'AA'};
+MetadataUniqueTransitions.OnsetBeta = SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3);
+MetadataUniqueTransitions.OnsetIota = SigmoidsIntoREM(:, strcmp(BandLabels, 'Iota'), 3);
 
 OnsetBandLabels = {'Beta', 'Iota'};
 OnsetCols       = {'OnsetBeta', 'OnsetIota'};
@@ -343,20 +343,20 @@ Summary{end+1} = '== Transition midpoints into REM (LME per dataset) ==';
 
 for DatasetIdx = 1:numel(DatasetGroups)
     DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
-    Tbl = TM(ismember(TM.Dataset, DataLabs), :);
-    Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan');
+    MetadataUniqueModel = MetadataUniqueTransitions(ismember(MetadataUniqueTransitions.Dataset, DataLabs), :);
+    MetadataUniqueModel.Age = MetadataUniqueModel.Age - mean(MetadataUniqueModel.Age, 'omitnan');
     % Re-categorize after subsetting to drop unused levels (same fix as
     % the peak-measures loop above).
-    Tbl.Participant = removecats(categorical(Tbl.Participant));
-    Tbl.Sex   = removecats(categorical(Tbl.Sex));
-    Tbl.Group = removecats(categorical(Tbl.Group));
+    MetadataUniqueModel.Participant = removecats(categorical(MetadataUniqueModel.Participant));
+    MetadataUniqueModel.Sex   = removecats(categorical(MetadataUniqueModel.Sex));
+    MetadataUniqueModel.Group = removecats(categorical(MetadataUniqueModel.Group));
     GroupCoef = DatasetGroupCoef{DatasetIdx};
     fprintf('\n  %s:\n', DatasetLabels{DatasetIdx});
     Summary{end+1} = sprintf(' %s:', DatasetLabels{DatasetIdx}); %#ok<SAGROW>
     for BandIdx = 1:numel(OnsetCols)
         formula = [OnsetCols{BandIdx}, DemoFormulaBase];
         try
-            OnsetLME = fitlme(Tbl, formula);
+            OnsetLME = fitlme(MetadataUniqueModel, formula);
         catch ME
             fprintf('    %s: model failed (%s)\n', OnsetBandLabels{BandIdx}, ME.message);
             continue
@@ -378,11 +378,11 @@ end
 section_header('Age effect on topography type (multinomial logistic regression)')
 
 load(fullfile(CacheDir, 'GuiCache.mat'), 'MetadataManual')
-TopoMeta = unique_metadata(MetadataManual);
+[~, MetadataUniqueTopography] = adjust_metadata(MetadataManual);
 % Drop 0 (no iota peak) and 10 (undefined peak), matching Figure 6.
-ValidTopo = ~ismember(TopoMeta.TopoType, [0 10]) & isfinite(TopoMeta.Age);
-TopoCat = categorical(TopoMeta.TopoType(ValidTopo));
-TopoAge = TopoMeta.Age(ValidTopo);
+ValidTopo = ~ismember(MetadataUniqueTopography.TopoType, [0 10]) & isfinite(MetadataUniqueTopography.Age);
+TopoCat = categorical(MetadataUniqueTopography.TopoType(ValidTopo));
+TopoAge = MetadataUniqueTopography.Age(ValidTopo);
 
 try
     [~, devFull] = mnrfit(TopoAge, TopoCat, 'model', 'nominal');
@@ -419,22 +419,22 @@ end
 Metadata.DatasetPatients = cellstr(string(Metadata.Dataset));
 Metadata.DatasetPatients(strcmp(Metadata.Group, 'HC')) = {'HC'};
 
-NINTbl = Metadata(ismember(Metadata.Dataset, Parameters.Datasets.NIN), :);
-NINTbl.HasIota = double(~isnan(NINTbl.R_PeakFrequency_Iota));
-NoPeak = ~logical(NINTbl.HasIota);
-NINTbl.R_PeakAmplitude_Iota(NoPeak) = nan;
-NINTbl.R_PeakBandwidth_Iota(NoPeak) = nan;
+MetadataNIN = Metadata(ismember(Metadata.Dataset, Parameters.Datasets.NIN), :);
+MetadataNIN.HasIota = double(~isnan(MetadataNIN.R_PeakFrequency_Iota));
+NoPeak = ~logical(MetadataNIN.HasIota);
+MetadataNIN.R_PeakAmplitude_Iota(NoPeak) = nan;
+MetadataNIN.R_PeakBandwidth_Iota(NoPeak) = nan;
 
 % Explicit ordering makes pooled controls the reference for every cohort.
-NINTbl.DatasetPatients = removecats(categorical(NINTbl.DatasetPatients, ...
+MetadataNIN.DatasetPatients = removecats(categorical(MetadataNIN.DatasetPatients, ...
     [{'HC'}, Parameters.Datasets.NIN]));
-NINTbl.Participant = removecats(categorical(NINTbl.Participant));
-NINTbl.Sex = removecats(categorical(NINTbl.Sex));
-NINTbl.Age = NINTbl.Age - mean(NINTbl.Age, 'omitnan');
+MetadataNIN.Participant = removecats(categorical(MetadataNIN.Participant));
+MetadataNIN.Sex = removecats(categorical(MetadataNIN.Sex));
+MetadataNIN.Age = MetadataNIN.Age - mean(MetadataNIN.Age, 'omitnan');
 
 section_header('NIN patient cohorts versus pooled controls')
 fprintf('\nNIN recordings by DatasetPatients (HC pools controls across cohorts):\n');
-disp(table(categories(NINTbl.DatasetPatients), countcats(NINTbl.DatasetPatients), ...
+disp(table(categories(MetadataNIN.DatasetPatients), countcats(MetadataNIN.DatasetPatients), ...
     'VariableNames', {'DatasetPatients', 'Recordings'}))
 Summary{end+1} = '== NIN patient cohorts versus pooled controls ==';
 
@@ -448,9 +448,9 @@ for MeasureIdx = 1:numel(NINMeasures)
     Formula = [NINMeasures{MeasureIdx}, NINFormulaBase];
     try
         if strcmp(NINMeasures{MeasureIdx}, 'HasIota')
-            NINModel = fitglme(NINTbl, Formula, 'Distribution', 'Binomial');
+            NINModel = fitglme(MetadataNIN, Formula, 'Distribution', 'Binomial');
         else
-            NINModel = fitlme(NINTbl, Formula);
+            NINModel = fitlme(MetadataNIN, Formula);
         end
     catch ME
         fprintf('  %s: model failed (%s)\n', NINLabels{MeasureIdx}, ME.message);

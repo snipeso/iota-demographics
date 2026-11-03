@@ -48,10 +48,10 @@ WindowEpochs = ceil(WindowMinutes*60/NewEpochLength);
 %%% load in metadata
 load(fullfile(CacheDir, CacheMetadata), 'Metadata', 'ScoringLabels', 'ScoringIndexes', 'Top10ChannelsREMBands')
 
-[Metadata, UniqueMetadata] = adjust_metadata(Metadata); % this metadata has the columns ParticipantOriginal so it can still find the right file
+[Metadata, MetadataUnique] = adjust_metadata(Metadata); % this metadata has the columns ParticipantOriginal so it can still find the right file
 Metadata.nREMBouts = zeros(height(Metadata), 1);
 
-nParticipants = size(UniqueMetadata, 1);
+nParticipants = size(MetadataUnique, 1);
 nBands = numel(BandLabels);
 nStages = numel(ScoringLabels);
 
@@ -83,7 +83,7 @@ REMQuantilesMetadata = table();
 for ParticipantIdx = 1:nParticipants
 
     % get all rows for a given participant
-    RecordingIndexes = find(strcmp(Metadata.Participant, UniqueMetadata.Participant{ParticipantIdx})); % gets all the sessions for this participant
+    RecordingIndexes = find(strcmp(Metadata.Participant, MetadataUnique.Participant{ParticipantIdx})); % gets all the sessions for this participant
 
     % set up blanks just to gather all participant info
     ParticipantIntoTransitions = nan(0, nBands, nTime);
@@ -210,7 +210,7 @@ save(fullfile(CacheDir, CacheTransitions), ...
     'IntoREMTransitionsByBout', 'IntoREMTransitionMetadata', ...
     'IntoREMStagesByBout', ...
     'SigmoidsIntoREM', 'SigmoidsOutofREM', 'ModelsIntoREM', 'ModelsOutofREM', ...
-    'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'UniqueMetadata', 'Chanlocs', ...
+    'TransitionTime', 'Bands', 'BandLabels', 'Metadata', 'MetadataUnique', 'Chanlocs', ...
     'ScoringLabels', 'ScoringIndexes', 'NewEpochLength', 'REMQuantiles', 'REMQuantilesMetadata')
 
 

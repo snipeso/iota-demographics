@@ -34,7 +34,7 @@ Chanlocs90 = Chanlocs;
 
 %%% identify the most common topography types (filtered: only recordings
 %%% with R iota amplitude above threshold drive type proportions)
-MetadataUnique = unique_metadata(MetadataManual);
+[~, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(MetadataManual, 'Sessions');
 Types = tabulate(MetadataUnique.TopoType(MetadataUnique.TopoType~=0));
 Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (undefined peak)
 Types(Types(:, 3)< 1, :) = []; % remove rare types
@@ -49,7 +49,7 @@ Types = Types(1:nExamples, :);
 % panel B's bar chart shows every category, including "No peak".
 OtherCode = 11;
 MetadataUnique.TopoType(~ismember(MetadataUnique.TopoType, Types(:,1)) & MetadataUnique.TopoType ~= 0) = OtherCode;
-MetadataMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
+MetadataUniqueMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
 
 % Recompute the percentages shown on panel A relative to the full dataset
 % (above-threshold filter is only used to select which types are "common").
@@ -115,23 +115,23 @@ legend off
 %%% C: properties of topo categories
 
 chART.sub_plot([], Grid, [2 2], [], true, 'C', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakFrequency_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
+plot_swarms(MetadataUniqueMain, 'TopoType', 'R_PeakFrequency_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
 ylabel('Peak frequency (Hz)')
 
 chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakAmplitude_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
+plot_swarms(MetadataUniqueMain, 'TopoType', 'R_PeakAmplitude_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
 ylabel('Peak amplitude (pp)')
 
 
 chART.sub_plot([], Grid, [2 4], [], true, '', PlotProps);
-plot_swarms(MetadataMain, 'TopoType', 'R_PeakBandwidth_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
+plot_swarms(MetadataUniqueMain, 'TopoType', 'R_PeakBandwidth_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
 ylabel('Peak bandwidth (Hz)')
 
 
 %%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
 
 chART.sub_plot([], Grid, [2 5], [], true, 'D', PlotProps);
-plot_npeaks_stack(MetadataMain, 'TopoType', 'nPeaks', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps)
+plot_npeaks_stack(MetadataUniqueMain, 'TopoType', 'nPeaks', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps)
 
 %%% E-G (participant 1) and H-J (participant 2): two example participants
 % Two-row layout: row 3 = participant 1, row 4 = participant 2.
@@ -327,14 +327,14 @@ for ExampleIdx = 1:size(Types, 1)
     Code = Types(ExampleIdx, 1);
     TitleStr = strjoin(string(Titles{ExampleIdx}), ' ');
     HasThis = double(MetadataUnique.TopoType == Code);
-    Tbl = table(HasThis, MetadataUnique.Age, 'VariableNames', {'IsThis', 'Age'});
-    Tbl(~isfinite(Tbl.Age), :) = [];
-    GLMTopo = fitglm(Tbl, 'IsThis ~ Age', 'Distribution', 'binomial');
+    MetadataUniqueModel = table(HasThis, MetadataUnique.Age, 'VariableNames', {'IsThis', 'Age'});
+    MetadataUniqueModel(~isfinite(MetadataUniqueModel.Age), :) = [];
+    GLMTopo = fitglm(MetadataUniqueModel, 'IsThis ~ Age', 'Distribution', 'binomial');
     bAge = GLMTopo.Coefficients.Estimate(strcmp(GLMTopo.Coefficients.Row, 'Age'));
     pAge = GLMTopo.Coefficients.pValue(strcmp(GLMTopo.Coefficients.Row, 'Age'));
     fprintf('  %s: OR per year of age = %s, p %s, Np = %s, Np_cases = %s\n', ...
         TitleStr, num_string(exp(bAge), 3), p_relation_string(pAge), ...
-        n_string(height(Tbl)), n_string(sum(Tbl.IsThis)));
+        n_string(height(MetadataUniqueModel)), n_string(sum(MetadataUniqueModel.IsThis)));
 end
 
 
@@ -351,8 +351,8 @@ fprintf('\nPairwise category differences (unpaired t-tests, FDR-corrected per me
 for MeasureIdx = 1:numel(PairCols)
     DataCells = cell(1, nCatsMain);
     for CatIdx = 1:nCatsMain
-        Rows = MetadataMain.TopoType == TypeCodesMain(CatIdx);
-        DataCells{CatIdx} = MetadataMain.(PairCols{MeasureIdx})(Rows);
+        Rows = MetadataUniqueMain.TopoType == TypeCodesMain(CatIdx);
+        DataCells{CatIdx} = MetadataUniqueMain.(PairCols{MeasureIdx})(Rows);
         DataCells{CatIdx} = DataCells{CatIdx}(~isnan(DataCells{CatIdx}));
     end
 
@@ -392,14 +392,12 @@ end
 % paper). Permutes session-2 TopoType across participants to set the
 % chance baseline (same machinery as the Fig 3F bootstrap, with
 % minDiff = 0 = exact categorical match).
-[~, ~, Topo1, Topo2] = adjust_metadata(MetadataManual, 'Sessions');
-
-if isempty(Topo1)
+if isempty(MetadataNight1)
     fprintf('\nNo paired-session participants in MetadataManual; skipping topo consistency.\n');
 else
-    Valid = ~isnan(Topo1.TopoType) & ~isnan(Topo2.TopoType) & ...
-            Topo1.TopoType ~= 0 & Topo2.TopoType ~= 0;
-    BootTopo = bootstrap_within_diff(Topo1.TopoType(Valid), Topo2.TopoType(Valid), 0);
+    Valid = ~isnan(MetadataNight1.TopoType) & ~isnan(MetadataNight2.TopoType) & ...
+            MetadataNight1.TopoType ~= 0 & MetadataNight2.TopoType ~= 0;
+    BootTopo = bootstrap_within_diff(MetadataNight1.TopoType(Valid), MetadataNight2.TopoType(Valid), 0);
     fprintf('\nAcross-session topography consistency (exact category match):\n');
     fprintf('  %s (%s)\n', bootstrap_within_fragment(BootTopo), sig_phrase(BootTopo.p_ge));
 end
@@ -420,7 +418,7 @@ Radius = [ShiftedChanlocs(ChannelIdxs).radius];
 [X, Y] = pol2cart(Theta, Radius);
 X = X * SqueezeFac;
 Y = Y * SqueezeFac;
-% Take only as many colors from the pool as there are channels — scatter
+% Take only as many colors from the pool as there are channels â€” scatter
 % requires exactly one row per point.
 nChan = numel(ChannelIdxs);
 Colors = Colors(1:nChan, :);
@@ -429,7 +427,7 @@ scatter(X, Y, MarkerSize, Colors, 'filled', 'MarkerEdgeColor', 'w', 'LineWidth',
 end
 
 
-function plot_npeaks_stack(Table, CategoryColumn, NPeaksColumn, Categories, Labels, Colors, PlotProps)
+function plot_npeaks_stack(Metadata, CategoryColumn, NPeaksColumn, Categories, Labels, Colors, PlotProps)
 % Per-category stacked bar (2-peak segment in normal color at bottom,
 % 1-peak segment in pale color on top). Legend uses one category's colors.
 if iscell(Colors)
@@ -442,11 +440,11 @@ PaleColors = chART.utils.pale_colors(ColorMat, 0.4);
 nCats = numel(Categories);
 Pct = zeros(nCats, 2);
 for CatIdx = 1:nCats
-    Rows = Table.(CategoryColumn) == Categories(CatIdx);
+    Rows = Metadata.(CategoryColumn) == Categories(CatIdx);
     nTotal = nnz(Rows);
     if nTotal == 0; continue; end
-    Pct(CatIdx, 1) = 100 * nnz(Rows & Table.(NPeaksColumn) >= 2) / nTotal;
-    Pct(CatIdx, 2) = 100 * nnz(Rows & Table.(NPeaksColumn) == 0) / nTotal;
+    Pct(CatIdx, 1) = 100 * nnz(Rows & Metadata.(NPeaksColumn) >= 2) / nTotal;
+    Pct(CatIdx, 2) = 100 * nnz(Rows & Metadata.(NPeaksColumn) == 0) / nTotal;
 end
 
 Bars = bar(1:nCats, Pct, 'stacked', 'EdgeColor', 'none');
@@ -509,16 +507,16 @@ Ax.Position(3) = Ax.Position(3) + 0.5;
 end
 
 
-function plot_timecourse_panel(PartRow, Paths, Parameters, REMIndex, ExampleChannels, ChannelColors, PlotProps)
+function plot_timecourse_panel(MetadataRow, Paths, Parameters, REMIndex, ExampleChannels, ChannelColors, PlotProps)
 % Load one session's periodic power, then plot iota timecourse for the
 % selected channels alongside the sleep scoring on a yyaxis-right.
-SessionFile = sprintf('%s_%s_Session%d.mat', PartRow.Participant{1}, PartRow.Dataset{1}, PartRow.Session);
-SessionPath = fullfile(Paths.Processed, 'Specparam', PartRow.Dataset{1}, SessionFile);
+SessionFile = sprintf('%s_%s_Session%d.mat', MetadataRow.Participant{1}, MetadataRow.Dataset{1}, MetadataRow.Session);
+SessionPath = fullfile(Paths.Processed, 'Specparam', MetadataRow.Dataset{1}, SessionFile);
 load(SessionPath, 'PeriodicPower', 'Scoring', 'ScoringIndexes', 'FrequenciesPeriodic', ...
     'Artefacts', 'Time', 'ScoringLabels', 'Chanlocs')
 
 PeriodicPowerClean = sprep.remove_artefacts(PeriodicPower, Artefacts);
-CustomBandsAllStages = oscip.utils.bandtable2struct(PartRow, Parameters.Bands, ScoringLabels, []);
+CustomBandsAllStages = oscip.utils.bandtable2struct(MetadataRow, Parameters.Bands, ScoringLabels, []);
 IotaBand = CustomBandsAllStages(REMIndex).Iota;
 IotaMask = FrequenciesPeriodic >= IotaBand(1) & FrequenciesPeriodic <= IotaBand(2);
 IotaPerChannel = squeeze(mean(PeriodicPowerClean(:, :, IotaMask), 3, 'omitnan')); % nChan x nTime

@@ -17,7 +17,7 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
 | `AllStagePeaksByBand.mat` | `Metadata` with one peak per band per stage per recording, log-power and periodic power per band, per-stage exponent/offset. Also `Top10ChannelsREMBands`, `AllPeriodicPeaks`, `AllPeriodicSpectra`, `FrequenciesPeriodic`. |
 | `CyclePeriodicActivity.mat` | `AllCycleData` (per-REM-bout: cycle index, REM duration, fragmentation, band power at individual peak frequencies) and `Metadata` with standard sleep parameters (TST, sleep efficiency, SOL, REM lat, WASO, stage percentages). |
 | `Topographies.mat` | `PowerTopographies`, `PeriodicTopographies`, `CustomTopographies` — `Recording × Channel × Stage × Band` arrays for log-power, periodic power, and custom-band periodic power. |
-| `Transitions.mat` | Z-scored band power timecourses around REM onset/offset (`TransitionsIntoREM`, `TransitionsOutofREM`), averaged per participant, plus per-bout matrices and `UniqueMetadata`. |
+| `Transitions.mat` | Z-scored band power timecourses around REM onset/offset (`TransitionsIntoREM`, `TransitionsOutofREM`), averaged per participant, plus per-bout matrices and `MetadataUnique`. |
 | `TransitionSigmoids.mat` | Sigmoid parameters for transition curves (`SigmoidsIntoREM`, `SigmoidsOutofREM`, `ModelsIntoREM`, `ModelsOutofREM`, `TransitionMetadata`). |
 
 ## How to run

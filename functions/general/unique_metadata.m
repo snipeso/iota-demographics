@@ -1,4 +1,4 @@
-function UniqueMetadata = unique_metadata(Metadata, Column, AverageSessions, MaxColumn)
+function MetadataUnique = unique_metadata(Metadata, Column, AverageSessions, MaxColumn)
 arguments
     Metadata
     Column = 'Participant';
@@ -31,7 +31,7 @@ if isempty(MaxColumn)
         Nans = isnan(Metadata.(Column)(UniqueIndx));
         UniqueIndx(Nans) = [];
     end
-    UniqueMetadata = Metadata(UniqueIndx, :);
+    MetadataUnique = Metadata(UniqueIndx, :);
 else
     KeepRows = false(height(Metadata), 1);
     for ItemIdx = 1:numel(UniqueItems)
@@ -43,7 +43,7 @@ else
             KeepRows(MaxIdx) = true;
         end
     end
-    UniqueMetadata = Metadata(KeepRows, :);
+    MetadataUnique = Metadata(KeepRows, :);
 end
 
 if AverageSessions && ~isempty(OutcomeVariables)
@@ -51,7 +51,7 @@ if AverageSessions && ~isempty(OutcomeVariables)
         for Variable = OutcomeVariables
 
             if isnumeric(Metadata.(Variable{1}))
-                UniqueMetadata.(Variable{1})(ItemIdx) = mean(Metadata.(Variable{1})(ismember(Metadata.(Column), UniqueItems(ItemIdx))), 'omitnan');
+                MetadataUnique.(Variable{1})(ItemIdx) = mean(Metadata.(Variable{1})(ismember(Metadata.(Column), UniqueItems(ItemIdx))), 'omitnan');
             end
         end
     end

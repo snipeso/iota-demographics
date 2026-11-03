@@ -39,8 +39,11 @@ ChanlocsCore = Chanlocs;
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
     'ScoringLabels', 'Chanlocs', 'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
 
-load(fullfile(CacheDir, 'Transitions.mat'), ...
-    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'UniqueMetadata')
+TransitionData = load(fullfile(CacheDir, 'Transitions.mat'), ...
+    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
+SigmoidsIntoREM = TransitionData.SigmoidsIntoREM;
+SigmoidsOutofREM = TransitionData.SigmoidsOutofREM;
+TransitionMetadataUnique = TransitionData.MetadataUnique;
 
 % cycle-level data for the 3.2.1 LME
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata')
@@ -212,10 +215,10 @@ XLim = [4 77];
 chART.sub_plot([], Grid, [3, 3], [], -.8, 'G', PlotProps);
 
 hold on
-ScatIota = scatter(UniqueMetadata.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), ...
-    mat2gray(UniqueMetadata.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha-.1, 'HandleVisibility','on')
-ScatBeta = scatter(UniqueMetadata.Age, SigmoidsIntoREM(:,  strcmp(BandLabels, 'Iota'), 3), ...
-    mat2gray(UniqueMetadata.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha, 'HandleVisibility','on')
+ScatIota = scatter(TransitionMetadataUnique.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), ...
+    mat2gray(TransitionMetadataUnique.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha-.1, 'HandleVisibility','on')
+ScatBeta = scatter(TransitionMetadataUnique.Age, SigmoidsIntoREM(:,  strcmp(BandLabels, 'Iota'), 3), ...
+    mat2gray(TransitionMetadataUnique.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha, 'HandleVisibility','on')
 chART.set_axis_properties(PlotProps)
 ScatIota.Annotation.LegendInformation.IconDisplayStyle = 'off';
 ScatBeta.Annotation.LegendInformation.IconDisplayStyle = 'off';
