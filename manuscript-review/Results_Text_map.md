@@ -17,7 +17,7 @@ both old scripts have been retired. The section scripts contain the code they ne
 | 3.4.1 REM cycle analysis | Results4_1_REMCycles.m | Stats3_MixedModels.m, complete cycle-model block |
 | 3.4.2 Group differences on REM sleep iota activity | Results4_2_GroupDifferences.m | Stats3_MixedModels.m, complete demographic-model block; Stats2 sex-comparison block |
 | 3.5 Heterogeneity in iota topographies | Results5_TopographyVariants.m | Stats2_Minor.m, complete spatial permutation block; Figure5_TopographyVariants.m |
-| 3.6 Iota in twin children | scripts5_Twins/Results6_Twins.m | Complete StatsNew.m analysis and original local functions |
+| 3.6 Iota in twin children | scripts5_Twins/Results6_Twins.m | ICC/SEM and topography analyses, full statistical appendix, methods, and Figure 6 numerical summaries |
 
 The main section scripts live in scripts4_Analysis and run independently.
 Results_Text.m is only an optional runner for the seven main section scripts. Twins

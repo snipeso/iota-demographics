@@ -24,43 +24,24 @@ Source data lives on Alexandria outside this repo (`Z:\LSM - F\Twins`):
 - `TwinSpecparam.csv` / `TwinSpecparam.mat` — peak metadata per recording.
 - `TwinData.mat` — `MetadataStruct` (Twin1 / Twin2 tables joined by pair), `PeriodicTopographies`, `StandardTopographies`, `Spectra`, `FrequenciesPeriodic`, `Chanlocs`, `BandLabels`, `ScoringLabels`, `ScoringIndexes`.
 
-`Results/Stats/` (after `Methods1_Data`, `Stats_Twins`):
+`Paths.Results/Stats/` (after `Methods1_Data`, `Results6_Twins`):
 - `Demographics_Table.csv`, `SleepParameters_Table.csv`.
 - Heritability output for frequency / amplitude / bandwidth.
 
 ## Scripts
 
-`Results6_Twins.m` recomputes the manuscript's **Iota in twin children**
-section independently of the main Results_Text script. Run it after
-`Analysis1_Twins.m`; its calculation blocks come from `StatsNew.m` and are
-written directly in the script, with the original local twin helpers retained.
-It prints statistical subheadings and copyable text, and saves
-`Results6_Twins_output.txt` and
-`Results6_Twins_results.mat` in the twin `Paths.Results/Stats` folder.
-Parameters use the original `Parameters = twinParameters()` setup.
-Set `ResultsTextTwinOutputFolder` to override only the output directory.
+`RunAll.m` runs the full pipeline in the order below. Run its individual sections to resume from an intermediate stage. Both preprocessing scripts currently have `Refresh = true`, so running the whole file rebuilds preprocessing outputs.
 
-Run in this order:
+1. `Prep1_AssembleData.m` — assemble precomputed power spectra and scoring.
+2. `Prep2_Oscip.m` — specparam and spectral artefact rejection.
+3. `Analysis1_Twins.m` — stage spectra, peaks, and topography caches.
+4. `Methods1_Data.m` — demographic and sleep-parameter tables.
+5. `Results6_Twins.m` — all statistics and statistical methods/results text for the manuscript, including Figure 6 numerical summaries and the full SEM appendix.
+6. `Figure6_Twins.m` — main and supplementary twin figures.
 
-1. `Prep1_AssembleData.m` — converts each twin's externally-computed spectra and scoring into the project's standard per-recording `.mat` format (epochs × channels × frequencies; scoring code; chanlocs).
-2. `Prep2_Oscip.m` — runs specparam (`oscip.fit_fooof_multidimentional_matlab`; frequency range 2–45 Hz, peak width 0.5–20 Hz, error 0.15, R² 0.95, exponent 0.5–4.0) on the assembled data, removes the last 4 non-EEG channels, applies `specparam_artefact_detection`, saves cleaned specparam output.
-3. `Analysis1_Twins.m` — assembles peak metadata (one peak per band per stage), periodic topographies, REM spectra, and twin-pair structure into `TwinData.mat`.
-4. `Figure7_Twins.m` — twin reliability figures:
-   - A: twin 1 vs twin 2 scatter for frequency, amplitude, bandwidth.
-   - B: REM periodic spectra for 5 MZ and 5 DZ example pairs.
-   - C: REM iota topographies for 3 MZ example pairs.
-   - D: REM iota topographies for 3 DZ example pairs.
-   - Supplementary: spectra and topographies for all pairs.
-5. `Stats_Twins.m` — heritability statistics:
-   - Falconer's ACE model for frequency, amplitude, bandwidth (`falconers`).
-   - Within-pair Pearson correlations split by zygosity; heritability A = 2 × (r_MZ − r_DZ).
-   - Proportion of pairs with iota peak frequencies within 2 Hz.
+Results6 writes `Results6_Twins_output.txt`, `Results6_Twins_statistics.txt`, `Results6_Twins_methods.txt`, and `Results6_Twins_results.mat` to `Paths.Results/Stats`. Set `ResultsTextTwinOutputFolder` before running Results6 to override that output location. `StatsNew.m` has been consolidated into Results6 and removed; Figure6 no longer contains a separate statistics-reporting block.
 
-**Other:**
-
-- `Methods1_Data.m` — sex + zygosity table; standard sleep parameters per twin group from individual specparam files.
-- `QuickCheck1_Topographies.m` — saves per-recording iota topographies for visual inspection.
-- `Troublshoot.m`, `untitled6.m` are scratch and not part of the pipeline.
+`QuickCheck1_Topographies.m` and `Troublshoot.m` remain optional visual diagnostics, outside RunAll.
 
 ## Parameters
 
