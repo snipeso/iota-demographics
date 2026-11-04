@@ -6,11 +6,9 @@
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-Stats = Parameters.Stats;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
-SplitBandwidthValue = Parameters.SplitBandwidthValue;
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
 % Optional output-folder override.
@@ -24,9 +22,7 @@ Heading = 'Age effects on REM sleep iota';
 section_header(Heading)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
-[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
-EnoughWake = ~isnan(MetadataUnique.W_Power_Theta);
-EnoughREM = ~isnan(MetadataUnique.R_Power_Theta);
+[Metadata, MetadataUnique] = adjust_metadata(Metadata);
 
 SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
 

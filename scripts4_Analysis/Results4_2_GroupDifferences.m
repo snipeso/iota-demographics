@@ -22,14 +22,12 @@ Heading = 'Group differences on REM sleep iota activity';
 section_header(Heading)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
-[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
-EnoughWake = ~isnan(MetadataUnique.W_Power_Theta);
-EnoughREM = ~isnan(MetadataUnique.R_Power_Theta);
+[~, MetadataUnique] = adjust_metadata(Metadata);
 
 [MetadataUniqueMale, MetadataUniqueFemale] = match_participants(MetadataUnique(~isnan(MetadataUnique.R_PeakAmplitude_Iota), :), strcmp(MetadataUnique.Sex(~isnan(MetadataUnique.R_PeakAmplitude_Iota)), 'm'), false, 2);
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata', 'AllCycleData')
-[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
+Metadata = adjust_metadata(Metadata);
 
 AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
 
@@ -49,14 +47,12 @@ DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'SigmoidsIntoREM', 'MetadataUnique')
 
-BandLabels = fieldnames(Parameters.Bands);
 section_header('Group and age effects on peak properties')
 
 PeakMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
 PeakMeasureLabels = PeakMeasures;
 PeakMeasureKeys = {'Frequency', 'Amplitude', 'Bandwidth'}; % struct keys for stored models
 DemoFormulaBase = ' ~ Age + Sex + Group + (1|Participant)';
-DatasetGroupCoef = {'Group_ADHD', 'Group_insomnia'}; % match the non-HC group per dataset
 
 MetadataStat = Metadata;
 % Frequency is the anchor for "this recording has an iota peak": wherever the
@@ -86,7 +82,6 @@ for DatasetIdx = 1:numel(DatasetGroups)
     ModelMetadata.Participant = removecats(categorical(ModelMetadata.Participant));
     ModelMetadata.Sex   = removecats(categorical(ModelMetadata.Sex));
     ModelMetadata.Group = removecats(categorical(ModelMetadata.Group));
-    GroupCoef = DatasetGroupCoef{DatasetIdx};
     DemoModels.(DatasetGroups{DatasetIdx}) = struct();
 
     fprintf('\n--- %s (Nr = %d, Np = %d) ---\n', ...

@@ -38,7 +38,7 @@ Chanlocs90 = Chanlocs;
 
 %%% identify the most common topography types (filtered: only recordings
 %%% with R iota amplitude above threshold drive type proportions)
-[~, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(MetadataManual, 'Sessions');
+[~, MetadataUnique] = adjust_metadata(MetadataManual);
 Types = tabulate(MetadataUnique.TopoType(MetadataUnique.TopoType~=0));
 Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (undefined peak)
 Types(Types(:, 3)< 1, :) = []; % remove rare types
@@ -166,7 +166,6 @@ Colors1{HighlightNight1} = ChannelColors;
 MiniGridTopo = [2 2];
 MiniGridSpectra = [2 1];
 
-OldPadding = PlotProps.Axes.yPadding;
 PlotProps.Axes.yPadding = 50;
 chART.sub_plot([], Grid, [4 1], [2 2], true, 'E', PlotProps); axis off
 chART.sub_plot([], Grid, [3 3], [], true, 'F', PlotProps); axis off;

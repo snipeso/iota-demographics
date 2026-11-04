@@ -13,7 +13,6 @@ switch Lab
     case 'SMART'
         Core = 'G:\MDD_Corinne';
     case {'KISPI', 'Providence'}
-        Core = 'F:\Sleep';
         Core = 'D:\Data\KISPISleep';
         Dataset = 'ADHD';
         % Core = 'I:\Sleep';

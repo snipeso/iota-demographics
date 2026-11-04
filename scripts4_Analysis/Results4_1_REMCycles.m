@@ -22,7 +22,7 @@ Heading = 'REM cycle analysis';
 section_header(Heading)
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata', 'AllCycleData')
-[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
+Metadata = adjust_metadata(Metadata);
 
 AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
 

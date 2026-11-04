@@ -22,9 +22,6 @@ Channels = Parameters.Channels;
 ScoringIndexes = Parameters.Labels.ScoringIndexes;
 ScoringLabels = Parameters.Labels.ScoringLabels;
 
-MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;
-MinTime = Parameters.MinStageData;
-MinEpochs = MinTime*60/EpochLength;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run

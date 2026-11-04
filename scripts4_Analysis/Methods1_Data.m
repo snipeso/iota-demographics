@@ -49,8 +49,6 @@ load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata', 'MetadataFull')
 
 [MatchedInsomnia, MatchedAdultControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
 [ MatchedADHD, MatchedKidsControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
-AllADHD = MetadataUnique(strcmp(MetadataUnique.Group, 'ADHD'), :);
-AllInsomnia = MetadataUnique(strcmp(MetadataUnique.Group, 'insomnia'), :);
 
 
 %%% Sample sizes, age ranges, and handedness

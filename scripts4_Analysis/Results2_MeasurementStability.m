@@ -6,11 +6,6 @@
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-Stats = Parameters.Stats;
-Bands = Parameters.Bands;
-BandLabels = fieldnames(Bands);
-AmplitudeThreshold = Parameters.AmplitudeThreshold;
-SplitBandwidthValue = Parameters.SplitBandwidthValue;
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
 % Optional output-folder override.
@@ -25,8 +20,6 @@ section_header(Heading)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
-EnoughWake = ~isnan(MetadataUnique.W_Power_Theta);
-EnoughREM = ~isnan(MetadataUnique.R_Power_Theta);
 
 
 %% Peak amplitudes of wake alpha, N2 sigma and REM iota
@@ -106,7 +99,7 @@ BandRange = 1.5;
 IotaThresholds = [-inf .3 inf];
 StageName = 'R';
 BandName = 'Iota';
-[Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequency_consistency_data( ...
+[~, ~, ~, InRange, OutofRange] = frequency_consistency_data( ...
     MetadataNight1, MetadataNight2, StageName, BandName, BandRange, IotaThresholds);
 
 
@@ -139,7 +132,6 @@ AmplitudeEdges = unique(quantile(Amplitudes, QuantileEdges));
 
 Classes = discretize(Amplitudes, AmplitudeEdges);
 nBins = numel(AmplitudeEdges) - 1;
-BinCenters = AmplitudeEdges(1:end-1) + diff(AmplitudeEdges)/2;
 
 AllICC = nan(3, nBins);
 N = zeros(1, nBins);

@@ -10,7 +10,6 @@ Stats = Parameters.Stats;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
-SplitBandwidthValue = Parameters.SplitBandwidthValue;
 StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
 
 % Optional output-folder override.
@@ -24,9 +23,7 @@ Heading = 'Iota specificity to REM sleep';
 section_header(Heading)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
-[Metadata, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
-EnoughWake = ~isnan(MetadataUnique.W_Power_Theta);
-EnoughREM = ~isnan(MetadataUnique.R_Power_Theta);
+[Metadata, MetadataUnique] = adjust_metadata(Metadata);
 
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
@@ -94,16 +91,12 @@ disp('____Transitions_____')
 SigMidpointCol = 3; % [Min Max x50 Speed RMSE CorrectDirection]
 BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
-PairAboveThreshold = ...
-    SigmoidData.MetadataUnique.R_PeakAmplitude_Beta >= AmplitudeThreshold & ...
-    SigmoidData.MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 
 for TransitionLabel = {'IntoREM', 'OutofREM'}
     TLabel = TransitionLabel{1};
     SigArr = SigmoidData.(['Sigmoids', TLabel]);
     MidpointBeta = SigArr(:, BetaIdx, SigMidpointCol);
     MidpointIota = SigArr(:, IotaIdx, SigMidpointCol);
-    ValidPair = PairAboveThreshold & isfinite(MidpointBeta) & isfinite(MidpointIota);
     ValidPair = isfinite(MidpointBeta) & isfinite(MidpointIota);
     S = paired_ttest(MidpointIota(ValidPair), MidpointBeta(ValidPair), Parameters.Stats);
     fprintf('\nSigmoid midpoint (%s): iota %s min, beta %s min; beta-minus-iota mean diff = %s min; %s\n', ...

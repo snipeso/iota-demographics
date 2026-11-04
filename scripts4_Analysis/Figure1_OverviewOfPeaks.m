@@ -41,7 +41,6 @@ Grid = [1, nStages+1];
 XLim = [2 45];
 CLims = [6 60];
 YLims = [0 25];
-SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 7]);
 for ScoringIdx = 1:nStages
@@ -50,7 +49,7 @@ for ScoringIdx = 1:nStages
     chART.sub_plot([], Grid, [1, nStages-ScoringIdx+1], [], 1, '', PlotProps);
     hold on
 
-    plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
+    plot_periodicpeaks(PP, XLim, YLims, CLims, false, PlotProps);
     plot_peak_boxes(Bands, PlotProps, ScoringIdx == nStages)
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize);
 
@@ -148,7 +147,6 @@ Grid = [4, nStages+1];
 XLim = [2 45];
 CLims = [6 60];
 YLims = [0 25];
-SLims = [min(AllPeriodicPeaksWithHarmonics.Amplitude), max(AllPeriodicPeaksWithHarmonics.Amplitude)];
 
 figure('Units','centimeters', 'Position', [0 0 PlotProps.Figure.Width 24]);
 
@@ -159,7 +157,7 @@ for ScoringIdx = 1:nStages
 
     Letter = ''; if ScoringIdx == nStages; Letter = 'A'; end
     chART.sub_plot([], Grid, [1, nStages - ScoringIdx+1], [], 1, Letter, PlotProps);
-    plot_periodicpeaks(PP, XLim, YLims, SLims, CLims, false, PlotProps);
+    plot_periodicpeaks(PP, XLim, YLims, CLims, false, PlotProps);
     plot_peak_boxes(Bands, PlotProps, ScoringIdx == nStages)
     title(ScoringLabels{ScoringIdx}, 'FontSize', PlotProps.Text.TitleSize);
     if ScoringIdx > 1; ylabel(''); end
@@ -392,11 +390,9 @@ for FileIdx = 1:numel(Filenames)
 
     % spectrogram (needs per-epoch data — loaded from file)
     Space = chART.sub_plot([], Grid, [FileIdx 1], [1 3], true, PlotProps.Indexes.Letters(FileIdx), PlotProps);
-    [Spectra1, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, [], Titles{FileIdx}, YLim, StageKeyLabels);
-    Ax = gca;
-
+    plot_timecourse(Filepath, Space, PlotProps, SupplChannels{FileIdx}, Bands.Iota, [], Titles{FileIdx}, YLim, StageKeyLabels);
     % channel spectra
-    Space = chART.sub_plot([], Grid, [FileIdx 4], [], true, '', PlotProps);
+    chART.sub_plot([], Grid, [FileIdx 4], [], true, '', PlotProps);
     Parts = strsplit(Filenames{FileIdx}, '_');
     RecIdx = Metadata.RecordingIndex(strcmp(Metadata.Dataset, Parts{2}) & strcmp(Metadata.Participant, Parts{1}) & Metadata.Session==str2double(extractBetween(Parts{3}, 'Session', '.')));
     if CleanArtefacts(FileIdx)
@@ -416,7 +412,7 @@ for FileIdx = 1:numel(Filenames)
     title('');
 
     % topography
-    Space = chART.sub_plot([], Grid, [FileIdx 5], [], false, '', PlotProps);
+    chART.sub_plot([], Grid, [FileIdx 5], [], false, '', PlotProps);
     chART.plot.eeglab_topoplot(Topography, ChanlcsFig, [], [], [], 'Linear', PlotProps);
 end
 

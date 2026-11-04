@@ -16,9 +16,7 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 Bands = Parameters.Bands;
-Channels = Parameters.Channels;
 
-AmplitudeThreshold = Parameters.AmplitudeThreshold;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
 IotaThresholds = [-inf .1 .3 .5 inf];
 IotaBinLabels = { 'No peak', '< 0.1 pp', '0.1-0.3 pp', '0.3-0.5 pp', '> 0.5 pp'};
@@ -31,16 +29,16 @@ SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'ScoringIndexes', 'AllPeriodicSpectra', ...
-    'FrequenciesPeriodic', 'Top10ChannelsREMBands', 'AllPeriodicPeaks', 'Metadata')
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'AllPeriodicSpectra', ...
+    'FrequenciesPeriodic', 'Metadata')
 [Metadata, MetadataUnique] = adjust_metadata(Metadata);
 
 
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
-    'ScoringLabels', 'Chanlocs', 'PowerTopographies', 'PeriodicTopographies', 'CustomTopographies')
+    'ScoringLabels', 'Chanlocs', 'CustomTopographies')
 
 TransitionData = load(fullfile(CacheDir, 'Transitions.mat'), ...
-    'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
+    'SigmoidsIntoREM', 'MetadataUnique');
 SigmoidsIntoREM = TransitionData.SigmoidsIntoREM;
 TransitionMetadataUnique = TransitionData.MetadataUnique;
 
@@ -267,7 +265,6 @@ PlotPropsMini.Axes.yPadding = 10;
 PlotPropsMini.Figure.Padding = 5;
 
 for AgeIdx = 1:nAges
-    BandLabel = BandLabels{BandIdx};
     KeepRows = MetadataUnique.AgeGroup == AgeIdx; % Note: there's no need to filter out the low amplitude recordings, because they will not have a large impact on averages, unlike when those peaks are used for other things, like z-scored trends
 
     Data = squeeze(CustomTopographies(MetadataUnique.RecordingIndex(KeepRows), :, StageIdx, BandIdx));

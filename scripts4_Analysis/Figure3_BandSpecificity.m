@@ -17,15 +17,11 @@ Bands = Parameters.Bands;
 Channels = Parameters.Channels;
 
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
-SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
-SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
 NaNThreshold = 0.5;
 
-PrcntREMBins = [0 1, 50 80 90 100];
-PrcntREMLabels = {'0%', '<50%', '50-80%', '80-90%', '>90%'};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load data

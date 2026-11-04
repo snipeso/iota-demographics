@@ -12,7 +12,6 @@ Parameters = analysisParameters();
 Paths = Parameters.Paths;
 Channels = Parameters.Channels;
 Bands = Parameters.Bands;
-ScoringIndexes = Parameters.Labels.ScoringIndexes;
 CacheDir = Paths.Cache;
 IotaThresholds =  [-inf .3 inf ];
 IotaBinLabels ={ '< 0.3 pp', '>= 0.3 pp'};
@@ -49,11 +48,11 @@ Filenames = {'P083_BMSSL_Session1.mat', 'P083_BMSSL_Session2.mat'};
 
 [Filepath, SessionTitle] = extract_filepath(Filenames{1}, Paths);
 Space = chART.sub_plot([], Grid, [1 1], [1 2], true, 'A', PlotProps);
-Spectra1 = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim, ScoringLabels);
+plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim, ScoringLabels);
 [Filepath, SessionTitle] = extract_filepath(Filenames{2}, Paths);
 
 Space = chART.sub_plot([], Grid, [1 3], [1 2], true, '', PlotProps);
-[Spectra2, Frequencies] = plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim);
+plot_timecourse(Filepath, Space, PlotProps, Channels.coreEEG, Bands.Iota, PatchColor, SessionTitle, SpectraYLim);
 
 
 %%% B) peak properties on an example spectrum
@@ -196,7 +195,6 @@ AmplitudeColors = [[.8 .8 .8]; AmpColors(:, :, 1)];
 
 
 %%% G) pie chart of participants by amplitude category (col 5 of row 2)
-MetadataUnique = MetadataUnique;
 SizeLabels = [{'No peak'}, IotaBinLabels];
 SizeIndex = discretize(MetadataUnique.R_PeakAmplitude_Iota, IotaThresholds);
 Size = repmat(SizeLabels(1), size(SizeIndex));

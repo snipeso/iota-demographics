@@ -2,7 +2,7 @@ clear
 clc
 close all
 
-Parameters = kispiPrepParameters();
+kispiPrepParameters();
 
 MetadataPath = 'D:\Data\KISPISleep\Metadata';
 ProcessedInfo = 'D:\Data\KISPISleep\Final\Artefacts';
@@ -13,10 +13,6 @@ for RowIdx = 1:size(CSV, 1)
     Dataset = CSV.Dataset{RowIdx};
     Participant = CSV.Participant{RowIdx};
     Session = replace(CSV.Session{RowIdx}, '_', '');
-
-    if strcmp(Dataset, 'Providence')
-        A=1;
-    end
 
     File = [Participant, '_', Dataset, '_', Session, '.mat'];
 
