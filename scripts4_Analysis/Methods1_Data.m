@@ -1,4 +1,4 @@
-% Here, all the stats about whose in the dataset get run.
+% Dataset composition, participant demographics, and sleep-parameter tables.
 
 clear
 clc

@@ -45,6 +45,9 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
 
 **Stats (no figures, run after the corresponding analysis):**
 
+- `Methods1_Data.m` — dataset composition, participant demographics, handedness,
+  and sleep-parameter tables supporting the Methods/data description.
+
 - `Results2_MeasurementStability.m` through `Results5_TopographyVariants.m` — independent
   scripts for the paper's sections, with calculations and copyable reporting text
   together. Each writes its own `<script>_output.txt` and MAT file
