@@ -24,8 +24,6 @@ MinEpochs = MinTime*60/EpochLength;
 MinGapTime = Parameters.MinGap;
 MinGapEpochs = MinGapTime*60/EpochLength;
 
-% Paths.UncleanEEG = fullfile(Paths.Preprocessed, 'ICASources');
-% Paths.Processed  = fullfile(Paths.Core, 'Processed', 'ICASources');
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Run
 

@@ -21,13 +21,13 @@ Bands = Parameters.Bands;
 
 BandLabels = fieldnames(Bands);
 nBands = numel(BandLabels);
-ScoringLabels = Parameters.ScoringLabels;
-ScoringIndexes = Parameters.ScoringIndexes;
+ScoringLabels = Parameters.Labels.ScoringLabels;
+ScoringIndexes = Parameters.Labels.ScoringIndexes;
 
 nStages = numel(ScoringIndexes);
 REMStage = 1;
 REMStageIdx = find(ScoringIndexes == REMStage);
-MinEpochs = ceil(Parameters.MinStageData * 60 / Parameters.EpochLength);
+MinEpochs = ceil(Parameters.MinStageMinutes * 60 / Parameters.EpochLength);
 
 FileMeta = readtable(fullfile(Paths.Metadata, 'filelist_Twins.xls'));
 FileMeta.ID1 = regexprep(FileMeta.ID1, '_\d+$', '');
@@ -183,12 +183,12 @@ Metadata.HasIota = ~isnan(Metadata.R_PeakFrequency_Iota);
 
 writetable(Metadata, fullfile(Destination, 'TwinSpecparam.csv'))
 save(fullfile(Destination, 'TwinSpecparam.mat'), ...
-    'MetadataStruct', 'ScoringLabels', 'ScoringIndexes', 'BandLabels')
+    'MetadataStruct', 'ScoringLabels', 'ScoringIndexes', 'BandLabels', 'Parameters')
 
 save(fullfile(Destination, 'TwinData.mat'), ...
     'MetadataStruct', 'PeriodicTopographies', 'StandardTopographies', 'LogTopographies', ...
     'Bands', 'BandLabels', 'ScoringLabels', 'ScoringIndexes', ...
-    'Spectra', 'FrequenciesPeriodic', 'Chanlocs', '-v7.3')
+    'Spectra', 'FrequenciesPeriodic', 'Chanlocs', 'Parameters', '-v7.3')
 
 disp('Done. Saved TwinSpecparam.csv/.mat and TwinData.mat')
 

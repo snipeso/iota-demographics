@@ -13,7 +13,6 @@ ScoringFiles = oscip.list_filenames(Paths.Scoring, '.mat');
 % PowerFilesAdjusted = replace(PowerFiles, 'time1_', 'time');
 
 
-ScoringLabels = Parameters.ScoringLabels;
 
 load(fullfile(Paths.Metadata, 'chanLocs.mat'), 'eloc')
 Chanlocs = eeg_checkchanlocs(eloc);

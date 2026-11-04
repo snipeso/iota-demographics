@@ -1,6 +1,16 @@
 # Parameter usage audit
 
-Reviewed 4 November 2026. Parameter scripts and analysis source were not changed.
+Reviewed and cleaned up 4 November 2026.
+
+## Subsequent consolidation
+
+Shared resampling/filter settings, clean-channel thresholds, and interpolation limits now live only in `commonParameters.m`. The twin and artefact preprocessing configurations select the shared `ArtefactFOOOF` preset, preserving their previous fitting settings. Duplicate scoring-label and plot-preset definitions were removed. `Analysis1_Twins.m` now uses the same `MinStageMinutes = 10` setting as the main analysis, replacing its separate 5-minute `MinStageData` setting. Dataset-specific paths and channel lists remain local. The original findings below describe the pre-consolidation code.
+
+## Cleanup completed
+
+Removed the unused definitions listed below, except `analysisParameters.Paths.Metadata`, which is now used by `Analysis1_AssembleMetadata.m` through `readtable(Paths.Metadata)`. Removed the dependent `Filenames` assignments from both preprocessing parameter functions. Retained shared defaults required by other pipelines: removing an unused twin Welch override or artefact Bands override does not delete the inherited common structure.
+
+The tables below document the findings before cleanup. The other older ICA/configuration issues listed at the end were not changed. MATLAB Code Analyzer reported no diagnostics for the seven edited parameter/metadata scripts; full data-dependent execution was not performed.
 
 ## Method and scope
 
@@ -55,4 +65,4 @@ The following are retained as used; fields grouped under a structure are applied
 3. **Other settings expected by that ICA script are missing.** `Step1_Preprocessing.m` reads `Parameters.EpochLength`, but `icaPrepParameters` and its shared parent define only the per-dataset `EpochLengths`. The newer `Preprocess_ICA.m` uses the per-dataset form.
 4. **Some `artiParameters` branches lack `Dataset`.** `EpochLength = Parameters.EpochLengths.(Dataset)` is computed after the Lab switch, but the SMART and Bern branches do not assign `Dataset`. Those branches cannot reliably initialize their epoch length.
 
-No fields were removed or rewired during this audit.
+The cleanup above addresses unused definitions and the metadata-loading connection. The remaining configuration issues are recorded for separate work.

@@ -23,9 +23,7 @@ end
 
 %%% locations
 Parameters.Datasets = Parameters.Datasets.(Lab);
-Parameters.Filenames = Parameters.Filenames.(Lab);
 
-Parameters.Paths.Metadata = fullfile(Core, 'Metadata');
 Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 Parameters.Paths.UncleanEEG = fullfile(Parameters.Paths.Preprocessed, 'Specparam', 'MAT');
 Parameters.Paths.QuickProcessed = fullfile(Core, 'Processed', 'QuickOscip_thresholds');
@@ -51,9 +49,6 @@ notSourceLoc = [Parameters.Channels.notEEG, 48, 119, 17];
 Parameters.Channels.SourceLocChannels = 1:128;
 Parameters.Channels.SourceLocChannels(notSourceLoc) = [];
 
-Parameters.MinChannelData = 30; % minutes
-Parameters.MinGap = 1; % minutes
 Parameters.MinTimeSleepCycles = 10; % minutes
-Parameters.MaxChannelsToInterpolate = 20;
 
 end

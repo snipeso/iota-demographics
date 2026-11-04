@@ -22,8 +22,8 @@ MinGapEpochs = MinGapTime*60/EpochLength;
 AdditionalParameters = struct();
 AdditionalParameters.peak_width_limits = Parameters.FOOOF.peak_width_limits;
 
-ScoringIndexes = -3:1;
-ScoringLabels = {'N3', 'N2', 'N1', 'W', 'R'};
+ScoringIndexes = Parameters.Labels.ScoringIndexes;
+ScoringLabels = Parameters.Labels.ScoringLabels;
 
 Files = oscip.list_filenames(Source, '.mat');
 

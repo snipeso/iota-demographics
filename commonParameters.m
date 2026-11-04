@@ -21,6 +21,7 @@ for Lab = Parameters.Labs
 end
 
 Parameters.EpochLengths.Providence = 20;
+Parameters.EpochLengths.Bern = 30;
 Parameters.LineNoise.Providence = 60;
 
 for Dataset = Parameters.Datasets.KISPI
@@ -59,15 +60,6 @@ Paths.Cache = fullfile(Core, 'Cache', 'iota-demographics');
 
 Parameters.Paths = Paths;
 
-Filenames = struct();
-
-Filenames.NIN.Metadata = 'Metadata_NIN.csv';
-Filenames.KISPI.Metadata = 'Metadata_Children_Sleep.csv';
-Filenames.Providence.Metadata = 'Metadata_Children_Sleep.csv';
-Filenames.SMART.Metadata = ''; %TODO
-Parameters.Filenames = Filenames;
-
-
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Labels
 
@@ -77,6 +69,9 @@ Parameters.Labels.ScoringIndexes = -3:1;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
+
+Parameters.NewSampleRate = 200; % Hz
+Parameters.LowPassFilter = 50; % Hz
 
 Parameters.Welch.WindowLength = 4;
 Parameters.Welch.Overlap = .5;
@@ -94,36 +89,35 @@ Parameters.FOOOF.zResidualThreshold = 10; % how many z-scores away from the corr
 Parameters.FOOOF.RangeExponents = [0 4];
 Parameters.FOOOF.RangeOffsets = [-1 5];
 
+% Looser fitting thresholds used for artefact detection in both pipelines.
+Parameters.ArtefactFOOOF = Parameters.FOOOF;
+Parameters.ArtefactFOOOF.MaxError = .15;
+Parameters.ArtefactFOOOF.MinRSquared = .95;
+Parameters.ArtefactFOOOF.RangeExponents = [0.5 4.5];
+
 Bands = struct();
-% Bands.Delta = [0.5 4];
 Bands.Theta = [4 8];
 Bands.Alpha = [8 12];
 Bands.Sigma = [12 16];
 Bands.Beta = [16 25];
 Bands.Iota = [25 40];
-% Bands.Gamma = [35 45];
 
 Parameters.Bands = Bands;
 
 %%% Thresholds
-Parameters.MinTime = 2*60; % minimum file duration in seconds required after preprocessing
-Parameters.MinChannels = 90; % minimum number of channels after preprocessing
 Parameters.MinStageMinutes = 10;
+Parameters.MinChannelData = 30; % minutes of clean data per channel
+Parameters.MinGap = 1; % minutes
+Parameters.MaxChannelsToInterpolate = 20;
 
 %%% Plotting parameters
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});
-Parameters.PlotProps.Powerpoint = chART.load_plot_properties({ 'Powerpoint', 'Iota'});
 
 %%% Statistics
 Stats = struct();
-Stats.ANOVA.ES = 'eta2';
-Stats.ANOVA.nBoot = 2000;
-Stats.ANOVA.pValue = 'pValueGG';
-Stats.ttest.nBoot = 2000;
 Stats.ttest.dep = 'pdep'; % use 'dep' for ERPs, pdep for power
 Stats.UnpairedVartype = 'equal'; % 'equal' or 'unequal'; passed to ttest2 for unpaired t-tests
 Stats.Alpha = .05;
-Stats.Trend = .1;
 Parameters.Stats = Stats;
 
 

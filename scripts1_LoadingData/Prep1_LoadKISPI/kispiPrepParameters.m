@@ -28,8 +28,6 @@ Parameters.Paths.Preprocessed = fullfile(Core, 'Preprocessed');
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
 
-Parameters.NewSampleRate = 200; % Hz
-Parameters.LowPassFilter = 50; % Hz
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Labels

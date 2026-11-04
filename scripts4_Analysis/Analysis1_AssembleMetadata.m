@@ -24,7 +24,7 @@ CacheName = 'Metadata.mat';
 %%% Run
 
 
-Metadata = readtable(Path);
+Metadata = readtable(Paths.Metadata);
 Metadata = Metadata(contains(Metadata.Dataset, Datasets.All), :); % select only required datasets
 
 Metadata = Metadata(:, 1:10); % this removes all the extra questions from the NIN dataset

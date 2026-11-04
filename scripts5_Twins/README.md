@@ -6,7 +6,7 @@ The pipeline is parallel to the main `scripts2` → `scripts4` flow but operates
 
 ## Inputs
 
-Source data lives outside this repo (`Z:\Data\Twins`):
+Source data lives on Alexandria outside this repo (`Z:\LSM - F\Twins`):
 - `Raw/spectra/<pID>_<n>_avREF.mat` — per-recording power spectra (`spec`, `f`) at 30 s epoch resolution, average-referenced.
 - `Raw/stages/<pID>_…mat` — `stageData` struct with manually scored stages, epoch length, and sample rate (Bern format: 0 W, 1 N1, 2 N2, 3 N3, 4 N3, 5 REM).
 - `Metadata/filelist_Twins.xls` — twin pair table (`ID1`, `ID2`, zygosity).
@@ -67,7 +67,17 @@ Run in this order:
 `twinParameters.m` extends `commonParameters.m`:
 - `EpochLength = 30` s.
 - `Channels.Remove = [20 22 29 34 44 49 52 56 59 60]` — edge / non-EEG channels for the twins cap.
-- `MinStageData = 5` min, `MinChannelData = 30` min, `MinGap = 1` min, `MaxChannelsToInterpolate = 20`.
+- `MinStageMinutes = 10` min, inherited from `commonParameters.m` and shared with the main analysis. With 30-second epochs, at least 200 epochs of a stage are required.
+- `MinChannelData = 30` min, `MinGap = 1` min, and `MaxChannelsToInterpolate = 20` are also inherited from `commonParameters.m`.
+- The shared `ArtefactFOOOF` preset supplies the existing twin/artefact-fitting settings; the stricter common `FOOOF` defaults remain available to the main analysis.
+- Scoring labels and codes come from the shared `Parameters.Labels` structure.
+- The twin pipeline consumes externally computed spectra and their supplied frequency vector. It does not apply the raw-EEG resampling settings used by the KISPI/NIN/SMART importers.
+
+### Rebuilding after a stage-duration change
+
+Start at `Analysis1_Twins.m`, which applies `MinStageMinutes` and overwrites `Cache/TwinSpecparam.csv`, `Cache/TwinSpecparam.mat`, and `Cache/TwinData.mat`. Both MAT caches now include `Parameters` to record the settings used.
+
+Then rerun `Methods1_Data.m`, `Results6_Twins.m`, and `Figure6_Twins.m` to refresh the dependent tables, results, and figures. Raw import and `Prep2_Oscip.m` do not need to be rerun for a stage-duration change. Existing caches do not update automatically when parameter definitions change.
 - FOOOF: range 2–45 Hz, peak width 0.5–20 Hz, max error 0.15, min R² 0.95, exponent range 0.5–4, offset range −1–5.
 
 ## Methods
