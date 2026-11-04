@@ -36,8 +36,8 @@ function [ newdata ] = interp_128(EEG, chanlocs_interp)
     newdata = zeros(channels_interp, samples*epochs);
     for i=1:channels_interp
         display(['Interpolating channel ', num2str(i)])
-        [~,~,~,tmpdata] = spheric_spline(xelec, yelec, zelec,
-xelec_interp(i), yelec_interp(i), zelec_interp(i), eegdata);
+        [~,~,~,tmpdata] = spheric_spline(xelec, yelec, zelec, ...
+            xelec_interp(i), yelec_interp(i), zelec_interp(i), eegdata);
         newdata(i, :) = tmpdata;
     end
 

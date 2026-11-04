@@ -3,7 +3,6 @@ function [Bursts, BurstClusters] = quick_iota_detection(EEG)
 RunParallelBurstDetection = false; % true for faster processing; but set to false if crashes due to out of memory
 
 
-EEGOld = EEG;
 EEG = pop_eegfiltnew(EEG, 14, []);
 
 Idx = 1; % (ignore, this is to make it easier to skip some when debugging)

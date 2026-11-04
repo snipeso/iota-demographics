@@ -99,13 +99,14 @@ function [data, srate] = readEGI(filename, chans)
                 error('EGI Simple Binary Versions 2-7 supported only.');
             end;
 
-            year = fread(fid,1,'integer*2');
-            month = fread(fid,1,'integer*2');
-            day = fread(fid,1,'integer*2');
-            hour = fread(fid,1,'integer*2');
-            minute = fread(fid,1,'integer*2');
-            second = fread(fid,1,'integer*2');
-            millisecond = fread(fid,1,'integer*4');
+            % Consume the unused timestamp fields to preserve the file position.
+            fread(fid,1,'integer*2');
+            fread(fid,1,'integer*2');
+            fread(fid,1,'integer*2');
+            fread(fid,1,'integer*2');
+            fread(fid,1,'integer*2');
+            fread(fid,1,'integer*2');
+            fread(fid,1,'integer*4');
 
             head.samp_rate = fread(fid,1,'integer*2');
             head.nchan = fread(fid,1,'integer*2');

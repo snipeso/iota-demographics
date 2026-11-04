@@ -173,7 +173,7 @@ classdef visfun
             fclose(fidvis);
             
             % DECOMPRESSING SLEEP STAGES INFORMATION TO "vissymb"
-            [m n]=size(visdata);
+            n=size(visdata,2);
             for i=1:n-1
                 lower=visdata(1,i);
                 higher=visdata(1,i+1);

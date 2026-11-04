@@ -6,7 +6,6 @@ nPnts     = size(EEG,2);                            % sample points
 nEpo20    = floor(nPnts/srate/winlen);              % number of 20s epochs
 FFTtot    = double(NaN(nChan, min(4*maxFreq+1, numel(0:.25:srate/2)), nEpo20));        
                                                     % stores final power values
-FFTepoch  = double([]);                             % stores power values per 20s epoch 
 
 % Identify infinity values and replace values
 % Otherwise pwelch won't work

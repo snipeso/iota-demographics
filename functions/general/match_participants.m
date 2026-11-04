@@ -11,9 +11,8 @@ end
 MetadataPatients = Datatable(PatientIndexes, :);
 MetadataControls = Datatable(~PatientIndexes, :);
 
-[UniquePatients, Indexes] = unique(MetadataPatients.Participant);
+[~, Indexes] = unique(MetadataPatients.Participant);
 [~, Order] = sort(MetadataPatients.Subgroup(Indexes));
-UniquePatients = UniquePatients(Order);
 Indexes = Indexes(Order);
 
 MetadataPatients.ControlParticipant = cell([size(MetadataPatients, 1), 1]);
