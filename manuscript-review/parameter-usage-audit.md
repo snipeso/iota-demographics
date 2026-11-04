@@ -4,7 +4,7 @@ Reviewed and cleaned up 4 November 2026.
 
 ## Subsequent consolidation
 
-Shared resampling/filter settings, clean-channel thresholds, and interpolation limits now live only in `commonParameters.m`. The twin and artefact preprocessing configurations select the shared `ArtefactFOOOF` preset, preserving their previous fitting settings. Duplicate scoring-label and plot-preset definitions were removed. `Analysis1_Twins.m` now uses the same `MinStageMinutes = 10` setting as the main analysis, replacing its separate 5-minute `MinStageData` setting. Dataset-specific paths and channel lists remain local. The original findings below describe the pre-consolidation code.
+Shared resampling/filter settings, clean-channel thresholds, interpolation limits, peak prominence, and peak distance now live only in `commonParameters.m`. Both main and twin preprocessing/analysis now inherit the single common `FOOOF` configuration: R-squared >= 0.98, error <= 0.10, exponent range 0–4. The former looser preprocessing preset was removed; existing preprocessing outputs must be regenerated to apply this change. Duplicate scoring-label and plot-preset definitions were removed. `Analysis1_Twins.m` now uses the same `MinStageMinutes = 10` setting as the main analysis, replacing its separate 5-minute `MinStageData` setting. Dataset-specific paths and channel lists remain local. The original findings below describe the pre-consolidation code.
 
 ## Cleanup completed
 

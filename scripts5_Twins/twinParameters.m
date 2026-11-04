@@ -27,6 +27,4 @@ Parameters.EpochLength = Parameters.EpochLengths.Bern;
 %%%%%%%%%%%%%%
 %%% Twin-specific settings (shared values come from commonParameters)
 
-Parameters.FOOOF = Parameters.ArtefactFOOOF;
-
 Parameters.Channels.Remove = [20 56 22 52 29 34 44 49 59 60]; % edge/non-EEG channels for the twins cap

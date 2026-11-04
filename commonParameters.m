@@ -89,12 +89,6 @@ Parameters.FOOOF.zResidualThreshold = 10; % how many z-scores away from the corr
 Parameters.FOOOF.RangeExponents = [0 4];
 Parameters.FOOOF.RangeOffsets = [-1 5];
 
-% Looser fitting thresholds used for artefact detection in both pipelines.
-Parameters.ArtefactFOOOF = Parameters.FOOOF;
-Parameters.ArtefactFOOOF.MaxError = .15;
-Parameters.ArtefactFOOOF.MinRSquared = .95;
-Parameters.ArtefactFOOOF.RangeExponents = [0.5 4.5];
-
 Bands = struct();
 Bands.Theta = [4 8];
 Bands.Alpha = [8 12];
@@ -109,6 +103,10 @@ Parameters.MinStageMinutes = 10;
 Parameters.MinChannelData = 30; % minutes of clean data per channel
 Parameters.MinGap = 1; % minutes
 Parameters.MaxChannelsToInterpolate = 20;
+
+% Shared peak-detection thresholds for the main and twin analyses.
+Parameters.MinPeakProminance = .01;
+Parameters.MinPeakDistance = 1;
 
 %%% Plotting parameters
 Parameters.PlotProps.Manuscript = chART.load_plot_properties({ 'Manuscript', 'Iota'});

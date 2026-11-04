@@ -38,10 +38,3 @@ Parameters.Paths.Artefacts = fullfile(Core, 'Final', 'Artefacts');
 if ~exist(Parameters.Paths.Artefacts, 'dir')
     mkdir(Parameters.Paths.Artefacts)
 end
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% EEG info
-
-
-Parameters.FOOOF = Parameters.ArtefactFOOOF;

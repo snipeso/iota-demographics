@@ -69,7 +69,8 @@ Run in this order:
 - `Channels.Remove = [20 22 29 34 44 49 52 56 59 60]` — edge / non-EEG channels for the twins cap.
 - `MinStageMinutes = 10` min, inherited from `commonParameters.m` and shared with the main analysis. With 30-second epochs, at least 200 epochs of a stage are required.
 - `MinChannelData = 30` min, `MinGap = 1` min, and `MaxChannelsToInterpolate = 20` are also inherited from `commonParameters.m`.
-- The shared `ArtefactFOOOF` preset supplies the existing twin/artefact-fitting settings; the stricter common `FOOOF` defaults remain available to the main analysis.
+- Both twin and main preprocessing/analysis inherit one `FOOOF` configuration from `commonParameters.m`: minimum R-squared 0.98, maximum error 0.10, exponent range 0–4, and offset range −1–5. There is no separate preprocessing preset. The quality thresholds are applied during epoch-level artefact detection; neither stage-average fitting helper currently applies an additional R-squared/error rejection threshold.
+- Peak prominence and peak distance are explicitly read from `commonParameters.m` in both main and twin analyses.
 - Scoring labels and codes come from the shared `Parameters.Labels` structure.
 - The twin pipeline consumes externally computed spectra and their supplied frequency vector. It does not apply the raw-EEG resampling settings used by the KISPI/NIN/SMART importers.
 
@@ -78,6 +79,8 @@ Run in this order:
 Start at `Analysis1_Twins.m`, which applies `MinStageMinutes` and overwrites `Cache/TwinSpecparam.csv`, `Cache/TwinSpecparam.mat`, and `Cache/TwinData.mat`. Both MAT caches now include `Parameters` to record the settings used.
 
 Then rerun `Methods1_Data.m`, `Results6_Twins.m`, and `Figure6_Twins.m` to refresh the dependent tables, results, and figures. Raw import and `Prep2_Oscip.m` do not need to be rerun for a stage-duration change. Existing caches do not update automatically when parameter definitions change.
+
+The unified epoch-level quality thresholds differ from the former twin/preprocessing settings (R-squared 0.95, error 0.15, exponent range 0.5–4.5). To apply the unification, rerun `Prep2_Oscip.m` with `Refresh = true`, then `Analysis1_Twins.m` and the dependent methods/results/figure scripts. Raw assembly does not need to be repeated. Regenerated preprocessing files record `Parameters`.
 - FOOOF: range 2–45 Hz, peak width 0.5–20 Hz, max error 0.15, min R² 0.95, exponent range 0.5–4, offset range −1–5.
 
 ## Methods
