@@ -169,6 +169,32 @@ end
 ResultsText(end+1, :) = {Heading, 'Unclassifiable topographies', ...
     pct_string(UnclearTopographyProportion)};
 
+%%% (b) Age effect on each topography category (logistic regression)
+% Compare each main category against all other unique participants,
+% including participants with no peak, as in the Figure 5 analysis.
+AgeModels = cell(size(Types, 1), 1);
+fprintf('\nLogistic regression: P(category) ~ Age, on unique participants:\n');
+for ExampleIdx = 1:size(Types, 1)
+    Code = Types(ExampleIdx, 1);
+    TitleStr = char(strjoin(string(Titles{ExampleIdx}), ' '));
+    HasThis = double(MetadataUnique.TopoType == Code);
+    MetadataUniqueModel = table(HasThis, MetadataUnique.Age, 'VariableNames', {'IsThis', 'Age'});
+    MetadataUniqueModel(~isfinite(MetadataUniqueModel.Age), :) = [];
+    if height(MetadataUniqueModel) < 2 || numel(unique(MetadataUniqueModel.IsThis)) < 2
+        Fragment = sprintf('%s: insufficient data to estimate the age effect.', TitleStr);
+    else
+        GLMTopo = fitglm(MetadataUniqueModel, 'IsThis ~ Age', 'Distribution', 'binomial');
+        AgeModels{ExampleIdx} = GLMTopo;
+        bAge = GLMTopo.Coefficients.Estimate(strcmp(GLMTopo.Coefficients.Row, 'Age'));
+        pAge = GLMTopo.Coefficients.pValue(strcmp(GLMTopo.Coefficients.Row, 'Age'));
+        Fragment = sprintf('%s: OR per year of age = %s, p %s, Np = %s, Np_cases = %s.', ...
+            TitleStr, num_string(exp(bAge), 3), p_relation_string(pAge), ...
+            n_string(height(MetadataUniqueModel)), n_string(sum(MetadataUniqueModel.IsThis)));
+    end
+    fprintf('  %s\n', Fragment);
+    ResultsText(end+1, :) = {Heading, 'Age effects on topography prevalence (logistic regression)', Fragment};
+end
+
 %%% (c) Pairwise peak property differences across topo categories
 % Run unpaired t-tests per pair, apply FDR across all pairs per measure,
 % emit fragments only for surviving pairs.
@@ -224,6 +250,29 @@ end
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+%% Across-session consistency of topography categories
+% Use the original manual categories in the paired-night tables, before
+% uncommon categories are pooled into "Other" in MetadataUnique.
+BootTopo = [];
+Valid = isfinite(MetadataNight1.TopoType) & isfinite(MetadataNight2.TopoType) & ...
+    MetadataNight1.TopoType ~= 0 & MetadataNight2.TopoType ~= 0;
+if ~any(Valid)
+    Fragment = 'No valid paired-session topography categories; category consistency was not estimated.';
+else
+    rng(0, 'twister');
+    BootTopo = bootstrap_within_diff(MetadataNight1.TopoType(Valid), MetadataNight2.TopoType(Valid), 0);
+    Fragment = sprintf(['The same topography category was assigned across nights in %s of participants, ' ...
+        'versus %s expected by chance (95%% permutation interval %s; ' ...
+        'one-sided permutation p %s; Np = %s; %s permutations).'], ...
+        pct_string(BootTopo.obsProp), pct_string(BootTopo.chanceLevel), ...
+        ci_string(BootTopo.ci95), p_relation_string(BootTopo.p_ge), ...
+        n_string(BootTopo.n), n_string(BootTopo.nPerm));
+end
+fprintf('\nAcross-session topography consistency (exact category match):\n  %s\n', Fragment);
+ResultsText(end+1, :) = {Heading, 'Topography category consistency across nights', Fragment};
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Text for the paper
 
 ReportText = display_paper_text(Heading, ResultsText);
@@ -231,7 +280,7 @@ File = fopen(fullfile(StatsResultsFolder, 'Results5_TopographyVariants_output.tx
 fprintf(File, '%s\n', ReportText);
 fclose(File);
 save(fullfile(StatsResultsFolder, 'Results5_TopographyVariants_results.mat'), ...
-    'ResultsText', 'Parameters', 'PermStats');
+    'ResultsText', 'Parameters', 'PermStats', 'AgeModels', 'BootTopo', 'Types', 'Titles');
 
 function ReportText = display_paper_text(Heading, ResultsText)
 Parts = {};

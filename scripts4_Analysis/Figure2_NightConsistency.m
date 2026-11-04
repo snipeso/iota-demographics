@@ -22,7 +22,6 @@ BandRange = 1.5; % Hz: |f1 - f2| <= BandRange counts as the "same peak"
 nIotaBins = numel(IotaThresholds) - 1;
 PatchColor = select_band_colors({'Iota'});
 
-
 MainResultsFolder = check_folder(fullfile(Paths.Results, 'MainFigures'));
 SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 
@@ -60,7 +59,7 @@ Space = chART.sub_plot([], Grid, [1 3], [1 2], true, '', PlotProps);
 %%% B) peak properties on an example spectrum
 RecIdx = strcmp(Metadata.Dataset, 'BMSSL') & strcmp(Metadata.Participant, 'P083') & Metadata.Session==1;
 
-[PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(RecIdx, AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters);
+[PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(RecIdx, AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Parameters);
 
 chART.sub_plot([], Grid, [2, 1], [], true, 'B', PlotProps);
 plot_example_spectrum(PeriodicStagePower, FrequenciesPeriodic, IotaPeak, Parameters, PlotProps);
@@ -109,7 +108,7 @@ chART.save_figure('Figure2_NightConsistency.tif', MainResultsFolder, PlotProps)
 
 
 
-%% Suppl Figure 2-1
+%% Suppl Figure 2-1: more examples and supporting stats on peak amplitudes
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.yPadding = 5;
@@ -194,6 +193,8 @@ plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Frequencies2,
 % Counts and amplitude of peaks detected in only one night now live in
 % Results2_MeasurementStability.m.
 AmplitudeColors = [[.8 .8 .8]; AmpColors(:, :, 1)];
+
+
 %%% G) pie chart of participants by amplitude category (col 5 of row 2)
 MetadataUnique = MetadataUnique;
 SizeLabels = [{'No peak'}, IotaBinLabels];
@@ -245,7 +246,7 @@ end
 
 
 
-function [PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(RecIdx, AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Metadata, Parameters)
+function [PeriodicStagePower, FrequenciesPeriodic, IotaPeak] = gather_panel_a_data(RecIdx, AllPeriodicSpectra, AllPeriodicPeaks, FrequenciesPeriodic, Parameters)
 % Extracts pre-computed periodic spectra and peak info for the panel A example (P040 BMS Session1).
 
 BandLabels = fieldnames(Parameters.Bands);

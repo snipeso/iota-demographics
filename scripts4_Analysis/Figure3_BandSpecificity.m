@@ -1,4 +1,4 @@
-% Figure 3: iota is stage- and frequency-band-specific. Shows custom band
+% Figure 3: iota across sleep stages. Shows custom band
 % detection on an example, band power timecourses, power vs periodic power
 % vs peak amplitude across stages, transitions around REM onset/offset, and
 % correlations of iota power with REM bout duration.
@@ -78,7 +78,7 @@ end
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Figure 4
+%% Figure 4: iota across sleep stages
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 35;
@@ -219,7 +219,7 @@ title('Offset REM');
 xlabel('Time (min)');
 
 
-%%% E) band power vs REM bout duration per cycle (one scatter per band)
+%%% E) scatterplot of band power vs REM bout duration per cycle
 chART.sub_plot([], Grid, [3 5], [], true, 'E', PlotProps); axis off;
 
 PlotPropsMini.Text.TitleSize = PlotProps.Text.AxisSize;
@@ -252,7 +252,6 @@ chART.save_figure('Figure3_BandSpecificity.tif', MainResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% functions
-% %suggested function: move to functions/plot_scatter.m
 
 function Ex = gather_example_data(ExampleFile, Paths, Metadata, Bands, Channels, Top10ChannelsREMBands, BandLabels)
 % Load and prepare the single-recording example used in panels A and B:

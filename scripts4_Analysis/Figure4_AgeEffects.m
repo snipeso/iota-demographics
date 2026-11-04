@@ -1,5 +1,5 @@
-% Figure 5: age effects on iota frequency, amplitude, and bandwidth.
-% Topographies by age group. Example spectra (narrowband vs broadband).
+% Figure 4: age effects on iota peak properties.
+% supplementary age effects:
 % Suppl Fig 1-3: peak properties by age for all bands and stages.
 % Suppl Fig 4-8: topographies for all bands and stages by age group.
 % Inputs: AllStagePeaksByBand.mat, Topographies.mat
@@ -31,9 +31,9 @@ SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Load and prepare data
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringIndexes', 'AllPeriodicSpectra', 'FrequenciesPeriodic', 'Chanlocs', 'Top10ChannelsREMBands', 'AllPeriodicPeaks')
-
-ChanlocsCore = Chanlocs;
+load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'ScoringIndexes', 'AllPeriodicSpectra', ...
+    'FrequenciesPeriodic', 'Top10ChannelsREMBands', 'AllPeriodicPeaks', 'Metadata')
+[Metadata, MetadataUnique] = adjust_metadata(Metadata);
 
 
 load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
@@ -42,13 +42,7 @@ load(fullfile(CacheDir, 'Topographies.mat'), 'BandLabels', ...
 TransitionData = load(fullfile(CacheDir, 'Transitions.mat'), ...
     'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
 SigmoidsIntoREM = TransitionData.SigmoidsIntoREM;
-SigmoidsOutofREM = TransitionData.SigmoidsOutofREM;
 TransitionMetadataUnique = TransitionData.MetadataUnique;
-
-% cycle-level data for the 3.2.1 LME
-load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData', 'Metadata')
-[Metadata, MetadataUnique] = adjust_metadata(Metadata);
-AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
 
 MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue) = 1;
@@ -57,7 +51,7 @@ MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40.001 100]);
 AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Figure 5
+%% Figure 4: overview of iota and age
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 25;
@@ -87,7 +81,7 @@ stacked_bars_by_age(MetadataUnique, MetadataUnique.IotaClass, IotaBinLabels, Siz
 set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize, 'itemtokensize', [5 5], 'position', [  0.1955    0.8005    0.0653    0.0917])
 title('Prevalence of REM iota');
 
-%%% A) peak properties vs age
+%%% B-D) peak properties vs age
 SizeThresholds = [-inf 0.3 inf];
 chART.sub_plot([], Grid, [1 2], [], true, 'B', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakFrequency_Iota', ...
@@ -121,21 +115,21 @@ legend off
 ylabel('Frequency (Hz)');
 xlabel('Age (y)');
 
-% NOTE: consider age-matched t-test for frequency differences
 
-%%% E) example spectra: narrowband vs broadband, young vs adult (cols 1-2)
+%%% E) example spectra: narrowband vs broadband, young vs adult
 Color = select_band_colors({'Iota'});
 DullColor = chART.utils.dull_colors(Color, 0.3);
 DullColor = chART.utils.pale_colors(DullColor, 1.5);
 Color = chART.utils.dull_colors(Color, 1.1);
 NewWidth = 1.5;
 
-Space = chART.sub_plot([], Grid, [4 1], [3 2], true, 'E', PlotProps); axis off
+chART.sub_plot([], Grid, [4 1], [3 2], true, 'E', PlotProps); axis off
 Space = chART.sub_plot([], Grid, [4 1], [3 2], false, '', PlotProps); axis off
 Space.Units = 'centimeters';
 Space.Position(3) = Space.Position(3) - 1;
 miniGrid = [2 2];
-% chART.sub_plot([], Grid, [2, 1], [], true, '', PlotProps);
+
+% kid
 chART.sub_figure(miniGrid, [1 1], [], '', PlotProps, Space, true);
 RowMask = strcmp(Metadata.Dataset, 'ADHD') & strcmp(Metadata.Participant, 'P003') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
@@ -148,7 +142,7 @@ A.Position(1) = A.Position(1)+.2;
 ylabel('Periodic power (pp)');
 chART.plot.vertical_text('Narrowband', .45, .5, PlotProps)
 
-% chART.sub_plot([], Grid, [3, 1], [], true, '', PlotProps);
+% old adult
 chART.sub_figure(miniGrid, [2 1], [], '', PlotProps, Space, true);
 RowMask = strcmp(Metadata.Dataset, 'ercp') & strcmp(Metadata.Participant, 'ercp1062') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
@@ -160,34 +154,28 @@ A.Units = 'centimeters';
 A.Position(1) = A.Position(1)+.2;
 A.Position(3) = A.Position(3)+NewWidth;
 
-
-% chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
+% young adult narrow
 chART.sub_figure(miniGrid, [1 2], [], '', PlotProps, Space, true);
-
 A = gca;
 A.Units = 'centimeters';
 A.Position(4) = A.Position(4) - .3;
-% A.Position(1) = A.Position(1)-.5;
 A.Position(3) = A.Position(3)+NewWidth;
 
 RowMask = strcmp(Metadata.Dataset, 'EPISL') & strcmp(Metadata.Participant, 'P188') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
 
-% chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
+% young adult broad
 chART.sub_figure(miniGrid, [2 2], [], '', PlotProps, Space, true);
 RowMask = strcmp(Metadata.Dataset, 'Rebound') & strcmp(Metadata.Participant, 'P236') & Metadata.Session==2;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
 xlabel('Frequency (Hz)');
 A = gca;
 A.Units = 'centimeters';
-% A.Position(1) = A.Position(1)-.5;
 A.Position(3) = A.Position(3)+NewWidth;
 
 
 %%% F: bimpdal histogram
-% Color = select_band_colors({'Iota'});
-% DullColor = chART.utils.dull_colors(Color, 0.7);
-% Color = chART.utils.dull_colors(Color, 1.5);
+
 Shift = .8;
 
 chART.sub_plot([], Grid, [2, 3], [], -.8, 'F', PlotProps);
@@ -460,137 +448,4 @@ end
 % Note: the frontal edge artifacts are due to net geometry, not a real signal.
 
 chART.save_figure('SupplFig4-10_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
-
-%%
-%%% UNUSED: these matched-group topography QCs are not reported in V2.2.
-%%% Same quality check, but split by handedness and by matched patient
-%%% group: if the REM iota topography is unaffected by these factors, each
-%%% pair of maps should look alike. Groups are age/sex-matched via
-%%% match_participants (2 right-handers per left-hander; 1 control per
-%%% patient).
-QCBandIdx = strcmp(BandLabels, 'Iota');
-QCStageIdx = 5;
-
-[LeftHanded, RightHanded] = match_participants(MetadataUnique, strcmp(MetadataUnique.Handedness, 'l'), true, 2);
-quality_check_topography(LeftHanded, RightHanded, 'Left-handed', 'Right-handed (matched)', ...
-    CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'Handedness')
-chART.save_figure('SupplFig4-11_HandednessTopography.tif', SupplResultsFolder, PlotProps)
-
-[Insomnia, InsomniaControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'insomnia'), true, 1);
-quality_check_topography(Insomnia, InsomniaControls, 'Insomnia', 'Controls (matched)', ...
-    CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'Insomnia')
-chART.save_figure('SupplFig4-12_InsomniaTopography.tif', SupplResultsFolder, PlotProps)
-
-[ADHD, ADHDControls] = match_participants(MetadataUnique, strcmp(MetadataUnique.Group, 'ADHD'), true, 1);
-quality_check_topography(ADHD, ADHDControls, 'ADHD', 'Controls (matched)', ...
-    CustomTopographies, Chanlocs, QCStageIdx, QCBandIdx, PlotProps, 'ADHD')
-chART.save_figure('SupplFig4-13_ADHDTopography.tif', SupplResultsFolder, PlotProps)
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% 3.2 Age effects on REM sleep iota (Fig 5)
-% proving all the stats of the figure, in case needed
-section_header('3.2 Age effects on REM sleep iota (Fig 5)')
-
-%%% Pearson correlations Age x {Frequency, Amplitude, Bandwidth} for iota
-AgeMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
-AgeMeasureLabels = {'Frequency', 'Amplitude', 'Bandwidth'};
-
-LargeAmpMask = MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
-
-for MeasureIdx = 1:numel(AgeMeasures)
-    Col = AgeMeasures{MeasureIdx};
-    Vals = MetadataUnique.(Col);
-
-    ValidLarge = isfinite(Vals) & isfinite(MetadataUnique.Age) & LargeAmpMask;
-    [rLarge, pLarge] = corr(MetadataUnique.Age(ValidLarge), Vals(ValidLarge));
-
-    ValidSmall = isfinite(Vals) & isfinite(MetadataUnique.Age) & ~LargeAmpMask;
-    if nnz(ValidSmall) > 3
-        [rSmall, pSmall] = corr(MetadataUnique.Age(ValidSmall), Vals(ValidSmall));
-        FragSmall = corr_fragment(rSmall, pSmall, nnz(ValidSmall));
-    else
-        FragSmall = '(too few small-amp peaks)';
-    end
-
-    fprintf('Age x iota %s:\n', AgeMeasureLabels{MeasureIdx});
-    fprintf('  Peaks >= %.1f pp: %s\n', AmplitudeThreshold, corr_fragment(rLarge, pLarge, nnz(ValidLarge)));
-    fprintf('  Peaks <  %.1f pp: %s\n', AmplitudeThreshold, FragSmall);
-end
-
-
-%%  UNUSED: exploratory channel-wise group models are not reported in V2.2.
-%%  quality check: see if topography sees anything main model didnt
-% Channel-wise LME of REM iota custom-band power on group, controlling for
-% age and sex. Fits run once per dataset (KISPI -> ADHD, NIN -> insomnia)
-% and are cached in ModelsByDataset so the plotting cell below can be
-% rerun without refitting.
-
-BandIdxModel  = 5;
-StageIdxModel = 5;
-TopoData = squeeze(CustomTopographies(:, :, StageIdxModel, BandIdxModel));
-
-Formula = 'Data ~ Age + Sex + Group + (1|Participant)';
-
-ModelDatasetGroups = {'KISPI', 'NIN'};
-ModelDatasetLabels = {'ADHD', 'Insomnia'};
-ModelDatasetCoefs  = {'Group_ADHD', 'Group_insomnia'};
-
-ModelsByDataset = cell(numel(ModelDatasetGroups), 1);
-for DatasetIdx = 1:numel(ModelDatasetGroups)
-    DataLabs = Parameters.Datasets.(ModelDatasetGroups{DatasetIdx});
-    Tbl = Metadata(ismember(Metadata.Dataset, DataLabs), :);
-    Tbl.Age = Tbl.Age - mean(Tbl.Age, 'omitnan');
-    Tbl.Group(strcmp(Tbl.Group, 'HC')) = {'AA'}; % HC sorts first -> reference level
-    Tbl.Participant = removecats(categorical(Tbl.Participant));
-    Tbl.Sex   = removecats(categorical(Tbl.Sex));
-    Tbl.Group = removecats(categorical(Tbl.Group));
-
-    fprintf('Fitting %s topography (Nr = %d, Np = %d)...\n', ...
-        ModelDatasetLabels{DatasetIdx}, height(Tbl), numel(unique(Tbl.Participant)));
-    ModelsByDataset{DatasetIdx} = model_per_channel(Tbl, TopoData, Formula);
-end
-
-% plot
-PlotPropsModel = Parameters.PlotProps.Manuscript;
-PlotPropsModel.Colorbar.Location = 'southoutside';
-
-figure('Units','centimeters','Position',[0 0 12 8]);
-for DatasetIdx = 1:numel(ModelDatasetGroups)
-    chART.sub_plot([], [1 2], [1, DatasetIdx], [], false, '', PlotPropsModel);
-    mixed_model_topography(ModelsByDataset{DatasetIdx}, 'Estimate', ...
-        ModelDatasetCoefs{DatasetIdx}, Chanlocs, [], PlotPropsModel, '\beta');
-    title(ModelDatasetLabels{DatasetIdx}, 'FontSize', PlotPropsModel.Text.TitleSize);
-end
-
-
-
-
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Local functions
-
-function quality_check_topography(GroupA, GroupB, LabelA, LabelB, CustomTopographies, Chanlocs, StageIdx, BandIdx, PlotProps, FigureTitle)
-% Plot the mean topography of one band/stage for two (matched) participant
-% groups side by side, as a visual quality check that the groups don't
-% differ. Each subtable must carry a RecordingIndex column indexing
-% CustomTopographies. N counts participants with a full (non-NaN) map.
-
-Groups = {GroupA, GroupB};
-Labels = {LabelA, LabelB};
-
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 10]);
-for GroupIdx = 1:2
-    Data = squeeze(CustomTopographies(Groups{GroupIdx}.RecordingIndex, :, StageIdx, BandIdx));
-    N = nnz(all(~isnan(Data), 2));
-    Data = squeeze(mean(Data, 1, 'omitnan'));
-
-    chART.sub_plot([], [2 2], [1 GroupIdx], [], false, '', PlotProps);
-    chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
-    colormap(gca, PlotProps.Color.Maps.Linear)
-    chART.plot.topo_corner_text(['N_p=', num2str(N)], PlotProps)
-    title(Labels{GroupIdx});
-end
-sgtitle(FigureTitle)
-end
-
-
 
