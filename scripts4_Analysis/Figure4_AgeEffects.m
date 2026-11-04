@@ -197,7 +197,7 @@ A.Position(3) = A.Position(3) + 1;
 A.Position(1) = A.Position(1)-Shift;
 
 
-%%% G) sigmoid onset/offset times vs age (col 3)
+%%% G) sigmoid onset/offset times vs age
 XLim = [4 77];
 chART.sub_plot([], Grid, [3, 3], [], -.8, 'G', PlotProps);
 
@@ -232,11 +232,11 @@ chART.sub_plot([], Grid, [4, 3], [], -.8, 'H', PlotProps); axis off
 chART.sub_plot([], Grid, [4, 3], [], true, '', PlotProps);
 
 hold on
- plot_scatterplot_band(MetadataUnique, 'Age', 'Trend_Iota', ...
-'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
- Children = get(gca, 'Children');
-  Children(1).Position(2) = -.04;
- xlim(XLim)
+plot_scatterplot_band(MetadataUnique, 'Age', 'Trend_Iota', ...
+    'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
+Children = get(gca, 'Children');
+Children(1).Position(2) = -.04;
+xlim(XLim)
 AxA4 = gca;
 colormap(AxA4, Colormap)
 legend off
@@ -250,7 +250,7 @@ A.Units = 'centimeters';
 A.Position(3) = A.Position(3) + 1;
 A.Position(1) = A.Position(1)-Shift;
 
-%%% I) topographies by age group (REM iota, custom bands) (col 4)
+%%% I) topographies by age group (REM iota, custom bands)
 BandIdx = find(ismember(BandLabels, {'Iota'}));
 StageIdx = 5;
 nAges = numel(AgeGroupLabels);
@@ -294,13 +294,11 @@ colormap(AxA2, Colormap)
 colormap(AxA3, Colormap)
 colormap(AxA4, Colormap)
 
-
-
 chART.save_figure('Figure4_AgeEffects.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl: peak prevalence by age, all bands and stages
+%% Suppl 4.1: peak prevalence by age, all bands and stages
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 15;
@@ -345,7 +343,7 @@ set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotP
 chART.save_figure('SupplFig4-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl Figure 5-2 to 4: peak properties by age, all bands and stages
+%% Suppl Figure 4.2 to 4.4: peak properties by age, all bands and stages
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
@@ -382,7 +380,7 @@ end
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl Figure 4-8: topographies by age group, all bands and stages
+%% Suppl Figure 4.5-4.9: topographies by age group, all bands and stages
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 5;
@@ -414,7 +412,7 @@ end
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Quality check: narrowband vs broadband topographies
+%% Suppl figure 4.10: narrowband vs broadband topographies
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Colorbar.Location = 'southoutside';
@@ -427,22 +425,22 @@ Grid = [2 2];
 figure('Units', 'centimeters', 'Position', [0 0 10 10]);
 for GroupIdx = 1:2
     for LabIdx = 1:2
-    Rows =  MetadataUnique.Bandwidth == GroupIdx & strcmp(MetadataUnique.Lab, Labs{LabIdx}) & MetadataUnique.Age >= 20 & MetadataUnique.Age <= 40;
-    Data = squeeze(CustomTopographies(MetadataUnique.RecordingIndex(Rows), :, StageIdx, BandIdx));
-    N = nnz(~all(isnan(Data), 2));
+        Rows =  MetadataUnique.Bandwidth == GroupIdx & strcmp(MetadataUnique.Lab, Labs{LabIdx}) & MetadataUnique.Age >= 20 & MetadataUnique.Age <= 40;
+        Data = squeeze(CustomTopographies(MetadataUnique.RecordingIndex(Rows), :, StageIdx, BandIdx));
+        N = nnz(~all(isnan(Data), 2));
 
-    Data = squeeze(mean(Data, 1, 'omitnan'));
+        Data = squeeze(mean(Data, 1, 'omitnan'));
 
-    chART.sub_plot([], Grid, [LabIdx GroupIdx], [], false, '', PlotProps);
-    chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], '', 'Linear', PlotProps)
-    colormap(gca, PlotProps.Color.Maps.Linear)
-    chART.plot.topo_corner_text(['N_p=', num2str(N)], PlotProps)
-    if GroupIdx==1
-    chART.plot.vertical_text(LabLabels{LabIdx}, .1, .5, PlotProps)
-    end
-    if LabIdx==1
-    title(BandwidthGroupLabels{GroupIdx});
-    end
+        chART.sub_plot([], Grid, [LabIdx GroupIdx], [], false, '', PlotProps);
+        chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], '', 'Linear', PlotProps)
+        colormap(gca, PlotProps.Color.Maps.Linear)
+        chART.plot.topo_corner_text(['N_p=', num2str(N)], PlotProps)
+        if GroupIdx==1
+            chART.plot.vertical_text(LabLabels{LabIdx}, .1, .5, PlotProps)
+        end
+        if LabIdx==1
+            title(BandwidthGroupLabels{GroupIdx});
+        end
     end
 end
 % Note: the frontal edge artifacts are due to net geometry, not a real signal.
