@@ -79,14 +79,15 @@ Parameters.Welch.Overlap = .5;
 Parameters.FOOOF.FrequencyRange = [2 45]; % frequencies over which to fit the model
 Parameters.FOOOF.MeanSmoothSpan = 2;
 Parameters.FOOOF.MedianSmoothSpan = 3;
-Parameters.FOOOF.MaxError = .10;
-Parameters.FOOOF.MinRSquared = .98;
+% Epoch-level quality thresholds reported in the manuscript.
+Parameters.FOOOF.MaxError = .15;
+Parameters.FOOOF.MinRSquared = .95;
 Parameters.FOOOF.peak_width_limits = [.5 20];
 Parameters.FOOOF.ExponentVarianceThreshold = 0.6;
 Parameters.FOOOF.zResidualThreshold = 10; % how many z-scores away from the correlation line between exponents and offsets can a datapoint be before removed
 
 
-Parameters.FOOOF.RangeExponents = [0 4];
+Parameters.FOOOF.RangeExponents = [0.5 4.5];
 Parameters.FOOOF.RangeOffsets = [-1 5];
 
 Bands = struct();

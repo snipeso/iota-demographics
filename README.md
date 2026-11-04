@@ -78,7 +78,7 @@ This code used the external MATLAB functions Intraclass Correlation Coefficient 
 
 Key shared parameters:
 - Welch: 4 s window, 50% overlap.
-- FOOOF: 2–45 Hz, peak width 0.5–20 Hz, max error 0.10, min R² 0.98 (artefact-detection settings are looser in `artiParameters`).
+- FOOOF: 2–45 Hz, peak width 0.5–20 Hz, max error 0.15, min R² 0.95, exponent range 0.5–4.5, offset range −1–5. These shared thresholds match the manuscript and apply to both main and twin epoch-level preprocessing.
 - Bands: Theta 4–8, Alpha 8–12, Sigma 12–16, Beta 16–25, Iota 25–40 Hz.
 - Thresholds: `MinTime = 120 s`, `MinChannels = 90`, `MinStageMinutes = 10`.
 - Channels: 128-channel HydroCel GSN minus 6 non-EEG channels (49, 56, 107, 113, 126, 127). `coreEEG` additionally drops outer- and inner-edge channels.

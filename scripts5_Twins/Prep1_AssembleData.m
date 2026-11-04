@@ -2,7 +2,7 @@ clear
 clc
 close all
 
-Refresh = false;
+Refresh = true;
 Parameters = twinParameters();
 Paths = Parameters.Paths;
 

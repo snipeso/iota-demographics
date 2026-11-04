@@ -69,7 +69,7 @@ Run in this order:
 - `Channels.Remove = [20 22 29 34 44 49 52 56 59 60]` — edge / non-EEG channels for the twins cap.
 - `MinStageMinutes = 10` min, inherited from `commonParameters.m` and shared with the main analysis. With 30-second epochs, at least 200 epochs of a stage are required.
 - `MinChannelData = 30` min, `MinGap = 1` min, and `MaxChannelsToInterpolate = 20` are also inherited from `commonParameters.m`.
-- Both twin and main preprocessing/analysis inherit one `FOOOF` configuration from `commonParameters.m`: minimum R-squared 0.98, maximum error 0.10, exponent range 0–4, and offset range −1–5. There is no separate preprocessing preset. The quality thresholds are applied during epoch-level artefact detection; neither stage-average fitting helper currently applies an additional R-squared/error rejection threshold.
+- Both twin and main preprocessing/analysis inherit one `FOOOF` configuration from `commonParameters.m`, matching the manuscript: minimum R-squared 0.95, maximum error 0.15, exponent range 0.5–4.5, and offset range −1–5. There is no separate preprocessing preset. The quality thresholds are applied during epoch-level artefact detection; neither stage-average fitting helper currently applies an additional R-squared/error rejection threshold.
 - Peak prominence and peak distance are explicitly read from `commonParameters.m` in both main and twin analyses.
 - Scoring labels and codes come from the shared `Parameters.Labels` structure.
 - The twin pipeline consumes externally computed spectra and their supplied frequency vector. It does not apply the raw-EEG resampling settings used by the KISPI/NIN/SMART importers.
@@ -80,18 +80,18 @@ Start at `Analysis1_Twins.m`, which applies `MinStageMinutes` and overwrites `Ca
 
 Then rerun `Methods1_Data.m`, `Results6_Twins.m`, and `Figure6_Twins.m` to refresh the dependent tables, results, and figures. Raw import and `Prep2_Oscip.m` do not need to be rerun for a stage-duration change. Existing caches do not update automatically when parameter definitions change.
 
-The unified epoch-level quality thresholds differ from the former twin/preprocessing settings (R-squared 0.95, error 0.15, exponent range 0.5–4.5). To apply the unification, rerun `Prep2_Oscip.m` with `Refresh = true`, then `Analysis1_Twins.m` and the dependent methods/results/figure scripts. Raw assembly does not need to be repeated. Regenerated preprocessing files record `Parameters`.
-- FOOOF: range 2–45 Hz, peak width 0.5–20 Hz, max error 0.15, min R² 0.95, exponent range 0.5–4, offset range −1–5.
+The final shared epoch-level quality thresholds preserve the original preprocessing settings. Preprocessing outputs generated before the parameter cleanup can be reused. Only if preprocessing was run with the temporary stricter settings (R-squared 0.98, error 0.10, exponent range 0–4) must those outputs be regenerated with `Prep2_Oscip.m` (`Refresh = true`). Regenerated preprocessing files record `Parameters`.
+- FOOOF: range 2–45 Hz, peak width 0.5–20 Hz, max error 0.15, min R² 0.95, exponent range 0.5–4.5, offset range −1–5.
 
 ## Methods
 
 ### Preprocessing
 
-Pre-computed power spectra and hypnograms are loaded for each twin. Scoring is converted to the project's numeric format (N3 = −3, N2 = −2, N1 = −1, W = 0, r = 1). Edge and non-EEG channels (20, 22, 29, 34, 44, 49, 52, 56, 59, 60) are removed. Spectra are smoothed with a 3-bin median filter then a 2-Hz mean filter, and the aperiodic component is fit with specparam (`oscip.fit_fooof_multidimentional_matlab`, range 2–45 Hz, peak width 0.5–20 Hz). Epochs are excluded if model error > 0.15 or R² < 0.95, or if exponent / offset fall outside 0.5–4 / −1–5. Recordings with fewer than 30 min of clean data or gaps shorter than 1 min are excluded.
+Pre-computed power spectra and hypnograms are loaded for each twin. Scoring is converted to the project's numeric format (N3 = −3, N2 = −2, N1 = −1, W = 0, r = 1). Edge and non-EEG channels (20, 22, 29, 34, 44, 49, 52, 56, 59, 60) are removed. Spectra are smoothed with a 3-bin median filter then a 2-Hz mean filter, and the aperiodic component is fit with specparam (`oscip.fit_fooof_multidimentional_matlab`, range 2–45 Hz, peak width 0.5–20 Hz). Epochs are excluded if model error > 0.15 or R² < 0.95, or if exponent / offset fall outside 0.5–4.5 / −1–5. Recordings with fewer than 30 min of clean data or gaps shorter than 1 min are excluded.
 
 ### Peak Detection
 
-Iota peaks are detected on stage-averaged periodic spectra using the same procedure as `scripts4_Analysis` (min peak prominence 0.02, min peak distance 1 Hz; `oscip.detect.peaks_by_band_by_stage`). Each peak is characterised by frequency (Hz), amplitude (periodic power units), and bandwidth (Hz). Topographies of periodic power are computed at each recording's individual peak frequency using a window of ±(peak bandwidth / 2) Hz.
+Iota peaks are detected on stage-averaged periodic spectra using the same procedure as `scripts4_Analysis` (min peak prominence 0.01, min peak distance 1 Hz; `oscip.detect.peaks_by_band_by_stage`). Each peak is characterised by frequency (Hz), amplitude (periodic power units), and bandwidth (Hz). Topographies of periodic power are computed at each recording's individual peak frequency using a window of ±(peak bandwidth / 2) Hz.
 
 ### Statistics
 

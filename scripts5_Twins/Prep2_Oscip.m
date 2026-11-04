@@ -5,7 +5,7 @@ close all
 
 Parameters = twinParameters();
 Paths = Parameters.Paths;
-Refresh = false;
+Refresh = true;
 
 Source = Paths.Assembled;
 Destination = Paths.Specparam;
