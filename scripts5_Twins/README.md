@@ -24,7 +24,7 @@ Source data lives outside this repo (`Z:\Data\Twins`):
 - `TwinSpecparam.csv` / `TwinSpecparam.mat` — peak metadata per recording.
 - `TwinData.mat` — `MetadataStruct` (Twin1 / Twin2 tables joined by pair), `PeriodicTopographies`, `StandardTopographies`, `Spectra`, `FrequenciesPeriodic`, `Chanlocs`, `BandLabels`, `ScoringLabels`, `ScoringIndexes`.
 
-`Results/Stats/` (after `Demographics`, `Stats_Twins`):
+`Results/Stats/` (after `Methods1_Data`, `Stats_Twins`):
 - `Demographics_Table.csv`, `SleepParameters_Table.csv`.
 - Heritability output for frequency / amplitude / bandwidth.
 
@@ -58,7 +58,7 @@ Run in this order:
 
 **Other:**
 
-- `Demographics.m` — sex + zygosity table; standard sleep parameters per twin group from individual specparam files.
+- `Methods1_Data.m` — sex + zygosity table; standard sleep parameters per twin group from individual specparam files.
 - `QuickCheck1_Topographies.m` — saves per-recording iota topographies for visual inspection.
 - `Troublshoot.m`, `untitled6.m` are scratch and not part of the pipeline.
 

@@ -9,6 +9,10 @@ Analysis6_Transitions
 % TODO MANUALLY: 
 % Analysis8_ManualTopoScoring
 
+%% Data description
+
+Methods1_Data
+
 %% Figures
 
 Figure1_OverviewOfPeaks
@@ -17,5 +21,12 @@ Figure3_BandSpecificity
 Figure4_AgeEffects
 Figure5_TopographyVariants
 
-Stats1_Demographics
-Results_Text
+%% Results
+
+Results2_MeasurementStability
+Results3_REMSpecificity
+Results3_1_WakeVsREM
+Results4_AgeEffects
+Results4_1_REMCycles
+Results4_2_GroupDifferences
+Results5_TopographyVariants

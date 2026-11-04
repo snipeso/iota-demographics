@@ -1,4 +1,5 @@
-% Demographics: sex and zygosity summary table, and standard sleep parameters
+% Bern Twins Dataset
+% Sex and zygosity summary table, and standard sleep parameters
 % per twin type (MZ and DZ).
 % Demographics (sex, n) are loaded from TwinSpecparam.mat. Sleep parameters
 % (TST, sleep efficiency, % REM, % N3, SOL, REM latency, WASO) are computed
@@ -14,6 +15,7 @@ CacheDir        = Parameters.Paths.Cache;
 SourceSpecparam = Parameters.Paths.Specparam;
 
 ResultsFolder = check_folder(fullfile(Parameters.Paths.Results, 'Stats'));
+section_header('Bern Twins Dataset');
 
 %%% Load peak metadata (produced by Analysis1_Twins)
 load(fullfile(CacheDir, 'TwinSpecparam.mat'), 'MetadataStruct')
