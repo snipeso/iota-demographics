@@ -29,11 +29,11 @@ assert(threw(@() stat_fragment(struct('StatID', 'bogus', 'p', 0.5))))
 assert(threw(@() stat_fragment(struct('t', 1, 'p', 0.5))))
 
 % ----- corr_fragment -----
-assert(strcmp(corr_fragment(0.628, 0.0003, 312), 'R = .63, p < .001, Np = 312'))
-assert(strcmp(corr_fragment(0.5, 0.04), 'R = .50, p = .040'))
-assert(strcmp(corr_fragment(0.628, 0.0003, 312, 'Nr'), 'R = .63, p < .001, Nr = 312'))
-assert(strcmp(corr_fragment(0.628, 0.0003, 312, 'cycles'), 'R = .63, p < .001, cycles = 312'))
-assert(strcmp(corr_fragment(0.628, 0.0003, 75, 'twin pairs'), 'R = .63, p < .001, twin pairs = 75'))
+assert(strcmp(corr_fragment(0.628, 0.0003, 312), 'r = .63, p < .001, Np = 312'))
+assert(strcmp(corr_fragment(0.5, 0.04), 'r = .50, p = .040'))
+assert(strcmp(corr_fragment(0.628, 0.0003, 312, 'Nr'), 'r = .63, p < .001, Nr = 312'))
+assert(strcmp(corr_fragment(0.628, 0.0003, 312, 'cycles'), 'r = .63, p < .001, cycles = 312'))
+assert(strcmp(corr_fragment(0.628, 0.0003, 75, 'twin pairs'), 'r = .63, p < .001, twin pairs = 75'))
 assert(strcmp(stat_fragment(TP, 'NLabel', 'Nr'), 't_paired = 3.21, p < .001, d = .42, Nr = 312'))
 
 % Paired-session bootstrap counts participants, with an explicit override.

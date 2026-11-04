@@ -374,7 +374,7 @@ for ZygIdx = 1:2
     end
     scatter(Data1, Data2, Size, 'filled', ...
         'MarkerFaceColor', Colors{ZygIdx}, 'MarkerFaceAlpha', .75, ...
-        'DisplayName', [Labels{ZygIdx}, ' (R=', strrep(num2str(round(r, 2)), '0.', '.'), ', ', PLabel, ')']);
+        'DisplayName', [Labels{ZygIdx}, ' (r=', strrep(num2str(round(r, 2)), '0.', '.'), ', ', PLabel, ')']);
 end
 legend
 chART.set_axis_properties(PlotProps)

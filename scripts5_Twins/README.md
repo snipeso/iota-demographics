@@ -74,7 +74,7 @@ Run in this order:
 
 ### Preprocessing
 
-Pre-computed power spectra and hypnograms are loaded for each twin. Scoring is converted to the project's numeric format (N3 = −3, N2 = −2, N1 = −1, W = 0, R = 1). Edge and non-EEG channels (20, 22, 29, 34, 44, 49, 52, 56, 59, 60) are removed. Spectra are smoothed with a 3-bin median filter then a 2-Hz mean filter, and the aperiodic component is fit with specparam (`oscip.fit_fooof_multidimentional_matlab`, range 2–45 Hz, peak width 0.5–20 Hz). Epochs are excluded if model error > 0.15 or R² < 0.95, or if exponent / offset fall outside 0.5–4 / −1–5. Recordings with fewer than 30 min of clean data or gaps shorter than 1 min are excluded.
+Pre-computed power spectra and hypnograms are loaded for each twin. Scoring is converted to the project's numeric format (N3 = −3, N2 = −2, N1 = −1, W = 0, r = 1). Edge and non-EEG channels (20, 22, 29, 34, 44, 49, 52, 56, 59, 60) are removed. Spectra are smoothed with a 3-bin median filter then a 2-Hz mean filter, and the aperiodic component is fit with specparam (`oscip.fit_fooof_multidimentional_matlab`, range 2–45 Hz, peak width 0.5–20 Hz). Epochs are excluded if model error > 0.15 or R² < 0.95, or if exponent / offset fall outside 0.5–4 / −1–5. Recordings with fewer than 30 min of clean data or gaps shorter than 1 min are excluded.
 
 ### Peak Detection
 

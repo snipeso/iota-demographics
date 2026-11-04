@@ -25,7 +25,7 @@ and behavior can be reused in another project.
 
 2. **Fragments** — combine atoms into the parenthetical content of a
    single test. Return a string; never `disp` themselves.
-   - `corr_fragment(r, p [,N, NLabel])` → `"R = .63, p < .001, Np = 312"`
+   - `corr_fragment(r, p [,N, NLabel])` → `"r = .63, p < .001, Np = 312"`
    - `ttest_fragment(t, p [,d] [,df])` → `"t = 22.22, p = .032, d = .18, df = 311"`
    - `lme_term_fragment(Model, 'Coefficient')` → `"beta = 0.123, t = 2.34, p = .021, df = 311"`
    - `icc_fragment(icc [,ci] [,p])` → `"ICC = .93 [.90, .95], p < .001"`

@@ -24,9 +24,9 @@ function S = stat_fragment(Stats, opts)
 %   df : append "df = X". Only pass this when df departs from the sample size
 %        (e.g. a Welch-corrected unpaired test); otherwise N is sufficient.
 %
-% Correlations are not handled here: they print a plain "R = ..." via
+% Correlations are not handled here: they print a plain "r = ..." via
 % corr_fragment. If a second kind of correlation is ever added, give it a
-% distinct id there (e.g. R_spearman) -- see corr_fragment.m.
+% distinct id there (e.g. r_spearman) -- see corr_fragment.m.
 
 arguments
     Stats struct
