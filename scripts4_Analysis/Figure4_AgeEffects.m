@@ -72,7 +72,7 @@ Beta = chART.utils.dull_colors([238 185 116]/255, 1.3);
 Iota = chART.utils.dull_colors(chART.color_picker(1, '', 'pink'), 1.2);
 Colormap = chART.utils.custom_gradient(Beta, Iota, 255);
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 21])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 21]);
 
 %%% A: proportion of peaks by age
 
@@ -85,7 +85,7 @@ MetadataUnique.IotaClass = PeakAmplitudeCategory+1;
 chART.sub_plot([], Grid, [1 1], [], true, 'A', PlotProps);
 stacked_bars_by_age(MetadataUnique, MetadataUnique.IotaClass, IotaBinLabels, SizeColors, PlotProps, AgeBins)
 set(legend, 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize, 'itemtokensize', [5 5], 'position', [  0.1955    0.8005    0.0653    0.0917])
-title('Prevalence of REM iota')
+title('Prevalence of REM iota');
 
 %%% A) peak properties vs age
 SizeThresholds = [-inf 0.3 inf];
@@ -95,9 +95,9 @@ plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakFrequency_Iota', ...
 xlim([3 70])
 AxA1 = gca;
 colormap(AxA1, Colormap)
-title('Frequency')
-ylabel('Frequency (Hz)')
-xlabel('Age (y)')
+title('Frequency');
+ylabel('Frequency (Hz)');
+xlabel('Age (y)');
 
 chART.sub_plot([], Grid, [1 3], [], true, 'C', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', ...
@@ -105,10 +105,10 @@ plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakAmplitude_Iota', ...
 xlim([3 70])
 AxA2 = gca;
 colormap(AxA2, Colormap)
-title('Amplitude')
+title('Amplitude');
 legend off
-ylabel('Periodic power (pp)')
-xlabel('Age (y)')
+ylabel('Periodic power (pp)');
+xlabel('Age (y)');
 
 chART.sub_plot([], Grid, [1 4], [], true, 'D', PlotProps);
 plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakBandwidth_Iota', ...
@@ -116,10 +116,10 @@ plot_scatterplot_band(MetadataUnique, 'Age', 'R_PeakBandwidth_Iota', ...
 xlim([3 70])
 AxA3 = gca;
 colormap(AxA3, Colormap)
-title('Bandwidth')
+title('Bandwidth');
 legend off
-ylabel('Frequency (Hz)')
-xlabel('Age (y)')
+ylabel('Frequency (Hz)');
+xlabel('Age (y)');
 
 % NOTE: consider age-matched t-test for frequency differences
 
@@ -136,7 +136,7 @@ Space.Units = 'centimeters';
 Space.Position(3) = Space.Position(3) - 1;
 miniGrid = [2 2];
 % chART.sub_plot([], Grid, [2, 1], [], true, '', PlotProps);
-chART.sub_figure(miniGrid, [1 1], [], '', PlotProps, Space, true)
+chART.sub_figure(miniGrid, [1 1], [], '', PlotProps, Space, true);
 RowMask = strcmp(Metadata.Dataset, 'ADHD') & strcmp(Metadata.Participant, 'P003') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
 A = gca;
@@ -145,15 +145,15 @@ A.Position(4) = A.Position(4) - .3;
 A.Position(3) = A.Position(3)+NewWidth;
 A.Position(1) = A.Position(1)+.2;
 
-ylabel('Periodic power (pp)')
+ylabel('Periodic power (pp)');
 chART.plot.vertical_text('Narrowband', .45, .5, PlotProps)
 
 % chART.sub_plot([], Grid, [3, 1], [], true, '', PlotProps);
-chART.sub_figure(miniGrid, [2 1], [], '', PlotProps, Space, true)
+chART.sub_figure(miniGrid, [2 1], [], '', PlotProps, Space, true);
 RowMask = strcmp(Metadata.Dataset, 'ercp') & strcmp(Metadata.Participant, 'ercp1062') & Metadata.Session==1;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
-ylabel('Periodic power (pp)')
-xlabel('Frequency (Hz)')
+ylabel('Periodic power (pp)');
+xlabel('Frequency (Hz)');
 chART.plot.vertical_text('Broadband', .45, .5, PlotProps)
 A = gca;
 A.Units = 'centimeters';
@@ -162,7 +162,7 @@ A.Position(3) = A.Position(3)+NewWidth;
 
 
 % chART.sub_plot([], Grid, [2, 2], [], true, '', PlotProps);
-chART.sub_figure(miniGrid, [1 2], [], '', PlotProps, Space, true)
+chART.sub_figure(miniGrid, [1 2], [], '', PlotProps, Space, true);
 
 A = gca;
 A.Units = 'centimeters';
@@ -174,10 +174,10 @@ RowMask = strcmp(Metadata.Dataset, 'EPISL') & strcmp(Metadata.Participant, 'P188
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), Color, Parameters, PlotProps);
 
 % chART.sub_plot([], Grid, [3, 2], [], true, '', PlotProps);
-chART.sub_figure(miniGrid, [2 2], [], '', PlotProps, Space, true)
+chART.sub_figure(miniGrid, [2 2], [], '', PlotProps, Space, true);
 RowMask = strcmp(Metadata.Dataset, 'Rebound') & strcmp(Metadata.Participant, 'P236') & Metadata.Session==2;
 plot_all_REM_power(squeeze(AllPeriodicSpectra(Metadata.RecordingIndex(RowMask),:,:,:)), FrequenciesPeriodic, Chanlocs, Metadata(RowMask,:), DullColor, Parameters, PlotProps);
-xlabel('Frequency (Hz)')
+xlabel('Frequency (Hz)');
 A = gca;
 A.Units = 'centimeters';
 % A.Position(1) = A.Position(1)-.5;
@@ -193,15 +193,15 @@ Shift = .8;
 chART.sub_plot([], Grid, [2, 3], [], -.8, 'F', PlotProps);
 
 hold on
-histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age<20), 1:1:20, 'FaceColor', Color, 'EdgeColor','none',  'FaceAlpha', 1)
-histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>40), 1:1:20, 'FaceColor', DullColor, 'EdgeColor','none', 'FaceAlpha', .6)
-histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>=20 & MetadataUnique.Age<=40), 1:1:20, 'FaceColor', 'none', 'EdgeColor','k')
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age<20), 1:1:20, 'FaceColor', Color, 'EdgeColor','none',  'FaceAlpha', 1);
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>40), 1:1:20, 'FaceColor', DullColor, 'EdgeColor','none', 'FaceAlpha', .6);
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>=20 & MetadataUnique.Age<=40), 1:1:20, 'FaceColor', 'none', 'EdgeColor','k');
 
 chART.set_axis_properties(PlotProps)
-ylabel('N_p')
+ylabel('N_p');
 ylim([0 85])
-xlabel('Bandwidth (Hz)')
-legend([AgeGroupLabels(1), AgeGroupLabels(3), AgeGroupLabels(2)], 'FontName',PlotProps.Text.FontName, 'FontSize',PlotProps.Text.LegendSize)
+xlabel('Bandwidth (Hz)');
+legend([AgeGroupLabels(1), AgeGroupLabels(3), AgeGroupLabels(2)], 'FontName',PlotProps.Text.FontName, 'FontSize',PlotProps.Text.LegendSize);
 set(legend, 'itemtokensize', [10 10])
 A = gca;
 A.Units = 'centimeters';
@@ -215,9 +215,9 @@ chART.sub_plot([], Grid, [3, 3], [], -.8, 'G', PlotProps);
 
 hold on
 ScatIota = scatter(TransitionMetadataUnique.Age, SigmoidsIntoREM(:, strcmp(BandLabels, 'Beta'), 3), ...
-    mat2gray(TransitionMetadataUnique.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha-.1, 'HandleVisibility','on')
+    mat2gray(TransitionMetadataUnique.R_PeakAmplitude_Beta, [1 40]), 'filled', 'MarkerFaceColor', Beta, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha-.1, 'HandleVisibility','on');
 ScatBeta = scatter(TransitionMetadataUnique.Age, SigmoidsIntoREM(:,  strcmp(BandLabels, 'Iota'), 3), ...
-    mat2gray(TransitionMetadataUnique.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha, 'HandleVisibility','on')
+    mat2gray(TransitionMetadataUnique.R_PeakAmplitude_Iota, [1 40]), 'filled', 'MarkerFaceColor', Iota, 'MarkerFaceAlpha', PlotProps.Scatter.Alpha, 'HandleVisibility','on');
 chART.set_axis_properties(PlotProps)
 ScatIota.Annotation.LegendInformation.IconDisplayStyle = 'off';
 ScatBeta.Annotation.LegendInformation.IconDisplayStyle = 'off';
@@ -227,15 +227,15 @@ h(1).HandleVisibility ='on';h(2).HandleVisibility ='on';
 h(1).LineWidth = 2; h(2).LineWidth = 2;
 xlim(XLim)
 ylim([-4 4])
-xlabel('Age (y)')
-ylabel('Rise into REM midpoint (min)')
+xlabel('Age (y)');
+ylabel('Rise into REM midpoint (min)');
 A = gca;
 A.Units = 'centimeters';
 A.Position(3) = A.Position(3) + 1;
 A.Position(1) = A.Position(1)-Shift;
-plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off');
 
-legend({'Iota', 'Beta'}, 'FontSize',PlotProps.Text.LegendSize)
+legend({'Iota', 'Beta'}, 'FontSize',PlotProps.Text.LegendSize);
 set(legend, 'location', 'southeast', 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 
@@ -252,9 +252,9 @@ hold on
 AxA4 = gca;
 colormap(AxA4, Colormap)
 legend off
-ylabel(["Overnight trend"; "(pp/cycle)"])
-xlabel('Age (y)')
-plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+ylabel(["Overnight trend"; "(pp/cycle)"]);
+xlabel('Age (y)');
+plot(XLim, [0 0], ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off');
 
 
 A = gca;
@@ -294,7 +294,7 @@ for AgeIdx = 1:nAges
     chART.plot.topo_corner_text(['N_p=', num2str(N)], PlotPropsMini)
     xlim([-.55 .65])
     % chART.plot.vertical_text(AgeGroupLabels{AgeIdx}, .1, .5, PlotPropsMini);
-    title(AgeGroupLabels{AgeIdx}, 'FontSize',PlotProps.Text.TitleSize)
+    title(AgeGroupLabels{AgeIdx}, 'FontSize',PlotProps.Text.TitleSize);
 
     % get max channels:
     [~, MaxCh] = maxk(MeanData, 5);
@@ -326,7 +326,7 @@ nIotaBins = numel(IotaThresholds) - 1;
 AgeBins_suppl = Parameters.AgeBins;
 SupplGrid = [nStages, nBands_local];
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 5.5*nStages])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 5.5*nStages]);
 
 for StageIdx = 1:nStages
     StageName = ScoringLabels{StageIdx};
@@ -351,7 +351,7 @@ for StageIdx = 1:nStages
         if BandIdx ~= 1; ylabel(''); end
     end
 end
-legend(IotaBinLabels)
+legend(IotaBinLabels);
 set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
 
 chART.save_figure('SupplFig4-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFolder, PlotProps)
@@ -368,7 +368,7 @@ Grid = [numel(ScoringLabels), numel(BandLabels_local)];
 SupplSizeThresholds = [-inf 0.3 inf]; % match main figure (2 groups)
 
 for MeasureIdx = 1:numel(Measures)
-    figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 30])
+    figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 30]);
     for BandIdx = 1:numel(BandLabels_local)
         for StageIdx = 1:numel(ScoringLabels)
             chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
@@ -382,8 +382,8 @@ for MeasureIdx = 1:numel(Measures)
             if BandIdx == 1
                 chART.plot.vertical_text(ScoringLabels{StageIdx}, .35, .5, PlotProps)
                 if StageIdx == numel(ScoringLabels)
-                    xlabel('Age (y)')
-                    ylabel(YLabels{MeasureIdx})
+                    xlabel('Age (y)');
+                    ylabel(YLabels{MeasureIdx});
                 end
             end
         end
@@ -436,7 +436,7 @@ StageIdx = 5;
 Labs = {'KISPI', 'NIN'};
 LabLabels = {'Zurich', 'Amsterdam'};
 Grid = [2 2];
-figure('Units', 'centimeters', 'Position', [0 0 10 10])
+figure('Units', 'centimeters', 'Position', [0 0 10 10]);
 for GroupIdx = 1:2
     for LabIdx = 1:2
     Rows =  MetadataUnique.Bandwidth == GroupIdx & strcmp(MetadataUnique.Lab, Labs{LabIdx}) & MetadataUnique.Age >= 20 & MetadataUnique.Age <= 40;
@@ -453,7 +453,7 @@ for GroupIdx = 1:2
     chART.plot.vertical_text(LabLabels{LabIdx}, .1, .5, PlotProps)
     end
     if LabIdx==1
-    title(BandwidthGroupLabels{GroupIdx})
+    title(BandwidthGroupLabels{GroupIdx});
     end
     end
 end
@@ -554,12 +554,12 @@ end
 PlotPropsModel = Parameters.PlotProps.Manuscript;
 PlotPropsModel.Colorbar.Location = 'southoutside';
 
-figure('Units','centimeters','Position',[0 0 12 8])
+figure('Units','centimeters','Position',[0 0 12 8]);
 for DatasetIdx = 1:numel(ModelDatasetGroups)
     chART.sub_plot([], [1 2], [1, DatasetIdx], [], false, '', PlotPropsModel);
     mixed_model_topography(ModelsByDataset{DatasetIdx}, 'Estimate', ...
         ModelDatasetCoefs{DatasetIdx}, Chanlocs, [], PlotPropsModel, '\beta');
-    title(ModelDatasetLabels{DatasetIdx}, 'FontSize', PlotPropsModel.Text.TitleSize)
+    title(ModelDatasetLabels{DatasetIdx}, 'FontSize', PlotPropsModel.Text.TitleSize);
 end
 
 
@@ -577,7 +577,7 @@ function quality_check_topography(GroupA, GroupB, LabelA, LabelB, CustomTopograp
 Groups = {GroupA, GroupB};
 Labels = {LabelA, LabelB};
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 10])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width/2 10]);
 for GroupIdx = 1:2
     Data = squeeze(CustomTopographies(Groups{GroupIdx}.RecordingIndex, :, StageIdx, BandIdx));
     N = nnz(all(~isnan(Data), 2));
@@ -587,7 +587,7 @@ for GroupIdx = 1:2
     chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], 'pp', 'Linear', PlotProps)
     colormap(gca, PlotProps.Color.Maps.Linear)
     chART.plot.topo_corner_text(['N_p=', num2str(N)], PlotProps)
-    title(Labels{GroupIdx})
+    title(Labels{GroupIdx});
 end
 sgtitle(FigureTitle)
 end

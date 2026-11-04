@@ -24,7 +24,7 @@ Time = (1:EpochLength:EpochLength*numel(Scoring))./60/60;
 Artefacts = false(128, numel(Scoring));
 
 figure
-plot(Time, Scoring)
+plot(Time, Scoring);
  Destination = 'I:\Sleep\Preprocessed\Specparam\MAT\SleepLearning';
  Filename = 'P123_SleepLearning_Session3.mat';
 

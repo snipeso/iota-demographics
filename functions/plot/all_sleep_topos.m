@@ -12,7 +12,7 @@ nStages = numel(ScoringIndexes);
 
 Grid = [nStages, nBands];
 
-figure('Units','centimeters','Position',[0 0 20 16])
+figure('Units','centimeters','Position',[0 0 20 16]);
 
 
 for BandIdx = 1:nBands
@@ -21,7 +21,7 @@ for BandIdx = 1:nBands
         chART.plot.eeglab_topoplot(squeeze(BandPeriodic(:, StageIdx, BandIdx)), ...
             Chanlocs, [], [], '', 'Linear', PlotProps)
         if StageIdx==1
-            title(BandLabels{BandIdx})
+            title(BandLabels{BandIdx});
         end
         if BandIdx==1
             chART.plot.vertical_text(ScoringLabels{StageIdx}, .15, .5, PlotProps)

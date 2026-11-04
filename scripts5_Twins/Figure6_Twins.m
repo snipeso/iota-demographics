@@ -55,7 +55,7 @@ Grid = [3 4];
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 25;
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 23])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 23]);
 
 
 %%% A) stacked bar: twin pairs with both / one / neither iota peak
@@ -88,13 +88,13 @@ for TwinIdx = 1:2
         ZygIdx  = MetadataStruct.Twin1.Zygosity(PairIdx);  % sanity-check: should equal TwinIdx
         chART.sub_figure(MiniGrid, [TwinIdx, ExIdx], [], '', PlotProps, SpaceB, false);
         plot_spectra_pair(PairIdx, Spectra, FrequenciesPeriodic, Colors{ZygIdx}, PlotProps, MetadataStruct)
-        title(['Pair ', num2str(PairIdx)])
+        title(['Pair ', num2str(PairIdx)]);
         if ExIdx == 1
             chART.plot.vertical_text(Labels{TwinIdx}, .45, .5, PlotProps)
 
             if TwinIdx == 2
-                ylabel('Periodic power (pp)')
-                xlabel('Frequency (Hz)')
+                ylabel('Periodic power (pp)');
+                xlabel('Frequency (Hz)');
             end
         end
 
@@ -105,7 +105,7 @@ for TwinIdx = 1:2
         end
     end
 end
-legend({'Twin 1', 'Twin 2'}, 'FontSize', PlotProps.Text.LegendSize)
+legend({'Twin 1', 'Twin 2'}, 'FontSize', PlotProps.Text.LegendSize);
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 %%% S) MZ
@@ -136,7 +136,7 @@ PlotProps = PlotProps;
 PlotProps.Axes.xPadding = 3;
 PlotProps.Axes.yPadding = 3;
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width nRows * 3 + 6])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width nRows * 3 + 6]);
 Space = chART.sub_plot([], [1, 1], [1, 1], [], false, '', PlotProps);
 axis off
 
@@ -148,18 +148,18 @@ for PairIdx = 1:nPairs
 
     chART.sub_figure([nRows, nCols], [Row, Col], [], '', PlotProps, Space, true);
     plot_spectra_pair(RowIdx, Spectra, FrequenciesPeriodic, Colors{TwinIdx}, PlotProps, MetadataStruct)
-    title(RowIdx)
+    title(RowIdx);
     if RowIdx == 24   % triplet: add third sibling at row 25
         Spec3 = squeeze(Spectra(25, 1, :));
         if ~all(isnan(Spec3))
             hold on
-            plot(FrequenciesPeriodic, Spec3, '-.', 'Color', Colors{TwinIdx}, 'LineWidth', 1)
+            plot(FrequenciesPeriodic, Spec3, '-.', 'Color', Colors{TwinIdx}, 'LineWidth', 1);
         end
     end
 
     if Row == nRows && Col == 1
-        xlabel('Freq (Hz)')
-        ylabel('Power (pp)')
+        xlabel('Freq (Hz)');
+        ylabel('Power (pp)');
         set(gca, 'XTickMode', 'auto', 'YTickMode', 'auto')
     end
 end
@@ -176,7 +176,7 @@ nTopoRows = max(numel(ZygIdxs{1}), numel(ZygIdxs{2}));
 PlotProps.Axes.xPadding = 2;
 PlotProps.Axes.yPadding = 2;
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width nTopoRows * 3 + 4])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width nTopoRows * 3 + 4]);
 Space = chART.sub_plot([], [1, 1], [1, 1], [], false, '', PlotProps);
 axis off
 
@@ -199,7 +199,7 @@ for TwinIdx = 1:2
             % if RowIdx == 1
             %     title(ColLabels{ColIdx})
             % end
-            title(PairIdx)
+            title(PairIdx);
 
             RecName = MetadataStruct.(['Twin', num2str(MemberIdx)]).File{PairIdx};
         end
@@ -336,7 +336,7 @@ end
 
 xticks(1:2)
 xticklabels(ShortLabels)
-ylabel('% twin pairs')
+ylabel('% twin pairs');
 ylim([0 100])
 set(legend, 'ItemTokenSize', [10 10], 'Location', 'northeast', 'FontSize', PlotProps.Text.LegendSize)
 end
@@ -353,7 +353,7 @@ MetadataStruct.Twin2(AnyNans, :) = [];
 hold on
 Lims = [min( [MetadataStruct.Twin1.(Measure);  MetadataStruct.Twin2.(Measure)]), ...
     max( [MetadataStruct.Twin1.(Measure);  MetadataStruct.Twin2.(Measure)])];
-plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off');
 xlim(Lims)
 Lims(2) = Lims(2)+.2*diff(Lims);
 ylim(Lims)
@@ -374,14 +374,14 @@ for ZygIdx = 1:2
     end
     scatter(Data1, Data2, Size, 'filled', ...
         'MarkerFaceColor', Colors{ZygIdx}, 'MarkerFaceAlpha', .75, ...
-        'DisplayName', [Labels{ZygIdx}, ' (R=', strrep(num2str(round(r, 2)), '0.', '.'), ', ', PLabel, ')'])
+        'DisplayName', [Labels{ZygIdx}, ' (R=', strrep(num2str(round(r, 2)), '0.', '.'), ', ', PLabel, ')']);
 end
 legend
 chART.set_axis_properties(PlotProps)
 
-title(Title)
-xlabel(XLabel)
-ylabel(YLabel)
+title(Title);
+xlabel(XLabel);
+ylabel(YLabel);
 
 set(legend, 'ItemTokenSize', [10 10],  'Location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
 end
@@ -396,7 +396,7 @@ LineStyles = {'-', ':'};
 hold on
 for TwinIdx = 1:2
     Spec = squeeze(Spectra(PairIdx, TwinIdx, :));
-        plot(FrequenciesPeriodic, Spec, LineStyles{TwinIdx}, 'Color', Color, 'LineWidth', 1.5)
+        plot(FrequenciesPeriodic, Spec, LineStyles{TwinIdx}, 'Color', Color, 'LineWidth', 1.5);
 
            Field = ['Twin', num2str(TwinIdx)];
     PeakFreq = MetadataStruct.(Field).R_PeakFrequency_Iota(PairIdx);
@@ -405,7 +405,7 @@ for TwinIdx = 1:2
 
      if ~isnan(PeakFreq) 
          plot([PeakFreq PeakFreq], [YLim(1), PeakAmp], LineStyles{TwinIdx}, ...
-            'Color', 'k', 'LineWidth', 0.5, 'HandleVisibility', 'off')
+            'Color', 'k', 'LineWidth', 0.5, 'HandleVisibility', 'off');
     end
 end
 ylim(YLim)
@@ -441,7 +441,7 @@ for ExIdx = 1:numel(PairIdxs)
         end
 
         if TwinIdx == 1
-            title(['Pair ', num2str(PairIdx)])
+            title(['Pair ', num2str(PairIdx)]);
             ax = gca;
             ax.Units = 'centimeters';
             ax.Position(2) =   ax.Position(2) - .3;

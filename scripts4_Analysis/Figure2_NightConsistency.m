@@ -43,7 +43,7 @@ YLims = [0 1.5];
 SpectraYLim = [-.05 .75];
 Grid = [2, 4];
 
-figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 14])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 14]);
 
 %%% A( example time courses
 Filenames = {'P083_BMSSL_Session1.mat', 'P083_BMSSL_Session2.mat'};
@@ -128,7 +128,7 @@ Filename = {
     };
 
 Grid = [size(Filename, 1)+1, 5];
-figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 26])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width 26]);
 
 for FileIdx = 1:numel(Filename)
 
@@ -164,12 +164,12 @@ Colors = select_band_colors(extractAfter(PlotBands, '_PeakAmplitude_'));
 chART.sub_plot([], Grid, [size(Filename, 1)+1, 1], [], true, PlotProps.Indexes.Letters(FileIdx+1), PlotProps);
 hold on
 for BandIdx = 1:numel(PlotBands)
-    histogram(MetadataUnique.(PlotBands{BandIdx}), -.1:.1:2.2, 'FaceColor', Colors(BandIdx, :), 'EdgeColor', 'none')
+    histogram(MetadataUnique.(PlotBands{BandIdx}), -.1:.1:2.2, 'FaceColor', Colors(BandIdx, :), 'EdgeColor', 'none');
 end
 chART.set_axis_properties(PlotProps)
-xlabel('Peak amplitude (pp)')
-ylabel('# participants')
-legend(Legend, 'Location', 'northeast')
+xlabel('Peak amplitude (pp)');
+ylabel('# participants');
+legend(Legend, 'Location', 'northeast');
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 
@@ -178,13 +178,13 @@ chART.sub_plot([], Grid, [size(Filename, 1)+1, 2], [], true, PlotProps.Indexes.L
 PlotProps.Scatter.Size = 3;
 PlotProps.Line.Width = 1;
 hold on
-plot([.3 .3], [.45 1], ':', 'Color', [.5 .5 .5], 'LineWidth', 0.5, 'HandleVisibility', 'off')
+plot([.3 .3], [.45 1], ':', 'Color', [.5 .5 .5], 'LineWidth', 0.5, 'HandleVisibility', 'off');
 plot_icc_by_amplitude(MetadataNight1, MetadataNight2, 'Sigma', 'N2', select_band_colors({'Sigma'}), PlotProps, 0:0.1:1)
 plot_icc_by_amplitude(MetadataNight1, MetadataNight2, 'Iota', 'R', select_band_colors({'Iota'}), PlotProps, 0:0.1:1)
 ylim([.6 1])
 xticks(0:.2:1.4)
 xlim([0 1.4])
-legend({'N2 sigma', 'R iota'}, 'Location', 'southeast')
+legend({'N2 sigma', 'R iota'}, 'Location', 'southeast');
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 %%% F) count of participants with matching vs non-matching peaks per bin (col 4 of row 2)
@@ -206,7 +206,7 @@ MetadataUnique.Size = categorical(Size, SizeLabels);
 
 chART.sub_plot([], Grid, [size(Filename, 1)+1, 4], [], true,  PlotProps.Indexes.Letters(FileIdx+4), PlotProps); axis off
 chART.sub_plot([], Grid, [size(Filename, 1)+1, 4], [], false, '', PlotProps);
-plot_category_pie(MetadataUnique.Size, SizeLabels, AmplitudeColors, PlotProps)
+plot_category_pie(MetadataUnique.Size, SizeLabels, AmplitudeColors, PlotProps);
 axis tight
 
 chART.save_figure('SupplFigure2-1.tif', SupplResultsFolder, PlotProps)
@@ -225,18 +225,18 @@ hold on
 if ~isempty(PatchColor)
     patch([IotaRange(1) IotaRange(2) IotaRange(2) IotaRange(1)], ...
         [YLim(1) YLim(1) YLim(2) YLim(2)], ...
-        PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+        PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off');
 end
 
-plot(Frequencies, squeeze(Spectra1(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(1, :))
-plot(Frequencies, squeeze(Spectra2(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(2, :))
-plot(Frequencies, squeeze(Spectra1(5, :)), 'LineWidth', 2, 'Color', ColorsREM(1, :))
-plot(Frequencies, squeeze(Spectra2(5, :)), 'LineWidth', 2, 'Color', ColorsREM(2, :))
+plot(Frequencies, squeeze(Spectra1(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(1, :));
+plot(Frequencies, squeeze(Spectra2(2, :)), 'LineWidth', 2, 'Color', ColorsNREM(2, :));
+plot(Frequencies, squeeze(Spectra1(5, :)), 'LineWidth', 2, 'Color', ColorsREM(1, :));
+plot(Frequencies, squeeze(Spectra2(5, :)), 'LineWidth', 2, 'Color', ColorsREM(2, :));
 
 chART.set_axis_properties(PlotProps);
-xlabel('Frequency (Hz)')
-ylabel('Periodic power (pp)')
-legend({'N2 Night1', 'N2 Night2', 'R Night1', 'R Night2'})
+xlabel('Frequency (Hz)');
+ylabel('Periodic power (pp)');
+legend({'N2 Night1', 'N2 Night2', 'R Night1', 'R Night2'});
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 ylim(YLim)
 xlim([3 45])
@@ -287,7 +287,7 @@ function plot_peakfrequency_match_counts(InRange, OutofRange, Frequencies1, Freq
 
 hold on
 chART.plot.stacked_bars([InRange, OutofRange], 1:numel(InRange), [], {'Same peak', 'Different peak'}, PlotProps, chART.color_picker([1 2], '', 'pink'));
-ylabel('# participants')
+ylabel('# participants');
 set(gca, 'XTickLabelRotation', 30)
 
 BothNan   = isnan(Frequencies1) & isnan(Frequencies2);
@@ -314,7 +314,7 @@ for BinIdx = 1:numel(TextX)
     text(TextX(BinIdx), 6, [num2str(round(TextPercent(BinIdx))), '%'], ...
         'Color', 'w', 'FontName', PlotProps.Text.FontName, ...
         'FontSize', PlotProps.Text.LegendSize, 'FontWeight', 'bold', ...
-        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle')
+        'HorizontalAlignment', 'center', 'VerticalAlignment', 'middle');
 end
 end
 
@@ -338,10 +338,10 @@ else
 end
 
 if ~isempty(SamePeakRange) % edges of correlation
-    plot(Lims, Lims - SamePeakRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
-    plot(Lims, Lims + SamePeakRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+    plot(Lims, Lims - SamePeakRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off');
+    plot(Lims, Lims + SamePeakRange, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off');
 else % correlation
-    plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off')
+    plot(Lims, Lims, ':', 'Color', [.5 .5 .5], 'HandleVisibility', 'off');
 end
 
 nBins = numel(AmplitudeThresholds) - 1;
@@ -349,13 +349,13 @@ for BinIdx = 1:nBins
     Subset = Amplitudes >= AmplitudeThresholds(BinIdx) & Amplitudes < AmplitudeThresholds(BinIdx+1);
     scatter(X(Subset), Y(Subset), 10, ...
         'MarkerEdgeColor', 'none', 'MarkerFaceColor', BinColors(BinIdx, :), 'MarkerFaceAlpha', .7, ...
-        'DisplayName', BinLabels{BinIdx})
+        'DisplayName', BinLabels{BinIdx});
 end
 xlim(Lims)
 ylim(Lims)
 chART.set_axis_properties(PlotProps)
-xlabel(XLabel)
-ylabel(YLabel)
+xlabel(XLabel);
+ylabel(YLabel);
 
 Xv = X(Valid);
 Yv = Y(Valid);
@@ -363,7 +363,7 @@ if numel(Xv) > 2 && numel(unique(Xv)) > 1 && numel(unique(Yv)) > 1
     [R, p] = corr(Xv, Yv, 'Rows', 'complete');
     text(Lims(1)+.05*diff(Lims), Lims(2), {['R = ', r_string(R)]; ['p ', p_relation_string(p)]}, ...
         'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
-        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top')
+        'HorizontalAlignment', 'left', 'VerticalAlignment', 'top');
 end
 end
 
@@ -418,10 +418,10 @@ UpperError = max(0, AllICC(3, :) - ICCValues);
 hold on
 errorbar(BinCenters, ICCValues, LowerError, UpperError, 'o', ...
     'Color', Color, 'MarkerFaceColor', Color, 'MarkerEdgeColor', Color, ...
-    'LineWidth', PlotProps.Line.Width, 'MarkerSize', PlotProps.Scatter.Size, 'CapSize', 0)
+    'LineWidth', PlotProps.Line.Width, 'MarkerSize', PlotProps.Scatter.Size, 'CapSize', 0);
 chART.set_axis_properties(PlotProps)
-xlabel('Peak amplitude (pp)')
-ylabel('Frequency ICC')
+xlabel('Peak amplitude (pp)');
+ylabel('Frequency ICC');
 xlim([AmplitudeEdges(1), AmplitudeEdges(end)])
 axis tight
 ylim([0 1])
@@ -438,25 +438,25 @@ PeakColor      = chART.color_picker(1, '', 'pink');
 
 hold on
 patch([Parameters.Bands.Iota(1) Parameters.Bands.Iota(2) Parameters.Bands.Iota(2) Parameters.Bands.Iota(1)], [0 0 2 2], ...
-    select_band_colors({'Iota'}), 'FaceAlpha', 0.05, 'EdgeColor', 'none', 'HandleVisibility', 'off')
-plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05])
-plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(IotaPeak(5), 5, :)), 'LineWidth', PlotProps.Line.Width, 'Color', 'k')
-plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2)
-plot([IotaPeak(1)-IotaPeak(3)/2, IotaPeak(1)+IotaPeak(3)/2], [IotaPeak(2) IotaPeak(2)]/2, 'Color', BandwidthColor, 'LineStyle', '-', 'LineWidth', 2)
-scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled')
+    select_band_colors({'Iota'}), 'FaceAlpha', 0.05, 'EdgeColor', 'none', 'HandleVisibility', 'off');
+plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(:, 5, :)), 'LineWidth', 1, 'Color', [.5 .5 .5 .05]);
+plot(FrequenciesPeriodic, squeeze(PeriodicStagePower(IotaPeak(5), 5, :)), 'LineWidth', PlotProps.Line.Width, 'Color', 'k');
+plot([IotaPeak(1) IotaPeak(1)], [0 IotaPeak(2)], 'Color', AmplitudeColor, 'LineStyle', ':', 'LineWidth', 2);
+plot([IotaPeak(1)-IotaPeak(3)/2, IotaPeak(1)+IotaPeak(3)/2], [IotaPeak(2) IotaPeak(2)]/2, 'Color', BandwidthColor, 'LineStyle', '-', 'LineWidth', 2);
+scatter(IotaPeak(1), IotaPeak(2), 50, PeakColor, 'filled');
 text(IotaPeak(1)-.05, IotaPeak(2)+.12, 'Frequency', ...
     'Color', PeakColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'right')
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'right');
 text(IotaPeak(1)+2, IotaPeak(2)*3/4, 'Amplitude', ...
     'Color', AmplitudeColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left');
 text(IotaPeak(1)+IotaPeak(3)/2+1, IotaPeak(2)/2, 'Bandwidth', ...
     'Color', BandwidthColor, 'FontName', PlotProps.Text.FontName, ...
-    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left')
+    'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', 'left');
 xlim([5 45])
 ylim([0 1.4])
-xlabel('Frequency (Hz)')
-ylabel('Periodic power (pp)')
+xlabel('Frequency (Hz)');
+ylabel('Periodic power (pp)');
 box off
 chART.set_axis_properties(PlotProps)
 end

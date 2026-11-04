@@ -25,7 +25,7 @@ for FileIdx = 1:numel(PowerFiles)
         disp(['Skipping ', File])
         continue
     end
-    figure('Units','centimeters', 'Position', [0 0 20 10])
+    figure('Units','centimeters', 'Position', [0 0 20 10]);
     oscip.plot.spectral_hypnogram(squeeze(Data), f, Time, CLims, [0 45])
     chART.save_figure(replace(File, '.mat', '_TF.png'), Destination)
     close
@@ -48,8 +48,8 @@ for FileIdx = 1:numel(ScoringFiles)
     Scoring(OldScoring==5) = 1; % REM
     Time = 1:numel(Scoring);
 
-    figure('Units','centimeters', 'Position', [0 0 20 10])
-    plot(Time, Scoring)
+    figure('Units','centimeters', 'Position', [0 0 20 10]);
+    plot(Time, Scoring);
     axis tight
     box off
     chART.save_figure(replace(File, '.mat', '_Scoring.png'), Destination)

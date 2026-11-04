@@ -43,7 +43,7 @@ for ParticipantIdx = 1:nParticipants
     end
 
     DestinationPath = fullfile(Paths.Preprocessed, 'Specparam', 'MAT', Dataset);
-    check_folder(DestinationPath)
+    check_folder(DestinationPath);
 
     SourceEEG = fullfile(Paths.RawEEG, Dataset);
     SourceEEGFilenames = list_filenames(SourceEEG);

@@ -33,7 +33,7 @@ REMColors = select_band_colors(TransitionBandLabels, numel(PrcntREMLabels) + 1);
 MiniGrid = [numel(TransitionBandLabels), 2];
 YLim = [-1 1];
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 22])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 22]);
 
 %%% Panel A: band power timecourses by prior/subsequent REM%
 chART.sub_plot([], [1, 2], [1, 1], [], true, 'A', PlotProps); axis off;
@@ -51,7 +51,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
             plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
-                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', PrcntREMLabels{BinIdx})
+                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', PrcntREMLabels{BinIdx});
         end
     end
     chART.set_axis_properties(PlotProps)
@@ -59,7 +59,7 @@ for BandIdx = 1:numel(TransitionBandLabels)
     chART.plot.vertical_text(TransitionBandLabels{BandIdx}, .3, .5, PlotProps);
     if BandIdx == 1; title('Into REM'); legend('Location', 'southeast'); set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize); end
     if BandIdx == numel(TransitionBandLabels); xlabel('Time (min)'); end
-    plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+    plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off');
     ylim(YLim)
 
     %%% out-of-REM: subsequent REM% (column 2)
@@ -72,14 +72,14 @@ for BandIdx = 1:numel(TransitionBandLabels)
         Data = Data(any(~isnan(Data), 2), :);
         if ~isempty(Data)
             plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
-                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', PrcntREMLabels{BinIdx})
+                'Color', REMColors(BinIdx, :, BandIdx), 'LineWidth', 2, 'DisplayName', PrcntREMLabels{BinIdx});
         end
     end
     chART.set_axis_properties(PlotProps)
     xlim([TransitionTime(1), TransitionTime(end)])
     if BandIdx == 1; title('Out of REM'); end
     if BandIdx == numel(TransitionBandLabels); xlabel('Time (min)'); end
-    plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+    plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off');
     ylim(YLim)
 
 end
@@ -99,7 +99,7 @@ for BinIdx = 1:nCategories
     KeepBin = IntoREMTransitionMetadata.PreREMCategory == BinIdx;
     plot_stacked_bar_stages(IntoREMStagesByBout(KeepBin, :, :), NewEpochLength, 'before', ScoringLabels, PlotProps, 'proportion')
     ylim([0 100])
-    ylabel(PrcntREMLabels{BinIdx}, 'FontWeight','bold', 'FontSize',PlotProps.Text.TitleSize)
+    ylabel(PrcntREMLabels{BinIdx}, 'FontWeight','bold', 'FontSize',PlotProps.Text.TitleSize);
     if BinIdx == nCategories; title('Into REM'); legend('Location', 'northwest'); set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize); end
     if BinIdx ~=1; xlabel(''); end
 
@@ -110,7 +110,7 @@ for BinIdx = 1:nCategories
     ylim([0 100])
     if BinIdx == nCategories; title('Out of REM'); end
     if BinIdx ~= numel(PrcntREMLabels); xlabel(''); end
-    ylabel('')
+    ylabel('');
 end
 
 chART.save_figure('SupplFigure 3-1TransitionsByREM.tif', SupplResultsFolder, PlotProps)

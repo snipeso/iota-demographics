@@ -19,9 +19,9 @@ Color = PlotProps.Color.Generic;
 
 Data = Data+Y';
 
-plot(t, Data,  'Color', Color, 'LineWidth', PlotProps.Line.Width/3, 'HandleVisibility','off')
+plot(t, Data,  'Color', Color, 'LineWidth', PlotProps.Line.Width/3, 'HandleVisibility','off');
 chART.set_axis_properties(PlotProps)
 
 set(gca, 'YTick', [], 'YColor', 'none', 'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize)
 axis tight
-xlabel('Time (s)')
+xlabel('Time (s)');

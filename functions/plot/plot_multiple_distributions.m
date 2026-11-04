@@ -49,8 +49,8 @@ for CatIdx = 1:numel(DataCells)
     Y = Y(~isnan(Y));
     if isempty(Y); continue; end
     X = repmat(CatIdx, numel(Y), 1);
-    swarmchart(X, Y, MarkerSize, Colors(CatIdx, :), 'filled', 'MarkerFaceAlpha', .5, 'XJitterWidth', .5)
+    swarmchart(X, Y, MarkerSize, Colors(CatIdx, :), 'filled', 'MarkerFaceAlpha', .5, 'XJitterWidth', .5);
     plot([CatIdx - .3, CatIdx + .3], repmat(median(Y), 1, 2), '-', ...
-        'Color', DarkColors(CatIdx, :), 'LineWidth', 2)
+        'Color', DarkColors(CatIdx, :), 'LineWidth', 2);
 end
 end

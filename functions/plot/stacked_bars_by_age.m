@@ -83,9 +83,9 @@ RoundedAgeBins = round(AgeBins(:));
 XLabels = compose('%g–%g', RoundedAgeBins(1:end-1), RoundedAgeBins(2:end));
 chART.plot.stacked_bars(100*propCounts, XLabels, [], ClassLabels, PlotProps, Colors);
 xtickangle(90)
-xlabel('Age (y)')
+xlabel('Age (y)');
 ylim([0 100])
-ylabel('%')
+ylabel('%');
 yticks(100*[.1 .3 .5 .7 .9])
 
 disp(['Percentage outside the first category (', ClassLabels{1}, ') by age:'])

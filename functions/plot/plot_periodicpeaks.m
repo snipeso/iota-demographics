@@ -10,11 +10,11 @@ Amplitudes = chART.mat2gray(Amplitudes, [1 50]);
 
 % main  scatterplot
 scatter(PeriodicPeaks.Frequency, PeriodicPeaks.Bandwidth,  Amplitudes, PeriodicPeaks.Age, ...
-    'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
+    'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha);
 
 chART.set_axis_properties(PlotProps)
-xlabel('Frequency (Hz)')
-ylabel('Bandwidth (Hz)')
+xlabel('Frequency (Hz)');
+ylabel('Bandwidth (Hz)');
 ylim(YLims)
 xlim(XLims)
 clim(CLims)

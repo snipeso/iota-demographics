@@ -81,34 +81,34 @@ for FileIdx = 1:nParticipants
 
     % plot
     close all
-    figure('Units','centimeters', 'Position',[0 0 20 15])
-    subplot(2, 2, 1:2)
+    figure('Units','centimeters', 'Position',[0 0 20 15]);
+    subplot(2, 2, 1:2);
     hold on
 
     Power = squeeze(mean(NREMEpochPower, 2, 'omitnan'));
-    plot(Frequencies, Power, 'Color', [.7 .1 .1 .1])
+    plot(Frequencies, Power, 'Color', [.7 .1 .1 .1]);
 
     Power = squeeze(mean(REMEpochPower, 2, 'omitnan'));
-    plot(Frequencies, Power, 'Color', [.1 .1 .7 .1])
+    plot(Frequencies, Power, 'Color', [.1 .1 .7 .1]);
 
     set(gca, 'xScale', 'log', 'yscale', 'log', 'xlim', [5 45]);
     YLims = ylim;
-    plot([Sigma(1), Sigma(1)], YLims, 'Color','k')
-    plot([Sigma(2), Sigma(2)], YLims, 'Color','k')
-    plot([Iota(1), Iota(1)], YLims, 'Color','k')
-    plot([Iota(2), Iota(2)], YLims, 'Color','k')
+    plot([Sigma(1), Sigma(1)], YLims, 'Color','k');
+    plot([Sigma(2), Sigma(2)], YLims, 'Color','k');
+    plot([Iota(1), Iota(1)], YLims, 'Color','k');
+    plot([Iota(2), Iota(2)], YLims, 'Color','k');
 
-    subplot(2, 2, 3)
+    subplot(2, 2, 3);
     BandPoints = dsearchn(FrequenciesPeriodic', Sigma');
     Power = squeeze(mean(NREMEpochPower, 2, 'omitnan'));
     chART.plot.eeglab_topoplot(mean(Power(:, BandPoints(1):BandPoints(2)), 2), NREMEEG.chanlocs, [], [], 'power', 'Linear', PlotProps)
-    title('Sigma')
+    title('Sigma');
 
-    subplot(2, 2, 4)
+    subplot(2, 2, 4);
     Power = squeeze(mean(REMEpochPower, 2, 'omitnan'));
     BandPoints = dsearchn(FrequenciesPeriodic', Iota');
     chART.plot.eeglab_topoplot(mean(Power(:, BandPoints(1):BandPoints(2)), 2), REMEEG.chanlocs, [], [], 'power', 'Linear', PlotProps)
-    title('Iota')
+    title('Iota');
 
     chART.save_figure(replace(Filename, '.mat', '.png'), DestinationPath)
 end

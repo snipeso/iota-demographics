@@ -31,14 +31,14 @@ for Idx = 1:numel(p_values)
     end
 
     Y = YLims(2) + (Idx - 1) * Step;
-    plot(X(Idx, :), [Y Y], 'k', 'LineWidth', 1)
+    plot(X(Idx, :), [Y Y], 'k', 'LineWidth', 1);
 
     if ~isempty(Stars)
         text(mean(X(Idx, :)), Y + TextOffset, Stars, ...
             'HorizontalAlignment', 'center', ...
             'VerticalAlignment', 'bottom', ...
             'FontName', PlotProps.Text.FontName, ...
-            'FontSize', PlotProps.Text.AxisSize)
+            'FontSize', PlotProps.Text.AxisSize);
     end
 end
 end

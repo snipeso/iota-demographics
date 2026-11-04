@@ -48,11 +48,11 @@ for idxBar = 1:numel(Bars)
 end
 
 box off
-xlabel('Time (min)')
+xlabel('Time (min)');
 if strcmpi(Normalization, 'proportion')
-    ylabel('%')
+    ylabel('%');
 else
-    ylabel('# epochs')
+    ylabel('# epochs');
 end
 
 if ~isempty(PlotProps)

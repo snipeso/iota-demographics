@@ -31,7 +31,7 @@ set(gca, 'YTick', [])
 axis off
 xlim([Time(1), Time(end)])
 if nargin >= 7
-    title(Title)
+    title(Title);
 end
 
 % Compact stage key above the left edge of stage plots.
@@ -50,7 +50,7 @@ if nargin >= 9 && ~isempty(StageLabels)
     text(0, 1.05, StageKey, 'Units', 'normalized', 'Interpreter', 'tex', ...
         'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize, ...
         'HorizontalAlignment', 'left', 'VerticalAlignment', 'bottom', ...
-        'Clipping', 'off')
+        'Clipping', 'off');
 end
 
 %%% spectral hypnogram
@@ -60,7 +60,7 @@ set(gca, "Position", [Pos(1), PosO(2), Pos(3), PosO(4)])
 oscip.plot.spectral_hypnogram(Power, FrequenciesPeriodic, Time, CLim, [])
 chART.set_axis_properties(PlotProps)
 colormap(flip(PlotProps.Color.Maps.Monochrome))
-xlabel('Time (h)')
+xlabel('Time (h)');
 box off
 hold on
 XLim = xlim;
@@ -68,7 +68,7 @@ XLim = xlim;
 if ~isempty(PatchColor)
     patch([XLim(1) XLim(2) XLim(2) XLim(1)], ...
         [IotaRange(1) IotaRange(1) IotaRange(2) IotaRange(2)], ...
-        PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off')
+        PatchColor, 'FaceAlpha', 0.1, 'EdgeColor', 'none', 'HandleVisibility', 'off');
 end
 
 %%% stage-average spectra (returned for overlay plots)

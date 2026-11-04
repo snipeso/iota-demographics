@@ -31,7 +31,7 @@ SizeClass = ceil(nMarkerSizes * Classes / nBins);
 SizeClass = min(max(SizeClass, 1), nMarkerSizes);
 SizeClass(isnan(SizeClass)) = 1;
 
-scatter(X, Y, MarkerSizes(SizeClass), Color, 'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
+scatter(X, Y, MarkerSizes(SizeClass), Color, 'filled', 'MarkerFaceAlpha', PlotProps.Scatter.Alpha);
 chART.set_axis_properties(PlotProps)
 
 ValidY = Y(isfinite(Y));
@@ -84,7 +84,7 @@ for BinIdx = 1:nBins
         LineStyle = '--';
     end
 
-    plot(XFit, YFit, 'Color', LineColor, 'LineWidth', LineWidths(BinIdx), 'LineStyle', LineStyle)
+    plot(XFit, YFit, 'Color', LineColor, 'LineWidth', LineWidths(BinIdx), 'LineStyle', LineStyle);
 
     YText = min(max(YFit(end), YLim(1)), YLim(2));
     text(XText, YText, ['R=', r_string(RValue)], ...
@@ -92,7 +92,7 @@ for BinIdx = 1:nBins
         'FontSize', PlotProps.Text.AxisSize, ...
         'HorizontalAlignment', 'left', ...
         'VerticalAlignment', 'middle', ...
-        'Color', LineColor)
+        'Color', LineColor);
 
     fprintf('Size bin %d [%.3g, %.3g]: R = %s, p %s, %s = %d\n', ...
         BinIdx, SizeEdges(BinIdx), SizeEdges(BinIdx + 1), ...

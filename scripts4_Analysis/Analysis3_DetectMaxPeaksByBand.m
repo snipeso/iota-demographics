@@ -169,18 +169,18 @@ REMPeak = Metadata.R_PeakFrequency_Iota(RecordingIdx);
 N3Peak  = Metadata.N3_PeakFrequency_Iota(RecordingIdx);
 Title = [Metadata.Participant{RecordingIdx}, ' S', num2str(Metadata.Session(RecordingIdx))];
 
-figure('Units','centimeters','Position',[0 0 17 6])
+figure('Units','centimeters','Position',[0 0 17 6]);
 
 chART.sub_plot([], [1 4], [1 1], [], true, '', PlotProps);
 oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==1, strcmp(BandLabels, 'Iota'))
-title([Title, ' REM iota peak (', num2str(round(Amp, 2)), '+-', num2str(round(BW, 1)), ' miV)'])
+title([Title, ' REM iota peak (', num2str(round(Amp, 2)), '+-', num2str(round(BW, 1)), ' miV)']);
 
 chART.sub_plot([], [1 4], [1 2], [], true, '', PlotProps);
 chART.plot.eeglab_topoplot(squeeze(PeriodicStagePower(:, 5, dsearchn(FrequenciesPeriodic', REMPeak))), Chanlocs, [], [], [], 'Linear', PlotProps);
 
 chART.sub_plot([], [1 4], [1 3], [], true, '', PlotProps);
 oscip.plot.detected_peak(PeriodicStagePower, FrequenciesPeriodic, PeaksByStageByBand, ScoringIndexes==-3, strcmp(BandLabels, 'Iota'))
-title('N3')
+title('N3');
 
 chART.sub_plot([], [1 4], [1 4], [], true, '', PlotProps);
 chART.plot.eeglab_topoplot(squeeze(PeriodicStagePower(:, 1, dsearchn(FrequenciesPeriodic', N3Peak))), Chanlocs, [], [], [], 'Linear', PlotProps);

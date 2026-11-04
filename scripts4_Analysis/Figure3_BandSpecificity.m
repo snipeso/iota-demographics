@@ -86,7 +86,7 @@ Grid = [3 3];
 
 TransitionBandColors = select_band_colors(TransitionBandLabels);
 
-figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 24])
+figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width 24]);
 
 %%% A) example spectra with custom band patches
 
@@ -170,10 +170,10 @@ for BandIdx = 1:nSummaryBands
     if isprop(LargestPeaks, 'Bar')
         LargestPeaks.Bar.LineStyle = 'dotted';
     end
-    title(Band)
+    title(Band);
     ylim([-1.8 3.2])
     if BandIdx == 1
-        ylabel('Z-scores')
+        ylabel('Z-scores');
     end
     if BandIdx ~= 1
         legend off
@@ -198,25 +198,25 @@ MiniGrid = [1 3];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceD, true);
 plot_rem_transition(TransitionsIntoREM, TransitionTime, TransitionBandColors, TransitionBandLabels, NaNThreshold, TransitionYLim, PlotProps)
-ylabel('Z-scored power')
-xlabel('Time (min)')
-title('Onset REM')
-legend('Location', 'southeast')
+ylabel('Z-scored power');
+xlabel('Time (min)');
+title('Onset REM');
+legend('Location', 'southeast');
 set(legend, 'ItemTokenSize', [10 10], 'FontSize', PlotProps.Text.LegendSize);
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceD, true);
 YLimQuantiles = [-.8 .8];
 plot_rem_transition(REMQuantiles, linspace(0, 1, size(REMQuantiles, 3)), TransitionBandColors, TransitionBandLabels, NaNThreshold, YLimQuantiles, PlotProps)
-plot([1 1], YLimQuantiles, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+plot([1 1], YLimQuantiles, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off');
 
 xlim([-.1  1.1])
-title('REM bout')
-xlabel('Normalized time')
+title('REM bout');
+xlabel('Normalized time');
 
 chART.sub_figure(MiniGrid, [1, 3], [], '', PlotPropsMini, SpaceD, true);
 plot_rem_transition(TransitionsOutofREM, TransitionTime, TransitionBandColors, TransitionBandLabels, NaNThreshold, TransitionYLim, PlotProps)
-title('Offset REM')
-xlabel('Time (min)')
+title('Offset REM');
+xlabel('Time (min)');
 
 
 %%% E) band power vs REM bout duration per cycle (one scatter per band)
@@ -230,21 +230,21 @@ MiniGrid = [2 2];
 
 chART.sub_figure(MiniGrid, [1, 1], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Theta, select_band_colors({'Theta'}), PlotPropsMini)
-title('Theta', 'FontSize', PlotProps.Text.AxisSize)
+title('Theta', 'FontSize', PlotProps.Text.AxisSize);
 
 chART.sub_figure(MiniGrid, [1, 2], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Sigma,select_band_colors({'Sigma'}), PlotPropsMini)
-title('Sigma', 'FontSize', PlotProps.Text.AxisSize)
+title('Sigma', 'FontSize', PlotProps.Text.AxisSize);
 
 chART.sub_figure(MiniGrid, [2, 1], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Beta, select_band_colors({'Beta'}), PlotPropsMini)
-title('Beta', 'FontSize', PlotProps.Text.AxisSize)
-xlabel('REM duration (min)')
-ylabel('Periodic power (pp)')
+title('Beta', 'FontSize', PlotProps.Text.AxisSize);
+xlabel('REM duration (min)');
+ylabel('Periodic power (pp)');
 
 chART.sub_figure(MiniGrid, [2, 2], [], '', PlotPropsMini, SpaceF, true);
 plot_scatter(AllCycleData.REMDur, AllCycleData.CustomPower_Iota, select_band_colors({'Iota'}), PlotPropsMini)
-title('Iota', 'FontSize', PlotProps.Text.AxisSize)
+title('Iota', 'FontSize', PlotProps.Text.AxisSize);
 chART.save_figure('Figure3_BandSpecificity.tif', MainResultsFolder, PlotProps)
 
 
@@ -312,7 +312,7 @@ function plot_timecourse_example(Ex, PlotProps)
 yyaxis right
 hold on
 ScoringColor = [.7 .7 .7 .3];
-plot(Ex.Time, Ex.Scoring, 'Color', ScoringColor)
+plot(Ex.Time, Ex.Scoring, 'Color', ScoringColor);
 chART.set_axis_properties(PlotProps)
 yticks(Ex.ScoringIndexes)
 yticklabels(Ex.ScoringLabels)
@@ -334,12 +334,12 @@ for BandIdx = 1:numel(Ex.CustomBandLabels)
     end
     plot(Ex.Time, Band, '-', 'LineWidth', Width, 'Color', [Ex.CustomBandColors(BandIdx, :), Transparancy]);
 end
-legend(Ex.CustomBandLabels)
+legend(Ex.CustomBandLabels);
 set(legend, 'itemtokensize', [10 10], 'location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
 axis tight
 ylim(Ex.YLim)
-xlabel('Time (h)')
-ylabel('Periodic power (pp)')
+xlabel('Time (h)');
+ylabel('Periodic power (pp)');
 end
 
 
@@ -357,19 +357,19 @@ for BandIdx = 1:numel(BandLabels)
     end
 
         plot(TransitionTime, nan_masked_mean(Data, NaNThreshold), ...
-            'Color', [BandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', BandLabels{BandIdx})
+            'Color', [BandColors(BandIdx, :), Transparancy], 'LineWidth', Width, 'DisplayName', BandLabels{BandIdx});
     
 end
 chART.set_axis_properties(PlotProps)
 xlim([TransitionTime(1), TransitionTime(end)])
 ylim(YLim)
-plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off')
+plot([0 0], YLim, 'Color', [.6 .6 .6], 'LineStyle', ':', 'HandleVisibility', 'off');
 end
 
 
 
 function plot_scatter(X, Y, C, PlotProps)
-scatter(X, Y, 10, C, 'filled', 'MarkerFaceAlpha', .3)
+scatter(X, Y, 10, C, 'filled', 'MarkerFaceAlpha', .3);
 colormap(PlotProps.Color.Maps.Rainbow)
 chART.set_axis_properties(PlotProps)
 clim([3 70])
@@ -388,7 +388,7 @@ else
 end
 text(XLim(1) + .05*range(XLim), YLim(2) - .05*range(YLim), ['R = ', RText, '; ', PText], ...
     'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', ...
-    'FontSize', PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName)
+    'FontSize', PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName);
 set(gca, 'FontSize', PlotProps.Text.LegendSize)
 end
 
@@ -430,13 +430,13 @@ for StageIdx = 1:numel(ScoringLabels)
     else
         Scale = 1.7;
     end
-plot(Frequencies, squeeze(Spectra(StageIdx, :)), 'LineWidth', PlotProps.Line.Width*Scale, 'Color',Colors(StageIdx, :))
+plot(Frequencies, squeeze(Spectra(StageIdx, :)), 'LineWidth', PlotProps.Line.Width*Scale, 'Color',Colors(StageIdx, :));
 end
 
 chART.set_axis_properties(PlotProps);
-xlabel('Frequency (Hz)')
-ylabel('Periodic power (pp)')
-legend(ScoringLabels)
+xlabel('Frequency (Hz)');
+ylabel('Periodic power (pp)');
+legend(ScoringLabels);
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 ylim([-.1 1.5])
 end

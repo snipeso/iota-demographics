@@ -117,7 +117,7 @@ for ColIdx = 1:nCols
             chART.plot.vertical_text(RowLabels{RowIdx}, .15, .5, PlotProps)
         end
         if RowIdx == 1
-            title(ColumnLabels{ColIdx})
+            title(ColumnLabels{ColIdx});
         end
     end
 end

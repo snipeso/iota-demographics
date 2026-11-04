@@ -27,7 +27,7 @@ end
 
 hold on
 if PlotZeroLine
-    plot(XLim, [0 0], ':', 'Color', 'k', 'HandleVisibility','off')
+    plot(XLim, [0 0], ':', 'Color', 'k', 'HandleVisibility','off');
 end
 
 for GroupIdx = 1:nGroups
@@ -35,7 +35,7 @@ for GroupIdx = 1:nGroups
     scatter(Table.(XColumn)(Indexes), Table.(YColumn)(Indexes), PlotProps.Scatter.Size, ...
         'MarkerFaceColor', chART.utils.pale_colors(Colors(GroupIdx,:), .75), ...
         'MarkerEdgeColor','none', ...
-        'MarkerFaceAlpha', PlotProps.Scatter.Alpha)
+        'MarkerFaceAlpha', PlotProps.Scatter.Alpha);
     colormap(PlotProps.Color.Maps.Linear)
 end
 chART.set_axis_properties(PlotProps)
@@ -71,7 +71,7 @@ for GroupIdx = 1:numel(Groups)
         LineStyle = ':';
         LW = PlotProps.Line.Width/2;
     end
-    plot(XFit, YFit, 'Color', Colors(GroupIdx,:), 'LineWidth', LW, 'LineStyle', LineStyle)
+    plot(XFit, YFit, 'Color', Colors(GroupIdx,:), 'LineWidth', LW, 'LineStyle', LineStyle);
 end
 
 if R>0
@@ -109,13 +109,13 @@ if numel(X) > 5
                 'FontName', PlotProps.Text.FontName, ...
                 'FontSize', PlotProps.Text.AxisSize, ...
                 'HorizontalAlignment', HA, ...
-                'Color', chART.utils.pale_colors(Colors(GroupIdx,:), .75))
+                'Color', chART.utils.pale_colors(Colors(GroupIdx,:), .75));
         end
     else
         RhoString = num2str(R, '%.2f');
         RhoString = replace(RhoString, '0.', '.');
         text(Start, YLim(end), ['R=', RhoString], ...
-            'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', HA)
+            'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.AxisSize, 'HorizontalAlignment', HA);
     end
 end
 
@@ -124,7 +124,7 @@ chART.utils.pad_axis('x', .05)
 
 
 if nGroups>1
-    legend(Groups)
+    legend(Groups);
     set(legend, 'FontSize', PlotProps.Text.LegendSize)
 end
 

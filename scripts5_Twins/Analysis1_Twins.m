@@ -52,7 +52,7 @@ RefChanlocs = [];
 for PairIdx = 1:nPairs
 
     close all
-    figure('Units','centimeters','Position',[0 0 17 6])
+    figure('Units','centimeters','Position',[0 0 17 6]);
 
     for TwinIdx = 1:2
         TwinField = ['Twin', num2str(TwinIdx)];

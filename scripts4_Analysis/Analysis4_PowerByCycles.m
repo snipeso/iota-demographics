@@ -164,19 +164,19 @@ function plot_band_timecourses(Time, Scoring, BandPowerByEpoch, BandLabels, Plot
 
 Time(Time == 0) = nan; % zeros are a data quality issue, not true midnight
 
-figure('Units','centimeters', 'Position',[0 0 18 12])
+figure('Units','centimeters', 'Position',[0 0 18 12]);
 
 chART.sub_plot([], [2 1], [1 1], [], true, '', PlotProps);
 hold on
-plot(Time, mat2gray(Scoring, [0 1]), 'Color',[.8 .8 .8], 'HandleVisibility','off')
+plot(Time, mat2gray(Scoring, [0 1]), 'Color',[.8 .8 .8], 'HandleVisibility','off');
 for PlotIdx = 1:numel(BandLabels)
     BandIdx = strcmp(BandLabels, BandLabels{PlotIdx});
     if ~any(BandIdx); continue; end
     plot(Time, smoothdata(BandPowerByEpoch(:, BandIdx), 'movmean', 30, 'omitnan'), 'LineWidth', 2, ...
-        'Color', PlotColors(PlotIdx, :))
+        'Color', PlotColors(PlotIdx, :));
 end
-legend(BandLabels, 'Location','northwest')
-xlabel('Time (h)')
+legend(BandLabels, 'Location','northwest');
+xlabel('Time (h)');
 axis tight
 Ax1 = gca;
 

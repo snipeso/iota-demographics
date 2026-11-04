@@ -49,7 +49,7 @@ Ax = axes('Parent', Fig, 'Units','normalized', 'Position',[.06 .12 .82 .83]);
 hold(Ax, 'on')
 
 %%% gray EEG (dense, no NaNs -> matrix plot is fine)
-plot(Ax, Time, EEG.data' + YOffsets', 'Color',[.6 .6 .6], 'LineWidth', .5, 'HandleVisibility','off')
+plot(Ax, Time, EEG.data' + YOffsets', 'Color',[.6 .6 .6], 'LineWidth', .5, 'HandleVisibility','off');
 
 %%% per-band burst overlays as NaN-separated polylines
 for BandIdx = 1:numel(BandLabels)
@@ -58,7 +58,7 @@ for BandIdx = 1:numel(BandLabels)
     [X, Y] = burst_segments(BandBursts, EEG.data, Time, YOffsets);
 
     plot(Ax, X, Y, 'Color', Colors(BandIdx,:), 'LineWidth', 1, ...
-        'DisplayName', BandLabels{BandIdx})
+        'DisplayName', BandLabels{BandIdx});
 end
 
 %%% axes cosmetics
@@ -69,7 +69,7 @@ if isfield(EEG, 'chanlocs') && numel(EEG.chanlocs) == nChannels
 else
     yticklabels(Ax, flip(string(1:nChannels)))
 end
-xlabel(Ax, 'Time (s)')
+xlabel(Ax, 'Time (s)');
 box(Ax, 'off')
 if ~isempty(BandLabels); legend(Ax, 'Location','eastoutside'); end
 
@@ -114,7 +114,7 @@ update_window()
 
     function update_window()
         xlim(Ax, [StartTime, min(TotalDuration, StartTime + WindowSize)])
-        title(Ax, sprintf('%.1f - %.1f s of %.1f s', StartTime, StartTime + WindowSize, TotalDuration))
+        title(Ax, sprintf('%.1f - %.1f s of %.1f s', StartTime, StartTime + WindowSize, TotalDuration));
     end
 end
 

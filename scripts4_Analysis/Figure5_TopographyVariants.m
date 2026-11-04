@@ -80,7 +80,7 @@ PlotProps.Figure.Padding = 25;
 PlotProps.Axes.xPadding=30;
 PlotProps.Axes.yPadding = 30;
 PlotProps.Colorbar.Location = 'southoutside';
-figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width, 26])
+figure('Units','centimeters','Position',[0 0 PlotProps.Figure.Width, 26]);
 chART.sub_plot([], Grid, [1, 1], [], true, 'A', PlotProps); axis off
 for ExampleIdx = 1:nExamples
 
@@ -88,7 +88,7 @@ for ExampleIdx = 1:nExamples
     chART.sub_plot([], Grid, [1, ExampleIdx], [], false, '', PlotProps);
     chART.plot.eeglab_topoplot(Example, Chanlocs122, [], [], '', 'Linear', PlotProps);
         chART.plot.topo_corner_text([num2str(round(Types(ExampleIdx, 3))) '%'], PlotProps)
-    title(Titles{ExampleIdx}, 'Color', TypeColors(ExampleIdx, :))
+    title(Titles{ExampleIdx}, 'Color', TypeColors(ExampleIdx, :));
     CLim = clim;
 
         chART.sub_plot([], Grid, [1, ExampleIdx], [], false, '', PlotProps); axis off
@@ -116,16 +116,16 @@ legend off
 
 chART.sub_plot([], Grid, [2 2], [], true, 'C', PlotProps);
 plot_swarms(MetadataUniqueMain, 'TopoType', 'R_PeakFrequency_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
-ylabel('Peak frequency (Hz)')
+ylabel('Peak frequency (Hz)');
 
 chART.sub_plot([], Grid, [2 3], [], true, '', PlotProps);
 plot_swarms(MetadataUniqueMain, 'TopoType', 'R_PeakAmplitude_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
-ylabel('Peak amplitude (pp)')
+ylabel('Peak amplitude (pp)');
 
 
 chART.sub_plot([], Grid, [2 4], [], true, '', PlotProps);
 plot_swarms(MetadataUniqueMain, 'TopoType', 'R_PeakBandwidth_Iota', TypeCodes(1:end-1), ClassLabels(1:end-1), TypeColors(1:end-1, :), PlotProps, Parameters.Stats)
-ylabel('Peak bandwidth (Hz)')
+ylabel('Peak bandwidth (Hz)');
 
 
 %%% D: proportion of peaks by category with 1 or 2 (or more) iota peaks
@@ -226,7 +226,7 @@ chART.save_figure('Figure5_TopoVariants.tif', MainResultsFolder, PlotProps)
 
 %% Example Topo Consistency
 
-figure('Units','centimeters','Position',[0 0 25 9])
+figure('Units','centimeters','Position',[0 0 25 9]);
 PlotPropsExample = PlotProps;
 PlotPropsExample.Figure.Padding = 50;
 PlotPropsExample.Axes.yPadding = 0;
@@ -240,7 +240,7 @@ Indexes = find(strcmp(MetadataManual.Participant, Participant1));
 
 chART.sub_plot([], Grid, [1 1], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
-title(["Frontal"; "Lateralized"])
+title(["Frontal"; "Lateralized"]);
 chART.plot.vertical_text('Night 1', .15, .5, PlotProps)
 
 chART.sub_plot([], Grid, [2 1], [], false, '', PlotPropsExample);
@@ -253,7 +253,7 @@ Indexes = find(strcmp(MetadataManual.Participant, 'P260'));
 
 chART.sub_plot([], Grid, [1 2], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
-title(["Frontal"; "Bipolar"])
+title(["Frontal"; "Bipolar"]);
 
 chART.sub_plot([], Grid, [2 2], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
@@ -265,7 +265,7 @@ Indexes = find(strcmp(MetadataManual.Participant, 'P046'));
 
 chART.sub_plot([], Grid, [1 3], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
-title(["Parietal"; "Lateralized"])
+title(["Parietal"; "Lateralized"]);
 
 chART.sub_plot([], Grid, [2 3], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
@@ -276,7 +276,7 @@ Indexes = find(strcmp(MetadataManual.Participant, 'P094'));
 
 chART.sub_plot([], Grid, [1 4], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
-title("Quadripolar")
+title("Quadripolar");
 
 chART.sub_plot([], Grid, [2 4], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
@@ -289,7 +289,7 @@ Indexes = find(strcmp(MetadataManual.Participant, Participant1));
 
 chART.sub_plot([], Grid, [1 5], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(1), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
-title('Pentapolar')
+title('Pentapolar');
 
 chART.sub_plot([], Grid, [2 5], [], false, '', PlotPropsExample);
 chART.plot.eeglab_topoplot(squeeze(CustomTopographies(Indexes(2), :, 5, 5)), Chanlocs122, [], 'minmax', '', 'Linear', PlotPropsExample)
@@ -423,7 +423,7 @@ Y = Y * SqueezeFac;
 nChan = numel(ChannelIdxs);
 Colors = Colors(1:nChan, :);
 hold on
-scatter(X, Y, MarkerSize, Colors, 'filled', 'MarkerEdgeColor', 'w', 'LineWidth', 1)
+scatter(X, Y, MarkerSize, Colors, 'filled', 'MarkerEdgeColor', 'w', 'LineWidth', 1);
 end
 
 
@@ -457,7 +457,7 @@ Bars(2).CData = PaleColors;
 hold on
 hLeg(1) = patch(NaN, NaN, ColorMat(1, :), 'EdgeColor', 'none');
 hLeg(2) = patch(NaN, NaN, PaleColors(1, :), 'EdgeColor', 'none');
-legend(hLeg, {'2 peaks', '1 peak'}, 'Location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
+legend(hLeg, {'2 peaks', '1 peak'}, 'Location', 'northwest', 'FontSize', PlotProps.Text.LegendSize);
 set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 
 xlim([.5, nCats + .5])
@@ -465,7 +465,7 @@ ylim([0 100])
 xticks(1:nCats)
 xticklabels(Labels)
 yticks([0 25 50 75 100])
-ylabel('%')
+ylabel('%');
 
 
 box off
@@ -481,7 +481,7 @@ if ~isempty(HighlightChannels)
     overlay_channel_markers(Chanlocs, HighlightChannels, ChannelColors, 50)
 end
 if ~isempty(TitleStr)
-    title(TitleStr)
+    title(TitleStr);
 end
 end
 
@@ -492,14 +492,14 @@ function plot_spectra_panel(SessionIdx, AllPeriodicSpectra, FrequenciesPeriodic,
 Spectra = squeeze(AllPeriodicSpectra(SessionIdx, :, REMIndex, :));
 HighlightChannels = labels2indexes(ExampleChannels, Chanlocs);
 hold on
-plot(FrequenciesPeriodic, Spectra, 'Color', [.7 .7 .7 .2])
+plot(FrequenciesPeriodic, Spectra, 'Color', [.7 .7 .7 .2]);
 for ChannelIdx = 1:numel(HighlightChannels)
-    plot(FrequenciesPeriodic, Spectra(HighlightChannels(ChannelIdx), :), 'Color', ChannelColors(ChannelIdx, :), 'LineWidth', 1.5)
+    plot(FrequenciesPeriodic, Spectra(HighlightChannels(ChannelIdx), :), 'Color', ChannelColors(ChannelIdx, :), 'LineWidth', 1.5);
 end
 chART.set_axis_properties(PlotProps)
 ylim([-.1 1.1])
-ylabel('Periodc power (pp)')
-xlabel('Frequency (Hz)')
+ylabel('Periodc power (pp)');
+xlabel('Frequency (Hz)');
 
 Ax = gca;
 Ax.Units = 'centimeters';
@@ -525,7 +525,7 @@ ChannelIdxs = labels2indexes(ExampleChannels, Chanlocs);
 yyaxis right
 hold on
 ScoringColor = [.7 .7 .7 .3];
-plot(Time, Scoring, 'Color', ScoringColor)
+plot(Time, Scoring, 'Color', ScoringColor);
 chART.set_axis_properties(PlotProps)
 yticks(ScoringIndexes)
 yticklabels(ScoringLabels)
@@ -542,9 +542,9 @@ for ChIdx = 1:numel(ChannelIdxs)
     TC = smoothdata(TC, 'loess', 50, 'omitnan');
     TC(isnan(Data)) = nan;
     TC = fillmissing(TC, 'linear', 'maxgap', 10);
-    plot(Time, TC, '-', 'LineWidth', 2, 'Color', ChannelColors(ChIdx, :))
+    plot(Time, TC, '-', 'LineWidth', 2, 'Color', ChannelColors(ChIdx, :));
 end
 axis tight
-xlabel('Time (h)')
-ylabel('Periodic power (pp)')
+xlabel('Time (h)');
+ylabel('Periodic power (pp)');
 end

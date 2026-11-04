@@ -68,7 +68,7 @@ for DatasetIdx = 1:numel(Datasets)
         try
         sprep.diagnose.removed_data(AllArtefacts, ArtefactLabels, Time*60*60, Destination, ['Artefacts', File]);
 
-        figure('Units','centimeters', 'Position',[0 0 6 6])
+        figure('Units','centimeters', 'Position',[0 0 6 6]);
         nArtefacts = sum(Artefacts, 2)./size(Artefacts, 2);
         chART.plot.eeglab_topoplot(nArtefacts, Chanlocs)
         colorbar
