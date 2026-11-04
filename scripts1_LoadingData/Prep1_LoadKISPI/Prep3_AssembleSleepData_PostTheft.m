@@ -14,7 +14,6 @@ close all
 Parameters = kispiPrepParameters();
 Paths = Parameters.Paths;
 Datasets = Parameters.Datasets.KISPI;
-Datasets = {'Providence'};
 Refresh = true;
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

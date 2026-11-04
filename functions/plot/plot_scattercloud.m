@@ -43,7 +43,7 @@ chART.set_axis_properties(PlotProps)
 xlim(XLim)
 
 
-[R, p] = corr(Table.(XColumn),  Table.(YColumn), 'Rows', 'complete');
+R = corr(Table.(XColumn),  Table.(YColumn), 'Rows', 'complete');
 AllR = nan(1, numel(Groups));
 for GroupIdx = 1:numel(Groups)
     Indexes = ismember(Table.(ColorGroupColumn), Groups(GroupIdx));
@@ -91,7 +91,6 @@ end
 X = Table.(XColumn);
 Y = Table.(YColumn);
 Nans = isnan(X)| isnan(Y);
-Y(Nans)= [];
 X(Nans) = [];
 
 if numel(X) > 5
