@@ -162,9 +162,9 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
         stat_fragment(SSex));
     % Text for the paper
     ResultsText(end+1, :) = {Heading, 'Age-matched sex comparison', ...
-        sprintf('%s peak amplitude was %s pp in males and %s pp in females (female minus male: %s; Np = %s).', ...
-        Label, mean_sd_string(SSex.mean1, SSex.std1), mean_sd_string(SSex.mean2, SSex.std2), ...
-        stat_fragment(SSex, 'df', SSex.df), n_string(sum(SSex.N)))};
+        sprintf('(male: %s pp; female: %s pp; %s, N = %s)', ...
+        mean_sd_string(SSex.mean1, SSex.std1), mean_sd_string(SSex.mean2, SSex.std2), ...
+        stat_fragment(SSex, 'NLabel', ''), n_string(sum(SSex.N)))};
 end
 
 
@@ -209,7 +209,8 @@ for ReportSentenceIdx = 1:size(ReportSentences, 1)
         if ~any(ReportRow); continue; end
         ReportFound(ReportMeasureIdx) = true;
         ReportSignificant(ReportMeasureIdx) = ReportModel.Coefficients.pValue(ReportRow) < 0.05;
-        ReportStats{ReportMeasureIdx} = lme_term_fragment(ReportModel, ReportCoefficient);
+        ReportStats{ReportMeasureIdx} = strrep(lme_term_fragment(ReportModel, ReportCoefficient), ...
+            'beta = ', [char(946), ' = ']);
     end
     if ~any(ReportFound)
         ReportSentence = sprintf('No %s model could be fit in %s.', ReportFactor, ReportDatasetName);
@@ -253,10 +254,10 @@ for ReportSentenceIdx = 1:size(ReportSentences, 1)
             ReportParts{ReportPartIdx} = [ReportShortNames{ReportMeasureIdx}, ': ', ReportStats{ReportMeasureIdx}];
         end
         if ReportMentionDataset
-            ReportSentence = ['The effect of ', ReportFactor, ' was never significant in ', ReportDatasetName, ...
+            ReportSentence = ['The effect of ', ReportFactor, ' was not significant in ', ReportDatasetName, ...
                 ' (', strjoin(ReportParts, '; '), ').'];
         else
-            ReportSentence = ['The effect of ', ReportFactor, ' was never significant (', strjoin(ReportParts, '; '), ').'];
+            ReportSentence = ['The effect of ', ReportFactor, ' was not significant for any measure (', strjoin(ReportParts, '; '), ').'];
         end
     end
     ReportParagraphIdx = ReportSentences{ReportSentenceIdx, 1};

@@ -110,7 +110,7 @@ fprintf('  Within > between (one-sided, %s permutations): %s\n', ...
 
 
 % Text for the paper
-ResultsText(end+1, :) = {Heading, 'Spatial similarity across nights', sprintf('Mean within-participant iota topographic correlation was r = %s (Np = %s; Fisher-z mean), versus r = %s between participants (%s random re-pairings; %s).', ...
+ResultsText(end+1, :) = {Heading, 'Spatial similarity across nights', sprintf('an average r of %s (N = %s; using Fisher''s z transformation), exceeding similarity between different individuals (r = %s; %s random re-pairings, %s)', ...
     r_string(tanh(ObservedZ)), n_string(numel(WithinZ)), r_string(tanh(mean(BetweenZ))), n_string(nPerm), stat_fragment(PermStats))};
 
 
@@ -137,6 +137,7 @@ Types = Types(1:nExamples, :);
 % can treat it as a single category. Applied to the full unique table so
 % panel B's bar chart shows every category, including "No peak".
 OtherCode = 11;
+UnclearTopographyProportion = nnz(MetadataUnique.TopoType == 10)/nnz(MetadataUnique.TopoType ~= 0);
 MetadataUnique.TopoType(~ismember(MetadataUnique.TopoType, Types(:,1)) & MetadataUnique.TopoType ~= 0) = OtherCode;
 MetadataUniqueMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
 
@@ -161,11 +162,12 @@ for ExampleIdx = 1:size(Types, 1)
     fprintf('  %s: %s (Np = %s)\n', TitleStr, ...
         pct_string(Types(ExampleIdx, 3)/100), n_string(Types(ExampleIdx, 2)));
     % Text for the paper
-    ResultsText(end+1, :) = {Heading, 'Topography variants', ...
-        sprintf('%s topographies accounted for %s of participants with a peak (Np = %s).', ...
-        TitleStr, pct_string(Types(ExampleIdx, 3)/100), n_string(Types(ExampleIdx, 2)))};
+    ResultsText(end+1, :) = {Heading, ['Topography prevalence: ', char(TitleStr)], ...
+        pct_string(Types(ExampleIdx, 3)/100)};
 end
 
+ResultsText(end+1, :) = {Heading, 'Unclassifiable topographies', ...
+    pct_string(UnclearTopographyProportion)};
 
 %%% (c) Pairwise peak property differences across topo categories
 % Run unpaired t-tests per pair, apply FDR across all pairs per measure,

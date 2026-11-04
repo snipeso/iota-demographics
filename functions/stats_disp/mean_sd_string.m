@@ -1,5 +1,5 @@
 function S = mean_sd_string(Mean, SD, Decimals)
-% Format mean and SD as "M.MM \xb1 S.SS". Decimals defaults to 2.
+% Format mean and SD with a plus-minus symbol. Decimals defaults to 2.
 
 arguments
     Mean (1,1) double
@@ -8,5 +8,5 @@ arguments
 end
 
 fmt = ['%.', num2str(Decimals), 'f'];
-S = [num2str(Mean, fmt), ' +- ', num2str(SD, fmt)];
+S = [num2str(Mean, fmt), ' ', char(177), ' ', num2str(SD, fmt)];
 end

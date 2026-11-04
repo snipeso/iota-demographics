@@ -113,8 +113,7 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
 
     % Text for the paper
     ResultsText(end+1, :) = {Heading, 'Paired beta and iota transition midpoints', ...
-        sprintf('%s, beta minus iota midpoint: mean difference = %s min (%s).', ...
-        TLabel, num_string(S.mean_diff), stat_fragment(S, 'df', S.df))};
+        transition_text(TLabel, S)};
 end
 
 
@@ -206,6 +205,7 @@ end
 
 function Rows = stage_comparison_text(Heading, PA)
 Rows = {};
+IotaParts = {};
 for BandName = {'Iota', 'Beta', 'Theta'}
     BandIdx = find(strcmp(PA.Bands, BandName{1}));
     if strcmp(BandName{1}, 'Iota'); StagesToPrint = {'W', 'N1', 'N2', 'N3'};
@@ -215,10 +215,31 @@ for BandName = {'Iota', 'Beta', 'Theta'}
         StageIdx = find(strcmp(PA.Stages, StageName{1}));
         PrintedStat = struct('StatID', 't_paired', 't', PA.Tvals(BandIdx, StageIdx), ...
             'p', PA.Padj(BandIdx, StageIdx), 'd', PA.Dvals(BandIdx, StageIdx), 'N', PA.Nvals(BandIdx, StageIdx));
-        Rows(end+1, :) = {Heading, 'Paired comparisons of peak amplitudes', ...
-            sprintf('%s peak amplitude, REM minus %s: %s (FDR corrected across the peak-amplitude table).', ...
-            BandName{1}, StageName{1}, stat_fragment(PrintedStat, 'df', PrintedStat.N-1))};
+        if strcmp(BandName{1}, 'Theta')
+            Frag = stat_fragment(PrintedStat, 'StatLabel', 't', 'NLabel', 'N');
+        else
+            Frag = stat_fragment(PrintedStat, 'StatLabel', 't', 'NLabel', '', 'df', PrintedStat.N-1);
+        end
+        if strcmp(BandName{1}, 'Iota')
+            Label = ['R vs ', StageName{1}];
+            if strcmp(StageName{1}, 'W'); Label = [Label, ' peak amplitudes']; end
+            IotaParts{end+1} = [Label, ': ', Frag];
+        else
+            Rows(end+1, :) = {Heading, [BandName{1}, ' peak amplitude'], ...
+                ['(R vs ', StageName{1}, ': ', Frag, ')']};
+        end
     end
 end
+Rows = [{Heading, 'Iota peak amplitudes across sleep stages', ['(', strjoin(IotaParts, '; '), ')']}; Rows];
+end
 
+function Text = transition_text(TLabel, S)
+% Preserve the fitted test and its sign; report the interval as a duration.
+if strcmp(TLabel, 'IntoREM')
+    Label = 'Beta activity anticipates the rise of iota by';
+else
+    Label = 'Beta activity decreases after iota by';
+end
+Text = sprintf('%s %s min (%s)', Label, num_string(abs(S.mean_diff)), ...
+    stat_fragment(S, 'StatLabel', 't', 'NLabel', 'N'));
 end

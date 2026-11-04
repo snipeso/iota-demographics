@@ -63,7 +63,7 @@ for PredictorIdx = 1:numel(CycleScalePredictors)
         'Cannot standardize %s: insufficient data or zero variation.', PredictorName);
 end
 CycleScalingNote = sprintf(['Cycle number and REM duration were z-scored using the same pooled cycle-level means and SDs for both bands ' ...
-    '(cycle number: mean %.3g, SD %.3g; REM duration: mean %.3g min, SD %.3g min). ' ...
+    '(cycle number: mean %.3g cycles, SD %.3g cycles; REM duration: mean %.3g min, SD %.3g min). ' ...
     'Power remains in periodic-power units; predictor coefficients are per 1 SD. ' ...
     'The bandwidth contrast is broad minus narrow at average cycle number and REM duration.'], ...
     CyclePredictorMeans(1), CyclePredictorSDs(1), CyclePredictorMeans(2), CyclePredictorSDs(2));
@@ -117,7 +117,7 @@ fprintf('%s\n\n', CyclePowerParagraph);
 
 
 % Text for the paper
-ResultsText(end+1, :) = {Heading, 'Linear mixed effects model of iota during sleep cycles', [char(CyclePowerModels.Iota.Formula), '. ', CycleScalingNote, ' ', CyclePowerParagraph]};
+ResultsText(end+1, :) = {Heading, 'Linear mixed effects model of iota during sleep cycles', CyclePowerParagraph};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Text for the paper
@@ -133,7 +133,7 @@ function CyclePowerParagraph = cycle_power_text(CyclePowerModels)
 % Text for the paper: project-specific wording stays in this script.
 ReportModel = CyclePowerModels.Iota;
 ReportMainTerms = { ...
-    'Bandwidth_broad', 'bandwidth', 'broad vs narrow'; ...
+    'Bandwidth_broad', 'bandwidth', 'broad referenced to narrow'; ...
     'CycleIdx', 'sleep cycle', ''; ...
     'REMDur', 'REM duration', ''};
 ReportInteractionTerms = { ...
@@ -143,7 +143,7 @@ ReportMainItems = cell(1, size(ReportMainTerms, 1));
 ReportMainSignificant = false(size(ReportMainItems));
 for ReportTermIdx = 1:numel(ReportMainItems)
     ReportRow = strcmp(ReportModel.Coefficients.Name, ReportMainTerms{ReportTermIdx, 1});
-    ReportStat = lme_term_fragment(ReportModel, ReportMainTerms{ReportTermIdx, 1});
+    ReportStat = strrep(lme_term_fragment(ReportModel, ReportMainTerms{ReportTermIdx, 1}), 'beta = ', [char(946), ' = ']);
     if ~isempty(ReportMainTerms{ReportTermIdx, 3})
         ReportStat = [ReportMainTerms{ReportTermIdx, 3}, ': ', ReportStat];
     end
@@ -163,7 +163,7 @@ for ReportTermIdx = 1:numel(ReportInteractionItems)
             ReportInteractionSigns{ReportTermIdx} = 'positive';
         end
         ReportInteractionItems{ReportTermIdx} = [ReportInteractionTerms{ReportTermIdx, 2}, ...
-            ' (', lme_term_fragment(ReportModel, ReportInteractionTerms{ReportTermIdx, 1}), ')'];
+            ' (', strrep(lme_term_fragment(ReportModel, ReportInteractionTerms{ReportTermIdx, 1}), 'beta = ', [char(946), ' = ']), ')'];
     else
         ReportInteractionItems{ReportTermIdx} = [ReportInteractionTerms{ReportTermIdx, 2}, ' (not retained)'];
     end
@@ -218,12 +218,11 @@ else
     end
     if any(~ReportInteractionSignificant)
         ReportInteractionClause = [ReportInteractionClause, ...
-            '; no significant interaction with bandwidth emerged for ', ReportJoined{4}];
+            ', but no significant interaction with bandwidth for ', ReportJoined{4}];
     end
     ReportInteractionClause = [ReportInteractionClause, '.'];
 end
-CyclePowerParagraph = ['Cycle number and REM duration were z-scored; their coefficients express changes in periodic power per one standard deviation. ', ...
-    ReportMainClause, ReportInteractionClause];
+CyclePowerParagraph = [ReportMainClause, ReportInteractionClause];
 end
 
 function ReportText = display_paper_text(Heading, ResultsText)

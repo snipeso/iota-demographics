@@ -19,6 +19,8 @@ function S = stat_fragment(Stats, opts)
 %
 % Name-value options:
 %   NLabel : printed count unit: 'Np' (default), 'Nr', or an explicit unit.
+%            Use '' to omit N (for example when reporting df instead).
+%   StatLabel : optional display label, e.g. 't'; defaults to Stats.StatID.
 %   p  : override the displayed p-value (e.g. an FDR-corrected p that differs
 %        from the raw Stats.p).
 %   df : append "df = X". Only pass this when df departs from the sample size
@@ -33,6 +35,7 @@ arguments
     opts.p = []
     opts.df = []
     opts.NLabel (1,:) char = 'Np'
+    opts.StatLabel (1,:) char = ''
 end
 
 if ~isfield(Stats, 'StatID')
@@ -42,14 +45,16 @@ end
 
 p = Stats.p;
 if ~isempty(opts.p); p = opts.p; end
+StatLabel = Stats.StatID;
+if ~isempty(opts.StatLabel); StatLabel = opts.StatLabel; end
 
 switch Stats.StatID
     case {'t_paired', 't_unpaired'}
-        Parts = {[Stats.StatID, ' = ', num_string(Stats.t)], ['p ', p_relation_string(p)]};
+        Parts = {[StatLabel, ' = ', num_string(Stats.t)], ['p ', p_relation_string(p)]};
         if isfield(Stats, 'd') && isfinite(Stats.d)
             Parts{end+1} = ['d = ', d_string(Stats.d)];
         end
-        if isfield(Stats, 'N') && isscalar(Stats.N) && isfinite(Stats.N)
+        if ~isempty(opts.NLabel) && isfield(Stats, 'N') && isscalar(Stats.N) && isfinite(Stats.N)
             Parts{end+1} = [opts.NLabel, ' = ', n_string(Stats.N)];
         end
         if ~isempty(opts.df) && isfinite(opts.df)
@@ -57,7 +62,7 @@ switch Stats.StatID
         end
 
     case {'z_steiger', 'z_fisher', 'z_perm'}
-        Parts = {[Stats.StatID, ' = ', num_string(Stats.z)], ['p ', p_relation_string(p)]};
+        Parts = {[StatLabel, ' = ', num_string(Stats.z)], ['p ', p_relation_string(p)]};
 
     otherwise
         error('stat_fragment:unknownStatID', ...
