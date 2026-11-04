@@ -12,16 +12,7 @@ PowerFiles = oscip.list_filenames(Paths.Power, '.mat');
 ScoringFiles = oscip.list_filenames(Paths.Scoring, '.mat');
 % PowerFilesAdjusted = replace(PowerFiles, 'time1_', 'time');
 
-ParametersFOOOF = Parameters.FOOOF;
-MaxChannelsToInterpolate = Parameters.MaxChannelsToInterpolate;
-MinTime = Parameters.MinChannelData;
-EpochLength = Parameters.EpochLength;
-MinEpochs = MinTime*60/EpochLength;
 
-MinGapTime = Parameters.MinGap;
-MinGapEpochs = MinGapTime*60/EpochLength;
-
-ScoringIndexes = Parameters.ScoringIndexes;
 ScoringLabels = Parameters.ScoringLabels;
 
 load(fullfile(Paths.Metadata, 'chanLocs.mat'), 'eloc')
@@ -53,8 +44,6 @@ for FileIdx = 1:numel(PowerFiles)
     load(fullfile(Paths.Power, PowerFile), 'f', 'spec')
 
     % rename parameters
-    EpochLength = stageData.win;
-    SampleRate = stageData.srate;
     Frequencies = f';
 
     % reformat scoring

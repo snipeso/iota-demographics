@@ -41,7 +41,7 @@ for FileIdx = 1:numel(Files)
     % remove last 4 channels 
     EpochPower = EpochPower(1:60, :, :);
 
-    [Scoring, nExtra] = oscip.utils.fix_off_by_one_scoring(Scoring, size(EpochPower, 2), 2);
+    Scoring = oscip.utils.fix_off_by_one_scoring(Scoring, size(EpochPower, 2), 2);
 
     if all(isnan(Scoring))
         disp(['Skipping for bad scoring ', File])

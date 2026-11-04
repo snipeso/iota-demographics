@@ -34,7 +34,6 @@ Labels      = {'Monozygotic', 'Dizygotic'};
 ShortLabels = {'MZ', 'DZ'};
 
 Measures      = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
-MeasureLabels = {'Frequency (Hz)', 'Amplitude (pp)', 'Bandwidth (Hz)'};
 MeasureTitles = {'Frequency',      'Amplitude',      'Bandwidth'};
 SizeVariable  = 'R_PeakAmplitude_Iota';
 
@@ -76,7 +75,7 @@ end
 
 %%% C) REM spectra: 5 MZ (top row) + 5 DZ (bottom row) example pairs
 
-SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 4], true, 'C', PlotProps); axis off
+chART.sub_plot([], Grid, [2, 1], [1, 4], true, 'C', PlotProps); axis off
 SpaceB = chART.sub_plot([], Grid, [2, 1], [1, 4], true, '', PlotProps);
 axis off
 MiniGrid = [2, nExPairs];
@@ -113,12 +112,12 @@ set(legend, 'itemtokensize', [10 10], 'FontSize', PlotProps.Text.LegendSize)
 MiniGrid = [2 3];
 
 
-Space = chART.sub_plot([], Grid, [3, 1], [1, 2], true, 'D', PlotProps); axis off
+chART.sub_plot([], Grid, [3, 1], [1, 2], true, 'D', PlotProps); axis off
 Space = chART.sub_plot([], Grid, [3, 1], [1, 2], false, '', PlotProps); axis off
 
 plot_topo_pairs(TopoIdxs{1}, PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
 
-Space = chART.sub_plot([], Grid, [3, 3], [1, 2], true, 'E', PlotProps); axis off
+chART.sub_plot([], Grid, [3, 3], [1, 2], true, 'E', PlotProps); axis off
 Space = chART.sub_plot([], Grid, [3, 3], [1, 2], false, '', PlotProps); axis off
 plot_topo_pairs(TopoIdxs{2}, PeriodicTopographies, Chanlocs, REMStageIdx, IotaBandIdx, MiniGrid, Space, PlotProps)
 
@@ -132,7 +131,6 @@ nPairs = numel(AllIdxs);
 nCols  = 6;
 nRows  = ceil(nPairs / nCols);
 
-PlotProps = PlotProps;
 PlotProps.Axes.xPadding = 3;
 PlotProps.Axes.yPadding = 3;
 
@@ -180,7 +178,6 @@ figure('Units', 'centimeters', 'Position', [0 0 PlotProps.Figure.Width nTopoRows
 Space = chART.sub_plot([], [1, 1], [1, 1], [], false, '', PlotProps);
 axis off
 
-ColLabels = {'MZ Twin 1', 'MZ Twin 2', 'DZ Twin 1', 'DZ Twin 2'};
 
 for TwinIdx = 1:2
     for RowIdx = 1:numel(ZygIdxs{TwinIdx})
@@ -196,12 +193,8 @@ for TwinIdx = 1:2
                 axis off
             end
 
-            % if RowIdx == 1
-            %     title(ColLabels{ColIdx})
-            % end
             title(PairIdx);
 
-            RecName = MetadataStruct.(['Twin', num2str(MemberIdx)]).File{PairIdx};
         end
     end
 end
