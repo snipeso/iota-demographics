@@ -1,8 +1,8 @@
 % Compares REM with wake, N1, N2 and N3 across frequency bands using
 % AllStagePeaksByBand.mat. Saves paired tests for log power, periodic power
 % and peak amplitude as Supplementary Tables 1–3 in Results/Stats.
-% Uses CyclePeriodicActivity.mat and Transitions.mat for the REM duration
-% and transition analyses. Saves the statistics and report in Results/Stats.
+% Uses Transitions.mat for the paired beta and iota transition tests.
+% Saves the statistics and report in Results/Stats.
 
 %% Parameters and shared metadata
 
@@ -16,71 +16,22 @@ StatsResultsFolder = check_folder(Paths.Stats);
 Heading = 'Iota specificity to REM sleep';
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
-[Metadata, MetadataUnique] = adjust_metadata(Metadata);
+[~, MetadataUnique] = adjust_metadata(Metadata);
 
 
 %% Iota specificity to REM sleep
 
-ResultsText = {};
 section_header(Heading)
-
-% Prepare inputs for the REM duration and transition comparisons
-load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
-AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
-AllCycleDataAboveThreshold = AllCycleData;
-
-for BandIdx = 1:numel(BandLabels)
-     BandName = BandLabels{BandIdx};
-    AllCycleDataAboveThreshold.(['CustomPower_' BandName])(AllCycleDataAboveThreshold.(['R_PeakAmplitude_', BandName]) < AmplitudeThreshold) = nan;
-end
 
 SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
 
 
-% REM vs other stages iota peak amplitude
+% Paired peak-amplitude tests for the manuscript and Supplementary Tables 1–3.
 StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLabels, StatsResultsFolder, Parameters.Stats);
-
-% --- iota R-vs-other-stages sentence fragments (main text Fig 4C paragraph)
-fprintf('\nREM vs non-REM iota peak amplitude (FDR-corrected over Suppl Table 3):\n');
-PA = StageStats.PeakAmplitude;
-IotaIdx = find(strcmp(PA.Bands, 'Iota'));
-BetaIdx = find(strcmp(PA.Bands, 'Beta'));
-for StageIdx = 1:numel(PA.Stages)
-    Frag = stat_fragment(struct('StatID', 't_paired', 't', PA.Tvals(IotaIdx, StageIdx), ...
-        'p', PA.Padj(IotaIdx, StageIdx), 'd', PA.Dvals(IotaIdx, StageIdx), ...
-        'N', PA.Nvals(IotaIdx, StageIdx)));
-    fprintf('  R vs %s: %s\n', PA.Stages{StageIdx}, Frag);
-end
-fprintf('Beta peak amplitude: REM versus wake:\n');
-WStageIdx = find(strcmp(PA.Stages, 'W'));
-fprintf('  R vs W (beta peak amplitude): %s\n', stat_fragment(struct('StatID', 't_paired', ...
-    't', PA.Tvals(BetaIdx, WStageIdx), 'p', PA.Padj(BetaIdx, WStageIdx), ...
-    'd', PA.Dvals(BetaIdx, WStageIdx), 'N', PA.Nvals(BetaIdx, WStageIdx))));
+ResultsText = stage_comparison_text(Heading, StageStats.PeakAmplitude);
 
 
-ResultsText = [ResultsText; stage_comparison_text(Heading, PA)];
-fprintf('Theta peak amplitude: %s\n', ...
-    ResultsText{strcmp(ResultsText(:, 2), 'Theta peak amplitude'), 3});
-
-
-section_header('Custom power by REM duration for iota and beta')
-
-RemDur  = AllCycleDataAboveThreshold.REMDur;
-IotaPow = AllCycleDataAboveThreshold.CustomPower_Iota;
-BetaPow = AllCycleDataAboveThreshold.CustomPower_Beta;
-
-% (i) per-panel pairwise (matches Fig 4F)
-ValidIota = isfinite(RemDur) & isfinite(IotaPow);
-ValidBeta = isfinite(RemDur) & isfinite(BetaPow);
-[rIotaFig, pIotaFig] = corr(RemDur(ValidIota), IotaPow(ValidIota));
-[rBetaFig, pBetaFig] = corr(RemDur(ValidBeta), BetaPow(ValidBeta));
-
-ResultsText(end+1, :) = {Heading, 'Periodic power and REM duration', sprintf('Iota periodic power and REM duration: %s; beta periodic power and REM duration: %s. These pooled correlations do not account for repeated measures.', ...
-    corr_fragment(rIotaFig, pIotaFig, nnz(ValidIota), 'cycles'), ...
-    corr_fragment(rBetaFig, pBetaFig, nnz(ValidBeta), 'cycles'))};
-
-
-TransitionHeading = sprintf('Paired beta and iota transition midpoints (REM iota amplitude >= %s pp)', ...
+TransitionHeading = sprintf('Paired beta and iota transition midpoints (both REM peak amplitudes >= %s pp)', ...
     num_string(AmplitudeThreshold, 1));
 section_header(TransitionHeading)
 
@@ -94,13 +45,9 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
     MidpointBeta = SigArr(:, BetaIdx, SigMidpointCol);
     MidpointIota = SigArr(:, IotaIdx, SigMidpointCol);
     ValidPair = isfinite(MidpointBeta) & isfinite(MidpointIota) & ...
+        SigmoidData.MetadataUnique.R_PeakAmplitude_Beta >= AmplitudeThreshold & ...
         SigmoidData.MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
     S = paired_ttest(MidpointIota(ValidPair), MidpointBeta(ValidPair), Parameters.Stats);
-    fprintf('\nSigmoid midpoint (%s): iota %s min, beta %s min; beta-minus-iota mean diff = %s min; %s\n', ...
-        TLabel, mean_sd_string(S.mean1, S.std1), mean_sd_string(S.mean2, S.std2), ...
-        num_string(S.mean_diff, 2), ...
-        stat_fragment(S));
-
     ResultsText(end+1, :) = {Heading, TransitionHeading, transition_text(TLabel, S)};
 end
 

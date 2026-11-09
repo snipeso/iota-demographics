@@ -5,8 +5,6 @@
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-Bands = Parameters.Bands;
-BandLabels = fieldnames(Bands);
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 BandwidthLimit = Parameters.SplitBandwidthValue;
 StatsResultsFolder = check_folder(Paths.Stats);
@@ -21,7 +19,6 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 ResultsText = {};
 section_header(Heading)
 
-section_header('Narrowband proportions by age')
 
 % Proportions for all detected peaks and for peaks >=0.3 pp.
 % Boundaries explicitly requested by the author.
@@ -40,70 +37,16 @@ PeakSets = {'all detected peaks', HasPeak; ...
 
 for SetIdx = 1:size(PeakSets, 1)
     InSet = PeakSets{SetIdx, 2} & ~isnan(AgeGroup);
-    fprintf('\nProportion narrowband (BW < %.1f Hz) by age group, %s:\n', ...
-        BandwidthLimit, PeakSets{SetIdx, 1});
     for GroupIdx = 1:numel(AgeGroupLabels)
         InGroup = InSet & AgeGroup == GroupIdx;
         nNarrow = nnz(InGroup & IsNarrow);
         nTotal = nnz(InGroup);
-        fprintf('  %s: narrow = %s / %s (%s)\n', AgeGroupLabels{GroupIdx}, ...
-            n_string(nNarrow), n_string(nTotal), pct_string(nNarrow / max(nTotal, 1)));
         ResultsText(end+1, :) = {Heading, [AgeGroupLabels{GroupIdx}, ', ', PeakSets{SetIdx, 1}, ': narrowband proportion'], ...
             sprintf('%s (%s/%s)', pct_string(nNarrow/nTotal), n_string(nNarrow), n_string(nTotal))};
     end
 
 end
 
-
-% Pearson correlations Age x {Frequency, Amplitude, Bandwidth} for iota
-AgeMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
-AgeMeasureLabels = {'Frequency', 'Amplitude', 'Bandwidth'};
-
-LargeAmpMask = MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
-
-for MeasureIdx = 1:numel(AgeMeasures)
-    Vals = MetadataUnique.(AgeMeasures{MeasureIdx});
-
-    ValidLarge = isfinite(Vals) & isfinite(MetadataUnique.Age) & LargeAmpMask;
-    [rLarge, pLarge] = corr(MetadataUnique.Age(ValidLarge), Vals(ValidLarge));
-
-    ValidSmall = isfinite(Vals) & isfinite(MetadataUnique.Age) & ~LargeAmpMask;
-    if nnz(ValidSmall) > 3
-        [rSmall, pSmall] = corr(MetadataUnique.Age(ValidSmall), Vals(ValidSmall));
-        FragSmall = corr_fragment(rSmall, pSmall, nnz(ValidSmall));
-    else
-        FragSmall = '(too few small-amp peaks)';
-    end
-
-    fprintf('Age x iota %s:\n', AgeMeasureLabels{MeasureIdx});
-    fprintf('  Peaks >= %.1f pp: %s\n', AmplitudeThreshold, corr_fragment(rLarge, pLarge, nnz(ValidLarge)));
-    fprintf('  Peaks <  %.1f pp: %s\n', AmplitudeThreshold, FragSmall);
-    ResultsText(end+1, :) = {Heading, 'Age correlations of iota peak properties', ...
-        sprintf('Age and peak %s: peaks >=%s pp, %s; peaks <%s pp, %s.', ...
-        lower(AgeMeasureLabels{MeasureIdx}), num_string(AmplitudeThreshold, 1), corr_fragment(rLarge, pLarge, nnz(ValidLarge)), ...
-        num_string(AmplitudeThreshold, 1), FragSmall)};
-end
-
-
-% Beta vs iota sigmoid midpoint difference shrinks with age (Fig 5G)
-SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
-BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
-IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
-SigMidpointCol = 3;
-PairAboveThreshold = ...
-    SigmoidData.MetadataUnique.R_PeakAmplitude_Beta >= AmplitudeThreshold & ...
-    SigmoidData.MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
-
-MidpointDiffInto = SigmoidData.SigmoidsIntoREM(:, IotaIdx, SigMidpointCol) - ...
-    SigmoidData.SigmoidsIntoREM(:, BetaIdx, SigMidpointCol);
-Valid = PairAboveThreshold & isfinite(MidpointDiffInto) & ...
-    isfinite(SigmoidData.MetadataUnique.Age);
-[rMidpointDiff, p] = corr(MidpointDiffInto(Valid), SigmoidData.MetadataUnique.Age(Valid));
-fprintf('\nIota-minus-beta sigmoid midpoint diff (into REM) vs age:\n');
-fprintf('  %s\n', corr_fragment(rMidpointDiff, p, nnz(Valid)));
-
-
-ResultsText(end+1, :) = {Heading, 'Age and beta-iota transition timing difference', sprintf('The iota-minus-beta transition midpoint difference into REM correlated with age: %s.', corr_fragment(rMidpointDiff, p, nnz(Valid)))};
 
 % Descriptive prevalence counts for the paper.
 for AgeLabel = {'children under 12', 'adults over 55'}

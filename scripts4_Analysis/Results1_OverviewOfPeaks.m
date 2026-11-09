@@ -5,7 +5,7 @@
 % twice or three times the dominant lower-frequency peak and that peak is
 % at least as large. Each stage uses all selected participants as its
 % denominator. Missing stage spectra count as no detected peak.
-% Prints counts and percentages and saves text, CSV and MAT results in Results/Stats.
+% Saves supplementary classification counts and percentages as CSV and MAT files in Results/Stats.
 
 
 %% Parameters and shared metadata
@@ -71,12 +71,6 @@ for ScoringIdx = numel(ScoringLabels):-1:1
 end
 
 
-ReportText = sprintf('%s\nOne selected recording per participant (maximum TimeREM).\nPotential harmonic: within %g Hz of 2x or 3x a lower-frequency peak with equal or greater amplitude.\nDenominator: all selected participants in every stage; no peak includes missing stage spectra.\n\n%s\n', ...
-    Heading, HarmonicRange, strjoin(ResultsText(:, 3), newline));
-fprintf('%s', ReportText);
-File = fopen(fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks.txt'), 'w', 'n', 'UTF-8');
-fprintf(File, '%s', ReportText);
-fclose(File);
 writetable(PeakClassification, fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks_counts.csv'));
 save(fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks_results.mat'), ...
     'ResultsText', 'PeakClassification', 'HarmonicRange', 'Parameters');

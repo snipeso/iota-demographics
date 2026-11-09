@@ -88,15 +88,6 @@ pPerm = (sum(NullMeans >= ObservedZ) + 1) / (nPerm + 1);
 zPerm = (ObservedZ - mean(NullMeans)) / std(NullMeans);
 PermStats = struct('StatID', 'z_perm', 'z', zPerm, 'p', pPerm);
 
-section_header('Topography correlations: within- vs between-subject (two nights, permutation test)')
-fprintf('  Within-subject (same person, two nights) iota topography correlation: r = %s (Np = %s).\n', ...
-    r_string(tanh(ObservedZ)), n_string(numel(WithinZ)));
-fprintf('  Between-subject (randomised pairs) iota topography correlation: r = %s (recording pairs = %s).\n', ...
-    r_string(tanh(mean(BetweenZ))), n_string(numel(BetweenZ)));
-fprintf('  Within > between (one-sided, %s permutations): %s\n', ...
-    n_string(nPerm), stat_fragment(PermStats));
-
-
 ResultsText(end+1, :) = {Heading, 'Spatial similarity across nights', sprintf('an average r of %s (Np = %s; using Fisher''s z transformation), exceeding similarity between different individuals (r = %s; %s random re-pairings, %s)', ...
     r_string(tanh(ObservedZ)), n_string(numel(WithinZ)), r_string(tanh(mean(BetweenZ))), n_string(nPerm), stat_fragment(PermStats))};
 
@@ -116,7 +107,6 @@ Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (
 Types(Types(:, 3)< 1, :) = []; % remove rare types
 Types = sortrows(Types, 2, 'descend');
 
- disp(['Max lowest peak of removed types: ', num2str(ceil(Types(nExamples+1, 3))), '%'])
 
 Types = Types(1:nExamples, :);
 
@@ -126,7 +116,6 @@ Types = Types(1:nExamples, :);
 OtherCode = 11;
 UnclearTopographyProportion = nnz(MetadataUnique.TopoType == 10)/nnz(MetadataUnique.TopoType ~= 0);
 MetadataUnique.TopoType(~ismember(MetadataUnique.TopoType, Types(:,1)) & MetadataUnique.TopoType ~= 0) = OtherCode;
-MetadataUniqueMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
 
 % Recompute the percentages shown on panel A relative to the full dataset
 % (above-threshold filter is only used to select which types are "common").
@@ -137,12 +126,9 @@ end
 
 Titles = [reshape(TypeTitles(Types(:, 1)), 1, []), {"Other"}, {"No peak"}];
 
-% (a) Topography proportions -- descriptive
-fprintf('Topography type proportions (unique participants with a peak):\n');
+% Topography proportions reported in the manuscript.
 for ExampleIdx = 1:size(Types, 1)
     TitleStr = strjoin(string(Titles{ExampleIdx}), ' ');
-    fprintf('  %s: %s (Np = %s)\n', TitleStr, ...
-        pct_string(Types(ExampleIdx, 3)/100), n_string(Types(ExampleIdx, 2)));
     ResultsText(end+1, :) = {Heading, ['Topography prevalence: ', char(TitleStr)], ...
         pct_string(Types(ExampleIdx, 3)/100)};
 end
@@ -150,104 +136,29 @@ end
 ResultsText(end+1, :) = {Heading, 'Unclassifiable topographies', ...
     pct_string(UnclearTopographyProportion)};
 
-% (b) Age effect on each topography category (logistic regression)
+% Keep the topography age models in the MAT file for Figure 5 follow-up.
 % Compare each main category against all other unique participants,
 % including participants with no peak, as in the Figure 5 analysis.
 AgeModels = cell(size(Types, 1), 1);
-fprintf('\nLogistic regression: P(category) ~ Age, on unique participants:\n');
 for ExampleIdx = 1:size(Types, 1)
-    TitleStr = char(strjoin(string(Titles{ExampleIdx}), ' '));
     HasThis = double(MetadataUnique.TopoType == Types(ExampleIdx, 1));
     MetadataUniqueModel = table(HasThis, MetadataUnique.Age, 'VariableNames', {'IsThis', 'Age'});
     MetadataUniqueModel(~isfinite(MetadataUniqueModel.Age), :) = [];
-    if height(MetadataUniqueModel) < 2 || numel(unique(MetadataUniqueModel.IsThis)) < 2
-        Fragment = sprintf('%s: insufficient data to estimate the age effect.', TitleStr);
-    else
-        GLMTopo = fitglm(MetadataUniqueModel, 'IsThis ~ Age', 'Distribution', 'binomial');
-        AgeModels{ExampleIdx} = GLMTopo;
-        bAge = GLMTopo.Coefficients.Estimate(strcmp(GLMTopo.Coefficients.Row, 'Age'));
-        pAge = GLMTopo.Coefficients.pValue(strcmp(GLMTopo.Coefficients.Row, 'Age'));
-        Fragment = sprintf('%s: OR per year of age = %s, p %s, Np = %s, Np_cases = %s.', ...
-            TitleStr, num_string(exp(bAge), 3), p_relation_string(pAge), ...
-            n_string(height(MetadataUniqueModel)), n_string(sum(MetadataUniqueModel.IsThis)));
+    if height(MetadataUniqueModel) >= 2 && numel(unique(MetadataUniqueModel.IsThis)) >= 2
+        AgeModels{ExampleIdx} = fitglm(MetadataUniqueModel, 'IsThis ~ Age', 'Distribution', 'binomial');
     end
-    fprintf('  %s\n', Fragment);
-    ResultsText(end+1, :) = {Heading, 'Age effects on topography prevalence (logistic regression)', Fragment};
 end
 
-% (c) Pairwise peak property differences across topo categories
-% Run unpaired t-tests per pair, apply FDR across all pairs per measure,
-% emit fragments only for surviving pairs.
-PairCols = {'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', 'R_PeakBandwidth_Iota'};
-PairLabels = {'amplitude', 'frequency', 'bandwidth'};
-TypeCodesMain = [Types(:, 1); OtherCode]; % exclude participants without a peak
-ClassLabelsMain = cellfun(@(t) char(strjoin(string(t), ' ')), Titles(1:end-1), 'UniformOutput', false);
-nCatsMain = numel(TypeCodesMain);
-
-fprintf('\nPairwise category differences (unpaired t-tests, FDR-corrected per measure):\n');
-for MeasureIdx = 1:numel(PairCols)
-    DataCells = cell(1, nCatsMain);
-    for CatIdx = 1:nCatsMain
-        Rows = MetadataUniqueMain.TopoType == TypeCodesMain(CatIdx);
-        DataCells{CatIdx} = MetadataUniqueMain.(PairCols{MeasureIdx})(Rows);
-        DataCells{CatIdx} = DataCells{CatIdx}(~isnan(DataCells{CatIdx}));
-    end
-
-    PairStats = cell(nCatsMain);
-    pVec = [];
-    PairIndices = [];
-    for ii = 1:nCatsMain-1
-        for jj = ii+1:nCatsMain
-            PairStats{ii, jj} = unpaired_ttest(DataCells{ii}, DataCells{jj}, Parameters.Stats);
-            pVec(end+1, 1) = PairStats{ii, jj}.p; %#ok<SAGROW>
-            PairIndices(end+1, :) = [ii, jj]; %#ok<SAGROW>
-        end
-    end
-
-    [~, ~, ~, pFDR] = fdr_bh(pVec, Parameters.Stats.Alpha, Parameters.Stats.ttest.dep);
-
-    fprintf('\n  Peak %s -- surviving FDR (p < %.2f):\n', ...
-        PairLabels{MeasureIdx}, Parameters.Stats.Alpha);
-    anyHit = false;
-    for idx = 1:numel(pFDR)
-        if pFDR(idx) < Parameters.Stats.Alpha
-            ii = PairIndices(idx, 1); jj = PairIndices(idx, 2);
-            S = PairStats{ii, jj};
-            fprintf('    %s vs %s: %s (Np = %s vs %s)\n', ...
-                ClassLabelsMain{ii}, ClassLabelsMain{jj}, ...
-                stat_fragment(S, 'p', pFDR(idx)), ...
-                n_string(S.N(2)), n_string(S.N(1)));
-            ResultsText(end+1, :) = {Heading, 'Peak-property comparisons by topography (FDR per measure)', ...
-                sprintf('Peak %s, %s minus %s: %s (Np = %s vs %s).', ...
-                PairLabels{MeasureIdx}, ClassLabelsMain{jj}, ClassLabelsMain{ii}, stat_fragment(S, 'p', pFDR(idx)), ...
-                n_string(S.N(1)), n_string(S.N(2)))};
-            anyHit = true;
-        end
-    end
-    if ~anyHit; fprintf('    (none)\n'); end
-end
-
-
-% Across-session consistency of topography categories
+% Save exact-category agreement separately from spatial similarity.
 % Use the original manual categories in the paired-night tables, before
 % uncommon categories are pooled into "Other" in MetadataUnique.
 BootTopo = [];
 Valid = isfinite(MetadataNight1.TopoType) & isfinite(MetadataNight2.TopoType) & ...
     MetadataNight1.TopoType ~= 0 & MetadataNight2.TopoType ~= 0;
-if ~any(Valid)
-    Fragment = 'No valid paired-session topography categories; category consistency was not estimated.';
-else
+if any(Valid)
     rng(0, 'twister');
     BootTopo = bootstrap_within_diff(MetadataNight1.TopoType(Valid), MetadataNight2.TopoType(Valid), 0);
-    Fragment = sprintf(['The same topography category was assigned across nights in %s of participants, ' ...
-        'versus %s expected by chance (95%% permutation interval %s; ' ...
-        'one-sided permutation p %s; Np = %s; %s permutations).'], ...
-        pct_string(BootTopo.obsProp), pct_string(BootTopo.chanceLevel), ...
-        ci_string(BootTopo.ci95), p_relation_string(BootTopo.p_ge), ...
-        n_string(BootTopo.n), n_string(BootTopo.nPerm));
 end
-fprintf('\nAcross-session topography consistency (exact category match):\n  %s\n', Fragment);
-ResultsText(end+1, :) = {Heading, 'Topography category consistency across nights', Fragment};
 
 
 ReportText = display_paper_text(Heading, ResultsText);

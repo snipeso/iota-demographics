@@ -55,13 +55,6 @@ for PredictorIdx = 1:numel(CycleScalePredictors)
     assert(isfinite(CyclePredictorSDs(PredictorIdx)) && CyclePredictorSDs(PredictorIdx) > 0, ...
         'Cannot standardize %s: insufficient data or zero variation.', PredictorName);
 end
-CycleScalingNote = sprintf(['Cycle number and REM duration were z-scored using the same pooled cycle-level means and SDs for both bands ' ...
-    '(cycle number: mean %.3g cycles, SD %.3g cycles; REM duration: mean %.3g min, SD %.3g min). ' ...
-    'Power remains in periodic-power units; predictor coefficients are per 1 SD. ' ...
-    'The bandwidth contrast is broad minus narrow at average cycle number and REM duration.'], ...
-    CyclePredictorMeans(1), CyclePredictorSDs(1), CyclePredictorMeans(2), CyclePredictorSDs(2));
-fprintf('%s\n', CycleScalingNote);
-
 for BandIdx = 1:numel(CycleBands)
     Band = CycleBands{BandIdx};
     PowerCol = ['CustomPower_', Band];
@@ -90,11 +83,6 @@ for BandIdx = 1:numel(CycleBands)
     CycleFormula = [PowerCol, ' ~ ', FixedEffects, ' + ', RandomEffects];
     CycleModel = fitlme(Tbl, CycleFormula, 'FitMethod', 'REML');
 
-    % full model into the txt file
-    fprintf('\n--- %s power, combined (cycles = %d, Np = %d) ---\n', ...
-        Band, height(Tbl), numel(unique(Tbl.Participant)));
-    fprintf('Prespecified model: %s\n', CycleFormula);
-    disp(CycleModel) % full model saved into the txt file
     CyclePowerModels.(Band) = CycleModel; % for the manuscript paragraph
 
 
@@ -104,9 +92,7 @@ end
 % iota cycle power. Wording is assembled directly below
 % from the prespecified Iota model so it can be pasted straight into the
 % article and regenerated whenever the numbers change.
-section_header('Iota cycle power -- manuscript paragraph')
 CyclePowerParagraph = cycle_power_text(CyclePowerModels);
-fprintf('%s\n\n', CyclePowerParagraph);
 
 
 ResultsText(end+1, :) = {Heading, 'Linear mixed effects model of iota during sleep cycles', CyclePowerParagraph};

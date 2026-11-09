@@ -28,12 +28,10 @@ section_header(Heading)
 PeakAmplitudes = [Metadata.W_PeakAmplitude_Alpha, Metadata.N2_PeakAmplitude_Sigma, Metadata.R_PeakAmplitude_Iota];
 PeakAmplitudes(isnan(Metadata.W_Power_Theta), 1) = NaN;
 AmplitudeLabels = {'Wake alpha peak amplitude', 'N2 sigma peak amplitude', 'REM iota peak amplitude'};
-ConsoleLabels = {'W alpha', 'N2 sigma', 'R iota'};
 for MeasureIdx = 1:numel(AmplitudeLabels)
     Amplitude = PeakAmplitudes(:, MeasureIdx);
     ValidAmplitude = ~isnan(Amplitude);
     Summary = mean_sd_string(mean(Amplitude, 'omitnan'), std(Amplitude, 'omitnan'));
-    fprintf('%s: %s pp\n', ConsoleLabels{MeasureIdx}, Summary);
 
     nRecordings = nnz(ValidAmplitude);
     CountLabel = 'Np';
@@ -69,7 +67,7 @@ ResultsText(end+1, :) = {Heading, 'Inter-session frequency reliability', ...
 
 
 % REM iota peak amplitude for peaks detected in only one of the two nights
-% (the night-to-night mismatches in Suppl. Fig. 2.1F). A peak counts as detected
+% (the night-to-night mismatches in Suppl. Fig. 2.1G). A peak counts as detected
 % when its REM iota peak frequency is finite; for each participant with a
 % peak in exactly one session, take the amplitude from the night it appeared.
 RFreqN1 = MetadataNight1.R_PeakFrequency_Iota;
@@ -82,13 +80,6 @@ SinglePeakAmps = [MetadataNight1.R_PeakAmplitude_Iota(OnlyNight1); ...
 SinglePeakAmps = SinglePeakAmps(isfinite(SinglePeakAmps));
 nMismatch = nnz(OnlyNight1 | OnlyNight2);
 nRepeatedParticipants = nnz(EnoughBothNights);
-fprintf('\nREM iota peak amplitude for peaks detected in only one of two nights (Suppl. Fig. 2.1F):\n');
-fprintf('  %s pp (Np = %s; %s/%s = %s%% of participants have a peak in only one night)\n', ...
-    mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), n_string(numel(SinglePeakAmps)), ...
-    n_string(nMismatch), n_string(nRepeatedParticipants), ...
-    num2str(round(100 * nMismatch / nRepeatedParticipants, 1)));
-
-
 ResultsText(end+1, :) = {Heading, 'Peak in just one session: prevalence', ...
     sprintf('%s (%s/%s)', pct_string(nMismatch/nRepeatedParticipants), ...
     n_string(nMismatch), n_string(nRepeatedParticipants))};

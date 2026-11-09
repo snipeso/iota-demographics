@@ -11,7 +11,6 @@ SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and corr
 StatsResultsFolder = check_folder(Paths.Stats);
 Heading = 'Group differences on REM sleep iota activity';
 DatasetGroups = {'KISPI', 'NIN'};
-DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
 
 
 %% Group differences on REM sleep iota activity
@@ -75,14 +74,6 @@ for DatasetIdx = 1:numel(DatasetGroups)
     ModelMetadata.Group = removecats(categorical(ModelMetadata.Group));
     DemoModels.(DatasetGroups{DatasetIdx}) = struct();
 
-    nParticipants = numel(unique(ModelMetadata.Participant));
-    if height(ModelMetadata) > nParticipants
-        fprintf('\n--- %s (Nr = %d, Np = %d) ---\n', ...
-            DatasetLabels{DatasetIdx}, height(ModelMetadata), nParticipants);
-    else
-        fprintf('\n--- %s (Np = %d) ---\n', DatasetLabels{DatasetIdx}, nParticipants);
-    end
-
     % (i) Continuous peak measures
     for MeasureIdx = 1:numel(PeakMeasures)
         formula = [PeakMeasures{MeasureIdx}, DemoFormulaBase];
@@ -92,8 +83,6 @@ for DatasetIdx = 1:numel(DatasetGroups)
             fprintf('  %s: model failed (%s)\n', PeakMeasures{MeasureIdx}, ME.message);
             continue
         end
-        fprintf('\n  %s (%s):\n', PeakMeasures{MeasureIdx}, formula);
-        disp(DemoLME) % full model into the txt file
         DemoModels.(DatasetGroups{DatasetIdx}).(PeakMeasureKeys{MeasureIdx}) = DemoLME;
     end
 
@@ -105,8 +94,6 @@ for DatasetIdx = 1:numel(DatasetGroups)
         fprintf('  HasIota: model failed (%s)\n', ME.message);
         continue
     end
-    fprintf('\n  iota peak prevalence (%s, binomial GLMM):\n', formula);
-    disp(DemoGLME) % full model into the txt file
     DemoModels.(DatasetGroups{DatasetIdx}).Prevalence = DemoGLME;
 end
 
@@ -114,38 +101,25 @@ end
 % can be pasted straight into the article and regenerated whenever the numbers
 % change: one paragraph for sex (Zurich then Amsterdam), one for ADHD (Zurich),
 % one for insomnia (Amsterdam).
-section_header('Demographic effects -- manuscript paragraphs')
 DemoParagraphs = demographic_text(DemoModels);
-for ParaIdx = 1:numel(DemoParagraphs)
-    fprintf('%s\n\n', DemoParagraphs{ParaIdx});
-end
-
-
 Subheadings = {'Age effects', 'Sex effects', 'ADHD effects', 'Insomnia effects'};
 for ParaIdx = 1:numel(DemoParagraphs)
     ResultsText(end+1, :) = {Heading, Subheadings{ParaIdx}, DemoParagraphs{ParaIdx}};
 end
 
 
-section_header('Peak amplitude: male vs female (age-matched, unpaired)')
 
 % Match males to females by age (sex ignored in the matcher, so the patient
 % group is males and the control group the age-matched females).
 
-AmpMeasures = { ...
-    'R_PeakAmplitude_Iota',   'REM iota'};
+AmpMeasures = {'R_PeakAmplitude_Iota'};
 
 for MeasureIdx = 1:size(AmpMeasures, 1)
-    Col = AmpMeasures{MeasureIdx, 1};
+    Col = AmpMeasures{MeasureIdx};
     StageName = extractBefore(Col, '_');
     MaleData = MetadataUniqueMale.(Col)(~isnan(MetadataUniqueMale.([StageName, '_Power_Theta'])));
     FemaleData = MetadataUniqueFemale.(Col)(~isnan(MetadataUniqueFemale.([StageName, '_Power_Theta'])));
     SSex = unpaired_ttest(MaleData, FemaleData, Stats);
-    fprintf('\n%s peak amplitude, male vs female:\n', AmpMeasures{MeasureIdx, 2});
-    fprintf('  male %s pp (Np = %s) vs female %s pp (Np = %s); %s\n', ...
-        mean_sd_string(SSex.mean1, SSex.std1), n_string(SSex.N(2)), ...
-        mean_sd_string(SSex.mean2, SSex.std2), n_string(SSex.N(1)), ...
-        stat_fragment(SSex));
     ResultsText(end+1, :) = {Heading, 'Age-matched sex comparison', ...
         sprintf('(male: %s pp; female: %s pp; %s, Np = %s)', ...
         mean_sd_string(SSex.mean1, SSex.std1), mean_sd_string(SSex.mean2, SSex.std2), ...
