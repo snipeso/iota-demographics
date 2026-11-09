@@ -1,7 +1,8 @@
 % Wake iota vs REM iota
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
+%% Wake iota vs REM iota
+
+% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -26,17 +27,16 @@ EnoughWake = ~isnan(MetadataUnique.W_Power_Theta);
 EnoughREM = ~isnan(MetadataUnique.R_Power_Theta);
 
 
-%% Comparison between wake and REM sleep iota
+% Comparison between wake and REM sleep iota
 WFreq = MetadataUnique.W_PeakFrequency_Iota;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
 ValidWR = EnoughWake & EnoughREM & isfinite(WFreq) & isfinite(RFreq);
 [rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR), 'N');
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'REM iota versus wake iota peak-frequency correlation', ['(', FragWRCorr, ')']};
 fprintf('Wake vs REM iota peak frequency correlation (all peak pairs, between-subjects):\n  %s\n', FragWRCorr);
 
-%% Comparison between wake and REM sleep iota frequency
+% Comparison between wake and REM sleep iota frequency
 % Split paired iota frequency differences by REM iota peak amplitude.
 REMMinusWakeIota = RFreq - WFreq;
 REMAmplitude = MetadataUnique.R_PeakAmplitude_Iota;
@@ -76,7 +76,6 @@ for AmplitudeGroupIdx = 1:numel(AmplitudeGroups)
             corr_fragment(rWR, pWR, nnz(InGroup)));
     end
 
-    % Text for the paper
     if AmplitudeGroupIdx == 1
         ResultsText(end+1, :) = {Heading, AmplitudeLabels{AmplitudeGroupIdx}, ...
             paired_frequency_text(Differences, SWR, false)};
@@ -108,9 +107,9 @@ ResultsText(end+1, :) = {Heading, 'REM iota versus N2 sigma peak-frequency corre
 fprintf('N2 sigma vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 
 
-%%% wake iota peak presence by REM iota band: do upper-band (>= 35 Hz) REM
-%%% iota peaks lose their wake counterpart more often than lower-band ones?
-%%% Require enough data in both wake and REM before assessing peak absence.
+% wake iota peak presence by REM iota band: do upper-band (>= 35 Hz) REM
+% iota peaks lose their wake counterpart more often than lower-band ones?
+% Require enough data in both wake and REM before assessing peak absence.
 UpperIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota >= 35));
 LowerIotaInREM = isnan(MetadataUnique.W_PeakFrequency_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota < 35));
 
@@ -127,7 +126,7 @@ fprintf('  upper: %s absent / %s; lower: %s absent / %s\n', ...
     n_string(nnz(LowerIotaInREM)), n_string(numel(LowerIotaInREM)));
 fprintf('  chi2 = %s, p %s, OR = %s\n', num_string(chi2WP), p_relation_string(pWP), num_string(ORWP));
 
-%%% wake peak frequency for those with an upper-band (>= 35 Hz) REM iota peak
+% wake peak frequency for those with an upper-band (>= 35 Hz) REM iota peak
 UpperWFreq = MetadataUnique.W_PeakFrequency_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota >= 35);
 UpperWFreq = UpperWFreq(isfinite(UpperWFreq));
 fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s Hz (Np = %s)\n', ...
@@ -139,7 +138,6 @@ fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %
     mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)));
 
 
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'Wake peak absent when REM iota is >=35 Hz', ...
     sprintf('%s (%s/%s)', pct_string(nnz(UpperIotaInREM)/numel(UpperIotaInREM)), ...
     n_string(nnz(UpperIotaInREM)), n_string(numel(UpperIotaInREM)))};
@@ -154,8 +152,7 @@ ResultsText(end+1, :) = {Heading, 'Wake frequency when REM iota is >=35 Hz', ...
 ResultsText(end+1, :) = {Heading, 'REM amplitude when REM iota is >=35 Hz', ...
     sprintf('%s pp (N = %s)', mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)))};
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Text for the paper
+% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results3_1_WakeVsREM_output.txt'), 'w', 'n', 'UTF-8');

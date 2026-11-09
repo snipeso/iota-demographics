@@ -1,7 +1,8 @@
 % Iota specificity to REM sleep
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
+%% Iota specificity to REM sleep
+
+% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -37,7 +38,7 @@ end
 SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
 
 
-%%% REM vs other stages iota peak amplitude
+% REM vs other stages iota peak amplitude
 StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLabels, StatsResultsFolder, Parameters.Stats);
 
 % --- iota R-vs-other-stages sentence fragments (main text Fig 4C paragraph)
@@ -58,7 +59,6 @@ fprintf('  R vs W (beta peak amplitude): %s\n', stat_fragment(struct('StatID', '
     'd', PA.Dvals(BetaIdx, WStageIdx), 'N', PA.Nvals(BetaIdx, WStageIdx))));
 
 
-% Text for the paper
 ResultsText = [ResultsText; stage_comparison_text(Heading, PA)];
 
 
@@ -78,7 +78,6 @@ ValidBeta = isfinite(RemDur) & isfinite(BetaPow);
 nIotaFig = nnz(ValidIota);
 nBetaFig = nnz(ValidBeta);
 
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'Periodic power and REM duration', sprintf('Iota periodic power and REM duration: %s; beta periodic power and REM duration: %s. These pooled correlations do not account for repeated measures.', ...
     corr_fragment(rIotaFig, pIotaFig, nIotaFig, 'cycles'), corr_fragment(rBetaFig, pBetaFig, nBetaFig, 'cycles'))};
 
@@ -104,14 +103,12 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
         num_string(S.mean_diff, 2), ...
         stat_fragment(S));
 
-    % Text for the paper
     ResultsText(end+1, :) = {Heading, 'Paired beta and iota transition midpoints', ...
         transition_text(TLabel, S)};
 end
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Text for the paper
+% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results3_REMSpecificity_output.txt'), 'w', 'n', 'UTF-8');
@@ -130,7 +127,7 @@ StageStats = struct();
 
 for MetricIdx = 1:numel(StatsMetrics)
 
-    %%% run all stats for all pairwise comparisons
+    % Run all stats for the pairwise comparisons
     Metric = StatsMetrics{MetricIdx};
     Pvals = nan(numel(BandLabels), numel(NonREMStages));
     Tvals = nan(numel(BandLabels), numel(NonREMStages));

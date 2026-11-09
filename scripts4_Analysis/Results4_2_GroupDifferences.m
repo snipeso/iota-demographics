@@ -1,7 +1,8 @@
 % Group differences on REM sleep iota activity
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
+%% Group differences on REM sleep iota activity
+
+% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -42,7 +43,7 @@ DatasetGroups = {'KISPI', 'NIN'};
 DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
 
 
-%% Age, sex and diagnosis effects on iota peak properties
+% Age, sex and diagnosis effects on iota peak properties
 
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'SigmoidsIntoREM', 'MetadataUnique')
@@ -114,7 +115,7 @@ for DatasetIdx = 1:numel(DatasetGroups)
     DemoModels.(DatasetGroups{DatasetIdx}).Prevalence = DemoGLME;
 end
 
-%%% Manuscript paragraphs: demographic effects on iota peak measures.
+% Manuscript paragraphs: demographic effects on iota peak measures.
 % Wording is assembled directly below so the paragraphs
 % can be pasted straight into the article and regenerated whenever the numbers
 % change: one paragraph for sex (Zurich then Amsterdam), one for ADHD (Zurich),
@@ -126,14 +127,13 @@ for ParaIdx = 1:numel(DemoParagraphs)
 end
 
 
-% Text for the paper
 Subheadings = {'Age effects', 'Sex effects', 'ADHD effects', 'Insomnia effects'};
 for ParaIdx = 1:numel(DemoParagraphs)
     ResultsText(end+1, :) = {Heading, Subheadings{ParaIdx}, DemoParagraphs{ParaIdx}};
 end
 
 
-%% Age-matched comparison of male and female iota amplitudes
+% Age-matched comparison of male and female iota amplitudes
 disp(' ')
 disp('____Peak amplitude: male vs female (age-matched, unpaired)_____')
 
@@ -155,7 +155,6 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
         mean_sd_string(SSex.mean1, SSex.std1), n_string(SSex.N(2)), ...
         mean_sd_string(SSex.mean2, SSex.std2), n_string(SSex.N(1)), ...
         stat_fragment(SSex));
-    % Text for the paper
     ResultsText(end+1, :) = {Heading, 'Age-matched sex comparison', ...
         sprintf('(male: %s pp; female: %s pp; %s, N = %s)', ...
         mean_sd_string(SSex.mean1, SSex.std1), mean_sd_string(SSex.mean2, SSex.std2), ...
@@ -163,8 +162,7 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
 end
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Text for the paper
+% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences_output.txt'), 'w', 'n', 'UTF-8');
@@ -174,7 +172,7 @@ save(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences_results.mat'), ..
     'ResultsText', 'Parameters', 'DemoModels');
 
 function DemoParagraphs = demographic_text(DemoModels)
-% Text for the paper: cohort names and manuscript wording stay here.
+% Cohort names and manuscript wording stay here.
 ReportMeasures = {'Prevalence', 'Frequency', 'Amplitude', 'Bandwidth'};
 ReportLongNames = {'the prevalence of iota', 'iota peak frequency', 'iota peak amplitude', 'iota peak bandwidth'};
 ReportShortNames = {'prevalence', 'frequency', 'amplitude', 'bandwidth'};

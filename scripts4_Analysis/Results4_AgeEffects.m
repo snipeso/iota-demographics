@@ -1,7 +1,8 @@
 % Age effects on REM sleep iota
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
+%% Age effects on REM sleep iota
+
+% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -27,7 +28,7 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
 
 
-%% Narrowband and broadband proportions by age
+% Narrowband and broadband proportions by age
 disp(' ')
 disp('____basic peak properties_____')
 
@@ -58,7 +59,6 @@ for SetIdx = 1:size(PeakSets, 1)
         nTotal = nnz(InGroup);
         fprintf('  %s: narrow = %s / %s (%s)\n', AgeGroupLabels{GroupIdx}, ...
             n_string(nNarrow), n_string(nTotal), pct_string(nNarrow / max(nTotal, 1)));
-        % Text for the paper
         ResultsText(end+1, :) = {Heading, [AgeGroupLabels{GroupIdx}, ', ', PeakSets{SetIdx, 1}, ': narrowband proportion'], ...
             sprintf('%s (%s/%s)', pct_string(nNarrow/nTotal), n_string(nNarrow), n_string(nTotal))};
     end
@@ -66,7 +66,7 @@ for SetIdx = 1:size(PeakSets, 1)
 end
 
 
-%%% Pearson correlations Age x {Frequency, Amplitude, Bandwidth} for iota
+% Pearson correlations Age x {Frequency, Amplitude, Bandwidth} for iota
 AgeMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
 AgeMeasureLabels = {'Frequency', 'Amplitude', 'Bandwidth'};
 
@@ -90,7 +90,6 @@ for MeasureIdx = 1:numel(AgeMeasures)
     fprintf('Age x iota %s:\n', AgeMeasureLabels{MeasureIdx});
     fprintf('  Peaks >= %.1f pp: %s\n', AmplitudeThreshold, corr_fragment(rLarge, pLarge, nnz(ValidLarge)));
     fprintf('  Peaks <  %.1f pp: %s\n', AmplitudeThreshold, FragSmall);
-    % Text for the paper
     ResultsText(end+1, :) = {Heading, 'Age correlations of iota peak properties', ...
         sprintf('Age and peak %s: peaks >=%s pp, %s; peaks <%s pp, %s.', ...
         lower(AgeMeasureLabels{MeasureIdx}), num_string(AmplitudeThreshold, 1), corr_fragment(rLarge, pLarge, nnz(ValidLarge)), ...
@@ -105,7 +104,7 @@ PairAboveThreshold = ...
     SigmoidData.MetadataUnique.R_PeakAmplitude_Beta >= AmplitudeThreshold & ...
     SigmoidData.MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 
-%%% Beta vs iota sigmoid midpoint difference shrinks with age (Fig 5G)
+% Beta vs iota sigmoid midpoint difference shrinks with age (Fig 5G)
 MidpointDiffInto = SigmoidData.SigmoidsIntoREM(:, IotaIdx, SigMidpointCol) - ...
     SigmoidData.SigmoidsIntoREM(:, BetaIdx, SigMidpointCol);
 Valid = PairAboveThreshold & isfinite(MidpointDiffInto) & ...
@@ -115,7 +114,6 @@ fprintf('\nIota-minus-beta sigmoid midpoint diff (into REM) vs age:\n');
 fprintf('  %s\n', corr_fragment(rMidpointDiff, p, nnz(Valid)));
 
 
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'Age and beta-iota transition timing difference', sprintf('The iota-minus-beta transition midpoint difference into REM correlated with age: %s.', corr_fragment(rMidpointDiff, p, nnz(Valid)))};
 
 % Descriptive prevalence counts for the paper.
@@ -129,8 +127,7 @@ for AgeLabel = {'children under 12', 'adults over 55'}
         AgeLabel{1}, n_string(nnz(InAgeGroup & ~isnan(MetadataUnique.R_PeakFrequency_Iota))), n_string(nnz(InAgeGroup)))};
 end
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Text for the paper
+% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_AgeEffects_output.txt'), 'w', 'n', 'UTF-8');

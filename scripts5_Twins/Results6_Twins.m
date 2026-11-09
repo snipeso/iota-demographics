@@ -1,7 +1,8 @@
 % Iota in twin children
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Setup
+%% Iota in twin children
+
+% Setup
 
 Parameters = twinParameters();
 Alpha = Parameters.Stats.Alpha;
@@ -43,8 +44,7 @@ MeasureRules = { ...
 section_header('Iota in twin children')
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Peak variables: ICC and structural ACE models
+% Peak variables: ICC and structural ACE models
 
 section_header('REM iota peak variables')
 
@@ -115,14 +115,13 @@ for MeasureIdx = 1:numel(PeakResults)
 end
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Figure 6: pair prevalence and within-pair Pearson correlations
+% Figure 6: pair prevalence and within-pair Pearson correlations
 % These use the raw plotted values. ICC/SEM amplitude zero-filling above
 % is a separate data rule and does not change the figure correlations.
 FigureStatisticsText = evalc('print_figure_statistics(MetadataStruct, MeasureFields, MeasureNames, Alpha)');
 fprintf('%s', FigureStatisticsText)
 
-%%% Topography: Markovic spatial correlations and Falconer's estimate
+% Topography: Markovic spatial correlations and Falconer's estimate
 
 section_header('REM iota topography')
 
@@ -221,10 +220,9 @@ TopographyResults = struct('rMZ', rMZ, 'rDZ', rDZ, 'rUnrelated', rUnrelated, ...
     'SupportsHeritability', SupportsTopographicHeritability);
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Results text
+% Print and save the report
 
-section_header('RESULTS TEXT')
+section_header('Iota in twin children summary')
 
 ResultsText = {'--- Iota peak prevalence ---', twin_intro_results_text(TwinSummary), ...
     '--- Intraclass correlations of twin peak properties ---'};
@@ -241,7 +239,6 @@ FinalText = strjoin(ResultsText, sprintf('\n\n'));
 FinalText = [FinalText, sprintf('\n\n--- Figure 6 pair statistics ---\n'), FigureStatisticsText];
 fprintf('%s\n', FinalText)
 
-% Copy-and-paste text for the paper.
 File = fopen(fullfile(ResultsFolder, 'Results6_Twins_output.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, 'Iota in twin children\n\n%s\n', FinalText);
 fclose(File);
@@ -258,8 +255,7 @@ save(fullfile(ResultsFolder, 'Results6_Twins_results.mat'), ...
 diary off
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Local functions
+% Local functions
 
 function Result = calculate_twin_icc(Data, Alpha)
 Data = Data(all(isfinite(Data), 2), :);
@@ -415,7 +411,7 @@ function print_figure_statistics(MetadataStruct, Measures, MeasureTitles, Alpha)
 Labels = {'MZ', 'DZ'};
 ZygIdxs = {find(MetadataStruct.Twin1.Zygosity == 1), ...
     find(MetadataStruct.Twin1.Zygosity == 2)};
-%%% (a) Peak prevalence per zygosity (descriptive, Fig 7A)
+% (a) Peak prevalence per zygosity (descriptive, Fig 7A)
 fprintf('Twin pair iota peak prevalence:\n');
 for ZygIdx = 1:2
     Idxs = ZygIdxs{ZygIdx};
@@ -433,7 +429,7 @@ for ZygIdx = 1:2
 end
 
 
-%%% (b) Within-pair correlations per measure x zygosity (matches Fig 7B)
+% (b) Within-pair correlations per measure x zygosity (matches Fig 7B)
 % Stores correlations + p + N per zygosity for the Fisher z step below.
 rMZ = nan(1, numel(Measures)); pMZ = rMZ; nMZpair = rMZ;
 rDZ = nan(1, numel(Measures)); pDZ = rDZ; nDZpair = rDZ;
@@ -465,7 +461,7 @@ for MeasureIdx = 1:numel(Measures)
 end
 
 
-%%% (c) Fisher's z: MZ vs DZ correlation comparison per measure
+% (c) Fisher's z: MZ vs DZ correlation comparison per measure
 % --- new (replaces "rcomparison stat todo" in the paper). Independent
 % samples (MZ pairs and DZ pairs are different families), so Fisher's z
 % is the right test (Steiger's would be wrong here).
@@ -484,7 +480,7 @@ for MeasureIdx = 1:numel(Measures)
 end
 
 
-%%% (d) Falconer's ACE model per measure
+% (d) Falconer's ACE model per measure
 % Supplementary descriptive estimates; SEM above is the primary peak heritability analysis. Reasonable
 % only when rMZ > rDZ; otherwise A goes negative (clipped to 0% in the
 % reported percentage but the raw value remains visible).
@@ -499,7 +495,6 @@ for MeasureIdx = 1:numel(Measures)
 end
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 end
 
 function print_analysis_specification(Alpha)

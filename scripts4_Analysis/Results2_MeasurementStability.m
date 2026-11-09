@@ -7,8 +7,9 @@
 % for the subset with mean amplitude >= 0.3 pp.
 % Prints manuscript results and saves TXT and MAT reports under Results/Stats.
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
+%% Iota stability across measurements
+
+% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -29,7 +30,7 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
 [Metadata, ~, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
 
-%% Peak amplitudes of wake alpha, N2 sigma and REM iota
+% Peak amplitudes of wake alpha, N2 sigma and REM iota
 
 WakeAlphaAmplitude = Metadata.W_PeakAmplitude_Alpha(~isnan(Metadata.W_Power_Theta));
 disp(['W alpha: ', mean_sd_string(mean(WakeAlphaAmplitude, 'omitnan'), std(WakeAlphaAmplitude, 'omitnan')), ' pp'])
@@ -37,7 +38,6 @@ disp(['N2 sigma: ', mean_sd_string(mean(Metadata.N2_PeakAmplitude_Sigma, 'omitna
 disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'), std(Metadata.R_PeakAmplitude_Iota, 'omitnan')), ' pp'])
 
 
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'Wake alpha peak amplitude', ...
     sprintf('(mean %s SD: %s pp; N = %s recordings)', char(177), ...
     mean_sd_string(mean(WakeAlphaAmplitude, 'omitnan'), std(WakeAlphaAmplitude, 'omitnan')), ...
@@ -52,7 +52,7 @@ ResultsText(end+1, :) = {Heading, 'REM iota peak amplitude', ...
     n_string(nnz(~isnan(Metadata.R_PeakAmplitude_Iota))))};
 
 
-%% Inter-session reliability of peak frequency
+% Inter-session reliability of peak frequency
 
 IotaMatrix = [MetadataNight1.R_PeakFrequency_Iota, MetadataNight2.R_PeakFrequency_Iota];
 Amplitudes = mean([MetadataNight1.R_PeakAmplitude_Iota, MetadataNight2.R_PeakAmplitude_Iota], 2, 'omitnan');
@@ -68,16 +68,15 @@ HighAmplitude = Amplitudes >= .3;
 FragICCIotaHigh = icc_fragment(iccIotaHigh, [lowIotaHigh, upIotaHigh]);
 
 
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'Inter-session frequency reliability', ...
     sprintf('For mean peak amplitude >= 0.3 pp, REM iota frequency reliability was %s (N = %s participants); including lower-amplitude peaks, reliability was %s (N = %s participants).', ...
     FragICCIotaHigh, n_string(nnz(HighAmplitude)), FragICCIota, n_string(size(IotaMatrix, 1)))};
 
 
-%%% REM iota peak amplitude for peaks detected in only one of the two nights
-%%% (the night-to-night mismatches in Suppl. Fig. 2.1F). A peak counts as detected
-%%% when its REM iota peak frequency is finite; for each participant with a
-%%% peak in exactly one session, take the amplitude from the night it appeared.
+% REM iota peak amplitude for peaks detected in only one of the two nights
+% (the night-to-night mismatches in Suppl. Fig. 2.1F). A peak counts as detected
+% when its REM iota peak frequency is finite; for each participant with a
+% peak in exactly one session, take the amplitude from the night it appeared.
 RFreqN1 = MetadataNight1.R_PeakFrequency_Iota;
 RFreqN2 = MetadataNight2.R_PeakFrequency_Iota;
 EnoughBothNights = ~isnan(MetadataNight1.R_Power_Theta) & ~isnan(MetadataNight2.R_Power_Theta);
@@ -95,7 +94,6 @@ fprintf('  %s pp (Nr = %s peak-positive recordings; %s/%s = %s%% of participants
     num2str(round(100 * nMismatch / nRepeatedParticipants, 1)));
 
 
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'Peak in just one session: prevalence', ...
     sprintf('%s (%s/%s)', pct_string(nMismatch/nRepeatedParticipants), ...
     n_string(nMismatch), n_string(nRepeatedParticipants))};
@@ -103,6 +101,8 @@ ResultsText(end+1, :) = {Heading, 'Peak in just one session: average amplitude',
     sprintf('%s pp (N = %s recordings)', mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), ...
     n_string(numel(SinglePeakAmps)))};
 
+
+% Peak-frequency agreement by mean amplitude
 
 BandRange = 1.5;
 IotaThresholds = [-inf .3 inf];
@@ -115,12 +115,13 @@ BandName = 'Iota';
 % Descriptive percentages for the paper, using the original figure counts.
 ResultsText = [ResultsText; frequency_agreement_text(Heading, InRange, OutofRange)];
 
-% Text for the paper
+
+% Percentage of recordings with a detected iota peak
+
 ResultsText(end+1, :) = {Heading, 'Iota peak detected: percentage of recordings', ...
     pct_string(nnz(~isnan(Metadata.R_Power_Theta) & ~isnan(Metadata.R_PeakFrequency_Iota))/nnz(~isnan(Metadata.R_Power_Theta)))};
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Text for the paper
+% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results2_MeasurementStability_output.txt'), 'w', 'n', 'UTF-8');

@@ -1,7 +1,8 @@
 % REM cycle analysis
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
+%% REM cycle analysis
+
+% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -33,7 +34,7 @@ else
 end
 
 
-%% Linear mixed effects model of iota power during sleep cycles
+% Linear mixed effects model of iota power during sleep cycles
 % Prespecified iota model with participant and recording random intercepts.
 section_header('REM quality effect on cycle band power')
 
@@ -107,7 +108,7 @@ for BandIdx = 1:numel(CycleBands)
 
 end
 
-%%% Manuscript paragraph: bandwidth / sleep-cycle / REM-duration effects on
+% Manuscript paragraph: bandwidth / sleep-cycle / REM-duration effects on
 % iota cycle power. Wording is assembled directly below
 % from the prespecified Iota model so it can be pasted straight into the
 % article and regenerated whenever the numbers change.
@@ -116,11 +117,9 @@ CyclePowerParagraph = cycle_power_text(CyclePowerModels);
 fprintf('%s\n\n', CyclePowerParagraph);
 
 
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'Linear mixed effects model of iota during sleep cycles', CyclePowerParagraph};
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Text for the paper
+% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_1_REMCycles_output.txt'), 'w', 'n', 'UTF-8');
@@ -130,7 +129,7 @@ save(fullfile(StatsResultsFolder, 'Results4_1_REMCycles_results.mat'), ...
     'ResultsText', 'Parameters', 'CyclePowerModels');
 
 function CyclePowerParagraph = cycle_power_text(CyclePowerModels)
-% Text for the paper: project-specific wording stays in this script.
+% Project-specific wording stays in this script.
 ReportModel = CyclePowerModels.Iota;
 ReportMainTerms = { ...
     'Bandwidth_broad', 'bandwidth', 'broad referenced to narrow'; ...

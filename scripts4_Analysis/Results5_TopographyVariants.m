@@ -1,7 +1,8 @@
 % Heterogeneity in iota topographies
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%%% Parameters
+%% Heterogeneity in iota topographies
+
+% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -22,41 +23,41 @@ load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, ~, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
 
-%% Night-to-night similarity of iota topographies
+% Night-to-night similarity of iota topographies
 
 load(fullfile(CacheDir, 'Topographies.mat'), 'CustomTopographies')
 
 IotaNight1 =  squeeze(CustomTopographies(MetadataNight1.RecordingIndex, :, 5, 5));
 IotaNight2 =  squeeze(CustomTopographies(MetadataNight2.RecordingIndex, :, 5, 5));
 
-%%% Within- vs between-subject iota topography similarity across the two
-%%% recording nights, tested with a permutation test. This adapts the
-%%% twin-pair topography analysis in scripts_Twins/Stats_Twins.m, using one
-%%% person's two nights in place of a twin pair.
-%%%
-%%% Setup. For every ordered pair of subjects we take the spatial
-%%% (across-channel) Pearson correlation between subject i's night-1 iota
-%%% topography and subject j's night-2 topography, giving an N x N matrix.
-%%% Its diagonal is the matched, within-subject similarity (same person, two
-%%% nights); the off-diagonal entries are between-subject similarities
-%%% (one person's night against a different person's night). Correlations are
-%%% Fisher z-transformed (atanh) before averaging because r is bounded and
-%%% non-normal; means are transformed back to r (tanh) for reporting.
-%%%
-%%% Test. The statistic is the mean within-subject correlation (the diagonal,
-%%% in Fisher-z space). Under the null hypothesis a person's two nights are no
-%%% more alike than two different people's nights, so night-2 identity is
-%%% exchangeable across subjects. We build the null distribution by randomly
-%%% permuting the night-2 subject labels nPerm times and, for each
-%%% permutation, taking the mean correlation along the permuted (shuffled)
-%%% pairing. The one-sided permutation p-value is the proportion of permuted
-%%% means at least as large as the observed within-subject mean, using the
-%%% standard (count + 1) / (nPerm + 1) estimator. Each permutation is a
-%%% derangement (no subject matched to itself), so the null is purely
-%%% between-subject, as is standard in identifiability analyses. We also report a permutation
-%%% z-score, z = (observed - mean(null)) / std(null): how many null standard
-%%% deviations the observed within-subject similarity sits above chance. The
-%%% RNG is seeded so the permutation result is reproducible.
+% Within- vs between-subject iota topography similarity across the two
+% recording nights, tested with a permutation test. This adapts the
+% twin-pair topography analysis in scripts_Twins/Stats_Twins.m, using one
+% person's two nights in place of a twin pair.
+%
+% Setup. For every ordered pair of subjects we take the spatial
+% (across-channel) Pearson correlation between subject i's night-1 iota
+% topography and subject j's night-2 topography, giving an N x N matrix.
+% Its diagonal is the matched, within-subject similarity (same person, two
+% nights); the off-diagonal entries are between-subject similarities
+% (one person's night against a different person's night). Correlations are
+% Fisher z-transformed (atanh) before averaging because r is bounded and
+% non-normal; means are transformed back to r (tanh) for reporting.
+%
+% Test. The statistic is the mean within-subject correlation (the diagonal,
+% in Fisher-z space). Under the null hypothesis a person's two nights are no
+% more alike than two different people's nights, so night-2 identity is
+% exchangeable across subjects. We build the null distribution by randomly
+% permuting the night-2 subject labels nPerm times and, for each
+% permutation, taking the mean correlation along the permuted (shuffled)
+% pairing. The one-sided permutation p-value is the proportion of permuted
+% means at least as large as the observed within-subject mean, using the
+% standard (count + 1) / (nPerm + 1) estimator. Each permutation is a
+% derangement (no subject matched to itself), so the null is purely
+% between-subject, as is standard in identifiability analyses. We also report a permutation
+% z-score, z = (observed - mean(null)) / std(null): how many null standard
+% deviations the observed within-subject similarity sits above chance. The
+% RNG is seeded so the permutation result is reproducible.
 
 nSubjects = size(IotaNight1, 1);
 TopoZ = nan(nSubjects);   % Fisher z-transformed across-channel correlations
@@ -101,7 +102,6 @@ fprintf('  Within > between (one-sided, %s permutations): %s\n', ...
     n_string(nPerm), stat_fragment(PermStats));
 
 
-% Text for the paper
 ResultsText(end+1, :) = {Heading, 'Spatial similarity across nights', sprintf('an average r of %s (N = %s; using Fisher''s z transformation), exceeding similarity between different individuals (r = %s; %s random re-pairings, %s)', ...
     r_string(tanh(ObservedZ)), n_string(numel(WithinZ)), r_string(tanh(mean(BetweenZ))), n_string(nPerm), stat_fragment(PermStats))};
 
@@ -113,8 +113,8 @@ TypeTitles = {["Frontal"; "Bilateral"],  [ "Frontal"; "Unilateral"], ["Frontal";
     ["Tripolar", "Up point"], ["Tripolar", "Down point"], ["Unclear"]};
 
 load(fullfile(CacheDir, 'GuiCache.mat'), 'MetadataManual', 'ExampleIndexes')
-%%% identify the most common topography types (filtered: only recordings
-%%% with R iota amplitude above threshold drive type proportions)
+% identify the most common topography types (filtered: only recordings
+% with R iota amplitude above threshold drive type proportions)
 [~, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(MetadataManual, 'Sessions');
 Types = tabulate(MetadataUnique.TopoType(MetadataUnique.TopoType~=0));
 Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (undefined peak)
@@ -147,13 +147,12 @@ TypeCodes = [Types(:,1); OtherCode; 0];
 Titles = [reshape(TypeTitles(Types(:, 1)), 1, []), {"Other"}, {"No peak"}];
 
 ClassLabels = cellfun(@(t) char(strjoin(string(t), ' ')), Titles, 'UniformOutput', false);
-%%% (a) Topography proportions -- descriptive
+% (a) Topography proportions -- descriptive
 fprintf('Topography type proportions (unique participants with a peak):\n');
 for ExampleIdx = 1:size(Types, 1)
     TitleStr = strjoin(string(Titles{ExampleIdx}), ' ');
     fprintf('  %s: %s (Np = %s)\n', TitleStr, ...
         pct_string(Types(ExampleIdx, 3)/100), n_string(Types(ExampleIdx, 2)));
-    % Text for the paper
     ResultsText(end+1, :) = {Heading, ['Topography prevalence: ', char(TitleStr)], ...
         pct_string(Types(ExampleIdx, 3)/100)};
 end
@@ -161,7 +160,7 @@ end
 ResultsText(end+1, :) = {Heading, 'Unclassifiable topographies', ...
     pct_string(UnclearTopographyProportion)};
 
-%%% (b) Age effect on each topography category (logistic regression)
+% (b) Age effect on each topography category (logistic regression)
 % Compare each main category against all other unique participants,
 % including participants with no peak, as in the Figure 5 analysis.
 AgeModels = cell(size(Types, 1), 1);
@@ -187,7 +186,7 @@ for ExampleIdx = 1:size(Types, 1)
     ResultsText(end+1, :) = {Heading, 'Age effects on topography prevalence (logistic regression)', Fragment};
 end
 
-%%% (c) Pairwise peak property differences across topo categories
+% (c) Pairwise peak property differences across topo categories
 % Run unpaired t-tests per pair, apply FDR across all pairs per measure,
 % emit fragments only for surviving pairs.
 PairCols = {'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', 'R_PeakBandwidth_Iota'};
@@ -229,7 +228,6 @@ for MeasureIdx = 1:numel(PairCols)
                 ClassLabelsMain{ii}, ClassLabelsMain{jj}, ...
                 stat_fragment(S, 'p', pFDR(idx)), ...
                 n_string(S.N(2)), n_string(S.N(1)));
-            % Text for the paper
             ResultsText(end+1, :) = {Heading, 'Peak-property comparisons by topography (FDR per measure)', ...
                 sprintf('Peak %s, %s minus %s: %s (Np = %s vs %s).', ...
                 PairLabels{MeasureIdx}, ClassLabelsMain{jj}, ClassLabelsMain{ii}, stat_fragment(S, 'p', pFDR(idx)), ...
@@ -241,8 +239,7 @@ for MeasureIdx = 1:numel(PairCols)
 end
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Across-session consistency of topography categories
+% Across-session consistency of topography categories
 % Use the original manual categories in the paired-night tables, before
 % uncommon categories are pooled into "Other" in MetadataUnique.
 BootTopo = [];
@@ -264,8 +261,7 @@ fprintf('\nAcross-session topography consistency (exact category match):\n  %s\n
 ResultsText(end+1, :) = {Heading, 'Topography category consistency across nights', Fragment};
 
 
-%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Text for the paper
+% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results5_TopographyVariants_output.txt'), 'w', 'n', 'UTF-8');

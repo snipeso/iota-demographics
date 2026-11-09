@@ -2,7 +2,10 @@
 
 The section scripts use analysis blocks copied from commit `f03bd79`, the
 pre-task Git version. Original variable names, data processing and statistical calls are retained
-for analyses reported in the paper; auxiliary checks and diary logging are removed. Additional paper text is marked `Text for the paper`.
+for analyses reported in the paper; auxiliary checks and diary logging are removed.
+Each Results script has one runnable MATLAB section named for its report. The
+calculations and the report assembly run together, with comment subheadings
+to mark individual analyses.
 
 The original Stats2/Stats3 filenames below refer to Git commit `f03bd79`;
 both old scripts have been retired. The section scripts contain the code they need.
