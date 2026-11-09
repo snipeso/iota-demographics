@@ -121,7 +121,7 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
     FemaleData = MetadataUniqueFemale.(Col)(~isnan(MetadataUniqueFemale.([StageName, '_Power_Theta'])));
     SSex = unpaired_ttest(MaleData, FemaleData, Stats);
     ResultsText(end+1, :) = {Heading, 'Age-matched sex comparison', ...
-        sprintf('(male: %s pp; female: %s pp;\n%s, Np = %s)', ...
+        sprintf('(male: %s pp; female: %s pp; %s, Np = %s)', ...
         mean_sd_string(SSex.mean1, SSex.std1), mean_sd_string(SSex.mean2, SSex.std2), ...
         stat_fragment(SSex, 'NLabel', ''), n_string(sum(SSex.N)))};
 end
@@ -213,10 +213,10 @@ for ReportSentenceIdx = 1:size(ReportSentences, 1)
         end
         if ReportMentionDataset
             ReportSentence = ['The effect of ', ReportFactor, ' was not significant in ', ReportDatasetName, ...
-                newline, '(', strjoin(ReportParts, [';', newline]), ').'];
+                newline, '(', strjoin(ReportParts, '; '), ').'];
         else
             ReportSentence = ['The effect of ', ReportFactor, ' was not significant for any measure', ...
-                newline, '(', strjoin(ReportParts, [';', newline]), ').'];
+                newline, '(', strjoin(ReportParts, '; '), ').'];
         end
     end
     ReportParagraphIdx = ReportSentences{ReportSentenceIdx, 1};

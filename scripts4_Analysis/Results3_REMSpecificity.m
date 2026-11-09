@@ -146,11 +146,7 @@ for BandName = {'Iota', 'Beta', 'Theta'}
         StageIdx = find(strcmp(PA.Stages, StageName{1}));
         PrintedStat = struct('StatID', 't_paired', 't', PA.Tvals(BandIdx, StageIdx), ...
             'p', PA.Padj(BandIdx, StageIdx), 'd', PA.Dvals(BandIdx, StageIdx), 'N', PA.Nvals(BandIdx, StageIdx));
-        if strcmp(BandName{1}, 'Theta')
-            Frag = stat_fragment(PrintedStat);
-        else
-            Frag = stat_fragment(PrintedStat, 'df', PrintedStat.N-1);
-        end
+        Frag = stat_fragment(PrintedStat);
         if strcmp(BandName{1}, 'Iota')
             Label = ['R vs ', StageName{1}];
             if strcmp(StageName{1}, 'W'); Label = [Label, ' peak amplitudes']; end
@@ -161,16 +157,16 @@ for BandName = {'Iota', 'Beta', 'Theta'}
         end
     end
 end
-Rows = [{Heading, 'Iota peak amplitudes across sleep stages', ['(', strjoin(IotaParts, [';', newline]), ')']}; Rows];
+Rows = [{Heading, 'Iota peak amplitudes across sleep stages', ['(', strjoin(IotaParts, '; '), ')']}; Rows];
 end
 
 function Text = transition_text(TLabel, S)
 % The fitted midpoint difference is in minutes. Convert only the reported duration.
 if strcmp(TLabel, 'IntoREM')
-    Label = 'Beta activity anticipates the rise of iota by';
+    Label = 'Beta lead at REM onset';
 else
-    Label = 'Beta activity decreases after iota by';
+    Label = 'Beta lag at REM offset';
 end
-Text = sprintf('%s %s %s %s s\n(%s)', Label, num_string(60*abs(S.mean_diff), 0), ...
+Text = sprintf('%s: %s %s %s s\n(%s)', Label, num_string(60*abs(S.mean_diff), 0), ...
     char(177), num_string(60*S.std_diff, 0), stat_fragment(S));
 end
