@@ -23,9 +23,11 @@ section_header(Heading)
 % Comparison between wake and REM sleep iota
 WFreq = MetadataUnique.W_PeakFrequency_Iota;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
+ResultsText(end+1, :) = {Heading, 'Participants with sufficient wake and REM data and a REM iota peak', ...
+    sprintf('Np = %s', n_string(nnz(EnoughWake & EnoughREM & isfinite(RFreq))))};
 ValidWR = EnoughWake & EnoughREM & isfinite(WFreq) & isfinite(RFreq);
 [rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
-FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR), 'N');
+FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 ResultsText(end+1, :) = {Heading, 'REM iota versus wake iota peak-frequency correlation', ['(', FragWRCorr, ')']};
 fprintf('Wake vs REM iota peak frequency correlation (all peak pairs, between-subjects):\n  %s\n', FragWRCorr);
 
@@ -60,7 +62,7 @@ for AmplitudeGroupIdx = 1:numel(AmplitudeGroups)
         [rWR, pWR] = corr(WFreq(InGroup), RFreq(InGroup));
         % paired_ttest computes Data2 - Data1, so pass wake first and REM second.
         SWR = paired_ttest(WFreq(InGroup), RFreq(InGroup), Stats);
-        fprintf('    Paired test: %s\n', stat_fragment(SWR, 'NLabel', '', 'df', SWR.df));
+        fprintf('    Paired test: %s\n', stat_fragment(SWR, 'df', SWR.df));
     else
         fprintf('    Paired t-test unavailable: fewer than two participants.\n');
     end
@@ -87,7 +89,7 @@ WFreq = MetadataUnique.W_PeakFrequency_Alpha;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
 ValidWR = EnoughWake & EnoughREM & isfinite(WFreq) & isfinite(RFreq);
 [rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
-FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR), 'N');
+FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 ResultsText(end+1, :) = {Heading, 'REM iota versus wake alpha peak-frequency correlation', ['(', FragWRCorr, ')']};
 fprintf('Wake alpha vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 
@@ -95,7 +97,7 @@ N2Freq = MetadataUnique.N2_PeakFrequency_Sigma;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
 ValidWR = ~isnan(MetadataUnique.N2_Power_Theta) & EnoughREM & isfinite(N2Freq) & isfinite(RFreq);
 [rWR, pWR] = corr(N2Freq(ValidWR), RFreq(ValidWR));
-FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR), 'N');
+FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 ResultsText(end+1, :) = {Heading, 'REM iota versus N2 sigma peak-frequency correlation', ['(', FragWRCorr, ')']};
 fprintf('N2 sigma vs REM iota peak frequency correlation (between-subjects):\n  %s\n', FragWRCorr);
 
@@ -117,7 +119,8 @@ fprintf('\nWake iota peak absent by REM iota band (upper >= 35 Hz vs lower < 35 
 fprintf('  upper: %s absent / %s; lower: %s absent / %s\n', ...
     n_string(nnz(UpperIotaInREM)), n_string(numel(UpperIotaInREM)), ...
     n_string(nnz(LowerIotaInREM)), n_string(numel(LowerIotaInREM)));
-fprintf('  chi2 = %s, p %s, OR = %s\n', num_string(chi2WP), p_relation_string(pWP), num_string(ORWP));
+fprintf('  chi2 = %s, p %s, OR = %s, Np = %s\n', ...
+    num_string(chi2WP), p_relation_string(pWP), num_string(ORWP), n_string(sum(ChiTbl, 'all')));
 
 % wake peak frequency for those with an upper-band (>= 35 Hz) REM iota peak
 UpperWFreq = MetadataUnique.W_PeakFrequency_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota >= 35);
@@ -127,7 +130,7 @@ fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %
 
 UpperRAmp = MetadataUnique.R_PeakAmplitude_Iota(EnoughWake & EnoughREM & MetadataUnique.R_PeakFrequency_Iota >= 35);
 UpperRAmp = UpperRAmp(isfinite(UpperRAmp));
-fprintf('Wake iota peak frequency for subjects with REM iota peak >= 35 Hz:\n  %s pp (Np = %s)\n', ...
+fprintf('REM iota peak amplitude for subjects with REM iota peak >= 35 Hz:\n  %s pp (Np = %s)\n', ...
     mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)));
 
 
@@ -138,12 +141,12 @@ ResultsText(end+1, :) = {Heading, 'Wake peak absent when REM iota is <35 Hz', ..
     sprintf('%s (%s/%s)', pct_string(nnz(LowerIotaInREM)/numel(LowerIotaInREM)), ...
     n_string(nnz(LowerIotaInREM)), n_string(numel(LowerIotaInREM)))};
 ResultsText(end+1, :) = {Heading, 'Comparison of wake peak absence', ...
-    sprintf('(chi2 = %s, p %s, OR = %s, df = %s)', num_string(chi2WP), p_relation_string(pWP), ...
-    num_string(ORWP), n_string((size(ChiTbl, 1)-1)*(size(ChiTbl, 2)-1)))};
+    sprintf('(chi2 = %s, p %s, OR = %s, Np = %s, df = %s)', num_string(chi2WP), p_relation_string(pWP), ...
+    num_string(ORWP), n_string(sum(ChiTbl, 'all')), n_string((size(ChiTbl, 1)-1)*(size(ChiTbl, 2)-1)))};
 ResultsText(end+1, :) = {Heading, 'Wake frequency when REM iota is >=35 Hz', ...
-    sprintf('%s Hz (N = %s)', mean_sd_string(mean(UpperWFreq), std(UpperWFreq), 1), n_string(numel(UpperWFreq)))};
+    sprintf('%s Hz (Np = %s)', mean_sd_string(mean(UpperWFreq), std(UpperWFreq), 1), n_string(numel(UpperWFreq)))};
 ResultsText(end+1, :) = {Heading, 'REM amplitude when REM iota is >=35 Hz', ...
-    sprintf('%s pp (N = %s)', mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)))};
+    sprintf('%s pp (Np = %s)', mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)))};
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results3_1_WakeVsREM.txt'), 'w', 'n', 'UTF-8');
@@ -161,7 +164,7 @@ if IncludeMedian
 end
 if ~isempty(SWR)
     Text = sprintf('%s; %s).', Text, ...
-        stat_fragment(SWR, 'NLabel', '', 'df', SWR.df));
+        stat_fragment(SWR, 'df', SWR.df));
 else
     Text = [Text, '; paired t-test unavailable: fewer than two participants)'];
 end
@@ -190,7 +193,7 @@ end
 Text = sprintf('%s%s (Wake: %s Hz; REM: %s Hz; difference: %s Hz; %s)', ...
     Prefix, Comparison, mean_sd_string(mean(WFreq), std(WFreq)), ...
     mean_sd_string(mean(RFreq), std(RFreq)), mean_sd_string(mean(Differences), std(Differences)), ...
-    stat_fragment(SWR, 'NLabel', '', 'df', SWR.df));
+    stat_fragment(SWR, 'df', SWR.df));
 MedianDifference = median(Differences);
 if IsHigh && MedianDifference < 0
     Text = sprintf('%s, although with a slightly negative median of %s Hz', ...
@@ -207,7 +210,8 @@ Text = sprintf('%s, %s (%s).', Text, CorrelationText, corr_fragment(rWR, pWR, nu
 end
 
 function ReportText = display_paper_text(Heading, ResultsText)
-Order = {'REM iota versus wake iota peak-frequency correlation', ...
+Order = {'Participants with sufficient wake and REM data and a REM iota peak', ...
+    'REM iota versus wake iota peak-frequency correlation', ...
     'REM iota versus wake alpha peak-frequency correlation', ...
     'REM iota versus N2 sigma peak-frequency correlation', ...
     'All paired wake and REM iota peaks', 'Wake and REM iota frequency by REM peak amplitude', ...

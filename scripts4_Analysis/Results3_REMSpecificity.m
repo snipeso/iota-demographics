@@ -80,7 +80,9 @@ ResultsText(end+1, :) = {Heading, 'Periodic power and REM duration', sprintf('Io
     corr_fragment(rBetaFig, pBetaFig, nnz(ValidBeta), 'cycles'))};
 
 
-section_header('Paired beta and iota transition midpoints')
+TransitionHeading = sprintf('Paired beta and iota transition midpoints (REM iota amplitude >= %s pp)', ...
+    num_string(AmplitudeThreshold, 1));
+section_header(TransitionHeading)
 
 SigMidpointCol = 3; % [Min Max x50 Speed RMSE CorrectDirection]
 BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
@@ -91,15 +93,15 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
     SigArr = SigmoidData.(['Sigmoids', TLabel]);
     MidpointBeta = SigArr(:, BetaIdx, SigMidpointCol);
     MidpointIota = SigArr(:, IotaIdx, SigMidpointCol);
-    ValidPair = isfinite(MidpointBeta) & isfinite(MidpointIota);
+    ValidPair = isfinite(MidpointBeta) & isfinite(MidpointIota) & ...
+        SigmoidData.MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
     S = paired_ttest(MidpointIota(ValidPair), MidpointBeta(ValidPair), Parameters.Stats);
     fprintf('\nSigmoid midpoint (%s): iota %s min, beta %s min; beta-minus-iota mean diff = %s min; %s\n', ...
         TLabel, mean_sd_string(S.mean1, S.std1), mean_sd_string(S.mean2, S.std2), ...
         num_string(S.mean_diff, 2), ...
         stat_fragment(S));
 
-    ResultsText(end+1, :) = {Heading, 'Paired beta and iota transition midpoints', ...
-        transition_text(TLabel, S)};
+    ResultsText(end+1, :) = {Heading, TransitionHeading, transition_text(TLabel, S)};
 end
 
 
@@ -198,9 +200,9 @@ for BandName = {'Iota', 'Beta', 'Theta'}
         PrintedStat = struct('StatID', 't_paired', 't', PA.Tvals(BandIdx, StageIdx), ...
             'p', PA.Padj(BandIdx, StageIdx), 'd', PA.Dvals(BandIdx, StageIdx), 'N', PA.Nvals(BandIdx, StageIdx));
         if strcmp(BandName{1}, 'Theta')
-            Frag = stat_fragment(PrintedStat, 'StatLabel', 't', 'NLabel', 'N');
+            Frag = stat_fragment(PrintedStat);
         else
-            Frag = stat_fragment(PrintedStat, 'StatLabel', 't', 'NLabel', '', 'df', PrintedStat.N-1);
+            Frag = stat_fragment(PrintedStat, 'df', PrintedStat.N-1);
         end
         if strcmp(BandName{1}, 'Iota')
             Label = ['R vs ', StageName{1}];
@@ -223,5 +225,5 @@ else
     Label = 'Beta activity decreases after iota by';
 end
 Text = sprintf('%s %s min (%s)', Label, num_string(abs(S.mean_diff)), ...
-    stat_fragment(S, 'StatLabel', 't', 'NLabel', 'N'));
+    stat_fragment(S));
 end

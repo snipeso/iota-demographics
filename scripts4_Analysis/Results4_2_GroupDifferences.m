@@ -75,8 +75,13 @@ for DatasetIdx = 1:numel(DatasetGroups)
     ModelMetadata.Group = removecats(categorical(ModelMetadata.Group));
     DemoModels.(DatasetGroups{DatasetIdx}) = struct();
 
-    fprintf('\n--- %s (Nr = %d, Np = %d) ---\n', ...
-        DatasetLabels{DatasetIdx}, height(ModelMetadata), numel(unique(ModelMetadata.Participant)));
+    nParticipants = numel(unique(ModelMetadata.Participant));
+    if height(ModelMetadata) > nParticipants
+        fprintf('\n--- %s (Nr = %d, Np = %d) ---\n', ...
+            DatasetLabels{DatasetIdx}, height(ModelMetadata), nParticipants);
+    else
+        fprintf('\n--- %s (Np = %d) ---\n', DatasetLabels{DatasetIdx}, nParticipants);
+    end
 
     % (i) Continuous peak measures
     for MeasureIdx = 1:numel(PeakMeasures)
@@ -142,7 +147,7 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
         mean_sd_string(SSex.mean2, SSex.std2), n_string(SSex.N(1)), ...
         stat_fragment(SSex));
     ResultsText(end+1, :) = {Heading, 'Age-matched sex comparison', ...
-        sprintf('(male: %s pp; female: %s pp; %s, N = %s)', ...
+        sprintf('(male: %s pp; female: %s pp; %s, Np = %s)', ...
         mean_sd_string(SSex.mean1, SSex.std1), mean_sd_string(SSex.mean2, SSex.std2), ...
         stat_fragment(SSex, 'NLabel', ''), n_string(sum(SSex.N)))};
 end

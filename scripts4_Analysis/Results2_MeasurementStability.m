@@ -25,24 +25,27 @@ section_header(Heading)
 
 % Peak amplitudes of wake alpha, N2 sigma and REM iota
 
-WakeAlphaAmplitude = Metadata.W_PeakAmplitude_Alpha(~isnan(Metadata.W_Power_Theta));
-disp(['W alpha: ', mean_sd_string(mean(WakeAlphaAmplitude, 'omitnan'), std(WakeAlphaAmplitude, 'omitnan')), ' pp'])
-disp(['N2 sigma: ', mean_sd_string(mean(Metadata.N2_PeakAmplitude_Sigma, 'omitnan'), std(Metadata.N2_PeakAmplitude_Sigma, 'omitnan')), ' pp'])
-disp(['R iota: ', mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'), std(Metadata.R_PeakAmplitude_Iota, 'omitnan')), ' pp'])
+PeakAmplitudes = [Metadata.W_PeakAmplitude_Alpha, Metadata.N2_PeakAmplitude_Sigma, Metadata.R_PeakAmplitude_Iota];
+PeakAmplitudes(isnan(Metadata.W_Power_Theta), 1) = NaN;
+AmplitudeLabels = {'Wake alpha peak amplitude', 'N2 sigma peak amplitude', 'REM iota peak amplitude'};
+ConsoleLabels = {'W alpha', 'N2 sigma', 'R iota'};
+for MeasureIdx = 1:numel(AmplitudeLabels)
+    Amplitude = PeakAmplitudes(:, MeasureIdx);
+    ValidAmplitude = ~isnan(Amplitude);
+    Summary = mean_sd_string(mean(Amplitude, 'omitnan'), std(Amplitude, 'omitnan'));
+    fprintf('%s: %s pp\n', ConsoleLabels{MeasureIdx}, Summary);
 
-
-ResultsText(end+1, :) = {Heading, 'Wake alpha peak amplitude', ...
-    sprintf('(mean %s SD: %s pp; N = %s recordings)', char(177), ...
-    mean_sd_string(mean(WakeAlphaAmplitude, 'omitnan'), std(WakeAlphaAmplitude, 'omitnan')), ...
-    n_string(nnz(~isnan(WakeAlphaAmplitude))))};
-ResultsText(end+1, :) = {Heading, 'N2 sigma peak amplitude', ...
-    sprintf('(%s pp; N = %s recordings)', ...
-    mean_sd_string(mean(Metadata.N2_PeakAmplitude_Sigma, 'omitnan'), std(Metadata.N2_PeakAmplitude_Sigma, 'omitnan')), ...
-    n_string(nnz(~isnan(Metadata.N2_PeakAmplitude_Sigma))))};
-ResultsText(end+1, :) = {Heading, 'REM iota peak amplitude', ...
-    sprintf('(%s pp; N = %s recordings)', ...
-    mean_sd_string(mean(Metadata.R_PeakAmplitude_Iota, 'omitnan'), std(Metadata.R_PeakAmplitude_Iota, 'omitnan')), ...
-    n_string(nnz(~isnan(Metadata.R_PeakAmplitude_Iota))))};
+    nRecordings = nnz(ValidAmplitude);
+    CountLabel = 'Np';
+    if nRecordings > numel(unique(Metadata.Participant(ValidAmplitude)))
+        CountLabel = 'Nr';
+    end
+    if MeasureIdx == 1
+        Summary = sprintf('mean %s SD: %s', char(177), Summary);
+    end
+    ResultsText(end+1, :) = {Heading, AmplitudeLabels{MeasureIdx}, ...
+        sprintf('(%s pp; %s = %s)', Summary, CountLabel, n_string(nRecordings))};
+end
 
 
 % Inter-session reliability of peak frequency
@@ -60,7 +63,7 @@ HighAmplitude = Amplitudes >= .3;
 
 
 ResultsText(end+1, :) = {Heading, 'Inter-session frequency reliability', ...
-    sprintf('For mean peak amplitude >= 0.3 pp, REM iota frequency reliability was %s (N = %s participants); including lower-amplitude peaks, reliability was %s (N = %s participants).', ...
+    sprintf('For mean peak amplitude >= 0.3 pp, REM iota frequency reliability was %s (Np = %s); including lower-amplitude peaks, reliability was %s (Np = %s).', ...
     icc_fragment(iccIotaHigh, [lowIotaHigh, upIotaHigh]), n_string(nnz(HighAmplitude)), ...
     icc_fragment(iccIota, [lowIota, upIota]), n_string(size(IotaMatrix, 1)))};
 
@@ -80,7 +83,7 @@ SinglePeakAmps = SinglePeakAmps(isfinite(SinglePeakAmps));
 nMismatch = nnz(OnlyNight1 | OnlyNight2);
 nRepeatedParticipants = nnz(EnoughBothNights);
 fprintf('\nREM iota peak amplitude for peaks detected in only one of two nights (Suppl. Fig. 2.1F):\n');
-fprintf('  %s pp (Nr = %s peak-positive recordings; %s/%s = %s%% of participants have a peak in only one night)\n', ...
+fprintf('  %s pp (Np = %s; %s/%s = %s%% of participants have a peak in only one night)\n', ...
     mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), n_string(numel(SinglePeakAmps)), ...
     n_string(nMismatch), n_string(nRepeatedParticipants), ...
     num2str(round(100 * nMismatch / nRepeatedParticipants, 1)));
@@ -90,7 +93,7 @@ ResultsText(end+1, :) = {Heading, 'Peak in just one session: prevalence', ...
     sprintf('%s (%s/%s)', pct_string(nMismatch/nRepeatedParticipants), ...
     n_string(nMismatch), n_string(nRepeatedParticipants))};
 ResultsText(end+1, :) = {Heading, 'Peak in just one session: average amplitude', ...
-    sprintf('%s pp (N = %s recordings)', mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), ...
+    sprintf('%s pp (Np = %s)', mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), ...
     n_string(numel(SinglePeakAmps)))};
 
 
@@ -110,8 +113,15 @@ ResultsText = [ResultsText; frequency_agreement_text(Heading, InRange, OutofRang
 
 % Percentage of recordings with a detected iota peak
 
+EnoughREM = ~isnan(Metadata.R_Power_Theta);
+nRecordings = nnz(EnoughREM);
+CountLabel = 'Np';
+if nRecordings > numel(unique(Metadata.Participant(EnoughREM)))
+    CountLabel = 'Nr';
+end
 ResultsText(end+1, :) = {Heading, 'Iota peak detected: percentage of recordings', ...
-    pct_string(nnz(~isnan(Metadata.R_Power_Theta) & ~isnan(Metadata.R_PeakFrequency_Iota))/nnz(~isnan(Metadata.R_Power_Theta)))};
+    sprintf('%s (%s = %s)', pct_string(nnz(EnoughREM & ~isnan(Metadata.R_PeakFrequency_Iota))/nRecordings), ...
+    CountLabel, n_string(nRecordings))};
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results2_MeasurementStability.txt'), 'w', 'n', 'UTF-8');
@@ -162,8 +172,9 @@ Rows = {};
 for BinIdx = 1:numel(InRange)
     if BinIdx == 1; AmplitudeText = '< 0.3'; else; AmplitudeText = '>= 0.3'; end
     Rows(end+1, :) = {Heading, 'Peak-frequency agreement by mean amplitude', ...
-        sprintf('%s of participants had iota peak frequencies within 1.5 Hz across two nights when mean amplitude was %s pp.', ...
-        pct_string(InRange(BinIdx)/(InRange(BinIdx)+OutofRange(BinIdx))), AmplitudeText)};
+        sprintf('%s of participants (Np = %s) had iota peak frequencies within 1.5 Hz across two nights when mean amplitude was %s pp.', ...
+        pct_string(InRange(BinIdx)/(InRange(BinIdx)+OutofRange(BinIdx))), ...
+        n_string(InRange(BinIdx)+OutofRange(BinIdx)), AmplitudeText)};
 end
 
 end
