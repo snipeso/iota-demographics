@@ -1,32 +1,10 @@
 % Iota in twin children
 
-%% Iota in twin children
-
-% Setup
+%% Parameters
 
 Parameters = twinParameters();
 Alpha = Parameters.Stats.Alpha;
-CacheFolder = Parameters.Paths.Cache;
 ResultsFolder = check_folder(Parameters.Paths.Stats);
-
-
-% Preserve the full statistical appendix previously written by StatsNew.
-StatisticsFile = fullfile(ResultsFolder, 'Results6_Twins_statistics.txt');
-LogFile = fopen(StatisticsFile, 'w', 'n', 'UTF-8');
-if LogFile < 0; error('Results6_Twins:CannotOpenLog', 'Cannot write %s.', StatisticsFile); end
-fclose(LogFile);
-diary(StatisticsFile)
-print_analysis_specification(Alpha)
-
-load(fullfile(CacheFolder, 'TwinData.mat'), ...
-    'MetadataStruct', 'PeriodicTopographies', 'BandLabels', 'ScoringIndexes')
-
-MZRows = MetadataStruct.Twin1.Zygosity == 1;
-DZRows = MetadataStruct.Twin1.Zygosity == 2;
-
-PeakFrequency = [MetadataStruct.Twin1.R_PeakFrequency_Iota, ...
-    MetadataStruct.Twin2.R_PeakFrequency_Iota];
-HasIotaPeak = isfinite(PeakFrequency);
 
 MeasureFields = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', ...
     'R_PeakBandwidth_Iota'};
@@ -38,12 +16,31 @@ MeasureRules = { ...
     'was detected; unavailable REM data remained missing.'], ...
     'Only pairs in which both twins had a detected iota peak were included.'};
 
+
+%% Iota in twin children
+
+% Preserve the full statistical appendix previously written by StatsNew.
+StatisticsFile = fullfile(ResultsFolder, 'Results6_Twins_statistics.txt');
+LogFile = fopen(StatisticsFile, 'w', 'n', 'UTF-8');
+if LogFile < 0; error('Results6_Twins:CannotOpenLog', 'Cannot write %s.', StatisticsFile); end
+fclose(LogFile);
+diary(StatisticsFile)
+print_analysis_specification(Alpha)
+
+load(fullfile(Parameters.Paths.Cache, 'TwinData.mat'), ...
+    'MetadataStruct', 'PeriodicTopographies', 'BandLabels', 'ScoringIndexes')
+
+MZRows = MetadataStruct.Twin1.Zygosity == 1;
+DZRows = MetadataStruct.Twin1.Zygosity == 2;
+
+PeakFrequency = [MetadataStruct.Twin1.R_PeakFrequency_Iota, ...
+    MetadataStruct.Twin2.R_PeakFrequency_Iota];
+HasIotaPeak = isfinite(PeakFrequency);
+
 section_header('Iota in twin children')
 
 
-% Peak variables: ICC and structural ACE models
-
-section_header('REM iota peak variables')
+section_header('REM iota peak variables (ICC and structural ACE models)')
 
 PeakResults = struct();
 
@@ -118,9 +115,7 @@ end
 FigureStatisticsText = evalc('print_figure_statistics(MetadataStruct, MeasureFields, MeasureNames, Alpha)');
 fprintf('%s', FigureStatisticsText)
 
-% Topography: Markovic spatial correlations and Falconer's estimate
-
-section_header('REM iota topography')
+section_header('REM iota topography (Markovic correlations and Falconer estimate)')
 
 REMStageIdx = find(ScoringIndexes == 1, 1);
 IotaBandIdx = find(strcmp(BandLabels, 'Iota'), 1);
@@ -216,8 +211,6 @@ TopographyResults = struct('rMZ', rMZ, 'rDZ', rDZ, 'rUnrelated', rUnrelated, ...
     'h2', h2, 'c2', c2, ...
     'SupportsHeritability', SupportsTopographicHeritability);
 
-
-% Print and save the report
 
 section_header('Iota in twin children summary')
 
@@ -484,8 +477,7 @@ end
 fprintf('\nFalconer''s ACE decomposition per measure (h^2 = 2*(rMZ - rDZ)):\n');
 for MeasureIdx = 1:numel(Measures)
     if isfinite(rMZ(MeasureIdx)) && isfinite(rDZ(MeasureIdx))
-        FragACE = falconer_fragment(rMZ(MeasureIdx), rDZ(MeasureIdx));
-        fprintf('  %s: %s\n', MeasureTitles{MeasureIdx}, FragACE);
+        fprintf('  %s: %s\n', MeasureTitles{MeasureIdx}, falconer_fragment(rMZ(MeasureIdx), rDZ(MeasureIdx)));
     else
         fprintf('  %s: insufficient data\n', MeasureTitles{MeasureIdx});
     end

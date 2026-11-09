@@ -1,24 +1,25 @@
 % REM cycle analysis
 
-%% REM cycle analysis
-
-% Parameters
+%% Parameters and cycle data
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
-CacheDir = Paths.Cache;
-Stats = Parameters.Stats;
+SplitBandwidthValue = Parameters.SplitBandwidthValue;
 SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and correlations
 
 StatsResultsFolder = check_folder(Paths.Stats);
-ResultsText = {};
 Heading = 'REM cycle analysis';
-section_header(Heading)
 
-load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata', 'AllCycleData')
+load(fullfile(Paths.Cache, 'CyclePeriodicActivity.mat'), 'Metadata', 'AllCycleData')
 Metadata = adjust_metadata(Metadata);
 
 AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
+
+
+%% REM cycle analysis
+
+ResultsText = {};
+section_header(Heading)
 
 if SkipFirstCycle
     CycleKeep = AllCycleData.CycleIdx ~= 1;
@@ -27,12 +28,10 @@ else
 end
 
 
-% Linear mixed effects model of iota power during sleep cycles
-% Prespecified iota model with participant and recording random intercepts.
 section_header('REM quality effect on cycle band power')
+% Prespecified iota model with participant and recording random intercepts.
 
 CycleBands = {'Iota'};
-SplitBandwidthValue = Parameters.SplitBandwidthValue;
 
 FixedEffects = 'Lab + Age + Bandwidth + CycleIdx + REMDur + CycleIdx:Bandwidth + REMDur:Bandwidth';
 RandomEffects = '(1|Participant) + (1|Participant:RecordingIndex)';
@@ -111,8 +110,6 @@ fprintf('%s\n\n', CyclePowerParagraph);
 
 
 ResultsText(end+1, :) = {Heading, 'Linear mixed effects model of iota during sleep cycles', CyclePowerParagraph};
-
-% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_1_REMCycles.txt'), 'w', 'n', 'UTF-8');

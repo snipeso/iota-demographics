@@ -1,8 +1,6 @@
 % Group differences on REM sleep iota activity
 
-%% Group differences on REM sleep iota activity
-
-% Parameters
+%% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -11,8 +9,14 @@ Stats = Parameters.Stats;
 SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and correlations
 
 StatsResultsFolder = check_folder(Paths.Stats);
-ResultsText = {};
 Heading = 'Group differences on REM sleep iota activity';
+DatasetGroups = {'KISPI', 'NIN'};
+DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
+
+
+%% Group differences on REM sleep iota activity
+
+ResultsText = {};
 section_header(Heading)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
@@ -32,19 +36,12 @@ else
 end
 
 
-DatasetGroups = {'KISPI', 'NIN'};
-DatasetLabels = {'Zurich (KISPI)', 'Amsterdam (NIN)'};
-
-
-% Age, sex and diagnosis effects on iota peak properties
-
 load(fullfile(CacheDir, 'Transitions.mat'), ...
     'SigmoidsIntoREM', 'MetadataUnique')
 
 section_header('Group and age effects on peak properties')
 
 PeakMeasures = {'R_PeakFrequency_Iota', 'R_PeakAmplitude_Iota', 'R_PeakBandwidth_Iota'};
-PeakMeasureLabels = PeakMeasures;
 PeakMeasureKeys = {'Frequency', 'Amplitude', 'Bandwidth'}; % struct keys for stored models
 DemoFormulaBase = ' ~ Age + Sex + Group + (1|Participant)';
 
@@ -67,8 +64,8 @@ MetadataStat.HasIota(isnan(MetadataStat.R_Power_Theta)) = nan;
 DemoModels = struct(); % store fitted models for the manuscript-paragraph assembly
 
 for DatasetIdx = 1:numel(DatasetGroups)
-    DataLabs = Parameters.Datasets.(DatasetGroups{DatasetIdx});
-    ModelMetadata = MetadataStat(ismember(MetadataStat.Dataset, DataLabs), :);
+    ModelMetadata = MetadataStat(ismember(MetadataStat.Dataset, ...
+        Parameters.Datasets.(DatasetGroups{DatasetIdx})), :);
     ModelMetadata.Age = ModelMetadata.Age - mean(ModelMetadata.Age, 'omitnan');
     % Make categorical *after* subsetting so unused levels (e.g.,
     % 'insomnia' in the KISPI subset) don't leave empty columns in the
@@ -90,7 +87,7 @@ for DatasetIdx = 1:numel(DatasetGroups)
             fprintf('  %s: model failed (%s)\n', PeakMeasures{MeasureIdx}, ME.message);
             continue
         end
-        fprintf('\n  %s (%s):\n', PeakMeasureLabels{MeasureIdx}, formula);
+        fprintf('\n  %s (%s):\n', PeakMeasures{MeasureIdx}, formula);
         disp(DemoLME) % full model into the txt file
         DemoModels.(DatasetGroups{DatasetIdx}).(PeakMeasureKeys{MeasureIdx}) = DemoLME;
     end
@@ -108,7 +105,6 @@ for DatasetIdx = 1:numel(DatasetGroups)
     DemoModels.(DatasetGroups{DatasetIdx}).Prevalence = DemoGLME;
 end
 
-% Manuscript paragraphs: demographic effects on iota peak measures.
 % Wording is assembled directly below so the paragraphs
 % can be pasted straight into the article and regenerated whenever the numbers
 % change: one paragraph for sex (Zurich then Amsterdam), one for ADHD (Zurich),
@@ -126,9 +122,7 @@ for ParaIdx = 1:numel(DemoParagraphs)
 end
 
 
-% Age-matched comparison of male and female iota amplitudes
-disp(' ')
-disp('____Peak amplitude: male vs female (age-matched, unpaired)_____')
+section_header('Peak amplitude: male vs female (age-matched, unpaired)')
 
 % Match males to females by age (sex ignored in the matcher, so the patient
 % group is males and the control group the age-matched females).
@@ -138,12 +132,11 @@ AmpMeasures = { ...
 
 for MeasureIdx = 1:size(AmpMeasures, 1)
     Col = AmpMeasures{MeasureIdx, 1};
-    Label = AmpMeasures{MeasureIdx, 2};
     StageName = extractBefore(Col, '_');
     MaleData = MetadataUniqueMale.(Col)(~isnan(MetadataUniqueMale.([StageName, '_Power_Theta'])));
     FemaleData = MetadataUniqueFemale.(Col)(~isnan(MetadataUniqueFemale.([StageName, '_Power_Theta'])));
     SSex = unpaired_ttest(MaleData, FemaleData, Stats);
-    fprintf('\n%s peak amplitude, male vs female:\n', Label);
+    fprintf('\n%s peak amplitude, male vs female:\n', AmpMeasures{MeasureIdx, 2});
     fprintf('  male %s pp (Np = %s) vs female %s pp (Np = %s); %s\n', ...
         mean_sd_string(SSex.mean1, SSex.std1), n_string(SSex.N(2)), ...
         mean_sd_string(SSex.mean2, SSex.std2), n_string(SSex.N(1)), ...
@@ -154,8 +147,6 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
         stat_fragment(SSex, 'NLabel', ''), n_string(sum(SSex.N)))};
 end
 
-
-% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences.txt'), 'w', 'n', 'UTF-8');

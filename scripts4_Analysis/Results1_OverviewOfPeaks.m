@@ -8,13 +8,10 @@
 % Prints counts and percentages and saves text, CSV and MAT results in Results/Stats.
 
 
-%% Channel-average iota peaks by sleep stage
-
-% Parameters
+%% Parameters and shared metadata
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
-CacheDir = Paths.Cache;
 StatsResultsFolder = check_folder(Paths.Stats);
 
 % Match the tolerance in Figure1_OverviewOfPeaks, Suppl. Fig. 1.2D.
@@ -24,8 +21,12 @@ Heading = 'Channel-average iota peaks by sleep stage';
 
 % Load the same participant sample as Figure 1
 
-load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'MatchHarmonics', 'ScoringLabels')
+load(fullfile(Paths.Cache, 'AverageStagePeaks.mat'), 'MatchHarmonics', 'ScoringLabels')
 [MatchHarmonics, UniqueMatched] = adjust_metadata(MatchHarmonics);
+
+
+%% Channel-average iota peaks by sleep stage
+
 nParticipants = height(UniqueMatched);
 ResultsText = cell(0, 3);
 PeakClassification = table();
@@ -69,8 +70,6 @@ for ScoringIdx = numel(ScoringLabels):-1:1
         nNoPeak, nParticipants, PercentNoPeak)};
 end
 
-
-% Print and save the report
 
 ReportText = sprintf('%s\nOne selected recording per participant (maximum TimeREM).\nPotential harmonic: within %g Hz of 2x or 3x a lower-frequency peak with equal or greater amplitude.\nDenominator: all selected participants in every stage; no peak includes missing stage spectra.\n\n%s\n', ...
     Heading, HarmonicRange, strjoin(ResultsText(:, 3), newline));

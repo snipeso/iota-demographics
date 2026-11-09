@@ -7,21 +7,21 @@
 % for the subset with mean amplitude >= 0.3 pp.
 % Prints manuscript results and saves TXT and MAT reports under Results/Stats.
 
-%% Iota stability across measurements
-
-% Parameters
+%% Parameters and shared metadata
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
-CacheDir = Paths.Cache;
 StatsResultsFolder = check_folder(Paths.Stats);
-ResultsText = {};
 Heading = 'Iota stability across measurements';
-section_header(Heading)
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata')
+load(fullfile(Paths.Cache, 'AllStagePeaksByBand.mat'), 'Metadata')
 [Metadata, ~, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
+
+%% Iota stability across measurements
+
+ResultsText = {};
+section_header(Heading)
 
 % Peak amplitudes of wake alpha, N2 sigma and REM iota
 
@@ -53,17 +53,16 @@ Valid = all(isfinite(IotaMatrix), 2) & isfinite(Amplitudes);
 IotaMatrix = IotaMatrix(Valid, :);
 Amplitudes = Amplitudes(Valid);
 [iccIota, lowIota, upIota] = ICC(IotaMatrix, 'A-1', .05);
-FragICCIota = icc_fragment(iccIota, [lowIota, upIota]);
 
 % The prose compares all peaks with peaks whose mean amplitude is >= 0.3 pp.
 HighAmplitude = Amplitudes >= .3;
 [iccIotaHigh, lowIotaHigh, upIotaHigh] = ICC(IotaMatrix(HighAmplitude, :), 'A-1', .05);
-FragICCIotaHigh = icc_fragment(iccIotaHigh, [lowIotaHigh, upIotaHigh]);
 
 
 ResultsText(end+1, :) = {Heading, 'Inter-session frequency reliability', ...
     sprintf('For mean peak amplitude >= 0.3 pp, REM iota frequency reliability was %s (N = %s participants); including lower-amplitude peaks, reliability was %s (N = %s participants).', ...
-    FragICCIotaHigh, n_string(nnz(HighAmplitude)), FragICCIota, n_string(size(IotaMatrix, 1)))};
+    icc_fragment(iccIotaHigh, [lowIotaHigh, upIotaHigh]), n_string(nnz(HighAmplitude)), ...
+    icc_fragment(iccIota, [lowIota, upIota]), n_string(size(IotaMatrix, 1)))};
 
 
 % REM iota peak amplitude for peaks detected in only one of the two nights
@@ -113,8 +112,6 @@ ResultsText = [ResultsText; frequency_agreement_text(Heading, InRange, OutofRang
 
 ResultsText(end+1, :) = {Heading, 'Iota peak detected: percentage of recordings', ...
     pct_string(nnz(~isnan(Metadata.R_Power_Theta) & ~isnan(Metadata.R_PeakFrequency_Iota))/nnz(~isnan(Metadata.R_Power_Theta)))};
-
-% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results2_MeasurementStability.txt'), 'w', 'n', 'UTF-8');

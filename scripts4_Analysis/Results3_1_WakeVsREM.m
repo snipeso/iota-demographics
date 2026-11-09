@@ -1,24 +1,24 @@
 % Wake iota vs REM iota
 
-%% Wake iota vs REM iota
-
-% Parameters
+%% Parameters and shared metadata
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
-CacheDir = Paths.Cache;
 Stats = Parameters.Stats;
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 StatsResultsFolder = check_folder(Paths.Stats);
-ResultsText = {};
 Heading = 'Wake iota vs REM iota';
-section_header(Heading)
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
+load(fullfile(Paths.Cache, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, MetadataUnique] = adjust_metadata(Metadata);
 EnoughWake = ~isnan(MetadataUnique.W_Power_Theta);
 EnoughREM = ~isnan(MetadataUnique.R_Power_Theta);
 
+
+%% Wake iota vs REM iota
+
+ResultsText = {};
+section_header(Heading)
 
 % Comparison between wake and REM sleep iota
 WFreq = MetadataUnique.W_PeakFrequency_Iota;
@@ -144,8 +144,6 @@ ResultsText(end+1, :) = {Heading, 'Wake frequency when REM iota is >=35 Hz', ...
     sprintf('%s Hz (N = %s)', mean_sd_string(mean(UpperWFreq), std(UpperWFreq), 1), n_string(numel(UpperWFreq)))};
 ResultsText(end+1, :) = {Heading, 'REM amplitude when REM iota is >=35 Hz', ...
     sprintf('%s pp (N = %s)', mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)))};
-
-% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results3_1_WakeVsREM.txt'), 'w', 'n', 'UTF-8');

@@ -1,8 +1,6 @@
 % Age effects on REM sleep iota
 
-%% Age effects on REM sleep iota
-
-% Parameters
+%% Parameters and shared metadata
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
@@ -10,22 +8,20 @@ CacheDir = Paths.Cache;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
+BandwidthLimit = Parameters.SplitBandwidthValue;
 StatsResultsFolder = check_folder(Paths.Stats);
-ResultsText = {};
 Heading = 'Age effects on REM sleep iota';
-section_header(Heading)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, MetadataUnique] = adjust_metadata(Metadata);
 
-SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
 
+%% Age effects on REM sleep iota
 
-% Narrowband and broadband proportions by age
-disp(' ')
-disp('____basic peak properties_____')
+ResultsText = {};
+section_header(Heading)
 
-BandwidthLimit = Parameters.SplitBandwidthValue;
+section_header('Narrowband proportions by age')
 
 % Proportions for all detected peaks and for peaks >=0.3 pp.
 % Boundaries explicitly requested by the author.
@@ -66,8 +62,7 @@ AgeMeasureLabels = {'Frequency', 'Amplitude', 'Bandwidth'};
 LargeAmpMask = MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 
 for MeasureIdx = 1:numel(AgeMeasures)
-    Col = AgeMeasures{MeasureIdx};
-    Vals = MetadataUnique.(Col);
+    Vals = MetadataUnique.(AgeMeasures{MeasureIdx});
 
     ValidLarge = isfinite(Vals) & isfinite(MetadataUnique.Age) & LargeAmpMask;
     [rLarge, pLarge] = corr(MetadataUnique.Age(ValidLarge), Vals(ValidLarge));
@@ -90,6 +85,8 @@ for MeasureIdx = 1:numel(AgeMeasures)
 end
 
 
+% Beta vs iota sigmoid midpoint difference shrinks with age (Fig 5G)
+SigmoidData = load(fullfile(CacheDir, 'Transitions.mat'), 'SigmoidsIntoREM', 'SigmoidsOutofREM', 'MetadataUnique');
 BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
 IotaIdx = find(strcmp(BandLabels, 'Iota'), 1);
 SigMidpointCol = 3;
@@ -97,7 +94,6 @@ PairAboveThreshold = ...
     SigmoidData.MetadataUnique.R_PeakAmplitude_Beta >= AmplitudeThreshold & ...
     SigmoidData.MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 
-% Beta vs iota sigmoid midpoint difference shrinks with age (Fig 5G)
 MidpointDiffInto = SigmoidData.SigmoidsIntoREM(:, IotaIdx, SigMidpointCol) - ...
     SigmoidData.SigmoidsIntoREM(:, BetaIdx, SigMidpointCol);
 Valid = PairAboveThreshold & isfinite(MidpointDiffInto) & ...
@@ -119,8 +115,6 @@ for AgeLabel = {'children under 12', 'adults over 55'}
         pct_string(nnz(InAgeGroup & ~isnan(MetadataUnique.R_PeakFrequency_Iota))/nnz(InAgeGroup)), ...
         AgeLabel{1}, n_string(nnz(InAgeGroup & ~isnan(MetadataUnique.R_PeakFrequency_Iota))), n_string(nnz(InAgeGroup)))};
 end
-
-% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_AgeEffects.txt'), 'w', 'n', 'UTF-8');

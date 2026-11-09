@@ -1,22 +1,24 @@
 % Heterogeneity in iota topographies
 
-%% Heterogeneity in iota topographies
-
-% Parameters
+%% Parameters
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
 StatsResultsFolder = check_folder(Paths.Stats);
-ResultsText = {};
 Heading = 'Heterogeneity in iota topographies';
+
+
+%% Heterogeneity in iota topographies
+
+ResultsText = {};
 section_header(Heading)
 
+% Night-to-night similarity of iota topographies
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, ~, MetadataNight1, MetadataNight2] = adjust_metadata(Metadata, 'Sessions');
 
 
-% Night-to-night similarity of iota topographies
 
 load(fullfile(CacheDir, 'Topographies.mat'), 'CustomTopographies')
 
@@ -130,16 +132,11 @@ MetadataUniqueMain = MetadataUnique(MetadataUnique.TopoType ~= 0, :);
 % (above-threshold filter is only used to select which types are "common").
 FullTypes = tabulate(MetadataUnique.TopoType(MetadataUnique.TopoType~=0));
 for ExampleIdx = 1:size(Types, 1)
-    Match = FullTypes(:, 1) == Types(ExampleIdx, 1);
-    Types(ExampleIdx, 2:3) = FullTypes(Match, 2:3);
+    Types(ExampleIdx, 2:3) = FullTypes(FullTypes(:, 1) == Types(ExampleIdx, 1), 2:3);
 end
-
-% Shared categories / colors / labels for panels B (all 7), C and D (drop last).
-TypeCodes = [Types(:,1); OtherCode; 0];
 
 Titles = [reshape(TypeTitles(Types(:, 1)), 1, []), {"Other"}, {"No peak"}];
 
-ClassLabels = cellfun(@(t) char(strjoin(string(t), ' ')), Titles, 'UniformOutput', false);
 % (a) Topography proportions -- descriptive
 fprintf('Topography type proportions (unique participants with a peak):\n');
 for ExampleIdx = 1:size(Types, 1)
@@ -159,9 +156,8 @@ ResultsText(end+1, :) = {Heading, 'Unclassifiable topographies', ...
 AgeModels = cell(size(Types, 1), 1);
 fprintf('\nLogistic regression: P(category) ~ Age, on unique participants:\n');
 for ExampleIdx = 1:size(Types, 1)
-    Code = Types(ExampleIdx, 1);
     TitleStr = char(strjoin(string(Titles{ExampleIdx}), ' '));
-    HasThis = double(MetadataUnique.TopoType == Code);
+    HasThis = double(MetadataUnique.TopoType == Types(ExampleIdx, 1));
     MetadataUniqueModel = table(HasThis, MetadataUnique.Age, 'VariableNames', {'IsThis', 'Age'});
     MetadataUniqueModel(~isfinite(MetadataUniqueModel.Age), :) = [];
     if height(MetadataUniqueModel) < 2 || numel(unique(MetadataUniqueModel.IsThis)) < 2
@@ -184,8 +180,8 @@ end
 % emit fragments only for surviving pairs.
 PairCols = {'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', 'R_PeakBandwidth_Iota'};
 PairLabels = {'amplitude', 'frequency', 'bandwidth'};
-TypeCodesMain = TypeCodes(1:end-1); % drop "No peak"
-ClassLabelsMain = ClassLabels(1:end-1);
+TypeCodesMain = [Types(:, 1); OtherCode]; % exclude participants without a peak
+ClassLabelsMain = cellfun(@(t) char(strjoin(string(t), ' ')), Titles(1:end-1), 'UniformOutput', false);
 nCatsMain = numel(TypeCodesMain);
 
 fprintf('\nPairwise category differences (unpaired t-tests, FDR-corrected per measure):\n');
@@ -253,8 +249,6 @@ end
 fprintf('\nAcross-session topography consistency (exact category match):\n  %s\n', Fragment);
 ResultsText(end+1, :) = {Heading, 'Topography category consistency across nights', Fragment};
 
-
-% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results5_TopographyVariants.txt'), 'w', 'n', 'UTF-8');

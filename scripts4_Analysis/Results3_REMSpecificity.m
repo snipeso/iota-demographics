@@ -4,25 +4,27 @@
 % Uses CyclePeriodicActivity.mat and Transitions.mat for the REM duration
 % and transition analyses. Saves the statistics and report in Results/Stats.
 
-%% Iota specificity to REM sleep
-
-% Parameters
+%% Parameters and shared metadata
 
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-Stats = Parameters.Stats;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
 StatsResultsFolder = check_folder(Paths.Stats);
-ResultsText = {};
 Heading = 'Iota specificity to REM sleep';
-section_header(Heading)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
 [Metadata, MetadataUnique] = adjust_metadata(Metadata);
 
+
+%% Iota specificity to REM sleep
+
+ResultsText = {};
+section_header(Heading)
+
+% Prepare inputs for the REM duration and transition comparisons
 load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'AllCycleData')
 AllCycleData = adjust_cycle_data(AllCycleData, Metadata);
 AllCycleDataAboveThreshold = AllCycleData;
@@ -57,11 +59,11 @@ fprintf('  R vs W (beta peak amplitude): %s\n', stat_fragment(struct('StatID', '
 
 
 ResultsText = [ResultsText; stage_comparison_text(Heading, PA)];
+fprintf('Theta peak amplitude: %s\n', ...
+    ResultsText{strcmp(ResultsText(:, 2), 'Theta peak amplitude'), 3});
 
 
-disp(' ')
-
-disp('_________Custom power by REM duration for iota and beta _________')
+section_header('Custom power by REM duration for iota and beta')
 
 RemDur  = AllCycleDataAboveThreshold.REMDur;
 IotaPow = AllCycleDataAboveThreshold.CustomPower_Iota;
@@ -72,17 +74,13 @@ ValidIota = isfinite(RemDur) & isfinite(IotaPow);
 ValidBeta = isfinite(RemDur) & isfinite(BetaPow);
 [rIotaFig, pIotaFig] = corr(RemDur(ValidIota), IotaPow(ValidIota));
 [rBetaFig, pBetaFig] = corr(RemDur(ValidBeta), BetaPow(ValidBeta));
-nIotaFig = nnz(ValidIota);
-nBetaFig = nnz(ValidBeta);
 
 ResultsText(end+1, :) = {Heading, 'Periodic power and REM duration', sprintf('Iota periodic power and REM duration: %s; beta periodic power and REM duration: %s. These pooled correlations do not account for repeated measures.', ...
-    corr_fragment(rIotaFig, pIotaFig, nIotaFig, 'cycles'), corr_fragment(rBetaFig, pBetaFig, nBetaFig, 'cycles'))};
+    corr_fragment(rIotaFig, pIotaFig, nnz(ValidIota), 'cycles'), ...
+    corr_fragment(rBetaFig, pBetaFig, nnz(ValidBeta), 'cycles'))};
 
 
-disp(' ')
-
-disp('____Transitions_____')
-
+section_header('Paired beta and iota transition midpoints')
 
 SigMidpointCol = 3; % [Min Max x50 Speed RMSE CorrectDirection]
 BetaIdx = find(strcmp(BandLabels, 'Beta'), 1);
@@ -104,8 +102,6 @@ for TransitionLabel = {'IntoREM', 'OutofREM'}
         transition_text(TLabel, S)};
 end
 
-
-% Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results3_REMSpecificity.txt'), 'w', 'n', 'UTF-8');
@@ -170,8 +166,7 @@ for MetricIdx = 1:numel(StatsMetrics)
         StatsTable.(NonREMStages{StageIdx}) = Col;
     end
 
-    CSVPath = fullfile(Destination, sprintf('SupplTable%d_%s.csv', MetricIdx, Metric));
-    writetable(StatsTable, CSVPath);
+    writetable(StatsTable, fullfile(Destination, sprintf('SupplTable%d_%s.csv', MetricIdx, Metric)));
 end
 end
 
