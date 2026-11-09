@@ -15,7 +15,6 @@ DatasetGroups = {'KISPI', 'NIN'};
 
 %% Group differences on REM sleep iota activity
 
-ResultsText = {};
 section_header(Heading)
 
 load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
@@ -97,15 +96,11 @@ for DatasetIdx = 1:numel(DatasetGroups)
     DemoModels.(DatasetGroups{DatasetIdx}).Prevalence = DemoGLME;
 end
 
-% Wording is assembled directly below so the paragraphs
-% can be pasted straight into the article and regenerated whenever the numbers
-% change: one paragraph for sex (Zurich then Amsterdam), one for ADHD (Zurich),
-% one for insomnia (Amsterdam).
+% Assemble the mixed-model findings and their statistical fragments.
 DemoParagraphs = demographic_text(DemoModels);
 Subheadings = {'Age effects', 'Sex effects', 'ADHD effects', 'Insomnia effects'};
-for ParaIdx = 1:numel(DemoParagraphs)
-    ResultsText(end+1, :) = {Heading, Subheadings{ParaIdx}, DemoParagraphs{ParaIdx}};
-end
+DemoRows = [repmat({Heading}, numel(Subheadings), 1), Subheadings(:), DemoParagraphs(:)];
+ResultsText = DemoRows(1:2, :);
 
 
 
@@ -126,6 +121,7 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
         stat_fragment(SSex, 'NLabel', ''), n_string(sum(SSex.N)))};
 end
 
+ResultsText = [ResultsText; DemoRows(3:end, :)];
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences.txt'), 'w', 'n', 'UTF-8');
@@ -238,7 +234,7 @@ for LineIdx = 1:size(ResultsText, 1)
     end
     Parts{end+1} = ResultsText{LineIdx, 3};
 end
-ReportText = sprintf('%s\n%s', Heading, strjoin(Parts, newline));
-section_header(Heading)
-fprintf('%s\n', ReportText);
+ReportBody = strjoin(Parts, newline);
+ReportText = sprintf('%s\n%s', Heading, ReportBody);
+fprintf('%s\n', ReportBody);
 end

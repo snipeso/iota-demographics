@@ -20,6 +20,16 @@ ResultsText = {};
 section_header(Heading)
 
 
+% Peak prevalence by age.
+for AgeLabel = {'children under 12', 'adults over 55'}
+    if strcmp(AgeLabel{1}, 'children under 12'); InAgeGroup = MetadataUnique.Age < 12;
+    else; InAgeGroup = MetadataUnique.Age > 55; end
+    InAgeGroup = InAgeGroup & ~isnan(MetadataUnique.R_Power_Theta);
+    ResultsText(end+1, :) = {Heading, ['Peak prevalence: ', AgeLabel{1}], ...
+        pct_string(nnz(InAgeGroup & ~isnan(MetadataUnique.R_PeakFrequency_Iota))/nnz(InAgeGroup))};
+end
+
+
 % Proportions for all detected peaks and for peaks >=0.3 pp.
 % Boundaries explicitly requested by the author.
 AgeGroupLabels = {'<20 y', '20-30 y (inclusive)', '>30 y'};
@@ -35,28 +45,14 @@ AboveThreshold = MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 PeakSets = {'all detected peaks', HasPeak; ...
     sprintf('peaks >= %.1f pp', AmplitudeThreshold), HasPeak & AboveThreshold};
 
-for SetIdx = 1:size(PeakSets, 1)
-    InSet = PeakSets{SetIdx, 2} & ~isnan(AgeGroup);
-    for GroupIdx = 1:numel(AgeGroupLabels)
-        InGroup = InSet & AgeGroup == GroupIdx;
+for GroupIdx = [1 3 2] % Manuscript order: under 20, over 30, then 20–30.
+    for SetIdx = 1:size(PeakSets, 1)
+        InGroup = PeakSets{SetIdx, 2} & AgeGroup == GroupIdx;
         nNarrow = nnz(InGroup & IsNarrow);
         nTotal = nnz(InGroup);
         ResultsText(end+1, :) = {Heading, [AgeGroupLabels{GroupIdx}, ', ', PeakSets{SetIdx, 1}, ': narrowband proportion'], ...
             sprintf('%s (%s/%s)', pct_string(nNarrow/nTotal), n_string(nNarrow), n_string(nTotal))};
     end
-
-end
-
-
-% Descriptive prevalence counts for the paper.
-for AgeLabel = {'children under 12', 'adults over 55'}
-    if strcmp(AgeLabel{1}, 'children under 12'); InAgeGroup = MetadataUnique.Age < 12;
-    else; InAgeGroup = MetadataUnique.Age > 55; end
-    InAgeGroup = InAgeGroup & ~isnan(MetadataUnique.R_Power_Theta);
-    ResultsText(end+1, :) = {Heading, 'Peak prevalence by age', ...
-        sprintf('%s: %s (%s/%s participants)', AgeLabel{1}, ...
-        pct_string(nnz(InAgeGroup & ~isnan(MetadataUnique.R_PeakFrequency_Iota))/nnz(InAgeGroup)), ...
-        n_string(nnz(InAgeGroup & ~isnan(MetadataUnique.R_PeakFrequency_Iota))), n_string(nnz(InAgeGroup)))};
 end
 
 ReportText = display_paper_text(Heading, ResultsText);
@@ -76,7 +72,7 @@ for LineIdx = 1:size(ResultsText, 1)
     end
     Parts{end+1} = ResultsText{LineIdx, 3};
 end
-ReportText = sprintf('%s\n%s', Heading, strjoin(Parts, newline));
-section_header(Heading)
-fprintf('%s\n', ReportText);
+ReportBody = strjoin(Parts, newline);
+ReportText = sprintf('%s\n%s', Heading, ReportBody);
+fprintf('%s\n', ReportBody);
 end

@@ -2,12 +2,12 @@
 % supplementary age effects:
 % Suppl Fig 1-3: peak properties by age for all bands and stages.
 % Suppl Fig 4-8: topographies for all bands and stages by age group.
-% Inputs: AllStagePeaksByBand.mat, Topographies.mat
+% Inputs: AllStagePeaksByBand.mat, Topographies.mat, Transitions.mat,
+% CyclePeriodicActivity.mat
 
 clear
 clc
 close all
-
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %%% Parameters
@@ -41,6 +41,9 @@ TransitionData = load(fullfile(CacheDir, 'Transitions.mat'), ...
     'SigmoidsIntoREM', 'MetadataUnique');
 SigmoidsIntoREM = TransitionData.SigmoidsIntoREM;
 TransitionMetadataUnique = TransitionData.MetadataUnique;
+
+CycleData = load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata');
+[~, CycleMetadataUnique] = adjust_metadata(CycleData.Metadata);
 
 MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue) = 1;
@@ -186,7 +189,7 @@ histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>=20 & MetadataU
 chART.set_axis_properties(PlotProps)
 ylabel('N_p');
 ylim([0 85])
-xlabel('Bandwidth (Hz)');
+xlabel('R iota bandwidth (Hz)');
 legend([AgeGroupLabels(1), AgeGroupLabels(3), AgeGroupLabels(2)], 'FontName',PlotProps.Text.FontName, 'FontSize',PlotProps.Text.LegendSize);
 set(legend, 'itemtokensize', [10 10])
 A = gca;
@@ -230,7 +233,7 @@ chART.sub_plot([], Grid, [4, 3], [], -.8, 'H', PlotProps); axis off
 chART.sub_plot([], Grid, [4, 3], [], true, '', PlotProps);
 
 hold on
-plot_scatterplot_band(MetadataUnique, 'Age', 'Trend_Iota', ...
+plot_scatterplot_band(CycleMetadataUnique, 'Age', 'Trend_Iota', ...
     'R_PeakAmplitude_Iota', 'R_PeakFrequency_Iota', PlotProps, SizeThresholds, MainFigureCLim)
 Children = get(gca, 'Children');
 Children(1).Position(2) = -.04;
@@ -356,7 +359,7 @@ for MeasureIdx = 1:numel(Measures)
         for StageIdx = 1:numel(ScoringLabels)
             chART.sub_plot([], Grid, [StageIdx, BandIdx], [], true, '', PlotProps);
             plot_scatterplot_band(MetadataUnique, 'Age', ...
-                [ScoringLabels{StageIdx}, Measures{MeasureIdx}, BandLabels_local{BandIdx}], ...
+                [ScoringLabels{StageIdx}, '_', Measures{MeasureIdx}, '_', BandLabels_local{BandIdx}], ...
                 [ScoringLabels{StageIdx}, '_PeakAmplitude_', BandLabels_local{BandIdx}], ...
                 [ScoringLabels{StageIdx}, '_PeakFrequency_', BandLabels_local{BandIdx}], ...
                 PlotProps, SupplSizeThresholds, Bands.(BandLabels_local{BandIdx}))

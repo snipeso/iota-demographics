@@ -88,12 +88,6 @@ pPerm = (sum(NullMeans >= ObservedZ) + 1) / (nPerm + 1);
 zPerm = (ObservedZ - mean(NullMeans)) / std(NullMeans);
 PermStats = struct('StatID', 'z_perm', 'z', zPerm, 'p', pPerm);
 
-ResultsText(end+1, :) = {Heading, 'Spatial similarity across nights', sprintf([ ...
-    'Within participants: r = %s (Np = %s; Fisher z average)\n' ...
-    'Between participants: r = %s (%s random re-pairings)\n(%s)'], ...
-    r_string(tanh(ObservedZ)), n_string(numel(WithinZ)), r_string(tanh(mean(BetweenZ))), n_string(nPerm), stat_fragment(PermStats))};
-
-
 nExamples = 5;
 
 TypeTitles = {["Frontal"; "Bilateral"],  [ "Frontal"; "Unilateral"], ["Frontal"; "Midline"], ...
@@ -129,7 +123,10 @@ end
 Titles = [reshape(TypeTitles(Types(:, 1)), 1, []), {"Other"}, {"No peak"}];
 
 % Topography proportions reported in the manuscript.
-for ExampleIdx = 1:size(Types, 1)
+[~, DraftOrder] = ismember(Types(:, 1), [1 2 3 6 4]);
+DraftOrder(DraftOrder == 0) = inf;
+[~, ReportOrder] = sort(DraftOrder);
+for ExampleIdx = ReportOrder'
     TitleStr = strjoin(string(Titles{ExampleIdx}), ' ');
     ResultsText(end+1, :) = {Heading, ['Topography prevalence: ', char(TitleStr)], ...
         pct_string(Types(ExampleIdx, 3)/100)};
@@ -137,6 +134,12 @@ end
 
 ResultsText(end+1, :) = {Heading, 'Unclassifiable topographies', ...
     pct_string(UnclearTopographyProportion)};
+
+ResultsText(end+1, :) = {Heading, 'Across-night spatial similarity within participants', ...
+    sprintf('r = %s\nNp = %s', r_string(tanh(ObservedZ)), n_string(numel(WithinZ)))};
+ResultsText(end+1, :) = {Heading, 'Across-night spatial similarity between participants', ...
+    sprintf('(r = %s; %s random re-pairings, %s)', r_string(tanh(mean(BetweenZ))), ...
+    regexprep(n_string(nPerm), '(\d)(?=(\d{3})+$)', '$1,'), stat_fragment(PermStats))};
 
 % Keep the topography age models in the MAT file for Figure 5 follow-up.
 % Compare each main category against all other unique participants,
@@ -180,7 +183,7 @@ for LineIdx = 1:size(ResultsText, 1)
     end
     Parts{end+1} = ResultsText{LineIdx, 3};
 end
-ReportText = sprintf('%s\n%s', Heading, strjoin(Parts, newline));
-section_header(Heading)
-fprintf('%s\n', ReportText);
+ReportBody = strjoin(Parts, newline);
+ReportText = sprintf('%s\n%s', Heading, ReportBody);
+fprintf('%s\n', ReportBody);
 end

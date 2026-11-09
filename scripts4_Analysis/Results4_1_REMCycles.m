@@ -212,7 +212,7 @@ for LineIdx = 1:size(ResultsText, 1)
     end
     Parts{end+1} = ResultsText{LineIdx, 3};
 end
-ReportText = sprintf('%s\n%s', Heading, strjoin(Parts, newline));
-section_header(Heading)
-fprintf('%s\n', ReportText);
+ReportBody = strjoin(Parts, newline);
+ReportText = sprintf('%s\n%s', Heading, ReportBody);
+fprintf('%s\n', ReportBody);
 end
