@@ -165,12 +165,12 @@ Rows = [{Heading, 'Iota peak amplitudes across sleep stages', ['(', strjoin(Iota
 end
 
 function Text = transition_text(TLabel, S)
-% Preserve the fitted test and its sign; report the interval as a duration.
+% The fitted midpoint difference is in minutes. Convert only the reported duration.
 if strcmp(TLabel, 'IntoREM')
     Label = 'Beta activity anticipates the rise of iota by';
 else
     Label = 'Beta activity decreases after iota by';
 end
-Text = sprintf('%s %s min (%s)', Label, num_string(abs(S.mean_diff)), ...
-    stat_fragment(S));
+Text = sprintf('%s %s %s %s s (%s)', Label, num_string(60*abs(S.mean_diff), 0), ...
+    char(177), num_string(60*S.std_diff, 0), stat_fragment(S));
 end
