@@ -64,8 +64,8 @@ for AmplitudeGroupIdx = 1:numel(AmplitudeGroups)
     end
 end
 ResultsText(end+1, :) = {Heading, 'Wake and REM iota frequency by REM peak amplitude', ...
-    sprintf(['When dividing participants into those with low (< %s pp) or high amplitude REM iota peaks ' ...
-    '(>= %s pp), %s %s'], num_string(AmplitudeThreshold, 1), num_string(AmplitudeThreshold, 1), ...
+    sprintf(['When dividing participants into those with low (< %s pp)\n' ...
+    'or high amplitude REM iota peaks (>= %s pp),\n%s\n\n%s'], num_string(AmplitudeThreshold, 1), num_string(AmplitudeThreshold, 1), ...
     AmplitudeText{1}, AmplitudeText{2})};
 
 WFreq = MetadataUnique.W_PeakFrequency_Alpha;
@@ -127,10 +127,10 @@ function Text = paired_frequency_text(Differences, SWR)
 Text = sprintf('(mean %s SD diff: %s Hz; median diff: %s Hz', char(177), ...
     mean_sd_string(mean(Differences), std(Differences)), num_string(median(Differences)));
 if ~isempty(SWR)
-    Text = sprintf('%s; %s).', Text, ...
+    Text = sprintf('%s;\n%s).', Text, ...
         stat_fragment(SWR, 'df', SWR.df));
 else
-    Text = [Text, '; paired t-test unavailable: fewer than two participants)'];
+    Text = [Text, ';', newline, 'paired t-test unavailable: fewer than two participants)'];
 end
 end
 
@@ -154,23 +154,23 @@ if SWR.p < Alpha
 else
     Comparison = 'not significantly different between REM sleep and wake';
 end
-Text = sprintf('%s%s (Wake: %s Hz; REM: %s Hz; difference: %s Hz; %s)', ...
+Text = sprintf('%s%s\n(Wake: %s Hz; REM: %s Hz; difference: %s Hz;\n%s)', ...
     Prefix, Comparison, mean_sd_string(mean(WFreq), std(WFreq)), ...
     mean_sd_string(mean(RFreq), std(RFreq)), mean_sd_string(mean(Differences), std(Differences)), ...
     stat_fragment(SWR, 'df', SWR.df));
 MedianDifference = median(Differences);
 if IsHigh && MedianDifference < 0
-    Text = sprintf('%s, although with a slightly negative median of %s Hz', ...
+    Text = sprintf('%s,\nalthough with a slightly negative median of %s Hz', ...
         Text, num_string(MedianDifference, 1));
 else
-    Text = sprintf('%s with a median difference of %s Hz', Text, num_string(MedianDifference, 1));
+    Text = sprintf('%s\nwith a median difference of %s Hz', Text, num_string(MedianDifference, 1));
 end
 if pWR < Alpha
     CorrelationText = 'and the two were significantly correlated with each other';
 else
     CorrelationText = 'but the frequencies were uncorrelated';
 end
-Text = sprintf('%s, %s (%s).', Text, CorrelationText, corr_fragment(rWR, pWR, numel(Differences)));
+Text = sprintf('%s,\n%s\n(%s).', Text, CorrelationText, corr_fragment(rWR, pWR, numel(Differences)));
 end
 
 function ReportText = display_paper_text(Heading, ResultsText)
@@ -195,7 +195,7 @@ for LineIdx = 1:size(ResultsText, 1)
     end
     Parts{end+1} = ResultsText{LineIdx, 3};
 end
-ReportText = sprintf('%s\n%s', Heading, strjoin(Parts, newline));
-section_header(Heading)
-fprintf('%s\n', ReportText);
+ReportBody = strjoin(Parts, newline);
+ReportText = sprintf('%s\n%s', Heading, ReportBody);
+fprintf('%s\n', ReportBody);
 end

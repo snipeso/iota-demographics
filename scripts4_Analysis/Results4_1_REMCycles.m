@@ -154,19 +154,21 @@ for ReportGroupIdx = 1:numel(ReportGroups)
     elseif numel(ReportParts) == 1
         ReportJoined{ReportGroupIdx} = ReportParts{1};
     else
-        ReportJoined{ReportGroupIdx} = [strjoin(ReportParts(1:end-1), ', '), ' and ', ReportParts{end}];
+        ReportJoined{ReportGroupIdx} = [strjoin(ReportParts(1:end-1), [',', newline]), ...
+            newline, 'and ', ReportParts{end}];
     end
 end
 if any(ReportMainSignificant)
-    ReportMainClause = ['We found significant main effects of ', ReportJoined{1}];
+    ReportMainClause = ['We found significant main effects of', newline, ReportJoined{1}];
     if any(~ReportMainSignificant)
-        ReportMainClause = [ReportMainClause, ', but no significant effect of ', ReportJoined{2}];
+        ReportMainClause = [ReportMainClause, ',', newline, 'but no significant effect of', newline, ReportJoined{2}];
     end
 else
-    ReportMainClause = ['We found no significant main effects of ', ReportJoined{2}];
+    ReportMainClause = ['We found no significant main effects of', newline, ReportJoined{2}];
 end
 if ~any(ReportInteractionSignificant)
-    ReportInteractionClause = ['. There was no significant interaction with bandwidth for ', ReportJoined{4}, '.'];
+    ReportInteractionClause = ['.', newline, 'There was no significant interaction with bandwidth for', ...
+        newline, ReportJoined{4}, '.'];
 else
     ReportSigns = ReportInteractionSigns(ReportInteractionSignificant);
     if all(strcmp(ReportSigns, ReportSigns{1}))
@@ -174,8 +176,8 @@ else
         if nnz(ReportInteractionSignificant) == 2
             ReportInteractionText = ['both ', ReportInteractionText];
         end
-        ReportInteractionClause = [', as well as a significant ', ReportSigns{1}, ...
-            ' interaction with bandwidth for ', ReportInteractionText];
+        ReportInteractionClause = [',', newline, 'as well as a significant ', ReportSigns{1}, ...
+            ' interaction with bandwidth for', newline, ReportInteractionText];
     else
         ReportSignificantIndices = find(ReportInteractionSignificant);
         ReportParts = cell(1, numel(ReportSignificantIndices));
@@ -183,17 +185,17 @@ else
             ReportTermIdx = ReportSignificantIndices(ReportPartIdx);
             if ReportPartIdx == 1
                 ReportParts{ReportPartIdx} = ['a significant ', ReportInteractionSigns{ReportTermIdx}, ...
-                    ' interaction with bandwidth for ', ReportInteractionItems{ReportTermIdx}];
+                    ' interaction with bandwidth for', newline, ReportInteractionItems{ReportTermIdx}];
             else
                 ReportParts{ReportPartIdx} = ['a significant ', ReportInteractionSigns{ReportTermIdx}, ...
-                    ' interaction for ', ReportInteractionItems{ReportTermIdx}];
+                    ' interaction for', newline, ReportInteractionItems{ReportTermIdx}];
             end
         end
-        ReportInteractionClause = [', as well as ', strjoin(ReportParts, ' and ')];
+        ReportInteractionClause = [',', newline, 'as well as ', strjoin(ReportParts, [newline, 'and '])];
     end
     if any(~ReportInteractionSignificant)
-        ReportInteractionClause = [ReportInteractionClause, ...
-            ', but no significant interaction with bandwidth for ', ReportJoined{4}];
+        ReportInteractionClause = [ReportInteractionClause, ',', newline, ...
+            'but no significant interaction with bandwidth for', newline, ReportJoined{4}];
     end
     ReportInteractionClause = [ReportInteractionClause, '.'];
 end

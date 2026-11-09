@@ -161,7 +161,7 @@ for BandName = {'Iota', 'Beta', 'Theta'}
         end
     end
 end
-Rows = [{Heading, 'Iota peak amplitudes across sleep stages', ['(', strjoin(IotaParts, '; '), ')']}; Rows];
+Rows = [{Heading, 'Iota peak amplitudes across sleep stages', ['(', strjoin(IotaParts, [';', newline]), ')']}; Rows];
 end
 
 function Text = transition_text(TLabel, S)
@@ -171,6 +171,6 @@ if strcmp(TLabel, 'IntoREM')
 else
     Label = 'Beta activity decreases after iota by';
 end
-Text = sprintf('%s %s %s %s s (%s)', Label, num_string(60*abs(S.mean_diff), 0), ...
+Text = sprintf('%s %s %s %s s\n(%s)', Label, num_string(60*abs(S.mean_diff), 0), ...
     char(177), num_string(60*S.std_diff, 0), stat_fragment(S));
 end

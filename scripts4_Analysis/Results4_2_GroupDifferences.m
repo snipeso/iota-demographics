@@ -121,7 +121,7 @@ for MeasureIdx = 1:size(AmpMeasures, 1)
     FemaleData = MetadataUniqueFemale.(Col)(~isnan(MetadataUniqueFemale.([StageName, '_Power_Theta'])));
     SSex = unpaired_ttest(MaleData, FemaleData, Stats);
     ResultsText(end+1, :) = {Heading, 'Age-matched sex comparison', ...
-        sprintf('(male: %s pp; female: %s pp; %s, Np = %s)', ...
+        sprintf('(male: %s pp; female: %s pp;\n%s, Np = %s)', ...
         mean_sd_string(SSex.mean1, SSex.std1), mean_sd_string(SSex.mean2, SSex.std2), ...
         stat_fragment(SSex, 'NLabel', ''), n_string(sum(SSex.N)))};
 end
@@ -183,9 +183,10 @@ for ReportSentenceIdx = 1:size(ReportSentences, 1)
         end
         if ReportMentionDataset
             ReportSentence = ['In ', ReportDatasetName, ', there was a significant effect of ', ...
-                ReportFactor, ' on ', strjoin(ReportParts, ', ')];
+                ReportFactor, ' on', newline, strjoin(ReportParts, [',', newline])];
         else
-            ReportSentence = ['There was a significant effect of ', ReportFactor, ' on ', strjoin(ReportParts, ', ')];
+            ReportSentence = ['There was a significant effect of ', ReportFactor, ' on', ...
+                newline, strjoin(ReportParts, [',', newline])];
         end
         ReportIndices = find(ReportFound & ~ReportSignificant);
         if ~isempty(ReportIndices)
@@ -197,9 +198,10 @@ for ReportSentenceIdx = 1:size(ReportSentences, 1)
             if numel(ReportParts) == 1
                 ReportNonSignificantText = ReportParts{1};
             else
-                ReportNonSignificantText = [strjoin(ReportParts(1:end-1), ', '), ', or ', ReportParts{end}];
+                ReportNonSignificantText = [strjoin(ReportParts(1:end-1), [',', newline]), ...
+                    ',', newline, 'or ', ReportParts{end}];
             end
-            ReportSentence = [ReportSentence, ', but not ', ReportNonSignificantText];
+            ReportSentence = [ReportSentence, ',', newline, 'but not', newline, ReportNonSignificantText];
         end
         ReportSentence = [ReportSentence, '.'];
     else
@@ -211,16 +213,17 @@ for ReportSentenceIdx = 1:size(ReportSentences, 1)
         end
         if ReportMentionDataset
             ReportSentence = ['The effect of ', ReportFactor, ' was not significant in ', ReportDatasetName, ...
-                ' (', strjoin(ReportParts, '; '), ').'];
+                newline, '(', strjoin(ReportParts, [';', newline]), ').'];
         else
-            ReportSentence = ['The effect of ', ReportFactor, ' was not significant for any measure (', strjoin(ReportParts, '; '), ').'];
+            ReportSentence = ['The effect of ', ReportFactor, ' was not significant for any measure', ...
+                newline, '(', strjoin(ReportParts, [';', newline]), ').'];
         end
     end
     ReportParagraphIdx = ReportSentences{ReportSentenceIdx, 1};
     if isempty(DemoParagraphs{ReportParagraphIdx})
         DemoParagraphs{ReportParagraphIdx} = ReportSentence;
     else
-        DemoParagraphs{ReportParagraphIdx} = [DemoParagraphs{ReportParagraphIdx}, ' ', ReportSentence];
+        DemoParagraphs{ReportParagraphIdx} = [DemoParagraphs{ReportParagraphIdx}, newline, newline, ReportSentence];
     end
 end
 end
