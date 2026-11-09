@@ -345,7 +345,7 @@ chART.save_figure('SupplFig4-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFo
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
 BandLabels_local = fieldnames(Bands);
-Measures = {'_PeakAmplitude_', '_PeakBandwidth_', '_PeakFrequency_'};
+Measures = {'PeakAmplitude', 'PeakBandwidth', 'PeakFrequency'};
 YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
 Grid = [numel(ScoringLabels), numel(BandLabels_local)];
 SupplSizeThresholds = [-inf 0.3 inf]; % match main figure (2 groups)
