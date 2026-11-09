@@ -72,6 +72,8 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
   detection and single-night mismatch rates, frequency agreement, and REM iota
   ICCs for all peaks and mean amplitude >=0.3 pp. Per-quantile ICCs, the sigma
   reference ICC and figure-only Pearson correlations remain in the figure script.
+  Results3 saves the REM versus other stage comparisons as `SupplTable1_Power.csv`,
+  `SupplTable2_PeriodicPower.csv` and `SupplTable3_PeakAmplitude.csv`.
 
 - `Stats1.m` — mixed-effects models for iota peak properties (Age, Sex, Group, with random intercept per participant). Designed to share the `Figure3_TheSolution.m` workspace — no `clear` at the top.
 - `Stats1_BasicDemographics.m` — age-group summary stats from `CyclePeriodicActivity.mat`.

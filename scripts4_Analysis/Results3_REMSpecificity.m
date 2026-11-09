@@ -1,4 +1,8 @@
-% Iota specificity to REM sleep
+% Compares REM with wake, N1, N2 and N3 across frequency bands using
+% AllStagePeaksByBand.mat. Saves paired tests for log power, periodic power
+% and peak amplitude as Supplementary Tables 1–3 in Results/Stats.
+% Uses CyclePeriodicActivity.mat and Transitions.mat for the REM duration
+% and transition analyses. Saves the statistics and report in Results/Stats.
 
 %% Iota specificity to REM sleep
 
@@ -121,7 +125,7 @@ function StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels
 
 REMStageName = 'R';
 NonREMStages = ScoringLabels(~strcmp(ScoringLabels, REMStageName));
-StatsMetrics = {'PeriodicPower', 'Power', 'PeakAmplitude'};
+StatsMetrics = {'Power', 'PeriodicPower', 'PeakAmplitude'}; % Suppl. Tables 1–3
 
 StageStats = struct();
 
@@ -173,7 +177,7 @@ for MetricIdx = 1:numel(StatsMetrics)
         StatsTable.(NonREMStages{StageIdx}) = Col;
     end
 
-    CSVPath = fullfile(Destination, ['Figure4_StatsTable_REMvsNonREM_', Metric, '.csv']);
+    CSVPath = fullfile(Destination, sprintf('SupplTable%d_%s.csv', MetricIdx, Metric));
     writetable(StatsTable, CSVPath);
 end
 end
