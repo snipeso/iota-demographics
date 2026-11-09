@@ -14,7 +14,7 @@ CacheDir = Paths.Cache;
 Stats = Parameters.Stats;
 
 
-StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
+StatsResultsFolder = check_folder(Paths.Stats);
 
 
 

@@ -22,9 +22,8 @@ both old scripts have been retired. The section scripts contain the code they ne
 | 3.5 Heterogeneity in iota topographies | Results5_TopographyVariants.m | Stats2_Minor.m, complete spatial permutation block; Figure5_TopographyVariants.m |
 | 3.6 Iota in twin children | scripts5_Twins/Results6_Twins.m | ICC/SEM and topography analyses, full statistical appendix, methods, and Figure 6 numerical summaries |
 
-The main section scripts live in scripts4_Analysis and run independently.
-Results_Text.m is only an optional runner for the seven main section scripts. Twins
-remain in their own folder and run separately.
+The main section scripts live in scripts4_Analysis and run independently or
+through RunAll.m. Twins remain in their own folder and run separately.
 
 ## Explicit exceptions to the copied analysis
 
@@ -58,10 +57,9 @@ are loaded with the original `Parameters = analysisParameters()` (or
 no P, M, U, N1 or N2 shorthand aliases.
 
 Each section prints its statistical output, then the paper text assembled
-by local writing functions at the bottom. It saves output.txt and results.mat under
-Paths.Results/Stats. To route output elsewhere, set ResultsTextOutputFolder
-before a main section, or ResultsTextTwinOutputFolder before the twin script.
-The combined runner also saves Results_Text_output.txt and Results_Text_results.mat.
+by local writing functions at the bottom. It saves `<script>.txt` and
+`<script>_results.mat` in `Paths.Stats`, which is set in `analysisParameters.m`
+or `twinParameters.m`. Each script calls `check_folder` on that path before writing.
 
 ## Current verification status
 

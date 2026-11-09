@@ -51,15 +51,14 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
 - `Results1_OverviewOfPeaks.m` — channel-average iota counts and percentages by
   stage: potential harmonic, non-harmonic, and no detected peak. Matches Suppl.
   Figure 1.2D (2 Hz harmonic tolerance; one selected recording per participant).
-  Saves text, CSV and MAT results under `Paths.Results/Stats`; supports
-  `ResultsTextOutputFolder` for an alternative output directory. All selected
+  Saves text, CSV and MAT results under `Paths.Stats`. All selected
   participants form each denominator, including missing stage spectra as no peak.
 
 - `Results2_MeasurementStability.m` through `Results5_TopographyVariants.m` — independent
   scripts for the paper's sections, with calculations and copyable reporting text
-  together. Each writes its own `<script>_output.txt` and MAT file
-  under `Paths.Results/Stats`. `Results_Text.m` is an optional runner for the main sections
-  and also saves a combined `Results_Text_output.txt`.
+  together. Each writes its report as `<script>.txt` alongside its MAT file
+  under `Paths.Stats`, defined in `analysisParameters.m` as the `Stats` folder
+  under `Paths.Results`. Each script calls `check_folder` before saving.
   Analysis blocks retain the original variable names and statistical calls.
   Writing logic is in local functions at the bottom. Unreported checks and
   diary logging are omitted. Band edges are reported only in Figure1.

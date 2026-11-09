@@ -4,7 +4,7 @@
 % Demographics (sex, n) are loaded from TwinSpecparam.mat. Sleep parameters
 % (TST, sleep efficiency, % REM, % N3, SOL, REM latency, WASO) are computed
 % by loading each individual specparam file, which contains Scoring and EpochLength.
-% Outputs: Demographics_Table.csv and SleepParameters_Table.csv in the cache folder.
+% Saves Demographics_Table.csv and SleepParameters_Table.csv in Paths.Stats.
 
 clear
 clc
@@ -14,7 +14,7 @@ Parameters      = twinParameters();
 CacheDir        = Parameters.Paths.Cache;
 SourceSpecparam = Parameters.Paths.Specparam;
 
-ResultsFolder = check_folder(fullfile(Parameters.Paths.Results, 'Stats'));
+ResultsFolder = check_folder(Parameters.Paths.Stats);
 section_header('Bern Twins Dataset');
 
 %%% Load peak metadata (produced by Analysis1_Twins)

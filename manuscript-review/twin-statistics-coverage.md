@@ -21,7 +21,7 @@ Figure correlations use the original plotted values. ICC/SEM amplitude uses the 
 
 ## Outputs
 
-- `Results6_Twins_output.txt`: results prose plus figure statistics.
+- `Results6_Twins.txt`: results prose plus figure statistics.
 - `Results6_Twins_statistics.txt`: full console appendix, including all model fits and analysis specification.
 - `Results6_Twins_methods.txt`: copyable statistical methods.
 - `Results6_Twins_results.mat`: primary numerical structures, figure-statistics text, methods/results text, and parameters.

@@ -15,11 +15,7 @@
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-if exist('ResultsTextOutputFolder', 'var')
-    StatsResultsFolder = check_folder(ResultsTextOutputFolder);
-else
-    StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
-end
+StatsResultsFolder = check_folder(Paths.Stats);
 
 % Match the tolerance in Figure1_OverviewOfPeaks, Suppl. Fig. 1.2D.
 HarmonicRange = 2;
@@ -79,7 +75,7 @@ end
 ReportText = sprintf('%s\nOne selected recording per participant (maximum TimeREM).\nPotential harmonic: within %g Hz of 2x or 3x a lower-frequency peak with equal or greater amplitude.\nDenominator: all selected participants in every stage; no peak includes missing stage spectra.\n\n%s\n', ...
     Heading, HarmonicRange, strjoin(ResultsText(:, 3), newline));
 fprintf('%s', ReportText);
-File = fopen(fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks_output.txt'), 'w', 'n', 'UTF-8');
+File = fopen(fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s', ReportText);
 fclose(File);
 writetable(PeakClassification, fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks_counts.csv'));

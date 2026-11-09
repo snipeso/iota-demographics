@@ -18,6 +18,7 @@ Core = 'Z:\Fortuna\NIN_Processed';
 
 Parameters.Paths.Processed = fullfile(Core, 'Processed');
 Parameters.Paths.Results = fullfile('D:\Dropbox\Research\Publications and Presentations\Sleep\Papers\IotaDemographics\Figures\MATLAB');
+Parameters.Paths.Stats = fullfile(Parameters.Paths.Results, 'Stats');
 Parameters.Paths.SourcePower = fullfile(Core, 'Processed', 'Specparam');
 Parameters.Paths.Metadata = fullfile(Core, 'Metadata', 'AllMetadata.csv');
 

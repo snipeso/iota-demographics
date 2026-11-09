@@ -9,6 +9,7 @@ Rules for commenting:
 - figures should be separated into blocks (using %%) so that they can be run separately Plotting does not require comments except those that I write.
 - For each main script called by RunAll.m, put the research-paper description in the script's opening comments. Keep that description up to date when the analysis changes and flag any unexpected mismatch.
 - Use descriptive Results headings that match the report. Keep calculations and the text they produce in the same runnable MATLAB section. Use ordinary comment subheadings for dependent report assembly.
+- Define output folder paths in the parameters script. Call check_folder on the configured path in each script that saves to it.
 - create and update a README inside each "scripts..." folder that isn't too long that explains how everything works.
 - the main readme should include all the dependnecies in terms of toolboxes and other repositories.
 - %%% with 2 blank lines before is for higher order headers, and % with one blank line is lower order headers

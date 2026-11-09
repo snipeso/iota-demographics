@@ -10,14 +10,7 @@ CacheDir = Paths.Cache;
 Stats = Parameters.Stats;
 SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and correlations
 
-StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
-
-% Optional output-folder override.
-if exist('ResultsTextOutputFolder', 'var')
-    StatsResultsFolder = check_folder(ResultsTextOutputFolder);
-else
-    ResultsTextOutputFolder = StatsResultsFolder;
-end
+StatsResultsFolder = check_folder(Paths.Stats);
 ResultsText = {};
 Heading = 'Group differences on REM sleep iota activity';
 section_header(Heading)
@@ -165,7 +158,7 @@ end
 % Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
-File = fopen(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences_output.txt'), 'w', 'n', 'UTF-8');
+File = fopen(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
 save(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences_results.mat'), ...

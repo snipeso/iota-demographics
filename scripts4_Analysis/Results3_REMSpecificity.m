@@ -15,14 +15,7 @@ Stats = Parameters.Stats;
 Bands = Parameters.Bands;
 BandLabels = fieldnames(Bands);
 AmplitudeThreshold = Parameters.AmplitudeThreshold;
-StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
-
-% Optional output-folder override.
-if exist('ResultsTextOutputFolder', 'var')
-    StatsResultsFolder = check_folder(ResultsTextOutputFolder);
-else
-    ResultsTextOutputFolder = StatsResultsFolder;
-end
+StatsResultsFolder = check_folder(Paths.Stats);
 ResultsText = {};
 Heading = 'Iota specificity to REM sleep';
 section_header(Heading)
@@ -115,7 +108,7 @@ end
 % Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
-File = fopen(fullfile(StatsResultsFolder, 'Results3_REMSpecificity_output.txt'), 'w', 'n', 'UTF-8');
+File = fopen(fullfile(StatsResultsFolder, 'Results3_REMSpecificity.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
 save(fullfile(StatsResultsFolder, 'Results3_REMSpecificity_results.mat'), ...

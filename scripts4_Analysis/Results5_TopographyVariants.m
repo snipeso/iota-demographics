@@ -7,14 +7,7 @@
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 CacheDir = Paths.Cache;
-StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
-
-% Optional output-folder override.
-if exist('ResultsTextOutputFolder', 'var')
-    StatsResultsFolder = check_folder(ResultsTextOutputFolder);
-else
-    ResultsTextOutputFolder = StatsResultsFolder;
-end
+StatsResultsFolder = check_folder(Paths.Stats);
 ResultsText = {};
 Heading = 'Heterogeneity in iota topographies';
 section_header(Heading)
@@ -264,7 +257,7 @@ ResultsText(end+1, :) = {Heading, 'Topography category consistency across nights
 % Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
-File = fopen(fullfile(StatsResultsFolder, 'Results5_TopographyVariants_output.txt'), 'w', 'n', 'UTF-8');
+File = fopen(fullfile(StatsResultsFolder, 'Results5_TopographyVariants.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
 save(fullfile(StatsResultsFolder, 'Results5_TopographyVariants_results.mat'), ...

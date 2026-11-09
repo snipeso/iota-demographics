@@ -24,7 +24,7 @@ Source data lives on Alexandria outside this repo (`Z:\LSM - F\Twins`):
 - `TwinSpecparam.csv` / `TwinSpecparam.mat` — peak metadata per recording.
 - `TwinData.mat` — `MetadataStruct` (Twin1 / Twin2 tables joined by pair), `PeriodicTopographies`, `StandardTopographies`, `Spectra`, `FrequenciesPeriodic`, `Chanlocs`, `BandLabels`, `ScoringLabels`, `ScoringIndexes`.
 
-`Paths.Results/Stats/` (after `Methods1_Data`, `Results6_Twins`):
+`Paths.Stats` (the `Stats` folder under `Paths.Results`, after `Methods1_Data` and `Results6_Twins`):
 - `Demographics_Table.csv`, `SleepParameters_Table.csv`.
 - Heritability output for frequency / amplitude / bandwidth.
 
@@ -39,7 +39,7 @@ Source data lives on Alexandria outside this repo (`Z:\LSM - F\Twins`):
 5. `Results6_Twins.m` — all statistics and statistical methods/results text for the manuscript, including Figure 6 numerical summaries and the full SEM appendix.
 6. `Figure6_Twins.m` — main and supplementary twin figures.
 
-Results6 writes `Results6_Twins_output.txt`, `Results6_Twins_statistics.txt`, `Results6_Twins_methods.txt`, and `Results6_Twins_results.mat` to `Paths.Results/Stats`. Set `ResultsTextTwinOutputFolder` before running Results6 to override that output location. `StatsNew.m` has been consolidated into Results6 and removed; Figure6 no longer contains a separate statistics-reporting block.
+Results6 writes `Results6_Twins.txt`, `Results6_Twins_statistics.txt`, `Results6_Twins_methods.txt`, and `Results6_Twins_results.mat` to `Paths.Stats`, defined in `twinParameters.m`. `StatsNew.m` has been consolidated into Results6 and removed; Figure6 no longer contains a separate statistics-reporting block.
 
 `QuickCheck1_Topographies.m` and `Troublshoot.m` remain optional visual diagnostics, outside RunAll.
 

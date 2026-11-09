@@ -7,10 +7,7 @@
 Parameters = twinParameters();
 Alpha = Parameters.Stats.Alpha;
 CacheFolder = Parameters.Paths.Cache;
-ResultsFolder = check_folder(fullfile(Parameters.Paths.Results, 'Stats'));
-if exist('ResultsTextTwinOutputFolder', 'var')
-    ResultsFolder = check_folder(ResultsTextTwinOutputFolder);
-end
+ResultsFolder = check_folder(Parameters.Paths.Stats);
 
 
 % Preserve the full statistical appendix previously written by StatsNew.
@@ -239,7 +236,7 @@ FinalText = strjoin(ResultsText, sprintf('\n\n'));
 FinalText = [FinalText, sprintf('\n\n--- Figure 6 pair statistics ---\n'), FigureStatisticsText];
 fprintf('%s\n', FinalText)
 
-File = fopen(fullfile(ResultsFolder, 'Results6_Twins_output.txt'), 'w', 'n', 'UTF-8');
+File = fopen(fullfile(ResultsFolder, 'Results6_Twins.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, 'Iota in twin children\n\n%s\n', FinalText);
 fclose(File);
 

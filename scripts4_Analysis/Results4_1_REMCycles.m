@@ -10,14 +10,7 @@ CacheDir = Paths.Cache;
 Stats = Parameters.Stats;
 SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and correlations
 
-StatsResultsFolder = check_folder(fullfile(Paths.Results, 'Stats'));
-
-% Optional output-folder override.
-if exist('ResultsTextOutputFolder', 'var')
-    StatsResultsFolder = check_folder(ResultsTextOutputFolder);
-else
-    ResultsTextOutputFolder = StatsResultsFolder;
-end
+StatsResultsFolder = check_folder(Paths.Stats);
 ResultsText = {};
 Heading = 'REM cycle analysis';
 section_header(Heading)
@@ -122,7 +115,7 @@ ResultsText(end+1, :) = {Heading, 'Linear mixed effects model of iota during sle
 % Print and save the report
 
 ReportText = display_paper_text(Heading, ResultsText);
-File = fopen(fullfile(StatsResultsFolder, 'Results4_1_REMCycles_output.txt'), 'w', 'n', 'UTF-8');
+File = fopen(fullfile(StatsResultsFolder, 'Results4_1_REMCycles.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
 save(fullfile(StatsResultsFolder, 'Results4_1_REMCycles_results.mat'), ...
