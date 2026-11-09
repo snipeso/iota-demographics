@@ -14,7 +14,7 @@ Channels = Parameters.Channels;
 Bands = Parameters.Bands;
 CacheDir = Paths.Cache;
 IotaThresholds =  [-inf .3 inf ];
-IotaBinLabels ={ '< 0.3 pp', '>= 0.3 pp'};
+IotaBinLabels ={ '< 0.3 pp', '> 0.3 pp'};
 BandRange = 1.5; % Hz: |f1 - f2| <= BandRange counts as the "same peak"
 % across sessions. Used by both Fig 3F (figure_consistency_data)
 % and the 3.1 stats block (bootstrap_within_diff).
@@ -96,7 +96,8 @@ for MeasureIdx = 1:numel(NightMeasures)
         ylim(YLims)
     end
     legend
-    set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', 'FontSize', PlotProps.Text.LegendSize)
+    set(legend, 'ItemTokenSize', [10 10], 'location', 'southeast', ...
+        'FontSize', PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName)
 end
 
 

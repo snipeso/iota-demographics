@@ -1,7 +1,9 @@
 % Figure 4: age effects on iota peak properties.
 % supplementary age effects:
-% Suppl Fig 1-3: peak properties by age for all bands and stages.
-% Suppl Fig 4-8: topographies for all bands and stages by age group.
+% Suppl Figure 4.1: peak prevalence by age for all bands and stages.
+% Suppl Figures 4.2–4.4: peak properties by age for all bands and stages.
+% Suppl Figures 4.5–4.9: topographies for all bands and stages by age group.
+% Suppl Figure 4.10: narrowband vs broadband topographies.
 % Inputs: AllStagePeaksByBand.mat, Topographies.mat, Transitions.mat,
 % CyclePeriodicActivity.mat
 
@@ -48,8 +50,9 @@ CycleData = load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata');
 MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue) = 1;
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota >= SplitBandwidthValue) = 2;
-MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [0 20 40.001 100]);
-AgeGroupLabels = {'< 20 y.o.', '20-40 y.o.', ' > 40 y.o.'};
+MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [-inf 20 30 inf]);
+MetadataUnique.AgeGroup(MetadataUnique.Age == 30) = 2;
+AgeGroupLabels = {'< 20 y.o.', '20-30 y.o.', ' > 30 y.o.'};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 4: overview of iota and age
@@ -182,9 +185,9 @@ Shift = .8;
 chART.sub_plot([], Grid, [2, 3], [], -.8, 'F', PlotProps);
 
 hold on
-histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age<20), 1:1:20, 'FaceColor', Color, 'EdgeColor','none',  'FaceAlpha', 1);
-histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>40), 1:1:20, 'FaceColor', DullColor, 'EdgeColor','none', 'FaceAlpha', .6);
-histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.Age>=20 & MetadataUnique.Age<=40), 1:1:20, 'FaceColor', 'none', 'EdgeColor','k');
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.AgeGroup == 1), 1:1:20, 'FaceColor', Color, 'EdgeColor','none',  'FaceAlpha', 1);
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.AgeGroup == 3), 1:1:20, 'FaceColor', DullColor, 'EdgeColor','none', 'FaceAlpha', .6);
+histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.AgeGroup == 2), 1:1:20, 'FaceColor', 'none', 'EdgeColor','k');
 
 chART.set_axis_properties(PlotProps)
 ylabel('N_p');
@@ -298,7 +301,7 @@ chART.save_figure('Figure4_AgeEffects.tif', MainResultsFolder, PlotProps)
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl 4.1: peak prevalence by age, all bands and stages
+%% Suppl Figure 4.1: peak prevalence by age, all bands and stages
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Axes.xPadding = 15;
@@ -348,7 +351,7 @@ chART.save_figure('SupplFig4-1_PeakPrevalenceAllBandsStages.tif', SupplResultsFo
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Figure.Padding = 20;
 BandLabels_local = fieldnames(Bands);
-Measures = {'PeakAmplitude', 'PeakBandwidth', 'PeakFrequency'};
+Measures = {'PeakFrequency', 'PeakAmplitude', 'PeakBandwidth'};
 YLabels = {'Periodic power (pp)', 'Frequency (Hz)', 'Frequency (Hz)'};
 Grid = [numel(ScoringLabels), numel(BandLabels_local)];
 SupplSizeThresholds = [-inf 0.3 inf]; % match main figure (2 groups)
@@ -366,7 +369,7 @@ for MeasureIdx = 1:numel(Measures)
             xlim([3 70])
             if StageIdx == 1; title(BandLabels_local{BandIdx}); end
             if BandIdx == 1
-                chART.plot.vertical_text(ScoringLabels{StageIdx}, .35, .5, PlotProps)
+                chART.plot.vertical_text(ScoringLabels{StageIdx}, .45, .5, PlotProps)
                 if StageIdx == numel(ScoringLabels)
                     xlabel('Age (y)');
                     ylabel(YLabels{MeasureIdx});
@@ -375,7 +378,7 @@ for MeasureIdx = 1:numel(Measures)
         end
     end
     colormap(PlotProps.Color.Maps.Rainbow)
-    chART.save_figure(['SupplFig_5-', num2str(MeasureIdx+1), '_', Measures{MeasureIdx}, '_AllBandsStages.tif'], SupplResultsFolder, PlotProps)
+    chART.save_figure(['SupplFig4-', num2str(MeasureIdx+1), '_', Measures{MeasureIdx}, '_AllBandsStages.tif'], SupplResultsFolder, PlotProps)
 end
 
 
@@ -388,8 +391,13 @@ PlotProps.Axes.yPadding = 5;
 PlotProps.Figure.Padding = 20;
 PlotProps.Colorbar.Location = 'north';
 
+TopographyStages = {'R', 'W', 'N1', 'N2', 'N3'};
+TopographyStageNames = {'REM', 'Wake', 'N1', 'N2', 'N3'};
+[StagesFound, TopographyStageIndexes] = ismember(TopographyStages, ScoringLabels);
+assert(all(StagesFound), 'Topographies.mat must contain all five sleep-stage labels.')
 
-for StageIdx = 1:numel(ScoringLabels)
+for FigureIdx = 1:numel(TopographyStageIndexes)
+    StageIdx = TopographyStageIndexes(FigureIdx);
     AverageTopographies = nan(numel(Chanlocs), numel(BandLabels), numel(AgeGroupLabels));
     NTopographies = zeros(numel(BandLabels), numel(AgeGroupLabels));
 
@@ -407,12 +415,13 @@ for StageIdx = 1:numel(ScoringLabels)
     end
 
     plot_topography_grid(AverageTopographies, Chanlocs, BandLabels, AgeGroupLabels, 'row', 'Linear', PlotProps, NTopographies);
-    chART.save_figure(['SupplFig_5-', num2str(StageIdx+4), '_Topographies_', ScoringLabels{StageIdx}, '.tif'], SupplResultsFolder, PlotProps)
+    Filename = sprintf('SupplFig4-%d_Topographies_%s.tif', FigureIdx + 4, TopographyStageNames{FigureIdx});
+    chART.save_figure(Filename, SupplResultsFolder, PlotProps)
 end
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-%% Suppl figure 4.10: narrowband vs broadband topographies
+%% Suppl Figure 4.10: narrowband vs broadband topographies
 
 PlotProps = Parameters.PlotProps.Manuscript;
 PlotProps.Colorbar.Location = 'southoutside';
@@ -425,7 +434,7 @@ Grid = [2 2];
 figure('Units', 'centimeters', 'Position', [0 0 10 10]);
 for GroupIdx = 1:2
     for LabIdx = 1:2
-        Rows =  MetadataUnique.Bandwidth == GroupIdx & strcmp(MetadataUnique.Lab, Labs{LabIdx}) & MetadataUnique.Age >= 20 & MetadataUnique.Age <= 40;
+        Rows =  MetadataUnique.Bandwidth == GroupIdx & strcmp(MetadataUnique.Lab, Labs{LabIdx}) & MetadataUnique.AgeGroup == 2;
         Data = squeeze(CustomTopographies(MetadataUnique.RecordingIndex(Rows), :, StageIdx, BandIdx));
         N = nnz(~all(isnan(Data), 2));
 

@@ -189,7 +189,7 @@ ylabel('R iota peak (Hz)');
 
 %%% D) proportion of iota by amplitude class and age bin
 IotaThresholds = [-inf, -1, 0.1, 0.3, inf];
-IotaBinLabels = {'no peak', '< 0.1 pp', '0.1-<0.3 pp', '>=0.3 pp'};
+IotaBinLabels = {'No peak', '< 0.1 pp', '0.1-0.3 pp', '> 0.3 pp'};
 HarmonicRange = 2;
 HarmonicLabels = {'Harmonic'};
 HarmonicColors = [.55 .55 .55];
@@ -238,7 +238,8 @@ end
 chART.set_axis_properties(PlotProps)
 axis off
 legend(LegendHandles, IotaClassLabels);
-set(legend, 'itemtokensize', [10 10], 'location', 'northwest', 'FontSize', PlotProps.Text.LegendSize)
+set(legend, 'itemtokensize', [10 10], 'location', 'northwest', ...
+    'FontSize', PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName)
 
 
 %%% E) cross-stage iota frequency correlations (vs REM)

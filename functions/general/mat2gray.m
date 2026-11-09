@@ -40,7 +40,7 @@ if any(isnan([outLow, outHigh]))
 end
 
 if outHigh < outLow
-    error('mat2gray:InvalidRange', 'Output range must satisfy range(2) >= range(1).')
+    error('mat2gray:InvalidRange', 'Output range must satisfy range(2) ≥ range(1).')
 end
 
 if high == low

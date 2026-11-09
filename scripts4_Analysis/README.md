@@ -69,7 +69,7 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
   Twin reporting runs independently via `scripts5_Twins/Results6_Twins.m`.
   Results2 retains statistics stated in the manuscript prose: amplitude means,
   detection and single-night mismatch rates, frequency agreement, and REM iota
-  ICCs for all peaks and mean amplitude >=0.3 pp. Per-quantile ICCs, the sigma
+  ICCs for all peaks and mean amplitude ≥ 0.3 pp. Per-quantile ICCs, the sigma
   reference ICC and figure-only Pearson correlations remain in the figure script.
   Results3 saves the REM versus other stage comparisons as `SupplTable1_Power.csv`,
   `SupplTable2_PeriodicPower.csv` and `SupplTable3_PeakAmplitude.csv`.

@@ -31,7 +31,7 @@ StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLab
 ResultsText = stage_comparison_text(Heading, StageStats.PeakAmplitude);
 
 
-TransitionHeading = sprintf('Paired beta and iota transition midpoints (both REM peak amplitudes >= %s pp)', ...
+TransitionHeading = sprintf('Paired beta and iota transition midpoints (both REM peak amplitudes ≥ %s pp)', ...
     num_string(AmplitudeThreshold, 1));
 section_header(TransitionHeading)
 

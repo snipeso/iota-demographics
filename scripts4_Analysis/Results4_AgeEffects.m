@@ -31,7 +31,7 @@ end
 
 
 % Proportions for all detected peaks and for peaks >=0.3 pp.
-% Boundaries explicitly requested by the author.
+% Use the same age groups as the Figure 4 bandwidth comparison.
 AgeGroupLabels = {'<20 y', '20-30 y (inclusive)', '>30 y'};
 AgeGroup = nan(height(MetadataUnique), 1);
 AgeGroup(MetadataUnique.Age < 20) = 1;
@@ -43,7 +43,7 @@ IsNarrow = MetadataUnique.R_PeakBandwidth_Iota < BandwidthLimit;
 AboveThreshold = MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 
 PeakSets = {'all detected peaks', HasPeak; ...
-    sprintf('peaks >= %.1f pp', AmplitudeThreshold), HasPeak & AboveThreshold};
+    sprintf('peaks ≥ %.1f pp', AmplitudeThreshold), HasPeak & AboveThreshold};
 
 for GroupIdx = [1 3 2] % Manuscript order: under 20, over 30, then 20–30.
     for SetIdx = 1:size(PeakSets, 1)

@@ -31,7 +31,7 @@ Only the author's previously requested boundaries are retained:
 
 - High amplitude includes 0.3 pp: >=0.3.
 - Narrow bandwidth is <6 Hz; the cycle model's original <= comparator is changed to <.
-- The age-proportion groups are <20, 20-30 inclusive, and >30, replacing the original 20-40/40+ bins.
+- The age-proportion groups match Figure 4 (<20, 20–30 inclusive, and >30).
 
 Plotting is disabled for the band-edge function call. Output paths and diary
 filenames are adapted to the separate scripts. Paper-ready sentences and
