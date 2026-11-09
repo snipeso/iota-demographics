@@ -40,8 +40,12 @@ Other analysis changes from the earlier refactor have been removed. In
 particular, the original transition block's second ValidPair assignment is
 preserved; it has not been silently corrected. Wake/REM tests retain the
 original amplitude-stratified comparisons. Reliability retains the original
-ICC calculations, including the Figure2 cumulative amplitude-quantile curve,
-rather than the additional high-only/low-only ICC analyses introduced earlier.
+ICC estimator. Following comparison with IotaDemographics_V4.docx, Results2
+now reports only the two cumulative samples described in the prose: all valid
+paired REM iota peaks and peaks with mean amplitude >=0.3 pp. The latter uses
+the exact threshold rather than a quantile approximation. Per-quantile ICCs,
+the N2 sigma reference ICC and figure-only Pearson correlations are omitted
+from Results2; Figure2 retains its plotting calculations.
 
 ## Running and output
 

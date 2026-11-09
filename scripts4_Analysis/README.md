@@ -48,6 +48,13 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
 - `Methods1_Data.m` — dataset composition, participant demographics, handedness,
   and sleep-parameter tables supporting the Methods/data description.
 
+- `Results1_OverviewOfPeaks.m` — channel-average iota counts and percentages by
+  stage: potential harmonic, non-harmonic, and no detected peak. Matches Suppl.
+  Figure 1.2D (2 Hz harmonic tolerance; one selected recording per participant).
+  Saves text, CSV and MAT results under `Paths.Results/Stats`; supports
+  `ResultsTextOutputFolder` for an alternative output directory. All selected
+  participants form each denominator, including missing stage spectra as no peak.
+
 - `Results2_MeasurementStability.m` through `Results5_TopographyVariants.m` — independent
   scripts for the paper's sections, with calculations and copyable reporting text
   together. Each writes its own `<script>_output.txt` and MAT file
@@ -55,13 +62,16 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
   and also saves a combined `Results_Text_output.txt`.
   Analysis blocks retain the original variable names and statistical calls.
   Writing logic is in local functions at the bottom. Unreported checks and
-  diary logging are omitted. Band edges are reported only in Figure1; there
-  is no Results1 script.
+  diary logging are omitted. Band edges are reported only in Figure1.
   See `manuscript-review/Results_Text_map.md` for sources and the author-requested
   boundary changes retained inside those blocks.
   Subsections use underscores: `Results3_1_WakeVsREM`, `Results4_1_REMCycles`,
   and `Results4_2_GroupDifferences`. Numbers match the paper after dropping `3.`.
   Twin reporting runs independently via `scripts5_Twins/Results6_Twins.m`.
+  Results2 retains statistics stated in the manuscript prose: amplitude means,
+  detection and single-night mismatch rates, frequency agreement, and REM iota
+  ICCs for all peaks and mean amplitude >=0.3 pp. Per-quantile ICCs, the sigma
+  reference ICC and figure-only Pearson correlations remain in the figure script.
 
 - `Stats1.m` — mixed-effects models for iota peak properties (Age, Sex, Group, with random intercept per participant). Designed to share the `Figure3_TheSolution.m` workspace — no `clear` at the top.
 - `Stats1_BasicDemographics.m` — age-group summary stats from `CyclePeriodicActivity.mat`.
