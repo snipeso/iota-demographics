@@ -1,11 +1,11 @@
 function S = bootstrap_within_fragment(Out, NLabel, Units)
 % Compose a fragment describing the output of bootstrap_within_diff.m:
-%   "86% within 2.0 vs 13% chance (95% CI [.10, .17]), p < .001, Np = 75"
+%   "86% within 2.0 vs 13% chance (95% CI [.10, .17]), p < .001, N = 75"
 % Units is optional; pass a measurement unit such as 'Hz' or 's' when needed.
 
 arguments
     Out struct
-    NLabel (1,:) char = 'Np'
+    NLabel (1,:) char = 'N'
     Units (1,:) char = ''
 end
 

@@ -5,7 +5,7 @@
 % only one night. Reports agreement within 1.5 Hz by mean peak amplitude
 % and frequency ICC(A,1) across paired nights for all valid iota peaks and
 % for the subset with mean amplitude >= 0.3 pp.
-% Prints manuscript results and saves TXT and MAT reports under Results/Stats.
+% Prints manuscript results and saves a text report under Results/Stats.
 
 %% Parameters and shared metadata
 
@@ -34,15 +34,15 @@ for MeasureIdx = 1:numel(AmplitudeLabels)
     Summary = mean_sd_string(mean(Amplitude, 'omitnan'), std(Amplitude, 'omitnan'));
 
     nRecordings = nnz(ValidAmplitude);
-    CountLabel = 'Np';
+    SampleCount = ['N = ', n_string(nRecordings)];
     if nRecordings > numel(unique(Metadata.Participant(ValidAmplitude)))
-        CountLabel = 'Nr';
+        SampleCount = [n_string(nRecordings), ' recordings'];
     end
     if MeasureIdx == 1
         Summary = sprintf('mean %s SD: %s', char(177), Summary);
     end
     ResultsText(end+1, :) = {Heading, AmplitudeLabels{MeasureIdx}, ...
-        sprintf('(%s pp; %s = %s)', Summary, CountLabel, n_string(nRecordings))};
+        sprintf('(%s pp, %s)', Summary, SampleCount)};
 end
 
 
@@ -53,17 +53,14 @@ Amplitudes = mean([MetadataNight1.R_PeakAmplitude_Iota, MetadataNight2.R_PeakAmp
 Valid = all(isfinite(IotaMatrix), 2) & isfinite(Amplitudes);
 IotaMatrix = IotaMatrix(Valid, :);
 Amplitudes = Amplitudes(Valid);
-[iccIota, lowIota, upIota] = ICC(IotaMatrix, 'A-1', .05);
 
 % The prose compares all peaks with peaks whose mean amplitude is >= 0.3 pp.
 HighAmplitude = Amplitudes >= .3;
-[iccIotaHigh, lowIotaHigh, upIotaHigh] = ICC(IotaMatrix(HighAmplitude, :), 'A-1', .05);
 
 
 ResultsText(end+1, :) = {Heading, 'Inter-session frequency reliability', ...
-    sprintf('Mean peak amplitude ≥ 0.3 pp: %s (Np = %s)\nAll paired peaks: %s (Np = %s)', ...
-    icc_fragment(iccIotaHigh, [lowIotaHigh, upIotaHigh]), n_string(nnz(HighAmplitude)), ...
-    icc_fragment(iccIota, [lowIota, upIota]), n_string(size(IotaMatrix, 1)))};
+    sprintf('Mean peak amplitude ≥ 0.3 pp: %s\nAll paired peaks: %s', ...
+    reliability_text(IotaMatrix(HighAmplitude, :)), reliability_text(IotaMatrix))};
 
 
 % REM iota peak amplitude for peaks detected in only one of the two nights
@@ -84,7 +81,7 @@ ResultsText(end+1, :) = {Heading, 'Peak in just one session: prevalence', ...
     sprintf('%s (%s/%s)', pct_string(nMismatch/nRepeatedParticipants), ...
     n_string(nMismatch), n_string(nRepeatedParticipants))};
 ResultsText(end+1, :) = {Heading, 'Peak in just one session: average amplitude', ...
-    sprintf('%s pp (Np = %s)', mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), ...
+    sprintf('%s pp (N = %s)', mean_sd_string(mean(SinglePeakAmps), std(SinglePeakAmps)), ...
     n_string(numel(SinglePeakAmps)))};
 
 
@@ -106,18 +103,27 @@ ResultsText = [ResultsText; frequency_agreement_text(Heading, InRange, OutofRang
 
 EnoughREM = ~isnan(Metadata.R_Power_Theta);
 nRecordings = nnz(EnoughREM);
-CountLabel = 'Np';
+SampleCount = ['N = ', n_string(nRecordings)];
 if nRecordings > numel(unique(Metadata.Participant(EnoughREM)))
-    CountLabel = 'Nr';
+    SampleCount = [n_string(nRecordings), ' recordings'];
 end
 ResultsText(end+1, :) = {Heading, 'Iota peak detected: percentage of recordings', ...
-    sprintf('%s (%s = %s)', pct_string(nnz(EnoughREM & ~isnan(Metadata.R_PeakFrequency_Iota))/nRecordings), ...
-    CountLabel, n_string(nRecordings))};
+    sprintf('%s (%s)', pct_string(nnz(EnoughREM & ~isnan(Metadata.R_PeakFrequency_Iota))/nRecordings), SampleCount)};
 
 ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results2_MeasurementStability.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
+
+function Text = reliability_text(Frequencies)
+[Value, LowerCI, UpperCI, F, DF1, DF2] = ICC(Frequencies, 'A-1', .05);
+Text = icc_fragment(Value, [LowerCI, UpperCI]);
+if isfinite(DF1) && DF1 > 0 && isfinite(DF2) && DF2 > 0
+    Text = sprintf('%s (F = %s, df = %s and %s)', Text, num_string(F), n_string(DF1), num2str(DF2, '%.6g'));
+else
+    Text = sprintf('%s (N = %s participant pairs)', Text, n_string(size(Frequencies, 1)));
+end
+end
 
 function [Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequency_consistency_data( ...
     Metadata1, Metadata2, StageName, BandName, BandRange, IotaThresholds)
@@ -160,7 +166,7 @@ Rows = {};
 for BinIdx = 1:numel(InRange)
     if BinIdx == 1; AmplitudeText = '< 0.3'; else; AmplitudeText = '≥ 0.3'; end
     Rows(end+1, :) = {Heading, 'Peak-frequency agreement within 1.5 Hz across nights', ...
-        sprintf('Mean peak amplitude %s pp: %s (Np = %s)', AmplitudeText, ...
+        sprintf('Mean peak amplitude %s pp: %s (N = %s participant pairs)', AmplitudeText, ...
         pct_string(InRange(BinIdx)/(InRange(BinIdx)+OutofRange(BinIdx))), ...
         n_string(InRange(BinIdx)+OutofRange(BinIdx)))};
 end

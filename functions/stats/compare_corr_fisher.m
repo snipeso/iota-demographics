@@ -11,7 +11,7 @@ function Result = compare_corr_fisher(r1, n1, r2, n2, Tail, Alpha, NLabel)
 %          'left'  tests H1: r1 < r2
 %          'both'  tests H1: r1 ~= r2
 % Alpha  : significance level (default 0.05)
-% NLabel : printed count unit, e.g. 'Np', 'Nr', or 'twin pairs' (default 'observations')
+% NLabel : printed count label, e.g. 'N' or 'twin pairs' (default 'observations')
 %
 % Output
 % Result : struct with Fisher z values, test statistic, p-value, and decision

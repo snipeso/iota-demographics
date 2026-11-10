@@ -19,7 +19,7 @@ function Result = compare_corr_steiger(r12, r13, r23, n, Tail, Alpha, NLabel)
 %   n        : common sample size
 %   Tail     : 'both' only (default); comparisons are always two-sided.
 %   Alpha    : significance level (default 0.05)
-%   NLabel   : printed count unit, e.g. 'Np', 'Nr', or 'cycles' (default 'observations')
+%   NLabel   : printed count label, e.g. 'N' or 'cycles' (default 'observations')
 %
 % Output
 %   Result : struct with z, p, delta_r, etc.

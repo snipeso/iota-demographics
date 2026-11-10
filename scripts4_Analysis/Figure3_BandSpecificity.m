@@ -381,7 +381,11 @@ if p < .001
 else
     PText = ['p = ', regexprep(sprintf('%.3f', p), '^0\.', '.')];
 end
-text(XLim(1) + .05*range(XLim), YLim(2) - .05*range(YLim), ['r = ', RText, '; ', PText], ...
+CorrelationText = {['r = ', RText, '; ', PText]};
+if isfinite(p)
+    CorrelationText{end+1} = ['df = ', n_string(nnz(~isnan(X) & ~isnan(Y)) - 2)];
+end
+text(XLim(1) + .05*range(XLim), YLim(2) - .05*range(YLim), CorrelationText, ...
     'HorizontalAlignment', 'left', 'VerticalAlignment', 'top', ...
     'FontSize', PlotProps.Text.LegendSize, 'FontName', PlotProps.Text.FontName);
 set(gca, 'FontSize', PlotProps.Text.LegendSize)

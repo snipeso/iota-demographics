@@ -24,7 +24,7 @@ section_header(Heading)
 WFreq = MetadataUnique.W_PeakFrequency_Iota;
 RFreq = MetadataUnique.R_PeakFrequency_Iota;
 ResultsText(end+1, :) = {Heading, 'Participants with sufficient wake and REM data and a REM iota peak', ...
-    sprintf('Np = %s', n_string(nnz(EnoughWake & EnoughREM & isfinite(RFreq))))};
+    sprintf('N = %s', n_string(nnz(EnoughWake & EnoughREM & isfinite(RFreq))))};
 ValidWR = EnoughWake & EnoughREM & isfinite(WFreq) & isfinite(RFreq);
 [rWR, pWR] = corr(WFreq(ValidWR), RFreq(ValidWR));
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
@@ -107,12 +107,12 @@ ResultsText(end+1, :) = {Heading, 'Wake peak absent when REM iota is <35 Hz', ..
     sprintf('%s (%s/%s)', pct_string(nnz(LowerIotaInREM)/numel(LowerIotaInREM)), ...
     n_string(nnz(LowerIotaInREM)), n_string(numel(LowerIotaInREM)))};
 ResultsText(end+1, :) = {Heading, 'Comparison of wake peak absence', ...
-    sprintf('(chi2 = %s, p %s, OR = %s, Np = %s, df = %s)', num_string(chi2WP), p_relation_string(pWP), ...
-    num_string(ORWP), n_string(sum(ChiTbl, 'all')), n_string((size(ChiTbl, 1)-1)*(size(ChiTbl, 2)-1)))};
+    sprintf('(chi2 = %s, p %s, OR = %s, N = %s)', num_string(chi2WP), p_relation_string(pWP), ...
+    num_string(ORWP), n_string(sum(ChiTbl, 'all')))};
 ResultsText(end+1, :) = {Heading, 'Wake frequency when REM iota is ≥ 35 Hz', ...
-    sprintf('%s Hz (Np = %s)', mean_sd_string(mean(UpperWFreq), std(UpperWFreq), 1), n_string(numel(UpperWFreq)))};
+    sprintf('%s Hz (N = %s)', mean_sd_string(mean(UpperWFreq), std(UpperWFreq), 1), n_string(numel(UpperWFreq)))};
 ResultsText(end+1, :) = {Heading, 'REM amplitude when REM iota is ≥ 35 Hz', ...
-    sprintf('%s pp (Np = %s)', mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)))};
+    sprintf('%s pp (N = %s)', mean_sd_string(mean(UpperRAmp), std(UpperRAmp)), n_string(numel(UpperRAmp)))};
 
 ReportText = display_paper_text(Heading, ResultsText, AmplitudeLabels);
 File = fopen(fullfile(StatsResultsFolder, 'Results3_1_WakeVsREM.txt'), 'w', 'n', 'UTF-8');
@@ -132,7 +132,7 @@ end
 
 function Text = amplitude_frequency_text(WFreq, RFreq, Differences, SWR, rWR, pWR)
 if isempty(SWR)
-    Text = sprintf('Paired t-test unavailable (Np = %s)', n_string(numel(Differences)));
+    Text = sprintf('Paired t-test unavailable (N = %s)', n_string(numel(Differences)));
     return
 end
 Text = sprintf(['(Wake: %s Hz; REM: %s Hz; REM minus wake: %s Hz; %s)\n' ...

@@ -3,16 +3,16 @@ function test_stat_fragments()
 
 % ----- stat_fragment: one fixed set of fields per StatID -----
 TP = struct('StatID', 't_paired', 't', 3.2059, 'p', 0.0007, 'd', 0.42, 'N', 312);
-assert(strcmp(stat_fragment(TP), 't_paired = 3.21, p < .001, d = .42, Np = 312'))
+assert(strcmp(stat_fragment(TP), 't_paired = 3.21, p < .001, d = .42, N = 312'))
 
 % unpaired: per-group N vector is not shown inside the fragment
 TU = struct('StatID', 't_unpaired', 't', 2.1, 'p', 0.037, 'd', 0.31, 'N', [10; 12]);
 assert(strcmp(stat_fragment(TU), 't_unpaired = 2.10, p = .037, d = .31'))
 
 % p override (e.g. FDR-corrected) replaces the displayed p
-assert(strcmp(stat_fragment(TP, 'p', 0.0005), 't_paired = 3.21, p < .001, d = .42, Np = 312'))
+assert(strcmp(stat_fragment(TP, 'p', 0.0005), 't_paired = 3.21, p < .001, d = .42, N = 312'))
 TPraw = struct('StatID', 't_paired', 't', 2.0, 'p', 0.5, 'd', 0.1, 'N', 50);
-assert(strcmp(stat_fragment(TPraw, 'p', 0.02), 't_paired = 2.00, p = .020, d = .10, Np = 50'))
+assert(strcmp(stat_fragment(TPraw, 'p', 0.02), 't_paired = 2.00, p = .020, d = .10, N = 50'))
 
 % df is appended only when explicitly passed
 TUdf = struct('StatID', 't_unpaired', 't', 2.5, 'p', 0.02, 'd', 0.3, 'N', [5; 6]);
@@ -29,18 +29,18 @@ assert(threw(@() stat_fragment(struct('StatID', 'bogus', 'p', 0.5))))
 assert(threw(@() stat_fragment(struct('t', 1, 'p', 0.5))))
 
 % ----- corr_fragment -----
-assert(strcmp(corr_fragment(0.628, 0.0003, 312), 'r = .63, p < .001, Np = 312'))
+assert(strcmp(corr_fragment(0.628, 0.0003, 312), 'r = .63, p < .001, N = 312'))
 assert(strcmp(corr_fragment(0.5, 0.04), 'r = .50, p = .040'))
-assert(strcmp(corr_fragment(0.628, 0.0003, 312, 'Nr'), 'r = .63, p < .001, Nr = 312'))
+assert(strcmp(corr_fragment(0.628, 0.0003, 312, 'recordings'), 'r = .63, p < .001, recordings = 312'))
 assert(strcmp(corr_fragment(0.628, 0.0003, 312, 'cycles'), 'r = .63, p < .001, cycles = 312'))
 assert(strcmp(corr_fragment(0.628, 0.0003, 75, 'twin pairs'), 'r = .63, p < .001, twin pairs = 75'))
-assert(strcmp(stat_fragment(TP, 'NLabel', 'Nr'), 't_paired = 3.21, p < .001, d = .42, Nr = 312'))
+assert(strcmp(stat_fragment(TP, 'NLabel', '', 'df', 311), 't_paired = 3.21, p < .001, d = .42, df = 311'))
 
 % Paired-session bootstrap counts participants, with an explicit override.
 Boot = struct('obsProp', 0.86, 'chanceLevel', 0.13, 'minDiff', 2, ...
     'ci95', [0.10, 0.17], 'p_ge', 0.0003, 'n', 75);
-assert(endsWith(bootstrap_within_fragment(Boot), ', Np = 75'))
-assert(endsWith(bootstrap_within_fragment(Boot, 'Nr'), ', Nr = 75'))
+assert(endsWith(bootstrap_within_fragment(Boot), ', N = 75'))
+assert(endsWith(bootstrap_within_fragment(Boot, 'participant pairs'), ', participant pairs = 75'))
 
 % Correlation comparison diagnostics must preserve the caller's count unit.
 FisherText = evalc('compare_corr_fisher(0.5, 50, 0.3, 60, ''both'', 0.05, ''twin pairs'');');

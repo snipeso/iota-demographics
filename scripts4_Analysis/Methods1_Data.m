@@ -54,8 +54,8 @@ load(fullfile(CacheDir, 'Metadata.mat'), 'Metadata', 'MetadataFull')
 %%% Sample sizes, age ranges, and handedness
 section_header('Dataset composition')
 
-fprintf('Recordings (Metadata):         Nr = %s\n', n_string(height(Metadata)));
-fprintf('Participants (MetadataUnique): Np = %s, age %s-%s years (mean %s)\n', ...
+fprintf('Recordings (Metadata):         %s recordings\n', n_string(height(Metadata)));
+fprintf('Participants (MetadataUnique): N = %s, age %s-%s years (mean %s)\n', ...
     n_string(height(MetadataUnique)), n_string(min(MetadataUnique.Age)), ...
     n_string(max(MetadataUnique.Age)), num_string(mean(MetadataUnique.Age, 'omitnan'), 1));
 
@@ -66,7 +66,7 @@ for SpecIdx = 1:numel(GroupSpecs)
     Label = GroupSpecs{SpecIdx}{2};
     InGroup = strcmp(MetadataUnique.Group, Code);
     Ages = MetadataUnique.Age(InGroup);
-    fprintf('  %s: Np = %s, age %s-%s years\n', Label, n_string(nnz(InGroup)), ...
+    fprintf('  %s: N = %s, age %s-%s years\n', Label, n_string(nnz(InGroup)), ...
         n_string(min(Ages)), n_string(max(Ages)));
 end
 
@@ -192,7 +192,7 @@ disp(group_summary(MetadataUnique, 'insomnia', 'insomnia'))
 ParticipantUnique = extractBefore(strcat(MetadataFull.ParticipantUnique, '_', MetadataFull.Participant), '_');
 for Lab = {'NIN', 'KISPI'}
     InLab = strcmp(MetadataFull.Lab, Lab{1});
-    fprintf('Initial %s sample: Np = %d, Nr = %d\n', Lab{1}, ...
+    fprintf('Initial %s sample: N = %d participants, %d recordings\n', Lab{1}, ...
         numel(unique(ParticipantUnique(InLab))), nnz(InLab));
 end
 
@@ -216,7 +216,7 @@ for DatasetIdx = 1:nDatasets
 end
 
 DatasetTable = cell2table(Rows, 'VariableNames', ...
-    {'Dataset', 'Np', 'MeanNights', 'AgeRange', 'Group', 'PercFemale', 'Reference'});
+    {'Dataset', 'N', 'MeanNights', 'AgeRange', 'Group', 'PercFemale', 'Reference'});
 
 % sort by dataset name for a readable layout
 DatasetTable = sortrows(DatasetTable, 'Dataset');
@@ -308,7 +308,7 @@ nVars = numel(VariablesToCompare);
 
 if isempty(Table2)
     Rows = cell(nVars + 1, 2);
-    Rows(1, :) = {'Np', n_string(height(Table1))};
+    Rows(1, :) = {'N', n_string(height(Table1))};
     for VarIdx = 1:nVars
         Var = VariablesToCompare{VarIdx};
         Rows{VarIdx+1, 1} = Var;
@@ -319,7 +319,7 @@ if isempty(Table2)
 end
 
 % run the stat per variable, then FDR-correct the p column
-StatResults = nan(nVars, 4); % [stat, p, effect, df]
+StatResults = nan(nVars, 3); % [stat, p, effect]
 for VarIdx = 1:nVars
     Var = VariablesToCompare{VarIdx};
     if CheckIfNan
@@ -329,10 +329,9 @@ for VarIdx = 1:nVars
     end
 end
 [~, ~, ~, P_FDR] = fdr_bh(StatResults(:, 2), Stats.Alpha, Stats.ttest.dep);
-ExpectedDf = height(Table1) + height(Table2) - 2;
 
 Rows = cell(nVars + 1, 4);
-Rows(1, :) = {'Np', n_string(height(Table1)), n_string(height(Table2)), ''};
+Rows(1, :) = {'N', n_string(height(Table1)), n_string(height(Table2)), ''};
 for VarIdx = 1:nVars
     Var = VariablesToCompare{VarIdx};
     V1 = Table1.(Var);
@@ -343,12 +342,11 @@ for VarIdx = 1:nVars
     if CheckIfNan
         Rows{VarIdx+1, 4} = assemble_chi_string(StatResults(VarIdx, 1), P_FDR(VarIdx), StatResults(VarIdx, 3));
     else
-        Df = StatResults(VarIdx, 4);
-        DfToShow = NaN;
-        if Df < ExpectedDf
-            DfToShow = Df;
+        Rows{VarIdx+1, 4} = assemble_string(StatResults(VarIdx, 1), P_FDR(VarIdx), StatResults(VarIdx, 3));
+        if isfinite(P_FDR(VarIdx)) && (any(isnan(V1)) || any(isnan(V2)))
+            TestN = nnz(~isnan(V1)) + nnz(~isnan(V2));
+            Rows{VarIdx+1, 4} = [Rows{VarIdx+1, 4}, ', N = ', n_string(TestN)];
         end
-        Rows{VarIdx+1, 4} = assemble_string(StatResults(VarIdx, 1), P_FDR(VarIdx), StatResults(VarIdx, 3), DfToShow);
     end
 end
 
@@ -369,38 +367,35 @@ end
 
 
 function StatResult = unpaired_continuous_comparison(Data1, Data2, StatsP)
-% Returns [t, p, d, df] from an unpaired t-test.
+% Returns [t, p, d] from an unpaired t-test.
 
 Data1 = Data1(~isnan(Data1));
 Data2 = Data2(~isnan(Data2));
 
 if numel(Data1) < 2 || numel(Data2) < 2
-    StatResult = [NaN, NaN, NaN, NaN];
+    StatResult = [NaN, NaN, NaN];
     return
 end
 
 S = unpaired_ttest(Data1, Data2, StatsP);
-StatResult = [S.t, S.p, S.cohenD, S.df];
+StatResult = [S.t, S.p, S.cohenD];
 end
 
 
-function S = assemble_string(t, p, d, df)
+function S = assemble_string(t, p, d)
 % Compose an unpaired t-test fragment: "t_unpaired = 2.34, p = .032, d = .18".
-% df is included only when finite (caller passes NaN to omit it) -- shown only
-% when it differs from the expected sample-based value (e.g. Welch correction).
-% Per-group N is reported in the table's header row, not in this fragment.
+% The table header reports per-group N.
 
 if ~isfinite(p)
     S = '';
     return
 end
-S = stat_fragment(struct('StatID', 't_unpaired', 't', t, 'p', p, 'd', d, 'N', [NaN; NaN]), ...
-    'df', df);
+S = stat_fragment(struct('StatID', 't_unpaired', 't', t, 'p', p, 'd', d));
 end
 
 
 function StatResult = nan_comparison(Data1, Data2)
-% Returns [chi2, p, OR, 1] for a chi-squared test on whether values are
+% Returns [chi2, p, OR] for a chi-squared test on whether values are
 % present (non-NaN) across two groups.
 
 Group = [ones(numel(Data1), 1); 2*ones(numel(Data2), 1)];
@@ -413,7 +408,7 @@ if all(size(Tbl) == [2 2])
     OR = (Tbl(1, 2) * Tbl(2, 1)) / (Tbl(1, 1) * Tbl(2, 2));
 end
 
-StatResult = [chi2, p, OR, 1];
+StatResult = [chi2, p, OR];
 end
 
 

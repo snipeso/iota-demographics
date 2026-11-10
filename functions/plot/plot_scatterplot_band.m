@@ -3,7 +3,7 @@ function plot_scatterplot_band(Metadata, XColumn, YColumn, SizeColumn, ColorColu
 % bins given by SizeEdges, colored by ColorColumn. A linear correlation is
 % fit and drawn per size bin (solid if p < .05, dashed otherwise) and the R
 % value is annotated on the right edge and printed to the command window.
-% NLabel describes rows: 'Np' (default), 'Nr', or an explicit unit (e.g. 'cycles').
+% NLabel describes the count, with 'N' as the default.
 
 arguments
     Metadata table
@@ -14,7 +14,7 @@ arguments
     PlotProps struct
     SizeEdges (1, :) double = [-inf, inf]
     CLim (1, :) double = []
-    NLabel (1, :) char = 'Np'
+    NLabel (1, :) char = 'N'
 end
 
 X = Metadata.(XColumn);

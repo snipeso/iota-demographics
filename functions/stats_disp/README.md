@@ -25,7 +25,7 @@ and behavior can be reused in another project.
 
 2. **Fragments** — combine atoms into the parenthetical content of a
    single test. Return a string; never `disp` themselves.
-   - `corr_fragment(r, p [,N, NLabel])` → `"r = .63, p < .001, Np = 312"`
+   - `corr_fragment(r, p [,N, NLabel])` → `"r = .63, p < .001, N = 312"`
    - `ttest_fragment(t, p [,d] [,df])` → `"t = 22.22, p = .032, d = .18, df = 311"`
    - `lme_term_fragment(Model, 'Coefficient')` → `"beta = 0.123, t = 2.34, p = .021, df = 311"`
    - `icc_fragment(icc [,ci] [,p])` → `"ICC = .93 [.90, .95], p < .001"`
@@ -47,13 +47,12 @@ and behavior can be reused in another project.
 
 ## Sample-size notation
 
-Use Np for participant counts and Nr for recording counts in command-window
-text and exported tables. In MATLAB figures use N_p and N_r with the TeX
-interpreter to render the smaller letters as subscripts. Trace the rows used
-to calculate each count: a single selected recording per participant counts
-participants; repeated recordings count recordings. Matched nights from the
-same person count one participant per pair. Twin pairs, recording pairs,
-cycles, and bouts retain explicit unit names rather than Np or Nr.
+Use `N` for analyses with one selected recording or one estimate per
+participant. For tests using repeated recordings, including paired-night
+tests, report the test's `df` when available. Spell out the units in
+descriptive counts of pooled recordings. Paired-night summaries and
+permutation tests without `df` use `N` with the participant-pair unit.
+Use explicit units for twin pairs, cycles, and bouts.
 
 The fragment helpers and scatterplot helper default to participant counts;
 pass NLabel for other units (stat_fragment uses the name-value option

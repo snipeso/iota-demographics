@@ -192,7 +192,7 @@ histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.AgeGroup == 3), 1:1
 histogram(MetadataUnique.R_PeakBandwidth_Iota(MetadataUnique.AgeGroup == 2), 1:1:20, 'FaceColor', 'none', 'EdgeColor','k');
 
 chART.set_axis_properties(PlotProps)
-ylabel('N_p');
+ylabel('N');
 ylim([0 85])
 xlabel('R iota bandwidth (Hz)');
 legend([AgeGroupLabels(1), AgeGroupLabels(3), AgeGroupLabels(2)], 'FontName',PlotProps.Text.FontName, 'FontSize',PlotProps.Text.LegendSize);
@@ -284,7 +284,7 @@ for AgeIdx = 1:nAges
     Axes.Position(1) = Axes.Position(1) - .03;
     chART.plot.eeglab_topoplot(MeanData, Chanlocs, [], [], 'pp', 'Linear', PlotPropsMini)
     colormap(Axes, PlotPropsMini.Color.Maps.Linear)
-    chART.plot.topo_corner_text(['N_p=', num2str(N)], PlotPropsMini)
+    chART.plot.topo_corner_text(['N=', num2str(N)], PlotPropsMini)
     xlim([-.55 .65])
     % chART.plot.vertical_text(AgeGroupLabels{AgeIdx}, .1, .5, PlotPropsMini);
     title(AgeGroupLabels{AgeIdx}, 'FontSize',PlotProps.Text.TitleSize);
@@ -444,7 +444,7 @@ for GroupIdx = 1:2
         chART.sub_plot([], Grid, [LabIdx GroupIdx], [], false, '', PlotProps);
         chART.plot.eeglab_topoplot(Data, Chanlocs, [], [], '', 'Linear', PlotProps)
         colormap(gca, PlotProps.Color.Maps.Linear)
-        chART.plot.topo_corner_text(['N_p=', num2str(N)], PlotProps)
+        chART.plot.topo_corner_text(['N=', num2str(N)], PlotProps)
         if GroupIdx==1
             chART.plot.vertical_text(Parameters.Labels.DatasetLabels.(Labs{LabIdx}), .1, .5, PlotProps)
         end

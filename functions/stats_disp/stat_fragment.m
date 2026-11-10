@@ -6,7 +6,7 @@ function S = stat_fragment(Stats, opts)
 % e.g. paired_ttest / unpaired_ttest / compare_corr_steiger). Each id prints
 % a fixed set of information:
 %
-%   t_paired   : "t_paired = 3.21, p < .001, d = .42, Np = 312"
+%   t_paired   : "t_paired = 3.21, p < .001, d = .42, N = 312"
 %   t_unpaired : "t_unpaired = 2.10, p = .037, d = .31"   (group Ns reported
 %                alongside the per-group descriptives by the caller)
 %   z_steiger  : "z_steiger = 2.34, p = .019"
@@ -18,13 +18,12 @@ function S = stat_fragment(Stats, opts)
 % next to the group means instead.
 %
 % Name-value options:
-%   NLabel : printed count unit: 'Np' (default), 'Nr', or an explicit unit.
+%   NLabel : printed count label, 'N' by default.
 %            Use '' to omit N (for example when reporting df instead).
 %   StatLabel : optional display label, e.g. 't'; defaults to Stats.StatID.
 %   p  : override the displayed p-value (e.g. an FDR-corrected p that differs
 %        from the raw Stats.p).
-%   df : append "df = X". Only pass this when df departs from the sample size
-%        (e.g. a Welch-corrected unpaired test); otherwise N is sufficient.
+%   df : append "df = X" when the analysis uses repeated recordings.
 %
 % Correlations are not handled here: they print a plain "r = ..." via
 % corr_fragment. If a second kind of correlation is ever added, give it a
@@ -34,7 +33,7 @@ arguments
     Stats struct
     opts.p = []
     opts.df = []
-    opts.NLabel (1,:) char = 'Np'
+    opts.NLabel (1,:) char = 'N'
     opts.StatLabel (1,:) char = ''
 end
 

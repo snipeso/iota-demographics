@@ -1,6 +1,6 @@
 function S = corr_fragment(r, p, N, NLabel)
-% Compose a Pearson correlation fragment: "r = .63, p < .001, Np = 312".
-% NLabel is 'Np' for participants (default), 'Nr' for recordings, or another unit.
+% Compose a Pearson correlation fragment: "r = .63, p < .001, N = 312".
+% NLabel defaults to 'N'. Pass an explicit unit for other counts.
 % Drop the N field by passing [] or NaN.
 %
 % Pearson's sample correlation is conventionally labelled with lowercase r.
@@ -9,7 +9,7 @@ arguments
     r (1,1) double
     p (1,1) double
     N = []
-    NLabel (1,:) char = 'Np'
+    NLabel (1,:) char = 'N'
 end
 
 Parts = {['r = ', r_string(r)], ['p ', p_relation_string(p)]};

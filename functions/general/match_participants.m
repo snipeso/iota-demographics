@@ -66,7 +66,7 @@ clc
 %
 % UniquePatientMetadata = unique_metadata(MetadataPatients);
 % UniqueControlMetadata = unique_metadata(MetadataControls);
-% disp(['Final Np: ', num2str(size(UniquePatientMetadata, 1))])
+% disp(['Final N: ', num2str(size(UniquePatientMetadata, 1))])
 %
 % % n female per group
 %
