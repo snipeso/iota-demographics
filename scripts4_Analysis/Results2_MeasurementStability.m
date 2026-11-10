@@ -118,9 +118,6 @@ ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results2_MeasurementStability.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
-save(fullfile(StatsResultsFolder, 'Results2_MeasurementStability_results.mat'), ...
-    'ResultsText', 'Parameters', 'iccIota', 'lowIota', 'upIota', ...
-    'iccIotaHigh', 'lowIotaHigh', 'upIotaHigh', 'InRange', 'OutofRange');
 
 function [Frequencies1, Frequencies2, Amplitudes, InRange, OutofRange] = frequency_consistency_data( ...
     Metadata1, Metadata2, StageName, BandName, BandRange, IotaThresholds)

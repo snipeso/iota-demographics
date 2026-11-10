@@ -24,7 +24,6 @@ Figure correlations use the original plotted values. ICC/SEM amplitude uses the 
 - `Results6_Twins.txt`: results prose plus figure statistics.
 - `Results6_Twins_statistics.txt`: full console appendix, including all model fits and analysis specification.
 - `Results6_Twins_methods.txt`: copyable statistical methods.
-- `Results6_Twins_results.mat`: primary numerical structures, figure-statistics text, methods/results text, and parameters.
 
 Demographic and sleep-parameter tables remain in `Methods1_Data.m`; plots remain in `Figure6_Twins.m`. `StatsNew.m` was removed after preserving its specification and methods functions. The statistics-only block was removed from the figure script after moving it to Results6.
 

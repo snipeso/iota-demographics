@@ -118,8 +118,6 @@ ReportText = display_paper_text(Heading, ResultsText, AmplitudeLabels);
 File = fopen(fullfile(StatsResultsFolder, 'Results3_1_WakeVsREM.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
-save(fullfile(StatsResultsFolder, 'Results3_1_WakeVsREM_results.mat'), ...
-    'ResultsText', 'Parameters');
 
 function Text = paired_frequency_text(Differences, SWR)
 % The parenthetical passage to paste after "faster than in wake".

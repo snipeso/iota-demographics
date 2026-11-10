@@ -62,8 +62,9 @@ MetadataStat.HasIota(isnan(MetadataStat.R_Power_Theta)) = nan;
 DemoModels = struct(); % store fitted models for the manuscript-paragraph assembly
 
 for DatasetIdx = 1:numel(DatasetGroups)
+    DatasetGroup = DatasetGroups{DatasetIdx};
     ModelMetadata = MetadataStat(ismember(MetadataStat.Dataset, ...
-        Parameters.Datasets.(DatasetGroups{DatasetIdx})), :);
+        Parameters.Datasets.(DatasetGroup)), :);
     ModelMetadata.Age = ModelMetadata.Age - mean(ModelMetadata.Age, 'omitnan');
     % Make categorical *after* subsetting so unused levels (e.g.,
     % 'insomnia' in the KISPI subset) don't leave empty columns in the
@@ -71,7 +72,7 @@ for DatasetIdx = 1:numel(DatasetGroups)
     ModelMetadata.Participant = removecats(categorical(ModelMetadata.Participant));
     ModelMetadata.Sex   = removecats(categorical(ModelMetadata.Sex));
     ModelMetadata.Group = removecats(categorical(ModelMetadata.Group));
-    DemoModels.(DatasetGroups{DatasetIdx}) = struct();
+    DemoModels.(DatasetGroup) = struct();
 
     % (i) Continuous peak measures
     for MeasureIdx = 1:numel(PeakMeasures)
@@ -82,7 +83,10 @@ for DatasetIdx = 1:numel(DatasetGroups)
             fprintf('  %s: model failed (%s)\n', PeakMeasures{MeasureIdx}, ME.message);
             continue
         end
-        DemoModels.(DatasetGroups{DatasetIdx}).(PeakMeasureKeys{MeasureIdx}) = DemoLME;
+        MeasureKey = PeakMeasureKeys{MeasureIdx};
+        DemoModels.(DatasetGroup).(MeasureKey) = DemoLME;
+        ModelFilename = sprintf('Results4_2_GroupDifferences_%s_%s_model.txt', DatasetGroup, MeasureKey);
+        save_model(DemoLME, fullfile(StatsResultsFolder, ModelFilename));
     end
 
     % (ii) Prevalence: binomial GLMM on HasIota
@@ -93,7 +97,9 @@ for DatasetIdx = 1:numel(DatasetGroups)
         fprintf('  HasIota: model failed (%s)\n', ME.message);
         continue
     end
-    DemoModels.(DatasetGroups{DatasetIdx}).Prevalence = DemoGLME;
+    DemoModels.(DatasetGroup).Prevalence = DemoGLME;
+    ModelFilename = sprintf('Results4_2_GroupDifferences_%s_Prevalence_model.txt', DatasetGroup);
+    save_model(DemoGLME, fullfile(StatsResultsFolder, ModelFilename));
 end
 
 % Assemble the mixed-model findings and their statistical fragments.
@@ -127,8 +133,6 @@ ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
-save(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences_results.mat'), ...
-    'ResultsText', 'Parameters', 'DemoModels');
 
 function DemoParagraphs = demographic_text(DemoModels)
 % Cohort names and manuscript wording stay here.

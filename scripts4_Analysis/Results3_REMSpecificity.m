@@ -56,8 +56,6 @@ ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results3_REMSpecificity.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
-save(fullfile(StatsResultsFolder, 'Results3_REMSpecificity_results.mat'), ...
-    'ResultsText', 'Parameters', 'StageStats');
 
 function StageStats = assemble_band_by_stage_stats(MetadataUnique, ScoringLabels, BandLabels, Destination, StatsParameters)
 

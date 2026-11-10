@@ -32,11 +32,11 @@ end
 
 % Proportions for all detected peaks and for peaks >=0.3 pp.
 % Use the same age groups as the Figure 4 bandwidth comparison.
-AgeGroupLabels = {'<20 y', '20-30 y (inclusive)', '>30 y'};
-AgeGroup = nan(height(MetadataUnique), 1);
-AgeGroup(MetadataUnique.Age < 20) = 1;
-AgeGroup(MetadataUnique.Age >= 20 & MetadataUnique.Age <= 30) = 2;
-AgeGroup(MetadataUnique.Age > 30) = 3;
+AgeGroupRange = Parameters.AgeGroupRange;
+AgeGroupLabels = {sprintf('<%g y', AgeGroupRange(1)), ...
+    sprintf('%g-%g y (inclusive)', AgeGroupRange), sprintf('>%g y', AgeGroupRange(2))};
+AgeGroup = discretize(MetadataUnique.Age, [-inf AgeGroupRange inf]);
+AgeGroup(MetadataUnique.Age == AgeGroupRange(2)) = 2;
 
 HasPeak = ~isnan(MetadataUnique.R_PeakBandwidth_Iota);
 IsNarrow = MetadataUnique.R_PeakBandwidth_Iota < BandwidthLimit;
@@ -45,7 +45,7 @@ AboveThreshold = MetadataUnique.R_PeakAmplitude_Iota >= AmplitudeThreshold;
 PeakSets = {'all detected peaks', HasPeak; ...
     sprintf('peaks ≥ %.1f pp', AmplitudeThreshold), HasPeak & AboveThreshold};
 
-for GroupIdx = [1 3 2] % Manuscript order: under 20, over 30, then 20–30.
+for GroupIdx = [1 3 2] % Manuscript order: younger, older, then middle.
     for SetIdx = 1:size(PeakSets, 1)
         InGroup = PeakSets{SetIdx, 2} & AgeGroup == GroupIdx;
         nNarrow = nnz(InGroup & IsNarrow);
@@ -59,8 +59,6 @@ ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_AgeEffects.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
-save(fullfile(StatsResultsFolder, 'Results4_AgeEffects_results.mat'), ...
-    'ResultsText', 'Parameters');
 
 function ReportText = display_paper_text(Heading, ResultsText)
 Parts = {};

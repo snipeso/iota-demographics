@@ -185,9 +185,6 @@ MethodsText = twin_methods_text();
 MethodsFile = fopen(fullfile(ResultsFolder, 'Results6_Twins_methods.txt'), 'w', 'n', 'UTF-8');
 fprintf(MethodsFile, '%s\n', MethodsText);
 fclose(MethodsFile);
-save(fullfile(ResultsFolder, 'Results6_Twins_results.mat'), ...
-    'TwinSummary', 'PeakResults', 'TopographyResults', 'FinalText', ...
-    'FigureStatisticsText', 'MethodsText', 'Parameters')
 
 % Write figure and model diagnostics to the separate appendix.
 LogFile = fopen(StatisticsFile, 'w', 'n', 'UTF-8');

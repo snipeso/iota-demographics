@@ -19,7 +19,7 @@ Figure1_OverviewOfPeaks
 Figure2_NightConsistency
 Figure3_BandSpecificity
 Figure4_AgeEffects
-Figure5_TopographyVariantssf
+Figure5_TopographyVariants
 
 %% Results
 

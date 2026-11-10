@@ -31,7 +31,7 @@ Only the author's previously requested boundaries are retained:
 
 - High amplitude includes 0.3 pp: >=0.3.
 - Narrow bandwidth is <6 Hz; the cycle model's original <= comparator is changed to <.
-- The age-proportion groups match Figure 4 (<20, 20–30 inclusive, and >30).
+- The age-proportion groups match Figure 4 (<20, 20–40 inclusive, and >40).
 
 Plotting is disabled for the band-edge function call. Output paths and diary
 filenames are adapted to the separate scripts. Paper-ready sentences and
@@ -56,10 +56,11 @@ are loaded with the original `Parameters = analysisParameters()` (or
 `twinParameters()`), with the original variable names throughout. There are
 no P, M, U, N1 or N2 shorthand aliases.
 
-Each section prints its statistical output, then the paper text assembled
-by local writing functions at the bottom. It saves `<script>.txt` and
-`<script>_results.mat` in `Paths.Stats`, which is set in `analysisParameters.m`
-or `twinParameters.m`. Each script calls `check_folder` on that path before writing.
+Results scripts save their paper text as `<script>.txt` in `Paths.Stats`,
+which is set in `analysisParameters.m` or `twinParameters.m`. Results4_1,
+Results4_2, and Results5 write full model summaries to individual `*_model.txt`
+files in the same folder. Results6 writes full twin model diagnostics to
+`Results6_Twins_statistics.txt`. Each script calls `check_folder` before writing.
 
 ## Current verification status
 
@@ -73,8 +74,8 @@ reports from earlier runs have therefore not been regenerated from the
 restored scripts; rerun the desired scripts before copying numbers.
 
 Latest organization: project-specific cycle and demographic prose is local to
-the scripts, not in stats_disp. Results1 and its runner entry are removed.
+the scripts. Results1 exports the peak classification counts and prose.
 There is no diary logging or source-file provenance in results headings.
 Unreported Steiger/direction checks, age chi-squares, topography-type ICCs,
-category-age logistic models, beta cycle LME, REM-time model, and reference-band
-sex tests are omitted. Wake/REM uses the paired comparison reported in the paper.
+beta cycle LME, REM-time model, and reference-band sex tests are omitted.
+Wake/REM uses the paired comparison reported in the paper.

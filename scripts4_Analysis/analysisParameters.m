@@ -30,6 +30,7 @@ Parameters.Paths.Cache = check_folder(fullfile(Core, 'Cache', 'Demographics_Powe
 Parameters.HarmonicsRange = 1; % Hz tolerance for classifying a peak as a harmonic (used in Analysis1_DetectAverageStagePeaks)
 Parameters.SplitBandwidthValue = 6;
 Parameters.AmplitudeThreshold = 0.3;
+Parameters.AgeGroupRange = [20 40]; % Inclusive middle group for Figure 4 and its results.
 Parameters.AgeBins = [6 12 20 30 55 70.1];
 
 Parameters.PlotProps.Manuscript.Figure.Width = 25;

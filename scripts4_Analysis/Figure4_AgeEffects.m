@@ -50,9 +50,11 @@ CycleData = load(fullfile(CacheDir, 'CyclePeriodicActivity.mat'), 'Metadata');
 MetadataUnique.Bandwidth = nan(size(MetadataUnique, 1), 1);
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota < SplitBandwidthValue) = 1;
 MetadataUnique.Bandwidth(MetadataUnique.R_PeakBandwidth_Iota >= SplitBandwidthValue) = 2;
-MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [-inf 20 30 inf]);
-MetadataUnique.AgeGroup(MetadataUnique.Age == 30) = 2;
-AgeGroupLabels = {'< 20 y.o.', '20-30 y.o.', ' > 30 y.o.'};
+AgeGroupRange = Parameters.AgeGroupRange;
+MetadataUnique.AgeGroup = discretize(MetadataUnique.Age, [-inf AgeGroupRange inf]);
+MetadataUnique.AgeGroup(MetadataUnique.Age == AgeGroupRange(2)) = 2;
+AgeGroupLabels = {sprintf('< %g y.o.', AgeGroupRange(1)), ...
+    sprintf('%g-%g y.o.', AgeGroupRange), sprintf(' > %g y.o.', AgeGroupRange(2))};
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 %% Figure 4: overview of iota and age

@@ -84,8 +84,8 @@ for BandIdx = 1:numel(CycleBands)
     CycleModel = fitlme(Tbl, CycleFormula, 'FitMethod', 'REML');
 
     CyclePowerModels.(Band) = CycleModel; % for the manuscript paragraph
-
-
+    ModelFilename = sprintf('Results4_1_REMCycles_%s_model.txt', Band);
+    save_model(CycleModel, fullfile(StatsResultsFolder, ModelFilename));
 end
 
 % Manuscript paragraph: bandwidth / sleep-cycle / REM-duration effects on
@@ -101,8 +101,6 @@ ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results4_1_REMCycles.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
-save(fullfile(StatsResultsFolder, 'Results4_1_REMCycles_results.mat'), ...
-    'ResultsText', 'Parameters', 'CyclePowerModels');
 
 function CyclePowerParagraph = cycle_power_text(CyclePowerModels)
 % Project-specific wording stays in this script.

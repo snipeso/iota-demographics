@@ -39,7 +39,7 @@ Source data lives on Alexandria outside this repo (`Z:\LSM - F\Twins`):
 5. `Results6_Twins.m` — all statistics and statistical methods/results text for the manuscript, including Figure 6 numerical summaries and the full SEM appendix.
 6. `Figure6_Twins.m` — main and supplementary twin figures.
 
-Results6 writes `Results6_Twins.txt`, `Results6_Twins_statistics.txt`, `Results6_Twins_methods.txt`, and `Results6_Twins_results.mat` to `Paths.Stats`, defined in `twinParameters.m`. `StatsNew.m` has been consolidated into Results6 and removed; Figure6 no longer contains a separate statistics-reporting block.
+Results6 writes `Results6_Twins.txt`, `Results6_Twins_statistics.txt`, and `Results6_Twins_methods.txt` to `Paths.Stats`, defined in `twinParameters.m`. The statistics file includes the full twin model diagnostics. `StatsNew.m` has been consolidated into Results6, which also writes the Figure 6 statistics.
 
 `QuickCheck1_Topographies.m` and `Troublshoot.m` remain optional visual diagnostics, outside RunAll.
 

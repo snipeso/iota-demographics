@@ -141,28 +141,32 @@ ResultsText(end+1, :) = {Heading, 'Across-night spatial similarity between parti
     sprintf('(r = %s; %s random re-pairings, %s)', r_string(tanh(mean(BetweenZ))), ...
     regexprep(n_string(nPerm), '(\d)(?=(\d{3})+$)', '$1,'), stat_fragment(PermStats))};
 
-% Keep the topography age models in the MAT file for Figure 5 follow-up.
 % Compare each main category against all other unique participants,
 % including participants with no peak, as in the Figure 5 analysis.
-AgeModels = cell(size(Types, 1), 1);
 for ExampleIdx = 1:size(Types, 1)
     HasThis = double(MetadataUnique.TopoType == Types(ExampleIdx, 1));
     MetadataUniqueModel = table(HasThis, MetadataUnique.Age, 'VariableNames', {'IsThis', 'Age'});
     MetadataUniqueModel(~isfinite(MetadataUniqueModel.Age), :) = [];
     if height(MetadataUniqueModel) >= 2 && numel(unique(MetadataUniqueModel.IsThis)) >= 2
-        AgeModels{ExampleIdx} = fitglm(MetadataUniqueModel, 'IsThis ~ Age', 'Distribution', 'binomial');
+        AgeModel = fitglm(MetadataUniqueModel, 'IsThis ~ Age', 'Distribution', 'binomial');
+        TypeName = regexprep(strjoin(string(Titles{ExampleIdx}), '_'), '\s+', '_');
+        ModelFilename = sprintf('Results5_TopographyVariants_Age_%s_model.txt', TypeName);
+        save_model(AgeModel, fullfile(StatsResultsFolder, ModelFilename));
     end
 end
 
 % Save exact-category agreement separately from spatial similarity.
 % Use the original manual categories in the paired-night tables, before
 % uncommon categories are pooled into "Other" in MetadataUnique.
-BootTopo = [];
 Valid = isfinite(MetadataNight1.TopoType) & isfinite(MetadataNight2.TopoType) & ...
     MetadataNight1.TopoType ~= 0 & MetadataNight2.TopoType ~= 0;
 if any(Valid)
     rng(0, 'twister');
     BootTopo = bootstrap_within_diff(MetadataNight1.TopoType(Valid), MetadataNight2.TopoType(Valid), 0);
+    ResultsText(end+1, :) = {Heading, 'Across-night exact topography category agreement', ...
+        sprintf('%s exact matches vs %s by chance (95%% null interval %s), p %s, Np = %s', ...
+        pct_string(BootTopo.obsProp), pct_string(BootTopo.chanceLevel), ci_string(BootTopo.ci95), ...
+        p_relation_string(BootTopo.p_ge), n_string(BootTopo.n))};
 end
 
 
@@ -170,8 +174,6 @@ ReportText = display_paper_text(Heading, ResultsText);
 File = fopen(fullfile(StatsResultsFolder, 'Results5_TopographyVariants.txt'), 'w', 'n', 'UTF-8');
 fprintf(File, '%s\n', ReportText);
 fclose(File);
-save(fullfile(StatsResultsFolder, 'Results5_TopographyVariants_results.mat'), ...
-    'ResultsText', 'Parameters', 'PermStats', 'AgeModels', 'BootTopo', 'Types', 'Titles');
 
 function ReportText = display_paper_text(Heading, ResultsText)
 Parts = {};

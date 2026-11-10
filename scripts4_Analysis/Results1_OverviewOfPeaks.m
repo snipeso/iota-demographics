@@ -72,5 +72,5 @@ end
 
 
 writetable(PeakClassification, fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks_counts.csv'));
-save(fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks_results.mat'), ...
-    'ResultsText', 'PeakClassification', 'HarmonicRange', 'Parameters');
+ReportText = strjoin([string(Heading); string(ResultsText(:, 3))], sprintf('\n\n'));
+writelines(ReportText, fullfile(StatsResultsFolder, 'Results1_OverviewOfPeaks.txt'), 'Encoding', 'UTF-8');
