@@ -431,7 +431,6 @@ BandwidthGroupLabels = {'Narrowband', 'Broadband'};
 BandIdx = strcmp(BandLabels, 'Iota');
 StageIdx = 5;
 Labs = {'KISPI', 'NIN'};
-LabLabels = {'Zurich', 'Amsterdam'};
 Grid = [2 2];
 figure('Units', 'centimeters', 'Position', [0 0 10 10]);
 for GroupIdx = 1:2
@@ -447,7 +446,7 @@ for GroupIdx = 1:2
         colormap(gca, PlotProps.Color.Maps.Linear)
         chART.plot.topo_corner_text(['N_p=', num2str(N)], PlotProps)
         if GroupIdx==1
-            chART.plot.vertical_text(LabLabels{LabIdx}, .1, .5, PlotProps)
+            chART.plot.vertical_text(Parameters.Labels.DatasetLabels.(Labs{LabIdx}), .1, .5, PlotProps)
         end
         if LabIdx==1
             title(BandwidthGroupLabels{GroupIdx});

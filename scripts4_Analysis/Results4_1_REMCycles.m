@@ -5,6 +5,7 @@
 Parameters = analysisParameters();
 Paths = Parameters.Paths;
 SplitBandwidthValue = Parameters.SplitBandwidthValue;
+DatasetLabels = Parameters.Labels.DatasetLabels;
 SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and correlations
 
 StatsResultsFolder = check_folder(Paths.Stats);
@@ -69,6 +70,13 @@ for BandIdx = 1:numel(CycleBands)
     Tbl.Participant    = categorical(Tbl.Participant);
     Tbl.RecordingIndex = categorical(Tbl.RecordingIndex);
     Tbl.Lab            = removecats(categorical(Tbl.Lab));
+    Labs = categories(Tbl.Lab);
+    for LabIdx = 1:numel(Labs)
+        Lab = Labs{LabIdx};
+        if isfield(DatasetLabels, Lab)
+            Tbl.Lab = renamecats(Tbl.Lab, string(Lab), DatasetLabels.(Lab));
+        end
+    end
     BandwidthClass     = repmat("broad", height(Tbl), 1);
     BandwidthClass(Tbl.R_PeakBandwidth_Iota < SplitBandwidthValue) = "narrow";
     Tbl.Bandwidth      = categorical(BandwidthClass, {'narrow', 'broad'});
@@ -84,9 +92,10 @@ for BandIdx = 1:numel(CycleBands)
     CycleModel = fitlme(Tbl, CycleFormula, 'FitMethod', 'REML');
 
     CyclePowerModels.(Band) = CycleModel; % for the manuscript paragraph
-    ModelFilename = sprintf('Results4_1_REMCycles_%s_model.txt', Band);
-    save_model(CycleModel, fullfile(StatsResultsFolder, ModelFilename));
 end
+
+save_model(struct2cell(CyclePowerModels), fullfile(StatsResultsFolder, 'Results4_1_REMCycles_models.txt'), ...
+    fieldnames(CyclePowerModels));
 
 % Manuscript paragraph: bandwidth / sleep-cycle / REM-duration effects on
 % iota cycle power. Wording is assembled directly below

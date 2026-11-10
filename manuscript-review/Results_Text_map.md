@@ -57,9 +57,9 @@ are loaded with the original `Parameters = analysisParameters()` (or
 no P, M, U, N1 or N2 shorthand aliases.
 
 Results scripts save their paper text as `<script>.txt` in `Paths.Stats`,
-which is set in `analysisParameters.m` or `twinParameters.m`. Results4_1,
-Results4_2, and Results5 write full model summaries to individual `*_model.txt`
-files in the same folder. Results6 writes full twin model diagnostics to
+which is set in `analysisParameters.m` or `twinParameters.m`. Results4_1 and
+Results4_2 each write a `*_models.txt` report containing all their fits. Results5
+writes one `*_model.txt` file per fit. Results6 writes full twin model diagnostics to
 `Results6_Twins_statistics.txt`. Each script calls `check_folder` before writing.
 
 ## Current verification status

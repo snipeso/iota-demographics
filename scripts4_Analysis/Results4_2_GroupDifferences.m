@@ -11,6 +11,7 @@ SkipFirstCycle = false; % true excludes cycle 1 from cycle-power models and corr
 StatsResultsFolder = check_folder(Paths.Stats);
 Heading = 'Group differences on REM sleep iota activity';
 DatasetGroups = {'KISPI', 'NIN'};
+DatasetLabels = Parameters.Labels.DatasetLabels;
 
 
 %% Group differences on REM sleep iota activity
@@ -85,8 +86,6 @@ for DatasetIdx = 1:numel(DatasetGroups)
         end
         MeasureKey = PeakMeasureKeys{MeasureIdx};
         DemoModels.(DatasetGroup).(MeasureKey) = DemoLME;
-        ModelFilename = sprintf('Results4_2_GroupDifferences_%s_%s_model.txt', DatasetGroup, MeasureKey);
-        save_model(DemoLME, fullfile(StatsResultsFolder, ModelFilename));
     end
 
     % (ii) Prevalence: binomial GLMM on HasIota
@@ -98,12 +97,20 @@ for DatasetIdx = 1:numel(DatasetGroups)
         continue
     end
     DemoModels.(DatasetGroup).Prevalence = DemoGLME;
-    ModelFilename = sprintf('Results4_2_GroupDifferences_%s_Prevalence_model.txt', DatasetGroup);
-    save_model(DemoGLME, fullfile(StatsResultsFolder, ModelFilename));
 end
 
+ModelsToSave = cell(0, 1);
+ModelLabels = strings(0, 1);
+for DatasetIdx = 1:numel(DatasetGroups)
+    DatasetGroup = DatasetGroups{DatasetIdx};
+    DatasetModels = DemoModels.(DatasetGroup);
+    ModelsToSave = [ModelsToSave; struct2cell(DatasetModels)];
+    ModelLabels = [ModelLabels; DatasetLabels.(DatasetGroup) + " - " + string(fieldnames(DatasetModels))];
+end
+save_model(ModelsToSave, fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences_models.txt'), ModelLabels);
+
 % Assemble the mixed-model findings and their statistical fragments.
-DemoParagraphs = demographic_text(DemoModels);
+DemoParagraphs = demographic_text(DemoModels, DatasetLabels);
 Subheadings = {'Age effects', 'Sex effects', 'ADHD effects', 'Insomnia effects'};
 DemoRows = [repmat({Heading}, numel(Subheadings), 1), Subheadings(:), DemoParagraphs(:)];
 ResultsText = DemoRows(1:2, :);
@@ -134,19 +141,20 @@ File = fopen(fullfile(StatsResultsFolder, 'Results4_2_GroupDifferences.txt'), 'w
 fprintf(File, '%s\n', ReportText);
 fclose(File);
 
-function DemoParagraphs = demographic_text(DemoModels)
-% Cohort names and manuscript wording stay here.
+function DemoParagraphs = demographic_text(DemoModels, DatasetLabels)
 ReportMeasures = {'Prevalence', 'Frequency', 'Amplitude', 'Bandwidth'};
 ReportLongNames = {'the prevalence of iota', 'iota peak frequency', 'iota peak amplitude', 'iota peak bandwidth'};
 ReportShortNames = {'prevalence', 'frequency', 'amplitude', 'bandwidth'};
+ZurichCohort = sprintf('the %s children''s dataset', DatasetLabels.KISPI);
+AmsterdamCohort = sprintf('the %s adult dataset', DatasetLabels.NIN);
 % Paragraph, dataset, coefficient, factor, contrast, mention dataset, dataset name.
 ReportSentences = { ...
-    1, 'KISPI', 'Age', 'age', '', true, 'the Zurich children''s dataset'; ...
-    1, 'NIN', 'Age', 'age', '', true, 'the Amsterdam adult dataset'; ...
-    2, 'KISPI', 'Sex_m', 'sex', 'female as reference', true, 'the Zurich children''s dataset'; ...
-    2, 'NIN', 'Sex_m', 'sex', 'female as reference', true, 'the Amsterdam adult dataset'; ...
-    3, 'KISPI', 'Group_ADHD', 'ADHD', 'ADHD minus controls', false, 'the Zurich children''s dataset'; ...
-    4, 'NIN', 'Group_insomnia', 'insomnia', 'insomnia minus controls', false, 'the Amsterdam adult dataset'};
+    1, 'KISPI', 'Age', 'age', '', true, ZurichCohort; ...
+    1, 'NIN', 'Age', 'age', '', true, AmsterdamCohort; ...
+    2, 'KISPI', 'Sex_m', 'sex', 'female as reference', true, ZurichCohort; ...
+    2, 'NIN', 'Sex_m', 'sex', 'female as reference', true, AmsterdamCohort; ...
+    3, 'KISPI', 'Group_ADHD', 'ADHD', 'ADHD minus controls', false, ZurichCohort; ...
+    4, 'NIN', 'Group_insomnia', 'insomnia', 'insomnia minus controls', false, AmsterdamCohort};
 DemoParagraphs = {'', '', '', ''};
 for ReportSentenceIdx = 1:size(ReportSentences, 1)
     ReportDatasetModels = DemoModels.(ReportSentences{ReportSentenceIdx, 2});

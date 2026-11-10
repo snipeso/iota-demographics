@@ -65,6 +65,8 @@ Parameters.Paths = Paths;
 
 Parameters.Labels.ScoringLabels = {'N3', 'N2', 'N1', 'W', 'R'};
 Parameters.Labels.ScoringIndexes = -3:1;
+Parameters.Labels.DatasetLabels.KISPI = "Zurich";
+Parameters.Labels.DatasetLabels.NIN = "Amsterdam";
 
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
