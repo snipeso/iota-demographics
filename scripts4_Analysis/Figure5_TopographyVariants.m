@@ -364,8 +364,7 @@ set(gca, 'YColor', 'k')
 for ChIdx = 1:numel(ChannelIdxs)
     Data = IotaPerChannel(ChannelIdxs(ChIdx), :);
 
-    TC = smoothdata(Data, 'movmedian', 30, 'omitnan');
-    TC = smoothdata(TC, 'loess', 50, 'omitnan');
+    TC = smoothdata(Data, 'loess', 50, 'omitnan');
     TC(isnan(Data)) = nan;
     TC = fillmissing(TC, 'linear', 'maxgap', 10);
     plot(Time, TC, '-', 'LineWidth', 2, 'Color', ChannelColors(ChIdx, :));
