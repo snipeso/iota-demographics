@@ -74,7 +74,7 @@ Metadata table: `<Core>/Metadata/AllMetadata.csv`.
   Results3 saves the REM versus other stage comparisons as `SupplTable1_Power.csv`,
   `SupplTable2_PeriodicPower.csv` and `SupplTable3_PeakAmplitude.csv`.
   Results4_1 and Results4_2 each save one `*_models.txt` report with the full
-  MATLAB display for every fit. Results5 saves one `*_model.txt` file per fit.
+  MATLAB display for every fit.
 
 - `Stats1.m` — mixed-effects models for iota peak properties (Age, Sex, Group, with random intercept per participant). Designed to share the `Figure3_TheSolution.m` workspace — no `clear` at the top.
 - `Stats1_BasicDemographics.m` — age-group summary stats from `CyclePeriodicActivity.mat`.

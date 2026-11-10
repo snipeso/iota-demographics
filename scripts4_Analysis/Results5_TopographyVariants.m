@@ -94,66 +94,71 @@ TypeTitles = {["Frontal"; "Bilateral"],  [ "Frontal"; "Unilateral"], ["Frontal";
     ["Parietal"; "Bilateral"], ["Parietal"; "Unilateral"],  ["Quadripolar"], ["Pentapolar"], ...
     ["Tripolar", "Up point"], ["Tripolar", "Down point"], ["Unclear"]};
 
-load(fullfile(CacheDir, 'GuiCache.mat'), 'MetadataManual', 'ExampleIndexes')
-% identify the most common topography types (filtered: only recordings
-% with R iota amplitude above threshold drive type proportions)
+load(fullfile(CacheDir, 'GuiCache.mat'), 'MetadataManual')
 [~, MetadataUnique, MetadataNight1, MetadataNight2] = adjust_metadata(MetadataManual, 'Sessions');
-Types = tabulate(MetadataUnique.TopoType(MetadataUnique.TopoType~=0));
-Types(ismember(Types(:, 1), [0 10]), :) = []; % remove 0 (no iota peak) and 10 (undefined peak)
-Types(Types(:, 3)< 1, :) = []; % remove rare types
-Types = sortrows(Types, 2, 'descend');
+TopoType = MetadataUnique.TopoType;
+UnclearCode = 10;
+HasScore = ismember(TopoType, 1:UnclearCode);
+nScored = nnz(HasScore);
+nRecordings = height(MetadataUnique);
 
-
-Types = Types(1:nExamples, :);
-
-% remap any non-main, non-zero TopoType to 11 ("Other") so downstream panels
-% can treat it as a single category. Applied to the full unique table so
-% panel B's bar chart shows every category, including "No peak".
-OtherCode = 11;
-UnclearTopographyProportion = nnz(MetadataUnique.TopoType == 10)/nnz(MetadataUnique.TopoType ~= 0);
-MetadataUnique.TopoType(~ismember(MetadataUnique.TopoType, Types(:,1)) & MetadataUnique.TopoType ~= 0) = OtherCode;
-
-% Recompute the percentages shown on panel A relative to the full dataset
-% (above-threshold filter is only used to select which types are "common").
-FullTypes = tabulate(MetadataUnique.TopoType(MetadataUnique.TopoType~=0));
-for ExampleIdx = 1:size(Types, 1)
-    Types(ExampleIdx, 2:3) = FullTypes(FullTypes(:, 1) == Types(ExampleIdx, 1), 2:3);
-end
-
-Titles = [reshape(TypeTitles(Types(:, 1)), 1, []), {"Other"}, {"No peak"}];
+% Select the same main types as Figure 5A and count the rarer classified
+% types separately from unclassifiable topographies.
+TypeCounts = sum(TopoType == (1:UnclearCode-1), 1).';
+[SortedCounts, SortedTypes] = sort(TypeCounts, 'descend');
+MainTypes = SortedTypes(SortedCounts/nScored >= 0.01);
+MainTypes = MainTypes(1:min(nExamples, numel(MainTypes)));
+RemainingTypes = SortedTypes(SortedCounts > 0 & ~ismember(SortedTypes, MainTypes));
+nUnclear = nnz(TopoType == UnclearCode);
 
 % Topography proportions reported in the manuscript.
-[~, DraftOrder] = ismember(Types(:, 1), [1 2 3 6 4]);
+[~, DraftOrder] = ismember(MainTypes, [1 2 3 6 4]);
 DraftOrder(DraftOrder == 0) = inf;
 [~, ReportOrder] = sort(DraftOrder);
-for ExampleIdx = ReportOrder'
-    TitleStr = strjoin(string(Titles{ExampleIdx}), ' ');
-    ResultsText(end+1, :) = {Heading, ['Topography prevalence: ', char(TitleStr)], ...
-        pct_string(Types(ExampleIdx, 3)/100)};
+ReportTypes = [MainTypes(ReportOrder); RemainingTypes];
+CategoryLabels = [reshape(TypeTitles(ReportTypes), 1, []), {'Unclassifiable'}];
+CategoryCounts = [TypeCounts(ReportTypes); nUnclear];
+
+ResultsText(end+1, :) = {Heading, 'Topography prevalence (one selected recording per participant)', ...
+    sprintf('N = %s selected recordings, including %s with a topography score.', ...
+    n_string(nRecordings), n_string(nScored))};
+for CategoryIdx = 1:numel(CategoryCounts)
+    CategoryLabel = strjoin(string(CategoryLabels{CategoryIdx}), ' ');
+    Count = CategoryCounts(CategoryIdx);
+    ResultsText(end+1, :) = {Heading, ['Topography prevalence: ', char(CategoryLabel)], ...
+        sprintf('%s of scored topographies, %s of all selected recordings (%s/%s)', ...
+        pct_string(Count/nScored), pct_string(Count/nRecordings), ...
+        n_string(Count), n_string(nRecordings))};
 end
 
-ResultsText(end+1, :) = {Heading, 'Unclassifiable topographies', ...
-    pct_string(UnclearTopographyProportion)};
+% Code 0 can also mean the recording has yet to be scored.
+nNoPeak = nnz(~HasScore & ~isfinite(MetadataUnique.R_PeakFrequency_Iota));
+nUnscored = nRecordings - nScored - nNoPeak;
+ResultsText(end+1, :) = {Heading, 'No iota peak', ...
+    sprintf('%s of all selected recordings (%s/%s)', pct_string(nNoPeak/nRecordings), ...
+    n_string(nNoPeak), n_string(nRecordings))};
+if nUnscored > 0
+    ResultsText(end+1, :) = {Heading, 'Iota peak without a topography score', ...
+        sprintf('%s of all selected recordings (%s/%s)', pct_string(nUnscored/nRecordings), ...
+        n_string(nUnscored), n_string(nRecordings))};
+end
+
+if ~isempty(RemainingTypes)
+    MaxCount = max(TypeCounts(RemainingTypes));
+    LargestTypes = RemainingTypes(TypeCounts(RemainingTypes) == MaxCount);
+    LargestLabels = cellfun(@(Title) char(strjoin(string(Title), ' ')), ...
+        TypeTitles(LargestTypes), 'UniformOutput', false);
+    ResultsText(end+1, :) = {Heading, 'Largest remaining classified topography', ...
+        sprintf('%s — %s of scored topographies (%s/%s) and %s of all selected recordings (%s/%s) per category.', ...
+        strjoin(LargestLabels, ', '), pct_string(MaxCount/nScored), n_string(MaxCount), n_string(nScored), ...
+        pct_string(MaxCount/nRecordings), n_string(MaxCount), n_string(nRecordings))};
+end
 
 ResultsText(end+1, :) = {Heading, 'Across-night spatial similarity within participants', ...
     sprintf('r = %s\nN = %s participant pairs', r_string(tanh(ObservedZ)), n_string(numel(WithinZ)))};
 ResultsText(end+1, :) = {Heading, 'Across-night spatial similarity between participants', ...
     sprintf('(r = %s; %s random re-pairings, %s)', r_string(tanh(mean(BetweenZ))), ...
     regexprep(n_string(nPerm), '(\d)(?=(\d{3})+$)', '$1,'), stat_fragment(PermStats))};
-
-% Compare each main category against all other unique participants,
-% including participants with no peak, as in the Figure 5 analysis.
-for ExampleIdx = 1:size(Types, 1)
-    HasThis = double(MetadataUnique.TopoType == Types(ExampleIdx, 1));
-    MetadataUniqueModel = table(HasThis, MetadataUnique.Age, 'VariableNames', {'IsThis', 'Age'});
-    MetadataUniqueModel(~isfinite(MetadataUniqueModel.Age), :) = [];
-    if height(MetadataUniqueModel) >= 2 && numel(unique(MetadataUniqueModel.IsThis)) >= 2
-        AgeModel = fitglm(MetadataUniqueModel, 'IsThis ~ Age', 'Distribution', 'binomial');
-        TypeName = regexprep(strjoin(string(Titles{ExampleIdx}), '_'), '\s+', '_');
-        ModelFilename = sprintf('Results5_TopographyVariants_Age_%s_model.txt', TypeName);
-        save_model(AgeModel, fullfile(StatsResultsFolder, ModelFilename));
-    end
-end
 
 % Save exact-category agreement separately from spatial similarity.
 % Use the original manual categories in the paired-night tables, before
