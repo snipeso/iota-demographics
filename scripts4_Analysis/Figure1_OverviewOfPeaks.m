@@ -175,9 +175,10 @@ chART.set_axis_properties(PlotProps)
 for ScoringIdx = 1:nStages
     Letter = ''; if ScoringIdx == nStages; Letter = 'B'; end
 
+    Stage = ScoringLabels{ScoringIdx};
     chART.sub_plot([], Grid, [2, nStages - ScoringIdx+1], [], 1, Letter, PlotProps);
-    plot_harmonics(MatchHarmonics, ScoringLabels{ScoringIdx}, ScoringLabels{ScoringIdx},  CLims, PlotProps)
-    title(ScoringLabels{ScoringIdx});
+    plot_harmonics(MatchHarmonics, Stage, Stage, MatchHarmonics.([Stage, '_Amplitude_Iota']), CLims, PlotProps)
+    title(Stage);
 
     if ScoringIdx == nStages; ylabel('Iota peak (Hz)'); end
 end
@@ -185,7 +186,7 @@ end
 
 %%% C) N2 vs iota corr
 chART.sub_plot([], Grid, [2, nStages+1], [], true, 'C', PlotProps);
-plot_harmonics(MatchHarmonics, 'N2', 'R',  CLims, PlotProps)
+plot_harmonics(MatchHarmonics, 'N2', 'R', MatchHarmonics.R_Amplitude_Iota, CLims, PlotProps)
 ylabel('R iota peak (Hz)');
 
 %%% D) proportion of iota by amplitude class and age bin
@@ -430,14 +431,14 @@ text(Bands.Beta(2)+.5, 4+20, 'Beta', ...
     'FontName', PlotProps.Text.FontName, 'FontSize', PlotProps.Text.LegendSize);
 end
 
-function plot_harmonics(MatchHarmonics, StageX, StageY, CLims, PlotProps)
+function plot_harmonics(MatchHarmonics, StageX, StageY, MarkerAmplitude, CLims, PlotProps)
 
 TrendColor = [0 0 0];
 
 
 X = MatchHarmonics.([StageX, '_Frequency_Lower']);
 Y = MatchHarmonics.([StageY, '_Frequency_Iota']);
-S = chART.mat2gray(MatchHarmonics.([StageX, '_Amplitude_Lower']), [1 30]);
+S = chART.mat2gray(MarkerAmplitude, [1 30]);
 C = MatchHarmonics.Age;
 hold on
 plot([8 13], [8 13]*3, 'Color', TrendColor, 'LineWidth', 1);
