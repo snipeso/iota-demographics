@@ -27,7 +27,8 @@ SupplResultsFolder = check_folder(fullfile(Paths.Results, 'SupplFigures'));
 load(fullfile(CacheDir, 'AverageStagePeaks.mat'), 'ScoringLabels', 'ScoringIndexes', ...
     'AllPeriodicPeaksWithHarmonics', 'MatchHarmonics', 'AllPeriodicPeaksTable')
 
-[MatchHarmonics, UniqueMatched] = adjust_metadata(MatchHarmonics);
+BandCache = load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels');
+[MatchHarmonics, UniqueMatched, HasStageData] = iota_stage_sample(MatchHarmonics, BandCache.Metadata, ScoringLabels);
 
 nStages = numel(ScoringIndexes);
 
@@ -188,40 +189,20 @@ plot_harmonics(MatchHarmonics, 'N2', 'R',  CLims, PlotProps)
 ylabel('R iota peak (Hz)');
 
 %%% D) proportion of iota by amplitude class and age bin
-IotaThresholds = [-inf, -1, 0.1, 0.3, inf];
-IotaBinLabels = {'No peak', '< 0.1 pp', '0.1-0.3 pp', '> 0.3 pp'};
-HarmonicRange = 2;
-HarmonicLabels = {'Harmonic'};
 HarmonicColors = [.55 .55 .55];
-IotaClassLabels = [HarmonicLabels, IotaBinLabels];
-AgeBins = [0 12 20 30 55 70.1];
 LegendColors = [];
 
 for ScoringIdx = 1:nStages
     Letter = ''; if ScoringIdx == nStages; Letter = 'D'; end
 
-    MU = UniqueMatched;
-    AmplitudeColumn = [ScoringLabels{ScoringIdx}, '_Amplitude_Iota'];
-    MU.(AmplitudeColumn)(isnan(MU.(AmplitudeColumn))) = -2;
-    MU.IotaClass = categorical(1 + discretize(MU.(AmplitudeColumn), IotaThresholds));
-
-    Frequencies1 = MU.([ScoringLabels{ScoringIdx}, '_Frequency_Iota']);
-    FrequenciesLower = MU.([ScoringLabels{ScoringIdx}, '_Frequency_Lower']);
-    Amplitudes1 = MU.([ScoringLabels{ScoringIdx}, '_Amplitude_Iota']);
-    AmplitudesLower = MU.([ScoringLabels{ScoringIdx}, '_Amplitude_Lower']);
-
-    isHarmonic = ...
-        (abs(FrequenciesLower*2 - Frequencies1) <= HarmonicRange | ...
-        abs(FrequenciesLower*3 - Frequencies1) <= HarmonicRange) & ...
-        AmplitudesLower >= Amplitudes1;
-    MU.IotaClass(isHarmonic) = categorical(1);
-
-    BarColors = [HarmonicColors; flip(select_band_colors({'Iota'}, numel(IotaBinLabels)  ))];
+    StageSample = UniqueMatched(HasStageData(:, ScoringIdx), :);
+    [IotaClass, IotaClassLabels, AgeBins] = iota_peak_age_classes(StageSample, ScoringLabels{ScoringIdx});
+    BarColors = [HarmonicColors; flip(select_band_colors({'Iota'}, numel(IotaClassLabels) - 1))];
     BarColors(2, :) = [.95 .95 .95];
     if isempty(LegendColors); LegendColors = BarColors; end
 
     chART.sub_plot([], Grid, [3, nStages - ScoringIdx+1], [], true, Letter, PlotProps);
-    stacked_bars_by_age(MU, MU.IotaClass, IotaClassLabels, BarColors, PlotProps, AgeBins)
+    stacked_bars_by_age(StageSample, IotaClass, IotaClassLabels, BarColors, PlotProps, AgeBins)
     legend off
     title(ScoringLabels{ScoringIdx});
 
@@ -264,6 +245,7 @@ for ScoringIdx = 1:nStages-1
     ylabel([ScoringLabels{ScoringIdx}, ' iota frequency (Hz)']);
     title(ScoringLabels{ScoringIdx});
     clim(CLims)
+    corner_corr(X, Y, PlotProps)
 end
 
 
@@ -273,8 +255,8 @@ end
 
 %%% load in data with max channel peak selection, for later comparison
 
-load(fullfile(CacheDir, 'AllStagePeaksByBand.mat'), 'Metadata', 'ScoringLabels')
-Metadata = fix_nin_sessions(Metadata);
+ScoringLabels = BandCache.ScoringLabels;
+Metadata = fix_nin_sessions(BandCache.Metadata);
 MetadataUnique_OG = unique_metadata(Metadata, 'Participant', false, 'TimeREM');
 
 CommonParticipants = intersect(UniqueMatched.Participant, MetadataUnique_OG.Participant);
