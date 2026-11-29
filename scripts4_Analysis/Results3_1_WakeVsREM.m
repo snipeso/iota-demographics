@@ -81,6 +81,18 @@ ValidWR = ~isnan(MetadataUnique.N2_Power_Theta) & EnoughREM & isfinite(N2Freq) &
 FragWRCorr = corr_fragment(rWR, pWR, nnz(ValidWR));
 ResultsText(end+1, :) = {Heading, 'REM iota versus N2 sigma peak-frequency correlation', ['(', FragWRCorr, ')']};
 
+WakeAlphaFreq = MetadataUnique.W_PeakFrequency_Alpha;
+REMAlphaFreq = MetadataUnique.R_PeakFrequency_Alpha;
+ValidAlpha = EnoughWake & EnoughREM & isfinite(WakeAlphaFreq) & isfinite(REMAlphaFreq);
+nAlphaPairs = nnz(ValidAlpha);
+rAlpha = NaN;
+pAlpha = NaN;
+if nAlphaPairs >= 3
+    [rAlpha, pAlpha] = corr(WakeAlphaFreq(ValidAlpha), REMAlphaFreq(ValidAlpha));
+end
+FragAlphaCorr = corr_fragment(rAlpha, pAlpha, nAlphaPairs);
+ResultsText(end+1, :) = {Heading, 'REM alpha versus wake alpha peak-frequency correlation', ['(', FragAlphaCorr, ')']};
+
 
 % wake iota peak presence by REM iota band: do upper-band (>= 35 Hz) REM
 % iota peaks lose their wake counterpart more often than lower-band ones?
@@ -148,6 +160,7 @@ Order = {'Participants with sufficient wake and REM data and a REM iota peak', .
     'REM iota versus wake iota peak-frequency correlation', ...
     'REM iota versus wake alpha peak-frequency correlation', ...
     'REM iota versus N2 sigma peak-frequency correlation', ...
+    'REM alpha versus wake alpha peak-frequency correlation', ...
     AmplitudeLabels{1}, 'Median REM minus wake iota frequency difference', AmplitudeLabels{2:end}, ...
     'Wake peak absent when REM iota is ≥ 35 Hz', 'Wake peak absent when REM iota is <35 Hz', ...
     'Comparison of wake peak absence', 'Wake frequency when REM iota is ≥ 35 Hz', ...
